@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
+import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
@@ -214,6 +214,10 @@ export function createClockifyEmulator(options = {}, addon) {
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
+    // A seeded project without `public` takes the visibility Clockify gave a project created without `isPublic`
+    // under this workspace's isProjectPublicByDefault. Without such a measurement it stays unknown.
+    const visibility = measuredDefaultVisibility(settings.isProjectPublicByDefault);
+    if (visibility !== undefined) for (const row of mock.state.projects) row.public ??= visibility;
     const state = dataTables(mock, extra, scenarios);
     if (currency !== undefined) defaultCurrency(workspace, state, currency);
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));

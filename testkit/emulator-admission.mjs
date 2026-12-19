@@ -64,6 +64,15 @@ export function measuredProjectVisibility(source, setting) {
     if (receipt && receipt.setting === setting) return receipt.public;
 }
 
+/** The visibility every measured project created without `isPublic` took under this `isProjectPublicByDefault`. */
+export function measuredDefaultVisibility(setting) {
+    const seen = new Set();
+    for (const [, , receipt] of model().outcomes.values()) {
+        if (typeof setting === "boolean" && receipt?.setting === setting && typeof receipt.public === "boolean") seen.add(receipt.public);
+    }
+    return seen.size === 1 ? [...seen][0] : undefined;
+}
+
 export function measuredProjectBillable(role, visibility, setting, recording) {
     if (typeof setting !== "boolean" && !(setting === undefined && recording === "0.11")) return;
     return model().projectBilling[[role === "admin" ? "owner" : role, visibility ?? "omitted", setting ?? "compact"].join("/")];

@@ -5,6 +5,7 @@ import {
 } from "./emulator-admission.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { report } from "./emulator-reports.mjs";
+import { utcDigitsIn } from "./report-rows.mjs";
 import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
@@ -328,9 +329,16 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         rows = matching(rows, "description", query.description);
         if (!rows) return;
         if (query.start || query.end) {
-            const lower = query.start ? Date.parse(query.start) : -Infinity;
-            const upper = query.end ? Date.parse(query.end) : Infinity;
-            if (find(state.users, params.userId)?.settings?.timeZone !== "UTC" && rows.some(row => {
+            // lists-readonly-20261218021147869: a user's list of their own entries read each bound, sent with Z, the
+            // user's own offset or another one, as the wall-clock time of its UTC instant in the user's own zone.
+            // Another user's list is unmeasured, so outside UTC it answers only when no entry starts near a bound.
+            const zone = find(state.users, params.userId)?.settings?.timeZone;
+            const own = params.userId === userId && typeof zone === "string" && zone !== "UTC";
+            const read = (value) => own ? utcDigitsIn(Date.parse(value), zone) : Date.parse(value);
+            const lower = query.start ? read(query.start) : -Infinity;
+            const upper = query.end ? read(query.end) : Infinity;
+            if (lower === undefined || upper === undefined) return;
+            if (!own && zone !== "UTC" && rows.some(row => {
                 const start = Date.parse(row.timeInterval.start);
                 return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= maxZoneOffsetMs;
             })) return;

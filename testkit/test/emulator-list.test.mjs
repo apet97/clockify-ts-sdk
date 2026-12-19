@@ -80,14 +80,26 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
     await unknown(local, path + "task=a");
 });
 
-test("entry windows decline ambiguous wall time and incomplete filter projections", async () => {
+test("entry windows read the user's own bounds as wall-clock time and decline what was not measured", async () => {
     const local = seeded();
     const path = "/user/" + local.userId + "/time-entries?";
     const window = "start=2026-12-08T10:30:00Z&end=2026-12-08T11:30:00.000Z";
     assert.deepEqual(ids(await list(local, path + window)), ["second"]);
     const settings = local.state.users.find(row => row.id === local.userId).settings;
     settings.timeZone = "America/Los_Angeles";
-    await unknown(local, path + window);
+    // The digits of each bound's UTC instant are read on the user's own clock: 10:30Z is 10:30 in Los Angeles.
+    assert.deepEqual(await list(local, path + window), []);
+    assert.deepEqual(ids(await list(local, path + "start=2026-12-08T02:30:00Z&end=2026-12-08T03:30:00Z")), ["second"]);
+    // 01:30 happens twice in Los Angeles on 2026-11-01, so that bound has no single reading.
+    await unknown(local, path + "start=2026-11-01T01:30:00Z&end=2026-12-09T00:00:00Z");
+    // Another user's list was not measured: outside UTC it declines when an entry starts near a bound.
+    const other = local.state.users.find(row => row.id !== local.userId);
+    other.settings = { ...other.settings, timeZone: "America/Los_Angeles" };
+    local.state.entries.push({ ...structuredClone(local.state.entries.find(row => row.id === "second")), id: "theirs",
+        userId: other.id });
+    await unknown(local, "/user/" + other.id + "/time-entries?" + window);
+    other.settings.timeZone = "UTC";
+    assert.deepEqual(ids(await list(local, "/user/" + other.id + "/time-entries?" + window)), ["theirs"]);
     settings.timeZone = "UTC";
     delete local.state.entries.find(row => row.id === "first").tagIds;
     await unknown(local, path + "tags=x");
@@ -100,6 +112,18 @@ test("entry windows decline ambiguous wall time and incomplete filter projection
     const partial = createClockifyEmulator({ seed: { users: [{ id: "partial", status: "ACTIVE" }] } });
     await unknown(partial, "/users?email=dept.example");
     await unknown(partial, "/users?include-roles=true");
+});
+
+test("a seeded project without public takes the measured default visibility of the workspace", async () => {
+    const project = { id: "q", name: "Seeded", billable: true };
+    const local = createClockifyEmulator({ seed: { projects: [project] } });
+    const saved = local.state.projects.find(row => row.id === "q");
+    assert.equal(saved.public, local.workspace.workspaceSettings.isProjectPublicByDefault);
+    assert.equal(saved.archived, false);
+    assert.equal((await get(local, "/projects/q")).status, 200);
+    assert.equal((await get(local, "/user/" + local.userId + "/time-entries?project=q")).status, 200);
+    const stated = createClockifyEmulator({ seed: { projects: [{ ...project, public: false }] } });
+    assert.equal(stated.state.projects.find(row => row.id === "q").public, false);
 });
 
 test("workspace timers require an explicit page size when the contract defaults disagree", async () => {

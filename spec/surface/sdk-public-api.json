@@ -305,7 +305,10 @@
       "isExactWeeklyRange",
       "startOfDayIn",
       "entryListBounds",
-      "entryStartsIn"
+      "entryStartsIn",
+      "dayIn",
+      "localPeriod",
+      "entriesStartingIn"
     ],
     "./resolve": [
       "looksLikeClockifyId",

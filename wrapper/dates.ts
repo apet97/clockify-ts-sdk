@@ -1,5 +1,8 @@
 import { dates as datePolicy } from "./generated/behavior-policy.js";
 import { localWallClock, wallClockFormatter } from "./internal/wall-clock.js";
+import { iterAll, type IterOptions } from "./iter.js";
+import { DAYS_OF_WEEK, type ClockifyApi } from "./requests.js";
+import type { Workspace } from "./scoped-client.js";
 
 const DAY_MS = 86_400_000;
 
@@ -327,4 +330,96 @@ function compareInstants(left: { ms: number; rest: string }, right: { ms: number
     const a = left.rest.padEnd(width, "0");
     const b = right.rest.padEnd(width, "0");
     return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * The local calendar day (YYYY-MM-DD) of an instant in an IANA time zone, such as "2026-11-09" for
+ * "2026-11-10T03:00:00Z" in America/New_York. Use it for "today" in the user's zone: `dayIn(Date.now(), timeZone)`.
+ * Throws a RangeError for an invalid instant or a zone that does not exist.
+ */
+export function dayIn(instant: string | number | Date, timeZone: string): string {
+    const ms = instant instanceof Date ? instant.getTime() : typeof instant === "number" ? instant : Date.parse(instant);
+    if (!Number.isFinite(ms)) throw new RangeError(`dayIn: ${JSON.stringify(String(instant))} is not an instant`);
+    return new Date(localWallClock(wallClockFormatter(timeZone), ms)).toISOString().slice(0, 10);
+}
+
+/** The kinds of local period that {@link localPeriod} builds. */
+export type LocalPeriodKind = "day" | "week" | "month";
+
+/**
+ * Whole local calendar days in one time zone and the instants they cover. It is a report range
+ * (`{ from, through, timeZone }`, for `reportQuery`) and an entry window (`{ start, end }`, for `entryListBounds`,
+ * `entryStartsIn` and `entriesStartingIn`).
+ */
+export interface LocalPeriod {
+    /** The first local day, YYYY-MM-DD. */
+    readonly from: string;
+    /** The last local day, YYYY-MM-DD, inclusive. */
+    readonly through: string;
+    readonly timeZone: string;
+    /** The instant the first day starts in the zone (ISO 8601 UTC), inclusive. */
+    readonly start: string;
+    /** The instant the day after the last one starts in the zone (ISO 8601 UTC), exclusive. */
+    readonly end: string;
+}
+
+/**
+ * The local day, week or month that contains `day` (YYYY-MM-DD) in `timeZone`. A week starts on `weekStart`, default
+ * MONDAY: pass the user's own setting (`settings.weekStart` of `users.getCurrentUser`, or `workspaceProfile(...).weekStart`),
+ * since Clockify lets each user choose it. The instants come from {@link startOfDayIn}, so a day is 23 or 25 hours long
+ * across a daylight-saving change. Throws a RangeError for a day that is not in the calendar, a zone that does not
+ * exist, an unknown period or an unknown week start.
+ */
+export function localPeriod(
+    day: string,
+    options: { readonly timeZone: string; readonly period?: LocalPeriodKind; readonly weekStart?: ClockifyApi.DayOfWeek },
+): LocalPeriod {
+    const { timeZone, period = "day", weekStart = "MONDAY" } = options;
+    startOfDayIn(day, timeZone);
+    let from = day;
+    let next = addDays(day, 1);
+    if (period === "week") {
+        const first = DAYS_OF_WEEK.indexOf(weekStart);
+        if (first < 0) throw new RangeError(`localPeriod: ${JSON.stringify(weekStart)} is not a day of the week`);
+        // DAYS_OF_WEEK starts on MONDAY; getUTCDay counts from Sunday.
+        const weekday = (new Date(`${day}T00:00:00.000Z`).getUTCDay() + 6) % 7;
+        from = addDays(day, -((weekday - first + 7) % 7));
+        next = addDays(from, 7);
+    } else if (period === "month") {
+        from = `${day.slice(0, 8)}01`;
+        const date = new Date(`${from}T00:00:00.000Z`);
+        date.setUTCMonth(date.getUTCMonth() + 1);
+        next = date.toISOString().slice(0, 10);
+    } else if (period !== "day") {
+        throw new RangeError(`localPeriod: ${JSON.stringify(period)} is not day, week or month`);
+    }
+    return {
+        from,
+        through: addDays(next, -1),
+        timeZone,
+        start: startOfDayIn(from, timeZone),
+        end: startOfDayIn(next, timeZone),
+    };
+}
+
+/**
+ * Every time entry of one user that starts in `window` (such as a {@link localPeriod}), running ones included (their
+ * `timeInterval.end` is null). It lists `timeEntries.listForUser` with {@link entryListBounds} page by page and keeps
+ * the rows {@link entryStartsIn} accepts, so the answer is exact however Clockify reads the bounds. Pass a scoped
+ * client's or an add-on handler's `timeEntries`; an add-on handler declares `timeEntries.listForUser` in `uses`.
+ */
+export async function* entriesStartingIn(
+    timeEntries: Pick<Workspace["timeEntries"], "listForUser">,
+    userId: string,
+    window: { readonly start: string; readonly end: string },
+    options?: IterOptions,
+): AsyncGenerator<ClockifyApi.TimeEntry, void, void> {
+    const bounds = entryListBounds(window);
+    for await (const entry of iterAll(
+        (request: Parameters<typeof timeEntries.listForUser>[0]) => timeEntries.listForUser(request),
+        { userId, ...bounds },
+        options,
+    )) {
+        if (entryStartsIn(entry, window)) yield entry;
+    }
 }

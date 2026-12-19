@@ -33,6 +33,24 @@ export function wallClockInstant(text, timeZone) {
     return instant;
 }
 
+/**
+ * The one instant whose wall-clock time in timeZone has the UTC digits of `instant`, as the time-entry list reads a
+ * bound. Undefined where that wall-clock time is skipped or happens twice, or the zone is unknown.
+ */
+export function utcDigitsIn(instant, timeZone) {
+    if (!Number.isFinite(instant)) return;
+    const found = new Set();
+    try {
+        for (const probe of [instant - 2 * 86_400_000, instant, instant + 2 * 86_400_000]) {
+            const candidate = instant - zoneOffsetMs(probe, timeZone);
+            if (candidate + zoneOffsetMs(candidate, timeZone) === instant) found.add(candidate);
+        }
+    } catch {
+        return;
+    }
+    return found.size === 1 ? [...found][0] : undefined;
+}
+
 function zoneOffsetMs(instant, timeZone) {
     const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
     const part = Object.fromEntries(format.formatToParts(new Date(instant)).map(({ type, value }) => [type, Number(value)]));

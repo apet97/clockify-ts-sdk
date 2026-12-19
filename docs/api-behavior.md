@@ -352,7 +352,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   from a window that starts at `00:00Z`, fits the same rule. The recipe: zones run from UTC-12 to UTC+14, so
   `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps
   the entries that start in the window, whichever way Clockify reads the bounds; `startOfDayIn` gives the instant a
-  day starts in a zone. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day
+  day starts in a zone. `localPeriod` gives a user's local day, week (from their `weekStart`) or month as both a report
+  range and an entry window, and `entriesStartingIn` lists a user's entries in such a window this way. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day
   review reads up to 52 hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list`
   and `clk115 entries list`, send the bounds as given.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers in it.
