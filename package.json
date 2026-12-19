@@ -65,7 +65,9 @@
     "model:single-source": "node scripts/generate/single-source.mjs",
     "drift:live": "node scripts/ensure-generated-sdk.mjs && node scripts/drift/run.mjs --live",
     "drift:twin": "node scripts/ensure-generated-sdk.mjs && node scripts/drift/run.mjs --twin",
-    "drift:test": "node scripts/ensure-generated-sdk.mjs && node --test scripts/drift/*.test.mjs"
+    "drift:test": "node scripts/ensure-generated-sdk.mjs && node --test scripts/drift/*.test.mjs",
+    "docs:llms": "node scripts/generate-llms.mjs --write",
+    "docs:llms:check": "node scripts/generate-llms.mjs --check"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",

@@ -16,7 +16,7 @@
 	breaking-typecheck published-surface-diff \
 	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety workflow-parity lint-config \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
-	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
+	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality llms llms-drift model-drift \
 	wrapper-gates cli-gates mcp-gates \
 	ci-contract release-scripts performance-budgets performance-receipt sandbox-key-health mock-clockify \
 	operational-qualification operational-benchmark \
@@ -39,7 +39,7 @@ help:
 	'' \
 	'Regenerate committed truth surfaces:' \
 	'  make sdk-codegen  product-surface  openapi-operations  operation-parity  mcp-tool-manifest' \
-	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables' \
+	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables  llms' \
 	'' \
 	'Every leaf target is listed in .PHONY above.'
 
@@ -57,7 +57,7 @@ contract-gates: \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
 	cli-contract cli-write-safety workflow-parity lint-config \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
-	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality formal-anchors size-run
+	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality llms-drift model-drift formal-anchors size-run
 	npm run proofs:check
 
 release-proof: breaking-typecheck operation-coverage-run published-surface-diff
@@ -352,6 +352,13 @@ troubleshooting:
 	node scripts/generate-troubleshooting.mjs --write
 troubleshooting-drift:
 	node scripts/generate-troubleshooting.mjs --check
+llms:
+	node scripts/generate-llms.mjs --write
+llms-drift:
+	node --test scripts/generate-llms.test.mjs
+	node scripts/generate-llms.mjs --check
+model-drift:
+	node scripts/generate/cli.mjs drift
 readme-tables:
 	node scripts/update-readme-tables.mjs --write
 readme-tables-drift:

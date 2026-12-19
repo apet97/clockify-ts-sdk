@@ -6,24 +6,66 @@
 Pick the surface by the job: code uses `@apet97/clockify115-sdk`, scripts and terminals use `@apet97/clockify115-cli`, and
 MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the OS keychain, never from arguments.
 
-## Start here
+## Skills
 
-- [Skill for the command line](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-cli/SKILL.md): discovery, reads, writes, batches, exit codes
-- [Skill for the SDK](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-sdk/SKILL.md): operation catalog, safe updates, webhooks, errors
-- [Skill for the MCP server](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-mcp/SKILL.md): setup, tool choice, confirmation, read-only mode, recovery
-- [Recipes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/recipes.md): webhooks, nightly export, bulk import, agent setup
+- [clockify-cli](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-cli/SKILL.md): Read and change Clockify data from a shell or script with the clk115 command line - time entries, projects, invoices, reports, webhooks and every other public API operation.
+- [clockify-mcp](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-mcp/SKILL.md): Choose Clockify MCP tools (@apet97/clockify115-mcp), preview and confirm writes, read results and role limits.
+- [clockify-sdk](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-sdk/SKILL.md): Write TypeScript or JavaScript that calls the Clockify API with @apet97/clockify115-sdk - clients, pagination, safe updates, bulk work, webhooks and error handling.
+- [verify-clockify-invariants](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/.claude/skills/verify-clockify-invariants/SKILL.md): Check bounded TLA+ properties for Clockify SDK request retries, write outcomes, marker readback, page integrity, cancellation, bulk streams, rollback, testkit installations and faults, CLI batch workers and MCP admission, confirmation, recovery or drain.
 
 ## Reference
 
 - [Operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/openapi-operations.md): every operation with its method and path
-- [API behavior](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/api-behavior.md): what the live API does that its documentation does not say
+- [API behavior](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/api-behavior.md): what the live API does that its documentation does not say (generated from the model)
+- [Behaviour model](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/behavior-model.md): the model's claim families, evidence labels and how to query them
 - [Roles and permissions](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/roles-and-permissions.md): what the API answers a Member, a Project manager and a Team manager
 - [Error codes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/error-codes.md): the shared codes, their meaning and their recovery
-- [SDK README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/wrapper/README.md)
-- [CLI README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/README.md)
-- [MCP README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/mcp/README.md)
+- [Recipes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/recipes.md): webhooks, nightly export, bulk import, agent setup
+- [Testkit](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/testkit.md): the offline twin and recorded fixtures for tests without a live workspace
+- [SDK README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/wrapper/README.md): install, clients and entry points
+- [CLI README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/README.md): the clk115 command line
+- [MCP README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/mcp/README.md): the MCP server, tools and confirmation
+
+## SDK entry points
+
+`@apet97/clockify115-sdk` exports 106 root names and 50 subpaths. Import from the subpath:
+
+- `composed-fetch`, `create-client`, `errors`, `health`, `iter`, `expense-list`, `otel-hooks`, `paginated-list`, `rate-limit`, `scoped-client`, `webhook-events`, `webhooks`, `with-response`, `diagnostics`, `request-options`, `operation-receipt`, `money`, `invoice-body`, `dates`, `resolve`, `ensure`, `requests`, `reports`, `bulk`, `compose`, `error-codes`, `lookup`, `timer`, `updates`, `operations`, `addon-scopes`, `workspace-access`, `capabilities`, `intents`, `plan`, `sync`, `sync-sqlite`, `sync-postgres`, `changes`, `report-query`, `semantic`, `domain`, `bounded-fetch`, `lag`, `write-outcome`, `workspace-profile`, `webhook-codecs`, `behavior`, `behavior-model.json`, `behavior-model.schema.json`
+
+## Examples
+
+- [capabilities.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/capabilities.mjs): uses the root, `capabilities`
+- [changes.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/changes.mjs): uses `changes`, `create-client`, `webhooks`
+- [domain.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/domain.mjs): uses `create-client`, `domain`
+- [emulator-changes.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/emulator-changes.mjs): uses `changes`, `create-client`
+- [emulator.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/emulator.mjs): uses `create-client`, `webhooks`
+- [entry-fields.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/entry-fields.mjs): uses the root, `domain`, `intents`
+- [intents.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/intents.mjs): uses `create-client`
+- [lock-schedules.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/lock-schedules.mjs): uses `create-client`, `intents`
+- [plan.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/plan.mjs): uses `create-client`
+- [report-measures.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-measures.mjs): uses `create-client`, `report-query`
+- [report-query.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-query.mjs): uses `create-client`, `report-query`, `reports`
+- [sync.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/sync.mjs): uses `create-client`, `sync`, `sync-sqlite`, `webhooks`
+
+## Rules an agent must follow
+
+These values come from the behaviour model (`spec/model/behavior-model.json`); the SDK applies them at runtime.
+
+- Never send a write again after Clockify answered it, including a 429 (AM-4). Automatic repeats after a 429 are reads-only; a repeated PUT or DELETE needs per-operation evidence, and no operation has it. An answered write is
+  `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.
+- Reads retry at most 2 times on HTTP 408, 429, 500, 502, 503, 504, backing off from 1 s up to 60 s and honouring a server hint.
+  Add-on workspace calls use 0 retries. Add-on limit: 50 requests per 1 s per workspace.
+- Paginate with `iterAll` or `iterPages` (from `iter`), never one page. Walks start at page 1, request 50 rows (cap 200) and stop after 5000 pages.
+  The first page index is unknown per operation: webhook delivery history starts at page 0.
+- Keep every amount with its currency. Amount units, cross-currency totals and minor-unit precision are unknown in the model;
+  convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.
+- Request only the scopes an add-on uses: `scopesForOperations` (from `addon-scopes`). Of 175 operations, 148 have a recorded add-on scope,
+  5 are unverified and 22 are unreachable with an add-on token.
+- A value marked `unknown` in the model is not a server guarantee: check it, don't assume it.
 
 ## Optional
 
-- [MCP host compatibility](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-host-compatibility.md)
-- [Remote MCP operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-remote-operations.md)
+- [MCP host compatibility](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-host-compatibility.md): which hosts were tested and how
+- [Remote MCP operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-remote-operations.md): running the MCP server remotely
+
+Generated by `npm run docs:llms` from the model, the spec and the public API; `npm run docs:llms:check` fails on drift.
