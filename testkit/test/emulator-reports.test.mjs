@@ -270,6 +270,10 @@ test("an owner's summary groups one project, or one project and user, with the d
     assert.deepEqual([total.totalTime, total.totalBillableTime, total.totalAmount], [1349, 1349, 2698]);
     assert.deepEqual((await report(local, { ...groups("PROJECT"), dateRangeEnd: "2026-11-30T23:59:59.999Z" })).body,
         { totals: [], groupOne: [] });
+    // An empty summary with amounts is unrecorded; model decisions answer it with the recorded empty shape.
+    const empty = { ...groups("PROJECT", "USER"), amountShown: "EARNED", dateRangeEnd: "2026-11-30T23:59:59.999Z" };
+    assert.match((await report(local, empty, 501)).body.message, /empty report/);
+    assert.deepEqual((await report(seeded({ decisions: "model" }), empty)).body, { totals: [], groupOne: [] });
     const loose = seeded({}, [{ ...paid, projectId: null, tagIds: null }]);
     assert.match((await report(loose, groups("PROJECT"), 501)).body.message, /without a project/);
     assert.match((await report(local, { ...groups("PROJECT"), amountShown: "EARNED", amounts: ["EARNED"] }, 501)).body.message, /amounts/);
