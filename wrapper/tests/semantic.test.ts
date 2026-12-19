@@ -1,0 +1,232 @@
+import { DatabaseSync } from "node:sqlite";
+
+import fc from "fast-check";
+import { describe, expect, it, onTestFinished } from "vitest";
+
+import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { createSQLiteChangeStore } from "../changes.js";
+import { createClockifyClient } from "../create-client.js";
+import { iterAll } from "../iter.js";
+import { reportAmounts } from "../report-query.js";
+import {
+    addMoney, CurrencyMismatchError, dayOf, entryFacts, entryMetric, feedCsv, feedRow, feedRowFacts, FEED_COLUMNS, measure,
+    money, presentMoney, reportMoney, reportRowFacts, SEMANTIC_CATALOG, type EntryFacts, type FeedRow, type MetricName,
+} from "../semantic.js";
+
+type Measure = "EARNED" | "COST" | "PROFIT" | "HIDE_AMOUNT";
+interface TwinRows {
+    reportAmounts(seconds: number, billable: boolean, hourlyRate: number, costRate: number, measure: Measure):
+        { value: number; fields: Record<string, number> };
+    reportTotals(rows: readonly { value: number; seconds: number; billable: boolean }[], measure: Measure): unknown;
+}
+// The twin prices report rows and totals the way recorded Clockify reports do. It is an independent oracle.
+const twin = (await import(new URL("../../testkit/report-rows.mjs", import.meta.url).href)) as TwinRows;
+
+interface Work {
+    id: string; userId: string; projectId: string | null; start: string; seconds: number;
+    billable: boolean | null; rate: number | null; cost: number | null; currency: string | null;
+}
+
+const at = (start: string, seconds: number) => new Date(Date.parse(start) + seconds * 1000).toISOString();
+
+/** The API and sync mirror shape: rates carry their currency. */
+function apiEntry(w: Work) {
+    const rate = (amount: number | null) => (amount === null ? null : { amount, ...(w.currency && { currency: w.currency }) });
+    return {
+        id: w.id, userId: w.userId, projectId: w.projectId, billable: w.billable,
+        timeInterval: { start: w.start, end: at(w.start, w.seconds), duration: `PT${w.seconds}S` },
+        hourlyRate: rate(w.rate), costRate: rate(w.cost),
+    };
+}
+
+/** The detailed report shape: seconds, the row currency, and rate fields only when amounts are shown. */
+function reportRow(w: Work) {
+    const shown = w.rate !== null && w.cost !== null && w.billable !== null;
+    const priced = shown ? twin.reportAmounts(w.seconds, w.billable!, w.rate!, w.cost!, "EARNED").fields : {};
+    return {
+        _id: w.id, userId: w.userId, projectId: w.projectId, billable: w.billable, currency: w.currency,
+        timeInterval: { start: w.start, end: at(w.start, w.seconds), duration: w.seconds, timeZone: "America/New_York" },
+        ...priced,
+    };
+}
+
+function parseCsv(text: string): FeedRow[] {
+    const lines = text.trimEnd().split("\r\n");
+    const header = lines.shift()!.split(",");
+    expect(header).toEqual([...FEED_COLUMNS]);
+    const numeric = new Set(["durationSeconds", "hourlyRate", "costRate", "earned"]);
+    return lines.map((line) => Object.fromEntries(line.split(",").map((cell, i) => {
+        const column = header[i]!;
+        const value = cell === "" ? null : column === "billable" ? cell === "true" : numeric.has(column) ? Number(cell) : cell;
+        return [column, value];
+    })) as unknown as FeedRow);
+}
+
+const paths = {
+    api: (work: readonly Work[]) => work.map((w) => entryFacts(apiEntry(w))),
+    report: (work: readonly Work[]) => work.map((w) => reportRowFacts(reportRow(w))),
+    feed: (work: readonly Work[]) => parseCsv(feedCsv(work.map((w) => feedRow(entryFacts(apiEntry(w)), "America/New_York"))))
+        .map(feedRowFacts),
+};
+const metrics: MetricName[] = ["duration", "billableDuration", "earned", "cost"];
+
+describe("one meaning for every number", () => {
+    const fixed: Work[] = [
+        // Two entries either side of the 2026-03-08 New York DST change and one on the UTC day after.
+        { id: "e1", userId: "u1", projectId: "p1", start: "2026-03-08T06:30:00Z", seconds: 5400, billable: true, rate: 12345, cost: 5000, currency: "USD" },
+        { id: "e2", userId: "u1", projectId: "p1", start: "2026-03-08T07:30:00Z", seconds: 1800, billable: true, rate: 9999, cost: 4000, currency: "USD" },
+        { id: "e3", userId: "u2", projectId: "p2", start: "2026-03-09T03:00:00Z", seconds: 3601, billable: false, rate: 8000, cost: 3000, currency: "USD" },
+        { id: "e4", userId: "u2", projectId: null, start: "2026-03-09T15:00:00Z", seconds: 61, billable: true, rate: 1, cost: 0, currency: "USD" },
+    ];
+
+    it("gives the same totals through API entries, detailed report rows, a CSV feed and report totals", () => {
+        for (const metric of metrics) {
+            for (const groupBy of ["none", "day", "project", "user"] as const) {
+                const options = { groupBy, timeZone: "America/New_York" };
+                const api = measure(metric, paths.api(fixed), options);
+                expect(measure(metric, paths.report(fixed), options), `${metric} by ${groupBy}`).toEqual(api);
+                expect(measure(metric, paths.feed(fixed), options), `${metric} by ${groupBy}`).toEqual(api);
+            }
+        }
+        expect(measure("duration", paths.api(fixed), { groupBy: "day", timeZone: "America/New_York" }).map((g) => [g.key, g.seconds]))
+            .toEqual([["2026-03-08", 10801], ["2026-03-09", 61]]);
+        expect(measure("duration", paths.api(fixed), { groupBy: "day" }).map((g) => [g.key, g.seconds]))
+            .toEqual([["2026-03-08", 7200], ["2026-03-09", 3662]]);
+        expect(measure("duration", paths.api(fixed), { groupBy: "day", timeZone: "Asia/Tokyo" }).map((g) => g.key))
+            .toEqual(["2026-03-08", "2026-03-09", "2026-03-10"]);
+
+        const priced = fixed.map((w) => ({ ...twin.reportAmounts(w.seconds, w.billable!, w.rate!, w.cost!, "EARNED"), seconds: w.seconds, billable: w.billable! }));
+        const fromReport = reportMoney(reportAmounts([twin.reportTotals(priced, "EARNED")] as never), "TOTAL");
+        const [earned] = measure("earned", paths.api(fixed));
+        expect(fromReport.unknown).toBe(0);
+        expect(fromReport.money.map(presentMoney)).toEqual(earned!.money.map(presentMoney));
+        expect(earned!.money.map(presentMoney)).toEqual([money(Math.round((12345 * 5400 + 9999 * 1800 + 61) / 3600), "USD")]);
+    });
+
+    it("keeps hidden report amounts unknown instead of zero", () => {
+        const hidden = Object.fromEntries(Object.entries(reportRow(fixed[0]!))
+            .filter(([key]) => !["rate", "costRate", "amount", "costAmount", "profitAmount"].includes(key)));
+        const facts = reportRowFacts(hidden);
+        expect(entryMetric("earned", facts)).toEqual({ known: false, reason: "hidden" });
+        const [group] = measure("earned", [facts, ...paths.api(fixed.slice(1, 2))]);
+        expect(group).toMatchObject({ complete: false, unknown: 1, reasons: ["hidden"], money: [money(9999 / 2, "USD")] });
+    });
+
+    it("rounds once, half away from zero, and only at presentation", () => {
+        expect(presentMoney(money(2.5, "EUR"))).toEqual(money(3, "EUR"));
+        expect(presentMoney(money(-2.5, "EUR"))).toEqual(money(-3, "EUR"));
+        expect(presentMoney(money(2.4999, "EUR"))).toEqual(money(2, "EUR"));
+        // Three entries of 1/3 minor unit each total exactly one: no per-entry rounding.
+        const third = (id: string): Work => ({ id, userId: "u", projectId: "p", start: "2026-01-01T00:00:00Z", seconds: 1200, billable: true, rate: 1, cost: 0, currency: "EUR" });
+        expect(measure("earned", paths.api([third("a"), third("b"), third("c")]))[0]!.money).toEqual([money(1, "EUR")]);
+        expect(SEMANTIC_CATALOG.metrics.earned.rounding).toContain("half away from zero");
+    });
+
+    it("refuses to add different currencies and rejects money without a currency", () => {
+        expect(() => addMoney(money(1, "USD"), money(1, "EUR"))).toThrow(CurrencyMismatchError);
+        expect(addMoney(money(1, "USD"), money(2.5, "USD"))).toEqual(money(3.5, "USD"));
+        expect(() => money(1, "usd")).toThrow(TypeError);
+        expect(entryMetric("earned", entryFacts({ id: "x", billable: true, hourlyRate: { amount: 100 },
+            timeInterval: { start: "2026-01-01T00:00:00Z", end: "2026-01-01T01:00:00Z" } }))).toEqual({ known: false, reason: "missing-currency" });
+        expect(entryMetric("duration", entryFacts({ id: "x", timeInterval: { start: "2026-01-01T00:00:00Z", end: null } })))
+            .toEqual({ known: false, reason: "running" });
+        expect(dayOf("2026-11-01T05:30:00Z", "America/New_York")).toBe("2026-11-01");
+    });
+});
+
+const currency = fc.constantFrom("USD", "EUR", "JPY");
+const work = fc.record({
+    id: fc.uuid(), userId: fc.constantFrom("u1", "u2"), projectId: fc.constantFrom("p1", "p2", null),
+    start: fc.integer({ min: Date.parse("2026-01-01T00:00:00Z"), max: Date.parse("2026-12-31T00:00:00Z") })
+        .map((ms) => new Date(ms - (ms % 1000)).toISOString()),
+    seconds: fc.integer({ min: 0, max: 86_400 }),
+    billable: fc.option(fc.boolean(), { freq: 5 }),
+    rate: fc.option(fc.integer({ min: 0, max: 1_000_000 }), { freq: 4 }),
+    cost: fc.option(fc.integer({ min: 0, max: 1_000_000 }), { freq: 4 }),
+    currency: fc.option(currency, { freq: 8 }),
+});
+const ledger = fc.uniqueArray(work, { selector: (w) => w.id, maxLength: 40 });
+
+/** An independent reference for earned: integer minor-unit seconds per currency, unknowns counted. */
+function reference(rows: readonly Work[]) {
+    const sums = new Map<string, bigint>();
+    let unknown = 0;
+    for (const w of rows) {
+        if (w.billable === null) unknown++;
+        else if (!w.billable) continue;
+        else if (w.rate === null || w.currency === null) unknown++;
+        else sums.set(w.currency, (sums.get(w.currency) ?? 0n) + BigInt(w.rate) * BigInt(w.seconds));
+    }
+    return { unknown, money: [...sums].sort(([a], [b]) => a.localeCompare(b)).map(([c, v]) => money(Number(v) / 3600, c)) };
+}
+
+describe("the sync engine shares the layer", () => {
+    it("gives the same totals from a synced mirror as from listing entries in the twin", async () => {
+        const local = createClockifyEmulator({ rateLimit: false });
+        const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false }).workspace(local.workspaceId);
+        const projectId = String(local.state.projects[2]!.id);
+        for (const [hour, minutes] of [[9, 30], [23, 45]] as const) {
+            const start = `2026-02-01T${String(hour).padStart(2, "0")}:00:00Z`;
+            await ws.timeEntries.create({ start, end: at(start, minutes * 60), projectId, description: "work" });
+        }
+        const db = new DatabaseSync(":memory:");
+        const feed = ws.changes({ storage: createSQLiteChangeStore(db, "semantic") });
+        onTestFinished(async () => { await feed.close(); db.close(); });
+        await feed.reconcile();
+        const mirrored = (await feed.snapshot()).records.filter((r) => r.kind === "timeEntries" && r.data.userId === local.userId).map((r) => entryFacts(r.data));
+        const listed: EntryFacts[] = [];
+        for await (const row of iterAll((request: object) => ws.timeEntries.listForUser({ userId: local.userId, ...request }), {})) {
+            listed.push(entryFacts(row));
+        }
+        expect(mirrored.length).toBeGreaterThanOrEqual(2);
+        for (const metric of ["duration", "billableDuration", "earned"] as const) {
+            const options = { groupBy: "day" as const, timeZone: "America/Los_Angeles" };
+            expect(measure(metric, mirrored, options)).toEqual(measure(metric, listed, options));
+        }
+    });
+});
+
+describe("properties of the semantic layer", () => {
+    it("never mixes currencies: each currency total is that currency's own sum", () => {
+        fc.assert(fc.property(ledger, (rows) => {
+            const [group] = measure("earned", paths.api(rows));
+            const expected = reference(rows);
+            if (!rows.length) return;
+            expect(group!.money).toEqual(expected.money);
+            expect(new Set(group!.money.map((m) => m.currency)).size).toBe(group!.money.length);
+            expect(group!.unknown).toBe(expected.unknown);
+        }), { numRuns: 300 });
+    });
+
+    it("never sums an unknown as zero: unknown members leave known totals unchanged and the group incomplete", () => {
+        const unknownRow = work.map((w) => ({ ...w, billable: true, rate: null }));
+        fc.assert(fc.property(ledger, fc.array(unknownRow, { minLength: 1, maxLength: 5 }), (rows, extra) => {
+            const known = rows.filter((w) => w.billable !== null && (!w.billable || (w.rate !== null && w.currency !== null)));
+            const extended = [...known, ...extra.map((w, i) => ({ ...w, id: `unknown-${i}` }))];
+            const [base] = measure("earned", paths.api(known));
+            const [mixed] = measure("earned", paths.api(extended));
+            expect(mixed!.money).toEqual(base?.money ?? []);
+            expect(mixed!.complete).toBe(false);
+            expect(mixed!.unknown).toBe(extra.length);
+            const [duration] = measure("billableDuration", paths.api(extended.map((w) => ({ ...w, billable: null }))));
+            expect(duration!.seconds).toBeNull();
+            expect(duration!.unknown).toBe(extended.length);
+        }), { numRuns: 200 });
+    });
+
+    it("computes the same metric through the API, report and feed paths", () => {
+        // Report rows show amounts only with a known billable flag and both rates, so generate those.
+        const priced = work.chain((w) => fc.record({
+            billable: fc.boolean(), rate: fc.integer({ min: 0, max: 1_000_000 }), cost: fc.integer({ min: 0, max: 1_000_000 }),
+            currency,
+        }).map((known) => ({ ...w, ...known })));
+        fc.assert(fc.property(fc.uniqueArray(priced, { selector: (w) => w.id, maxLength: 30 }), fc.constantFrom(...metrics),
+            fc.constantFrom("none", "day", "project", "user" as const), (rows, metric, groupBy) => {
+                const options = { groupBy, timeZone: "Europe/Berlin" };
+                const api = measure(metric, paths.api(rows), options);
+                const viaReport: EntryFacts[] = paths.report(rows);
+                expect(measure(metric, viaReport, options)).toEqual(api);
+                expect(measure(metric, paths.feed(rows), options)).toEqual(api);
+            }), { numRuns: 200 });
+    });
+});

@@ -13,7 +13,10 @@ import { regionName } from "./internal/routing.js";
 import { warnOnce } from "./internal/warn-once.js";
 import { workIntents } from "./internal/work-intents.js";
 import { iterAll, type IterOptions, readCompleteRecord } from "./iter.js";
-import { MutationPlanError, type ApplyOptions, type ApplyResult, type WorkspaceChange, type WorkspacePlan } from "./plan.js";
+import {
+    MutationPlanError, type ApplyOptions, type ApplyResult, type ReconciliationReport, type WorkspaceChange,
+    type WorkspacePlan,
+} from "./plan.js";
 import type { ApprovalsClient } from "./src/api/resources/approvals/client/Client.js";
 import type { AuditLogReportClient } from "./src/api/resources/auditLogReport/client/Client.js";
 import type { BalanceAssignmentClient } from "./src/api/resources/balanceAssignment/client/Client.js";
@@ -209,6 +212,13 @@ export class Workspace {
         const config = { ...options };
         const { applyPlan } = await import("./internal/plan-engine.js");
         return applyPlan(this, this.client, this.writeContext(), snapshot, config);
+    }
+
+    /** Compare a plan's desired state with its journal and with Clockify. Sends reads only. */
+    async reconcile(plan: WorkspacePlan, options: { journal?: PlanJournal } = {}): Promise<ReconciliationReport> {
+        const snapshot = snapshotJson(plan);
+        const { reconcileWorkspacePlan } = await import("./internal/plan-engine.js");
+        return reconcileWorkspacePlan(this, this.client, this.writeContext(), snapshot, options.journal);
     }
 
     get approvals(): ScopedResource<ApprovalsClient> {

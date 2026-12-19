@@ -437,6 +437,16 @@
         "default": "./dist/cjs/report-query.js"
       }
     },
+    "./semantic": {
+      "import": {
+        "types": "./dist/esm/semantic.d.ts",
+        "default": "./dist/esm/semantic.js"
+      },
+      "require": {
+        "types": "./dist/cjs/semantic.d.ts",
+        "default": "./dist/cjs/semantic.js"
+      }
+    },
     "./domain": {
       "import": {
         "types": "./dist/esm/domain.d.ts",

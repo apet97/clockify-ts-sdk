@@ -22,6 +22,9 @@
       "publicExports": [
         ".",
         "./addon-scopes",
+        "./behavior",
+        "./behavior-model.json",
+        "./behavior-model.schema.json",
         "./bounded-fetch",
         "./bulk",
         "./capabilities",
@@ -55,6 +58,7 @@
         "./requests",
         "./resolve",
         "./scoped-client",
+        "./semantic",
         "./sync",
         "./sync-postgres",
         "./sync-sqlite",
