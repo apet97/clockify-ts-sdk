@@ -1,39 +1,14 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { treeDigest } from "./lib/tree-digest.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packageName = "@apet97/clockify115-sdk";
 const artifactTree = "wrapper/dist";
 const dist = path.join(root, artifactTree);
-
-async function listFiles(dir) {
-    const files = [];
-    async function walk(current) {
-        for (const entry of (await readdir(current)).sort()) {
-            const absolute = path.join(current, entry);
-            const info = await stat(absolute);
-            if (info.isDirectory()) await walk(absolute);
-            else if (info.isFile()) files.push(path.relative(dir, absolute).replace(/\\/g, "/"));
-        }
-    }
-    await walk(dir);
-    return files.sort();
-}
-
-async function hashTree(dir) {
-    const hash = createHash("sha256");
-    for (const file of await listFiles(dir)) {
-        hash.update(file);
-        hash.update("\0");
-        hash.update(await readFile(path.join(dir, file)));
-        hash.update("\0");
-    }
-    return hash.digest("hex");
-}
 
 function buildWrapper() {
     execFileSync("npm", ["run", "build", "-w", packageName], {
@@ -44,12 +19,9 @@ function buildWrapper() {
 }
 
 buildWrapper();
-const firstHash = await hashTree(dist);
-const firstCount = (await listFiles(dist)).length;
-
+const { hash: firstHash, count: firstCount } = await treeDigest(dist);
 buildWrapper();
-const secondHash = await hashTree(dist);
-const secondCount = (await listFiles(dist)).length;
+const { hash: secondHash, count: secondCount } = await treeDigest(dist);
 
 if (firstHash !== secondHash || firstCount !== secondCount) {
     console.error(
