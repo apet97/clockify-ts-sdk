@@ -3,6 +3,8 @@ import type { UnbrandedNumber } from "./internal/domain-brand.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import type { ChangeDiff, PlanEntityId, WorkspaceChange } from "./internal/plan-diff.js";
 import type { JournalRecord, PlanJournal } from "./internal/plan-journal.js";
+import { describeItem, planHeadline } from "./internal/plan-report.js";
+import type { ClockifyLag } from "./lag.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 
 export { parseWorkspaceChanges, previousPlanValues, type ChangeDiff, type WorkspaceChange } from "./internal/plan-diff.js";
@@ -47,6 +49,10 @@ export interface PlanProgress {
     readonly journalKey: string;
     readonly record?: JournalRecord;
     readonly error?: unknown;
+    /** Set when a read of Clockify settled an uncertain outcome. */
+    readonly resolution?: "read-back";
+    /** Why a reconcile item stays unresolved. */
+    readonly reason?: string;
 }
 
 export interface ApplyOptions {
@@ -55,6 +61,20 @@ export interface ApplyOptions {
     readonly journal?: PlanJournal;
     /** Called after journal finalization. Throwing stops the loop without discarding completed work. */
     readonly onProgress?: (item: PlanProgress) => void | Promise<void>;
+    /**
+     * Settle uncertain items by reading Clockify (default true). A confirmed absent create, an update
+     * still showing its old values or a delete still present is sent once more; anything else stays reconcile.
+     */
+    readonly readBack?: boolean;
+    /**
+     * Treat a pending journal record as abandoned: no other worker can still be sending it, for example
+     * after a crashed single worker restarts. Without it a pending item is resolved only when found applied.
+     */
+    readonly recoverPending?: boolean;
+    /** Lag policy for read-back waits. Defaults to the behaviour model's policy. */
+    readonly lag?: ClockifyLag;
+    /** End with a reconciliation report. It costs one read per item, so it is off by default. */
+    readonly report?: boolean;
 }
 
 export interface ApplyResult {
@@ -63,6 +83,51 @@ export interface ApplyResult {
     readonly skipped: UnbrandedNumber;
     readonly unchanged: UnbrandedNumber;
     readonly results: readonly PlanProgress[];
+    readonly report?: ReconciliationReport;
+}
+
+/**
+ * One item's desired, applied (journal) and observed (Clockify) state. match: observed equals desired.
+ * drift: committed but Clockify shows other values. missing: committed but the record is gone.
+ * not-applied: never committed and Clockify shows no effect. unknown: unresolved or unreadable.
+ */
+export interface ReconciliationItem {
+    readonly key: string;
+    readonly action: WorkspaceChange["action"];
+    readonly kind: PlannedChange["kind"];
+    /** The fields this change sets, or null for a delete (desired absent). */
+    readonly desired: Readonly<Record<string, unknown>> | null;
+    readonly applied: { readonly state: JournalRecord["state"] | "none"; readonly entityId?: PlanEntityId };
+    readonly observed:
+        | { readonly status: "present"; readonly value: Readonly<Record<string, unknown>> }
+        | { readonly status: "absent" }
+        | { readonly status: "unidentified" }
+        | { readonly status: "unreadable"; readonly reason: string };
+    readonly verdict: "match" | "drift" | "missing" | "not-applied" | "unknown";
+    readonly differences?: readonly string[];
+}
+
+export interface ReconciliationReport {
+    readonly planId: string;
+    /** Every item matches its desired state. */
+    readonly converged: boolean;
+    readonly counts: {
+        readonly match: UnbrandedNumber; readonly drift: UnbrandedNumber; readonly missing: UnbrandedNumber;
+        readonly notApplied: UnbrandedNumber; readonly unknown: UnbrandedNumber;
+    };
+    readonly items: readonly ReconciliationItem[];
+}
+
+export interface PlanDescription {
+    /** For example "This will create 40 projects and change 3 rates." */
+    readonly headline: string;
+    /** One line per item with old and new values. */
+    readonly lines: readonly string[];
+}
+
+/** Human-readable approval text for a plan. Sends nothing. */
+export function describePlan(plan: Pick<WorkspacePlan, "items">): PlanDescription {
+    return { headline: planHeadline(plan.items), lines: plan.items.map(describeItem) };
 }
 
 export class MutationPlanError extends Error {
@@ -76,3 +141,4 @@ export class MutationPlanError extends Error {
     }
 }
 brandErrorClass(MutationPlanError, "MutationPlanError");
+export { createSQLitePlanJournal } from "./internal/plan-sqlite.js";

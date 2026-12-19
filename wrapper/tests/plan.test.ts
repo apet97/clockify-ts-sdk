@@ -164,14 +164,14 @@ describe("journaled execution", () => {
             },
         });
         const plan = await ws.plan([create(), create("shift-2")]);
-        const first = await ws.apply(plan, { budget: 2 });
+        const first = await ws.apply(plan, { budget: 2, readBack: false });
         expect(first.complete).toBe(false);
         expect(first.results).toHaveLength(1);
         const uncertain = first.results[0]!;
         expect(uncertain.status).toBe("reconcile");
         const entry = server.state.entries.find((e) => e.description === "shift-1")!;
         expect(entry.id).toBeTruthy();
-        const second = await ws.apply(plan, { budget: 2 });
+        const second = await ws.apply(plan, { budget: 2, readBack: false });
         expect(second.results[0]?.status).toBe("reconcile");
         expect(writes()).toHaveLength(1);
         await resolveMutation(ws.planJournal, uncertain.journalKey, uncertain.record!, { outcome: "applied", entityId: String(entry.id) });
@@ -187,9 +187,9 @@ describe("journaled execution", () => {
             },
         });
         const plan = await ws.plan([create()]);
-        const first = await ws.apply(plan, { budget: 1 });
+        const first = await ws.apply(plan, { budget: 1, readBack: false });
         expect(first.results[0]).toMatchObject({ status: "reconcile", record: { state: "reconcile" } });
-        expect((await ws.apply(plan, { budget: 1 })).complete).toBe(false);
+        expect((await ws.apply(plan, { budget: 1, readBack: false })).complete).toBe(false);
     });
 
     it("does not dispatch again after the server accepts a write and the journal fails to finalize it", async () => {
@@ -214,11 +214,11 @@ describe("journaled execution", () => {
         let reject = true;
         const { ws } = await setup({ failRequest: ({ method }) => method === "POST" && reject ? 400 : undefined });
         const plan = await ws.plan([create()]);
-        const first = await ws.apply(plan, { budget: 1 });
+        const first = await ws.apply(plan, { budget: 1, readBack: false });
         expect(first.results[0]?.status).toBe("reconcile");
         expect(writes()).toHaveLength(1);
         reject = false;
-        expect((await ws.apply(plan, { budget: 1 })).results[0]?.status).toBe("reconcile");
+        expect((await ws.apply(plan, { budget: 1, readBack: false })).results[0]?.status).toBe("reconcile");
         expect(writes()).toHaveLength(1);
     });
 

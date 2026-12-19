@@ -1,4 +1,5 @@
 import { classifyWriteOutcome } from "../errors.js";
+import { createClockifyLag, type ClockifyLag } from "../lag.js";
 import { callOperation } from "../operations.js";
 import {
     MutationPlanError, type ApplyOptions, type ApplyResult, type PlanCounts, type PlannedChange, type PlanProgress,
@@ -13,9 +14,11 @@ import { isRecord } from "./is-record.js";
 import { changeDiff, validateChange, type ChangeDiff } from "./plan-diff.js";
 import { planDigest, snapshotJson } from "./plan-digest.js";
 import {
-    finishMutation, inspectMutation, reserveMutation, type JournalRecord, type PlanJournal,
+    finishMutation, inspectMutation, reserveMutation, resolveMutation, type JournalRecord, type PlanJournal,
 } from "./plan-journal.js";
 import { planDependencies, preflight } from "./plan-preflight.js";
+import { readBackChange } from "./plan-readback.js";
+import { reconcilePlan } from "./plan-report.js";
 
 function counts(items: readonly PlannedChange[]): PlanCounts {
     const creates = items.filter((item) => item.kind === "create").length;
@@ -103,7 +106,7 @@ async function confirmFresh(
     return current;
 }
 
-type Outcome = Pick<PlanProgress, "status" | "record" | "error" | "entityId">;
+type Outcome = Pick<PlanProgress, "status" | "record" | "error" | "entityId" | "resolution" | "reason">;
 
 function known(record: JournalRecord): Outcome {
     return {
@@ -138,10 +141,57 @@ async function dispatch(
     return { status: "applied", record, ...(id && { entityId: id }) };
 }
 
+interface Settle {
+    client: ClockifyApiClient;
+    workspaceId: string;
+    userId: string | undefined;
+    journal: PlanJournal;
+    lag: ClockifyLag;
+    recoverPending: boolean;
+}
+
+/**
+ * Resolve a reconcile outcome by reading Clockify. Found applied: commit. Confirmed not applied:
+ * mark failed and send once more. Unknown: stop. A pending record may still have a live owner whose
+ * own finalization must not be preempted, so it is read only with recoverPending.
+ */
+async function settleOutcome(env: Settle, item: PlannedChange, outcome: Outcome): Promise<Outcome> {
+    const { client, workspaceId, journal } = env;
+    if (outcome.record?.state === "pending" && !env.recoverPending) {
+        return { ...outcome, reason: "A pending write may still have a live owner." };
+    }
+    for (let resent = false; ;) {
+        const record = outcome.record!;
+        const result = await readBackChange(client, workspaceId, env.userId, item, env.lag);
+        if (result.outcome === "applied") {
+            const entityId = result.entityId ?? record.entityId;
+            const settled = await resolveMutation(journal, item.journalKey, record,
+                { outcome: "applied", ...(entityId && { entityId }) });
+            return { status: "applied", record: settled, resolution: "read-back", ...(entityId && { entityId }) };
+        }
+        if (result.outcome === "unknown") return { ...outcome, reason: result.reason };
+        if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };
+        await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });
+        outcome = await dispatch(client, workspaceId, journal, item);
+        resent = true;
+        if (outcome.status !== "reconcile") return outcome;
+    }
+}
+
+export async function reconcileWorkspacePlan(
+    ws: Workspace, client: ClockifyApiClient, context: WorkspaceContext, plan: WorkspacePlan, journal: PlanJournal = ws.planJournal,
+) {
+    return reconcilePlan(client, ws.workspaceId, plan, journal, context.userId);
+}
+
 export async function applyPlan(
     ws: Workspace, client: ClockifyApiClient, context: WorkspaceContext, plan: WorkspacePlan, options: ApplyOptions,
 ): Promise<ApplyResult> {
-    const { budget, onProgress, journal = ws.planJournal } = options;
+    const { budget, onProgress, journal = ws.planJournal, readBack = true, recoverPending = false, report = false } = options;
+    const env: Settle = {
+        client, workspaceId: ws.workspaceId, userId: context.userId, journal, recoverPending,
+        lag: options.lag ?? createClockifyLag(),
+    };
     await validatePlan(ws, context, plan, budget);
 
     const prior = new Map<PlannedChange, Outcome>();
@@ -186,6 +236,7 @@ export async function applyPlan(
                 outcome = await dispatch(client, ws.workspaceId, journal, item);
             }
         }
+        if (outcome.status === "reconcile" && readBack && outcome.record) outcome = await settleOutcome(env, item, outcome);
         const result: PlanProgress = Object.freeze({
             ...outcome, key: item.change.key, action: item.change.action, position: index + 1,
             total: plan.items.length, journalKey: item.journalKey,
@@ -211,5 +262,8 @@ export async function applyPlan(
         await onProgress?.(result);
         if (!complete) break;
     }
-    return { complete, applied, skipped, unchanged, results };
+    return {
+        complete, applied, skipped, unchanged, results,
+        ...(report && { report: await reconcilePlan(client, ws.workspaceId, plan, journal, context.userId) }),
+    };
 }
