@@ -117,7 +117,7 @@ function appendSeed(mock, seed) {
  */
 export function seedWorkspace({
     role, profile = "a", scenarios = [], reportRounding, lockSchedule, customFieldType,
-    now = "2026-12-16T12:00:00Z", workspaceId = id("1"), userId = id("2"), seed = {},
+    now = "2026-12-16T12:00:00Z", workspaceId = id("1"), userId = id("2"), seed = {}, timeZone,
 } = {}, listener) {
     const rounding = roundingProfiles.get(reportRounding);
     if (reportRounding !== undefined && !rounding) throw new TypeError("Unknown report rounding profile.");
@@ -137,6 +137,7 @@ export function seedWorkspace({
         throw new TypeError("workspaceId and userId must be non-empty strings.");
     }
     if (userId === FX.otherUserId) throw new TypeError("userId conflicts with the other role fixture.");
+    if (timeZone !== undefined && !knownTimeZone(timeZone)) throw new TypeError("Use an IANA timeZone such as Europe/Belgrade.");
     const locked = selected.has("locked");
     const archived = selected.has("archived");
     const dst = selected.has("dst");
@@ -158,7 +159,7 @@ export function seedWorkspace({
     const mock = createMockClockifyServer({
         workspaceId, userId, roleProfile: { role, profile, now, matrix, lockSnapshot: snapshot, entryField, scenarioSettings },
         exactLastPage: true,
-        userTimeZone: dst ? "America/Los_Angeles" : "UTC", entryListWindow: dst ? "user_wall_clock" : "instant",
+        userTimeZone: timeZone ?? (dst ? "America/Los_Angeles" : "UTC"), entryListWindow: dst ? "user_wall_clock" : "instant",
     }, listener);
     const { state, workspace } = mock;
     state.scenarios = Object.freeze([...selected]);
@@ -214,4 +215,12 @@ export function seedWorkspace({
     }
     appendSeed(mock, seed);
     return mock;
+}
+
+function knownTimeZone(timeZone) {
+    try {
+        return typeof timeZone === "string" && Boolean(new Intl.DateTimeFormat("en-US", { timeZone }));
+    } catch {
+        return false;
+    }
 }

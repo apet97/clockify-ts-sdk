@@ -967,3 +967,26 @@ test("each automatic named record and user delivery decodes as the event on its 
     }, "PATCH"), "USER_UPDATED");
     assert.equal(user.id, id);
 });
+
+test("currency and time zone switches change the workspace, the caller profile and the viewer token", async () => {
+    const local = emulateAddon({ manifest, currency: "EUR", timeZone: "Europe/Belgrade" });
+    try {
+        const workspace = await (await call(local, "")).json();
+        assert.deepEqual(workspace.currencies.filter(item => item.isDefault).map(item => item.code), ["EUR"]);
+        assert.equal(JSON.stringify(workspace).includes('"USD"'), false);
+        const caller = local.state.users.find(user => user.id === local.userId);
+        assert.equal(caller.settings.timeZone, "Europe/Belgrade");
+        let viewer;
+        const spy = emulateAddon({ manifest, timeZone: "Asia/Tokyo", handler(request) {
+            viewer = new URL(request.url).searchParams.get("auth_token");
+            return new Response(null, { status: 204 });
+        } });
+        await spy.sendComponent();
+        assert.equal(fromBase64(viewer.split(".")[1]).timezone, "Asia/Tokyo");
+        await spy.close();
+    } finally {
+        await local.close();
+    }
+    assert.throws(() => emulateAddon({ manifest, currency: "euro" }), /three-letter/);
+    assert.throws(() => emulateAddon({ manifest, timeZone: "Mars/Olympus" }), /IANA/);
+});

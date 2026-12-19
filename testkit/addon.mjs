@@ -386,7 +386,7 @@ export function emulateAddon(options) {
         return result;
     }
 
-    function viewerToken({ theme = "DEFAULT", language = "EN", timezone = "UTC", role = local.role } = {}) {
+    function viewerToken({ theme = "DEFAULT", language = "EN", timezone = options.timeZone ?? "UTC", role = local.role } = {}) {
         if (!emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
         return tokens.jwt("viewer", { ...urls, user: userId, workspaceRole: role.toUpperCase(), theme, language, timezone });
     }

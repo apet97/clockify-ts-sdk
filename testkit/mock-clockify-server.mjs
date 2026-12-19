@@ -973,6 +973,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         };
     };
 
+    const defaultCurrency = () => (workspace.currencies.find((currency) => currency.isDefault) ?? workspace.currencies[0]).code;
     async function handle({ req, res, url, parts, json, readBody, page }) {
         const method = req.method;
         const unmeasured = () => (owner ? "unmeasured" : "not_found");
@@ -1103,13 +1104,13 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 if (record && method === "PUT" && rest.length === 5 && (rest[4] === "hourly-rate" || rest[4] === "cost-rate")) {
                     const body = await readBody(req);
                     const billable = rest[4] === "hourly-rate";
-                    return answer(switched(billable ? "task.rate_set" : "task.cost_rate_set"), () => Object.assign(record, { [billable ? "hourlyRate" : "costRate"]: { amount: body.amount, currency: "USD" } }), context);
+                    return answer(switched(billable ? "task.rate_set" : "task.cost_rate_set"), () => Object.assign(record, { [billable ? "hourlyRate" : "costRate"]: { amount: body.amount, currency: defaultCurrency() } }), context);
                 }
                 if (method === "PUT" && rest.length === 5 && sub === "users" && rest[4] === "cost-rate") {
                     const body = await readBody(req);
                     return answer(switched("project.user_cost_rate_set"), () => {
                         const member = onRecord.memberships.find((item) => item.userId === subId);
-                        if (member) member.costRate = { amount: body.amount, currency: "USD" };
+                        if (member) member.costRate = { amount: body.amount, currency: defaultCurrency() };
                         return onRecord;
                     }, context);
                 }
@@ -1209,7 +1210,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 const body = await readBody(req);
                 return answer(measured("project.user_rate_set_switch_on") ? "project.user_rate_set_switch_on" : "project.user_rate_set", () => {
                     const member = target.memberships.find((item) => item.userId === subId);
-                    if (member) member.hourlyRate = { amount: body.amount, currency: "USD" };
+                    if (member) member.hourlyRate = { amount: body.amount, currency: defaultCurrency() };
                     return target;
                 }, role === "project_manager" ? { errorBody: ROLE_ERRORS.ratesOff } : {});
             }
@@ -1218,7 +1219,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 if (!owner && kindOf(id) === "public" && measured("project.update_not_managed")) return answer("project.update_not_managed", () => target);
                 const rateCase = switched("project.rate_set");
                 if (body.hourlyRate && body.hourlyRate.amount !== target.hourlyRate?.amount && measured(rateCase)) {
-                    return answer(rateCase, () => Object.assign(target, { hourlyRate: { amount: body.hourlyRate.amount, currency: "USD" } }), cases.get(rateCase).code === 403 ? { errorBody: ROLE_ERRORS.noPermission } : {});
+                    return answer(rateCase, () => Object.assign(target, { hourlyRate: { amount: body.hourlyRate.amount, currency: defaultCurrency() } }), cases.get(rateCase).code === 403 ? { errorBody: ROLE_ERRORS.noPermission } : {});
                 }
                 const { caseId, derived } = onProject("project.update", id);
                 if (!caseId) return unmeasured();
