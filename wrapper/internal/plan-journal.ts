@@ -10,6 +10,11 @@ export interface JournalRecord {
     readonly fingerprint: string;
     readonly state: "pending" | "committed" | "failed" | "reconcile";
     readonly entityId?: PlanEntityId;
+    /**
+     * For a pending record: when it was reserved, in epoch milliseconds. Its owner sends only within
+     * the write deadline from then, so `recoverPending` acts only on an older reservation.
+     */
+    readonly reservedAt?: UnbrandedNumber;
 }
 
 /**
@@ -47,12 +52,17 @@ function snapshot(value: unknown): JournalRecord {
         !Object.hasOwn(value, "state")) throw new PlanJournalError("invalid-record");
     const { revision, fingerprint, state } = value;
     const entityId = Object.hasOwn(value, "entityId") ? value.entityId : undefined;
+    const reservedAt = Object.hasOwn(value, "reservedAt") ? value.reservedAt : undefined;
     if (
         typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1 ||
         !text(fingerprint) || (entityId !== undefined && !text(entityId)) ||
+        (reservedAt !== undefined && (typeof reservedAt !== "number" || !Number.isSafeInteger(reservedAt) || reservedAt < 0)) ||
         (state !== "pending" && state !== "committed" && state !== "failed" && state !== "reconcile")
     ) throw new PlanJournalError("invalid-record");
-    return { revision, fingerprint, state, ...(entityId !== undefined && { entityId }) };
+    return {
+        revision, fingerprint, state, ...(entityId !== undefined && { entityId }),
+        ...(reservedAt !== undefined && state === "pending" && { reservedAt }),
+    };
 }
 
 function checkFingerprint(record: JournalRecord | undefined, fingerprint: string): void {
@@ -116,13 +126,18 @@ interface Reservation {
     record: JournalRecord;
 }
 
-/** An interrupted reservation never expires into a second write, even if its owner has disappeared. */
-export async function reserveMutation(journal: PlanJournal, key: string, fingerprint: string): Promise<Reservation> {
+/**
+ * An interrupted reservation never expires into a second write, even if its owner has disappeared.
+ * The pending record keeps its reservation time (`reservedAt`, epoch milliseconds).
+ */
+export async function reserveMutation(
+    journal: PlanJournal, key: string, fingerprint: string, reservedAt: number = Date.now(),
+): Promise<Reservation> {
     let current = await inspectMutation(journal, key, fingerprint);
     if (!current || current.state === "failed") {
         const revision = (current?.revision ?? 0) + 1;
         if (revision >= Number.MAX_SAFE_INTEGER) throw new PlanJournalError("invalid-record");
-        const pending: JournalRecord = { revision, fingerprint, state: "pending" };
+        const pending: JournalRecord = { revision, fingerprint, state: "pending", reservedAt };
         if (await save(journal, key, current?.revision, pending)) return { decision: "write", record: pending };
 
         current = await inspectMutation(journal, key, fingerprint);

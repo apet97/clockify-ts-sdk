@@ -1,5 +1,5 @@
 import { classifyWriteOutcome, promoteApiError, RateLimitError } from "../errors.js";
-import { retry } from "../generated/behavior-policy.js";
+import { deadlines, lag as lagPolicy, retry } from "../generated/behavior-policy.js";
 import { createClockifyLag, type ClockifyLag } from "../lag.js";
 import { callOperation } from "../operations.js";
 import {
@@ -141,7 +141,7 @@ async function confirmMatches(
     }
 }
 
-type Outcome = Pick<PlanProgress, "status" | "record" | "error" | "entityId" | "resolution" | "reason">;
+type Outcome = Pick<PlanProgress, "status" | "record" | "error" | "entityId" | "resolution" | "reason" | "candidate">;
 
 function known(record: JournalRecord): Outcome {
     return {
@@ -151,8 +151,15 @@ function known(record: JournalRecord): Outcome {
 }
 
 /**
+ * A pending reservation's owner sends only within the write deadline of `reservedAt`, so once this
+ * much time has passed, plus the lag wait for a create, its POST has settled at Clockify.
+ */
+const PENDING_RECOVERY_MS = deadlines.write + lagPolicy.uncertainCreate;
+
+/**
  * Reserve and send one change. `beforeSend` runs once this worker holds the reservation; if it
- * throws, nothing was sent, so the reservation is released as failed.
+ * throws, nothing was sent, so the reservation is released as failed. The write is sent only
+ * within the write deadline of the reservation and must finish by then.
  */
 async function dispatch(
     client: ClockifyApiClient, workspaceId: string, journal: PlanJournal, item: PlannedChange,
@@ -169,10 +176,17 @@ async function dispatch(
             throw error;
         }
     }
+    const left = (reservation.record.reservedAt ?? Date.now()) + deadlines.write - Date.now();
+    if (left <= 0) {
+        // Nothing was sent: release the reservation, so a later apply may send it.
+        const record = await finishMutation(journal, journalKey, reservation.record, "failed");
+        return { status: "failed", record, reason: "The write deadline passed before the write was sent. Apply again." };
+    }
     let response: unknown;
     try {
         response = await callOperation(client, change.action, { ...request, workspaceId }, {
             maxRetries: retry.plan, retryMutationMethods: false, jsonDecoding: "strict",
+            timeoutInSeconds: left / 1000,
         });
     } catch (error) {
         const reapply = classifyWriteOutcome(error) === "definitely-failed" || (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);
@@ -199,15 +213,26 @@ interface Settle {
     recoverPending: boolean;
 }
 
+function abandoned(record: JournalRecord): string | undefined {
+    if (record.reservedAt === undefined) return "A pending write without a reservation time may still have a live owner.";
+    if (Date.now() - record.reservedAt < PENDING_RECOVERY_MS) {
+        return "A pending write may still have a live owner until its write deadline and the lag wait have passed.";
+    }
+    return undefined;
+}
+
 /**
- * Resolve a reconcile outcome by reading Clockify. Found applied: commit. Confirmed not applied:
- * mark failed and send once more. Unknown: stop. A pending record may still have a live owner whose
- * own finalization must not be preempted, so it is read only with recoverPending.
+ * Resolve a reconcile outcome by reading Clockify. Found applied (an update or delete): commit.
+ * Confirmed not applied: mark failed and send once more. Unknown, including a create's single new
+ * match (returned as a candidate for the caller to check): stop. A pending record may still have a live owner whose
+ * own finalization must not be preempted, so it is read only with recoverPending, and only once its
+ * reservation is older than the write deadline plus the lag wait.
  */
 async function settleOutcome(env: Settle, items: readonly PlannedChange[], item: PlannedChange, outcome: Outcome): Promise<Outcome> {
     const { client, workspaceId, journal } = env;
-    if (outcome.record?.state === "pending" && !env.recoverPending) {
-        return { ...outcome, reason: "A pending write may still have a live owner." };
+    if (outcome.record?.state === "pending") {
+        const live = env.recoverPending ? abandoned(outcome.record) : "A pending write may still have a live owner.";
+        if (live) return { ...outcome, reason: live };
     }
     for (let resent = false; ;) {
         const record = outcome.record!;
@@ -219,7 +244,9 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
                 { outcome: "applied", ...(entityId && { entityId }) });
             return { status: "applied", record: settled, resolution: "read-back", ...(entityId && { entityId }) };
         }
-        if (result.outcome === "unknown") return { ...outcome, reason: result.reason };
+        if (result.outcome === "unknown") {
+            return { ...outcome, reason: result.reason, ...(result.candidate && { candidate: result.candidate }) };
+        }
         if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };
         await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });
         outcome = await dispatch(client, workspaceId, journal, item);

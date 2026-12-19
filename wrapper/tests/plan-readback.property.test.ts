@@ -56,8 +56,13 @@ describe("create read-back over fault orderings", () => {
                 const made = rows.filter((row) => !old.has(String(row.id))).map((row) => String(row.id));
                 expect(made.length).toBeLessThanOrEqual(creates);
                 for (const id of ids) expect(made).toContain(id);
+                // A candidate is offered, never adopted: it is always a record made since the plan.
+                for (const row of result.results) if (row.candidate !== undefined) {
+                    expect(row.status).toBe("reconcile");
+                    expect(made).toContain(String(row.candidate));
+                }
                 if (result.complete) expect(made.sort()).toEqual([...ids].sort());
             },
         ), { numRuns: 60 });
-    }, 60_000);
+    }, 180_000);
 });

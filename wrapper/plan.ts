@@ -54,10 +54,16 @@ export interface PlanProgress {
     readonly journalKey: string;
     readonly record?: JournalRecord;
     readonly error?: unknown;
-    /** Set when a read of Clockify settled an uncertain outcome. */
+    /** Set when a read of Clockify settled an uncertain update or delete. A create is never settled this way. */
     readonly resolution?: "read-back";
     /** Why a reconcile item stays unresolved. */
     readonly reason?: string;
+    /**
+     * For an uncertain create: the one new record that matches it. Clockify cannot show whether this
+     * create or another client made it, so the item stays reconcile. If it is yours, pass it to
+     * `resolveMutation(journal, journalKey, record, { outcome: "applied", entityId: candidate })`.
+     */
+    readonly candidate?: PlanEntityId;
 }
 
 export interface ApplyOptions {
@@ -68,12 +74,16 @@ export interface ApplyOptions {
     readonly onProgress?: (item: PlanProgress) => void | Promise<void>;
     /**
      * Settle uncertain items by reading Clockify (default true). A confirmed absent create, an update
-     * still showing its old values or a delete still present is sent once more; anything else stays reconcile.
+     * still showing its old values or a delete still present is sent once more; an update or delete
+     * found applied is committed; anything else stays reconcile. A create with one new matching record
+     * stays reconcile with that record as `candidate`.
      */
     readonly readBack?: boolean;
     /**
      * Treat a pending journal record as abandoned: no other worker can still be sending it, for example
      * after a crashed single worker restarts. Without it a pending item is resolved only when found applied.
+     * Even with it, a pending record is read back only once its `reservedAt` is older than the write
+     * deadline plus the lag wait (35 s), because its worker may send until the deadline.
      */
     readonly recoverPending?: boolean;
     /** Lag policy for read-back waits. Defaults to the behaviour model's policy. */
