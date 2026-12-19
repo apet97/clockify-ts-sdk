@@ -26,9 +26,13 @@ function approvalAmounts(row, state) {
 }
 
 /** A workspace member as user lists show one. */
-export function memberView({ memberships, roles, ...user }) {
-    return { customFields: [], ...user, memberships: [] };
+export function memberView(user) {
+    const shown = Object.fromEntries(Object.entries(user).filter(([key]) => key !== "memberships" && key !== "roles"));
+    return { customFields: [], ...shown, memberships: [] };
 }
+
+/** An invoice as item writes return it, without its item list. */
+const invoiceView = invoice => Object.fromEntries(Object.entries(invoice).filter(([key]) => key !== "items"));
 
 function sized(rows, page, size) {
     const number = Number(page ?? 1), limit = Number(size ?? 50);
@@ -213,8 +217,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
                     items.push({ order: items.length + 1, description: body.description ?? "", quantity: body.quantity,
                         unitPrice: body.unitPrice, itemType: body.itemType ?? null });
                     invoice.amount = total(items);
-                    const { items: _, ...shown } = invoice;
-                    return shown;
+                    return invoiceView(invoice);
                 };
             }
             const order = Number(params.order);
@@ -223,8 +226,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
                 items.splice(order - 1, 1);
                 items.forEach((item, index) => { item.order = index + 1; });
                 invoice.amount = total(items);
-                const { items: _, ...shown } = invoice;
-                return shown;
+                return invoiceView(invoice);
             };
         }
     }

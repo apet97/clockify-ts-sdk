@@ -109,8 +109,9 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
             if (!record) return;
             return () => {
                 state.timeOffRequests.splice(state.timeOffRequests.indexOf(record), 1);
-                const { timeUnit, ...rest } = record;
-                return { ...rest, status: { ...record.status, statusType: "WITHDRAWN" } };
+                // The recorded withdraw reply carries no time unit.
+                const shown = Object.fromEntries(Object.entries(record).filter(([key]) => key !== "timeUnit"));
+                return { ...shown, status: { ...record.status, statusType: "WITHDRAWN" } };
             };
         }
         case "timeOff.changeTimeOffRequestStatus": {
