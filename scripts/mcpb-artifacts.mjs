@@ -15,6 +15,7 @@ const LOCAL_DIST_MODULES = [
     "client",
     "diagnose",
     "direct-invocation",
+    "error-matchers",
     "http-context",
     "http-limits",
     "index",
