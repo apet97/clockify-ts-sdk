@@ -38,6 +38,7 @@ function checkMatches(policy,index,need) {
         samples.get("rate.addon.message")?.has("Too many requests"),"429 punctuation");
 }
 
+const PLANNED=/\b(?:in|from|until|by) \d+\.\d+\b|\bplanned\b|\bwill\b/i;
 export function checkPolicyLinks(file,index,read=source) {
     const {policies}=validate("policies",file);
     const ids=new Set(),unknownOnly=[],localOnly=[],sources=new Map();
@@ -65,6 +66,10 @@ export function checkPolicyLinks(file,index,read=source) {
         // A target policy is a planned change and says how to get there. AM-4 shipped the two 429 rules:
         // they are current, each answers whether its token's rate response applied the write.
         need(policy.stage!=="target" || policy.migration?.trim(),"migration text");
+        // A current policy describes what the code does now: a migration line, or a reason that
+        // names a planned release, would tell readers the code still behaves the old way.
+        need(policy.stage==="target" || (policy.migration===undefined && !PLANNED.test(policy.reason)),
+            "current policy carries migration text");
         if(["retry.after429","addon.replayAfter429"].includes(id)) {
             const token=id==="retry.after429"?"apiKey":"addon";
             need(policy.stage===undefined && policy.migration===undefined && policy.value==="reads-only" &&

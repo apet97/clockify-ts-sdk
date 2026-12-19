@@ -48,6 +48,8 @@ test("policy references resolve to exact source lines and message samples, inclu
         p=>p[3].value[1].flags="m",
         p=>p[0].source[0].line=1,p=>p[0].source[0].file="../private",
         p=>p[0].source[0].hash="a".repeat(64),p=>p[0].stage="target",p=>p[0].migration="Remove write retries.",p=>p[2].stage="target",
+        p=>p[2].migration="In 1.2 do not reopen an ambiguous write.",p=>p[3].reason="In 1.2 the callers will be generated.",
+        p=>p[2].reason="A planned change.",
     ]) {
         const x=fixture();
         change(x.policies);

@@ -98,7 +98,7 @@ export const errorsMatchAddonPlan = /* @__PURE__ */ deepFreeze({"id":"addon.plan
 export const errorsMatchAddonPermission = /* @__PURE__ */ deepFreeze({"id":"addon.permission","input":"messages","statuses":[401,403],"pattern":"\\b(?:permissions?|missing (?:operation )?scope|insufficient scope)\\b","flags":"i","sample":"Missing operation scope","claim":"text.access","source":26});
 
 export const errors = /* @__PURE__ */ deepFreeze({
-    /** Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect. Unit: matches. Policy `errors.match`. */
+    /** Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect. Callers read the generated matchers, keeping the ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard. Unit: matches. Policy `errors.match`. */
     "match": [errorsMatchHttpApiKeyLimit, errorsMatchHttpAddonLimit, errorsMatchSdkRestricted, errorsMatchSdkPlanBody, errorsMatchSdkPlanFallback, errorsMatchSdkDelete, errorsMatchSdkManual, errorsMatchSdkLocked, errorsMatchSdkEnableRates, errorsMatchSdkFeature, errorsMatchSdkMissing, errorsMatchGeneralMissing, errorsMatchGeneralPlan, errorsMatchGeneralAuthorization, errorsMatchGeneralUpstream, errorsMatchGeneralInvalid, errorsMatchGeneralNotFound, errorsMatchGeneralRate, errorsMatchGeneralConnection, errorsMatchGeneralAbort, errorsMatchLagNewRecord, errorsMatchTimerRequiredProject, errorsMatchTimerRequiredTask, errorsMatchTimerRequiredTag, errorsMatchTimerRequiredDescription, errorsMatchMcpAlreadyActive, errorsMatchMcpAlreadyInactive, errorsMatchMcpAutoPayment, errorsMatchAddonIncomplete, errorsMatchAddonRestricted, errorsMatchAddonPlan, errorsMatchAddonPermission],
     /** Pace on this HTTP status even if the response is from a proxy. Unit: statuses. Policy `errors.rateStatus`. */
     "rateStatus": [429],
@@ -153,13 +153,13 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "maxRows": 32,
     /** Bound retained queued rows. Unit: rows. Policy `addon.queue`. */
     "queue": 1024,
-    /** Limit new attempts after an absent result. Rate and dispatch stops can return a row to pending before this check. Unit: attempts. Policy `addon.csvAttempts`. */
+    /** Limit new attempts at a row whose earlier send never left the add-on. An absent read-back alone never reopens an ambiguous write, and rate and dispatch stops can return a row to pending before this check. Unit: attempts. Policy `addon.csvAttempts`. */
     "csvAttempts": 3,
     /** Check cancellation during settlement. Unit: milliseconds. Policy `addon.csvTick`. */
     "csvTick": 250,
     /** Allow extra settlement steps on top of the page allowance. Only an iteration with no pending work sleeps. Unit: attempts. Policy `addon.csvTicks`. */
     "csvTicks": 1200,
-    /** Read through one second after the requested start. Unit: milliseconds. Policy `addon.csvWindow`. */
+    /** Read through one second after the requested start. Recovery requires a complete list and one entry with the row's key, billable flag and tags. Unit: milliseconds. Policy `addon.csvWindow`. */
     "csvWindow": 1000,
     /** Fit the submitted rows in one input table. Unit: rows. Policy `addon.csvRows`. */
     "csvRows": 1000,

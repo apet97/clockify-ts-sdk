@@ -567,8 +567,7 @@
         "text.invoice-status",
         "text.incomplete"
       ],
-      "reason": "Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect.",
-      "migration": "Generate the callers in 1.2. Preserve ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard."
+      "reason": "Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect. Callers read the generated matchers, keeping the ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard."
     },
     {
       "id": "errors.rateStatus",
@@ -3297,8 +3296,7 @@
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "Limit new attempts after an absent result. Rate and dispatch stops can return a row to pending before this check.",
-      "migration": "In 1.2 do not reopen an ambiguous write from absence alone."
+      "reason": "Limit new attempts at a row whose earlier send never left the add-on. An absent read-back alone never reopens an ambiguous write, and rate and dispatch stops can return a row to pending before this check."
     },
     {
       "id": "addon.csvTick",
@@ -3358,8 +3356,7 @@
       "respondsTo": [
         "data.range-bounds"
       ],
-      "reason": "Read through one second after the requested start.",
-      "migration": "Require complete coverage and baseline identity in recovery."
+      "reason": "Read through one second after the requested start. Recovery requires a complete list and one entry with the row's key, billable flag and tags."
     },
     {
       "id": "addon.csvRows",
