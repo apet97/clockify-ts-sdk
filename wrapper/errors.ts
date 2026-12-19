@@ -16,6 +16,7 @@ import {
     errorsMatchSdkPlanFallback,
     errorsMatchSdkRestricted,
 } from "./generated/behavior-policy.js";
+import { matches } from "./internal/policy-match.js";
 import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
 import type { RawResponse } from "./src/core/index.js";
 import { isClockifyRateLimitBody, ResponseTooLargeError } from "./src/core/request.js";
@@ -356,34 +357,35 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "rate_limited_retry_after";
     }
 
-    if (err.statusCode === 400 && mentionsActiveDeleteBlock(err.message, err.body)) {
+    const text = errorText(err.message, err.body);
+    if (err.statusCode === 400 && matches(errorsMatchSdkDelete, text)) {
         return "active_resource_delete_blocked";
     }
 
     if (err.statusCode === 403) {
-        if (getErrorCode(err) === "4030" || matches(errorsMatchSdkManual, errorText(err.message, err.body))) {
+        if (getErrorCode(err) === "4030" || matches(errorsMatchSdkManual, text)) {
             return "manual_time_tracking_disabled";
         }
-        if (mentionsLockedEntry(err.message, err.body)) return "entry_locked";
+        if (matches(errorsMatchSdkLocked, text)) return "entry_locked";
         if (getErrorCode(err) === "4005") return "entry_approved";
-        if (matches(errorsMatchSdkEnableRates, errorText(err.message, err.body))) return "feature_unavailable";
+        if (matches(errorsMatchSdkEnableRates, text)) return "feature_unavailable";
     }
 
     if (
         err.statusCode === 400 &&
-        (mentionsDisabledWorkspaceFeature(err.message, err.body) || /^(4000|4033|40999)$/.test(getErrorCode(err) ?? ""))
+        (matches(errorsMatchSdkFeature, text) || /^(4000|4033|40999)$/.test(getErrorCode(err) ?? ""))
     ) {
         return "feature_unavailable";
     }
 
-    if (err.statusCode === 400 && mentionsResourceNotFound(err.message, err.body)) {
+    if (err.statusCode === 400 && matches(errorsMatchSdkMissing, text)) {
         return "not_found";
     }
 
     const byStatus = errorCodeForSdkStatus(err.statusCode);
     if (byStatus != null) return byStatus;
 
-    return errorCodeForMessage(errorText(err.message, err.body));
+    return errorCodeForMessage(text);
 }
 
 function errorText(message: string, body: unknown): string {
@@ -400,27 +402,6 @@ function bodyText(body: unknown): string | undefined {
         if (typeof nested === "string") return nested;
     }
     return undefined;
-}
-
-/** Tests a generated error matcher from the behaviour model. */
-function matches(matcher: { readonly pattern: string; readonly flags: string }, text: string): boolean {
-    return new RegExp(matcher.pattern, matcher.flags).test(text);
-}
-
-function mentionsActiveDeleteBlock(message: string, body: unknown): boolean {
-    return matches(errorsMatchSdkDelete, errorText(message, body));
-}
-
-function mentionsLockedEntry(message: string, body: unknown): boolean {
-    return matches(errorsMatchSdkLocked, errorText(message, body));
-}
-
-function mentionsDisabledWorkspaceFeature(message: string, body: unknown): boolean {
-    return matches(errorsMatchSdkFeature, errorText(message, body));
-}
-
-function mentionsResourceNotFound(message: string, body: unknown): boolean {
-    return matches(errorsMatchSdkMissing, errorText(message, body));
 }
 
 function mentionsSubscriptionPlanRestriction(message: string, body: unknown): boolean {
@@ -539,14 +520,12 @@ function normalizeBodyCode(value: unknown): string | undefined {
     return undefined;
 }
 
-const ADDON_RESTRICTION_MARKER = errorsMatchSdkRestricted.pattern;
-
 function bodyMentionsAddonRestriction(body: unknown): boolean {
-    if (typeof body === "string") return body.includes(ADDON_RESTRICTION_MARKER);
+    if (typeof body === "string") return matches(errorsMatchSdkRestricted, body);
     if (body != null && typeof body === "object") {
         const b = body as { message?: unknown; error?: unknown; code?: unknown };
         for (const v of [b.message, b.error, b.code]) {
-            if (typeof v === "string" && v.includes(ADDON_RESTRICTION_MARKER)) return true;
+            if (typeof v === "string" && matches(errorsMatchSdkRestricted, v)) return true;
         }
     }
     return false;

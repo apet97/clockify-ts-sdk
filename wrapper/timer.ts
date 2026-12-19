@@ -6,6 +6,7 @@ import {
     errorsMatchTimerRequiredTask,
     paging,
 } from "./generated/behavior-policy.js";
+import { matches } from "./internal/policy-match.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi } from "./requests.js";
 import type { ClockifyApiClient } from "./src/index.js";
@@ -39,7 +40,7 @@ const errorsMatchTimerRequired = {
 /** The required fields a Clockify error text names, such as "Tags are either required or ...". */
 export function requiredFieldsNamed(detail: string): RequiredEntryField[] {
     return REQUIRED_ENTRY_SETTINGS.map(([, field]) => field).filter((field) =>
-        new RegExp(errorsMatchTimerRequired[field].pattern, errorsMatchTimerRequired[field].flags).test(detail),
+        matches(errorsMatchTimerRequired[field], detail),
     );
 }
 

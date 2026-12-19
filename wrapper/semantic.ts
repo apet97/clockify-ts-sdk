@@ -160,12 +160,18 @@ function billableOf(value: unknown): Maybe<boolean> {
     return typeof value === "boolean" ? known(value) : unknown("missing-billable");
 }
 
+/** The time interval of an entry or report row, and its start, which every fact needs. */
+function intervalWithStart(record: Record<string, unknown>, missingStart: string) {
+    const interval = isRecord(record.timeInterval) ? record.timeInterval : {};
+    const start = text(interval.start);
+    if (!start) throw new TypeError(missingStart);
+    return { interval, start };
+}
+
 /** Facts from a Clockify time entry as the API and sync mirrors return it. A rate without a currency uses currency. */
 export function entryFacts(entry: unknown, options: { currency?: string } = {}): EntryFacts {
     if (!isRecord(entry) || typeof entry.id !== "string") throw new TypeError("Expected a time entry with an id.");
-    const interval = isRecord(entry.timeInterval) ? entry.timeInterval : {};
-    const start = text(interval.start);
-    if (!start) throw new TypeError("A time entry needs a start.");
+    const { interval, start } = intervalWithStart(entry, "A time entry needs a start.");
     let seconds: Maybe<number>;
     if (interval.end === null || interval.end === undefined) seconds = unknown("running");
     else {
@@ -186,9 +192,7 @@ export function entryFacts(entry: unknown, options: { currency?: string } = {}):
  */
 export function reportRowFacts(row: unknown): EntryFacts {
     if (!isRecord(row) || typeof row._id !== "string") throw new TypeError("Expected a detailed report row with an _id.");
-    const interval = isRecord(row.timeInterval) ? row.timeInterval : {};
-    const start = text(interval.start);
-    if (!start) throw new TypeError("A report row needs a start.");
+    const { interval, start } = intervalWithStart(row, "A report row needs a start.");
     let seconds: Maybe<number> = unknown("missing-duration");
     if (typeof interval.duration === "number" && Number.isSafeInteger(interval.duration) && interval.duration >= 0) {
         seconds = known(interval.duration);
@@ -226,11 +230,12 @@ export const FEED_COLUMNS = Object.freeze([
 export function feedRow(facts: EntryFacts, timeZone: string): FeedRow {
     const value = <T>(m: Maybe<T>) => (m.known ? m.value : null);
     const earned = entryMetric("earned", facts);
+    const hourlyRate = value(facts.hourlyRate), costRate = value(facts.costRate);
     return Object.freeze({
         entryId: facts.id, userId: facts.userId, projectId: facts.projectId, start: facts.start, day: dayOf(facts.start, timeZone),
         durationSeconds: value(facts.seconds), billable: value(facts.billable),
-        hourlyRate: value(facts.hourlyRate)?.minorPerHour ?? null, hourlyRateCurrency: value(facts.hourlyRate)?.currency ?? null,
-        costRate: value(facts.costRate)?.minorPerHour ?? null, costRateCurrency: value(facts.costRate)?.currency ?? null,
+        hourlyRate: hourlyRate?.minorPerHour ?? null, hourlyRateCurrency: hourlyRate?.currency ?? null,
+        costRate: costRate?.minorPerHour ?? null, costRateCurrency: costRate?.currency ?? null,
         earned: !earned.known ? null : typeof earned.value === "number" ? 0 : earned.value.amount,
         earnedCurrency: earned.known && typeof earned.value !== "number" ? earned.value.currency : null,
     });

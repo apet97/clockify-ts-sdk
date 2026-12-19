@@ -9,6 +9,7 @@ import {
     errorsMatchGeneralRate,
     errorsMatchGeneralUpstream,
 } from "./generated/behavior-policy.js";
+import { matches } from "./internal/policy-match.js";
 
 export interface ClockifyErrorCodeEntry {
     code: string;
@@ -314,9 +315,6 @@ export function errorCodeForStatus(status: number | undefined): ClockifyErrorCod
     if (status == null) return undefined;
     return CLOCKIFY_ERROR_CODES.find((entry) => (entry.httpStatus as readonly number[]).includes(status))?.code;
 }
-
-const matches = (matcher: { readonly pattern: string; readonly flags: string }, message: string): boolean =>
-    new RegExp(matcher.pattern, matcher.flags).test(message);
 
 export function errorCodeForMessage(message: string): ClockifyErrorCode {
     if (matches(errorsMatchGeneralMissing, message)) return "not_found";
