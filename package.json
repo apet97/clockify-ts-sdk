@@ -42,6 +42,8 @@
     "type-check": "npm run type-check -w @apet97/clockify115-sdk && npm run type-check -w @apet97/clockify115-cli && npm run type-check -w @apet97/clockify115-mcp && npm run type-check -w @apet97/clockify115-testkit",
     "build": "npm run build -w @apet97/clockify115-sdk && npm run build -w @apet97/clockify115-cli && npm run build -w @apet97/clockify115-mcp && npm run build -w @apet97/clockify115-testkit",
     "test": "npm test -w @apet97/clockify115-sdk && npm test -w @apet97/clockify115-cli && npm test -w @apet97/clockify115-mcp && npm test -w @apet97/clockify115-testkit && npm run model:test",
+    "verify:quick": "node scripts/verify-quick.mjs",
+    "verify:full": "node scripts/verify-full.mjs",
     "test:codegen": "node --test scripts/sdk-codegen/test-generate-sdk-from-openapi.mjs scripts/sdk-codegen/safe-output.test.mjs scripts/test-sync-sdk-atomic.mjs",
     "proofs": "node scripts/proofs.mjs",
     "proofs:check": "node scripts/proofs.mjs && node --test scripts/proofs.test.mjs",
@@ -71,6 +73,7 @@
     "docs:llms:check": "node scripts/generate-llms.mjs --check"
   },
   "proofs": {
+    "verify:quick": "Run only the tests, type-checks and cheap checks that the changed files can affect (the edit loop).",
     "proofs:check": "Check the command list and detect a deleted script.",
     "verify:contracts": "Run the API, SDK, CLI, MCP, testkit, documentation and package gates.",
     "verify:testkit": "Build, lint, type-check and test the local testkit and its consumer.",
@@ -93,6 +96,7 @@
     "model:single-source": "Change the model once in a scratch checkout and show the generated files and SDK callers follow.",
     "drift:live": "Probe a pinned sacrificial workspace and report pass, drift or inconclusive against the behaviour model (credentialed).",
     "drift:twin": "Run the same drift probe suite offline against the twin; add -- --plant '<claimId>=<json>' to prove detection.",
-    "drift:test": "Check planted drift, inconclusive escapes, pinning, redaction and cleanup offline."
+    "drift:test": "Check planted drift, inconclusive escapes, pinning, redaction and cleanup offline.",
+    "verify:full": "Run the pre-push suite (codegen, builds, every package test, model tests, type-check, contract gates, formal models) as concurrent lanes."
   }
 }

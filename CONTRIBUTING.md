@@ -19,6 +19,35 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make contract-gates   # the offline
 
 `make help` lists every other target.
 
+## Edit-verify loop (for AI maintainers too)
+
+1. **While editing:** `npm run verify:quick`. It reads the changed files (working tree against
+   `HEAD` plus untracked files; `npm run verify:quick -- --base <ref>` for a branch, or
+   `-- <paths>`) and runs only what they can affect: every test that imports a changed file
+   (directly or through other files, stopping at widely imported files such as
+   `wrapper/index.ts`), tests named after it or naming it in a spawn, the incremental type-check
+   of each touched package, and the checks the paths select (`model:check` and `model:drift`
+   for `spec/model`, `spec/corrected` and the generators, the codegen drift check for the
+   OpenAPI input, doc links, `llms.txt` and README tables for Markdown). `-- --dry-run` prints
+   the plan, `-- --deep` follows imports through the widely imported files too. Effects through
+   a built package (the CLI and MCP server import the SDK's `dist/`) are left to the full run.
+2. **Before a push:** `npm run verify:full`. It runs codegen and the four package builds, then
+   the SDK, CLI, MCP and testkit tests, `model:test`, `type-check`, `make contract-gates` and
+   `make formal-verify` as concurrent lanes, with one line per lane and each log in
+   `node_modules/.cache/verify-full/`. Inside it, a package build or `model:drift` whose inputs
+   did not change since its last clean run here is skipped (`VERIFY_BUILD_CACHE=1`); every test
+   still runs. `npm test` and `make contract-gates` keep working on their own.
+
+On a busy machine, `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial` caps the test
+workers and runs one step at a time.
+
+Measured on 2026-12-19 (8 cores, other jobs holding the load average at 120-310, so a quiet
+machine is several times faster): a one-file change took 2 s in `scripts/`, 21 s in `testkit/`
+and 2-4 minutes in `wrapper/`, `cli/` or `mcp/` (most of it vitest start-up and the
+incremental type-check); each run failed on a planted bug in that file. At the same load the
+serial suite did not finish in 45 minutes: `model:test` alone took 7.6 minutes and the first
+three commands of `make contract-gates` 20 minutes.
+
 ## Propose a change
 
 1. Open an issue first for anything larger than a fix, so the approach can be agreed.
