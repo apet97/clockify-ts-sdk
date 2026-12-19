@@ -208,7 +208,8 @@ function confirmedRelationship({ scope, seed, userId, workspaceId }, targetId) {
 function managerFacts(facts, ctx, writeTarget) {
     if (facts.subject !== "other" || !managesWork(ctx.role)) return facts;
     if (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined) {
-        if (!ctx.scope.managerEntryVisibility) return;
+        // Model decisions may answer without the manager's unrecorded permission when the observed outcomes agree.
+        if (!ctx.scope.managerEntryVisibility) return ctx.decisions === "model" && ctx.scope.managerEntryVisibility === undefined ? facts : undefined;
         facts.managerEntryVisibility = ctx.scope.managerEntryVisibility;
     }
     if (writeTarget !== undefined && holdsRole(ctx.role, "team_manager") && ctx.scope.managedUser !== undefined) {
@@ -424,7 +425,7 @@ function timeFacts(action, params, query, body, ctx) {
     if (action === "timeEntries.listInProgress") {
         if (managesWork(ctx.role) &&
             (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined)) {
-            if (!ctx.scope.managerEntryVisibility) return;
+            if (!ctx.scope.managerEntryVisibility) return ctx.decisions === "model" && ctx.scope.managerEntryVisibility === undefined ? {} : undefined;
             return { managerEntryVisibility: ctx.scope.managerEntryVisibility };
         }
         return {};
