@@ -311,6 +311,18 @@ function controlledEntry(action, entry, body, ctx, base, links) {
     return managerFacts(facts, ctx, entry.userId);
 }
 
+/**
+ * A full-body update, as the SDK's `timeEntryUpdate.body` writes it, carries `customFields: []` for an entry with no
+ * custom-field values. In a workspace without time-entry custom fields that list writes nothing, so it is decided as the
+ * same update without it. Any non-empty list, or any time-entry custom field in the workspace, stays undecided.
+ */
+function withoutEmptyFields(action, entry, body, seed) {
+    if (action !== "timeEntries.update" || !plain(body) || !Array.isArray(body.customFields) || body.customFields.length ||
+        entry.customFieldValues?.length || seed.customFields?.some((field) => field.entityType === "TIMEENTRY")) return body;
+    const { customFields: _none, ...rest } = body;
+    return rest;
+}
+
 function entryFacts(action, entry, body, ctx) {
     const { seed, settings, userId, scope, role } = ctx;
     if (seed.customFields?.some(field => field.entityType === "TIMEENTRY" &&
@@ -484,7 +496,7 @@ function timeFacts(action, params, query, body, ctx) {
         r.invoiceId || r.invoiced || r.billable !== false))) return;
     if (action === "timeEntries.markInvoiced" && (typeof body.invoiced !== "boolean" ||
         Object.keys(body).some((key) => !["timeEntryIds", "invoiced"].includes(key)))) return;
-    const facts = targets.map((r) => entryFacts(action, r, bulk ? body[0] : body, ctx));
+    const facts = targets.map((r) => entryFacts(action, r, bulk ? body[0] : withoutEmptyFields(action, r, body, ctx.seed), ctx));
     if (!facts[0] || facts.some((r) => JSON.stringify(r) !== JSON.stringify(facts[0]))) return;
     if (action === "timeEntries.markInvoiced") return { ...facts[0], invoiced: body.invoiced };
     return facts[0];
