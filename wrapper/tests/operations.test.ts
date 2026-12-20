@@ -180,6 +180,16 @@ describe("operationInputProblems", () => {
         operationInputProblems(operations().get(name)!, input);
     const project = { workspaceId: "w", path: { projectId: "p" } };
 
+    it("refuses a rate whose since lies in the future, as Clockify does with 400 code 501", () => {
+        const user = { workspaceId: "w", path: { userId: "u" } };
+        const later = new Date(Date.now() + 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+        for (const name of ["workspaces.updateUserHourlyRate", "workspaces.updateUserCostRate"] as const) {
+            expect(problems(name, { ...user, body: { amount: 50, since: later } })).toEqual(["body.since must not be in the future"]);
+            expect(problems(name, { ...user, body: { amount: 50, since: "2020-01-01T00:00:00Z" } })).toEqual([]);
+            expect(problems(name, { ...user, body: { amount: 50 } })).toEqual([]);
+        }
+    });
+
     it("names everything that is missing", () => {
         expect(problems("tasks.create", {})).toEqual([
             "workspaceId is missing",

@@ -66,6 +66,62 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateUserHourlyRate.invalid-since.owner.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request whose body sends an invalid value for the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "invalid": "since"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/86"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateUserHourlyRate.invalid-since.owner.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateUserHourlyRate.invalid-since.owner.outcome",
+        "statement": "A request whose body sends an invalid value for the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "invalid": "since"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/86"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

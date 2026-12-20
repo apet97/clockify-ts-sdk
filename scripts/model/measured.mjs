@@ -18,6 +18,8 @@ const MALFORMED_ID_STATEMENT="An ID that is not 24 hexadecimal characters was an
 const MALFORMED_ID_MESSAGE="An ID that is not 24 hexadecimal characters was answered with this message.";
 const OMITTED_STATEMENT="A replace update whose body omits the named field was answered with this status and code.";
 const OMITTED_MESSAGE="A replace update whose body omits the named field was answered with this message.";
+const INVALID_STATEMENT="A request whose body sends an invalid value for the named field was answered with this status and code.";
+const INVALID_MESSAGE="A request whose body sends an invalid value for the named field was answered with this message.";
 const SETTING_STATEMENT="With the named workspace settings changed from the baseline, the request was answered with this status and code.";
 const SETTING_MESSAGE="With the named workspace settings changed from the baseline, the request was answered with this message.";
 
@@ -44,8 +46,10 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     const state=c.context.state ?? {};
     const [statement,message]=c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
         typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
+        typeof state.invalid==="string"?[INVALID_STATEMENT,INVALID_MESSAGE]:
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");
+    if(typeof state.invalid==="string" && !Object.hasOwn(obs.row.request?.body ?? {},state.invalid))fail("the cited request does not send the named field");
     if(c.subject==="outcome") {
         if(c.statement!==statement || !equal(c.value,outcome(obs.row)))fail("disagrees with the cited row");
     } else if(c.subject==="message") {
