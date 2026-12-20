@@ -8,7 +8,7 @@ import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
-import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
+import { createClock, limiter, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
@@ -398,7 +398,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
             return unknown("The local actor or role changed. Bind the caller again.");
         }
-        const quota = (retryAfter, kind) => json(429, { code: 429, message: quotaMessage(credential) }, {
+        const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
             ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
         }, "synthetic");
         const seed = { ...state };

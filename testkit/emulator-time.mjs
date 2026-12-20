@@ -40,6 +40,23 @@ export function modeledQuota(plan, tokenType) {
 /** The refusal text for an exhausted quota, from the behaviour model. */
 export const quotaMessage = tokenType => (tokenType === "addonToken" ? RATES.messages.addonToken : RATES.messages.apiKey).text;
 
+/**
+ * Clockify's own rate-limit answer in the shape app.clockify.me sent it to an API key on a Trial plan (the
+ * owner's production measurement, 2026-11-18): {"message":"Too many requests!","code":429,"rateLimitCode":null,
+ * "customMessage":"You have reached limit of 20 requests per second allowed on Trial plan."}. The add-on token's
+ * answer is not measured: it keeps the documented message and the numeric code only.
+ */
+export function quotaBody(plan, tokenType) {
+    if (tokenType === "addonToken") return { message: quotaMessage(tokenType), code: 429 };
+    const { limit, windowMs } = modeledQuota(plan, tokenType);
+    const per = windowMs === 3_600_000 ? "hour" : windowMs === 1_000 ? "second" : `${windowMs} ms`;
+    const name = String(plan).charAt(0) + String(plan).slice(1).toLowerCase();
+    return {
+        message: quotaMessage(tokenType), code: 429, rateLimitCode: null,
+        customMessage: `You have reached limit of ${limit} requests per ${per} allowed on ${name} plan.`,
+    };
+}
+
 export function limiter(clock, plan, tokenType, option) {
     const defaults = modeledQuota(plan, tokenType);
     if (option === false) return { policy: false, allow: () => true, reset() {} };

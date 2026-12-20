@@ -20,7 +20,10 @@ test("the quota for each plan and token type comes from the generated behaviour 
     for (let i = 0; i < RATES.apiKey.PRO.limit; i++) assert.equal((await call(e, "/tags")).status, 200);
     const refused = await call(e, "/tags");
     assert.equal(refused.status, 429);
-    assert.deepEqual(await refused.json(), { code: 429, message: RATES.messages.apiKey.text });
+    assert.deepEqual(await refused.json(), {
+        message: RATES.messages.apiKey.text, code: 429, rateLimitCode: null,
+        customMessage: "You have reached limit of 20 requests per second allowed on Pro plan.",
+    });
     await e.advance(RATES.apiKey.PRO.windowMs);
     assert.equal((await call(e, "/tags")).status, 200);
     // An explicit quota is a test's own choice and survives a plan switch.
