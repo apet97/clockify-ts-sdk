@@ -7,7 +7,8 @@ lists what the public API answered to a Member, a Project manager and a Team man
 change the answer.
 
 The measurements here used a [trial with Pro features](https://clockify.me/learn/resources/discovering-clockifys-extra-features/).
-Enterprise-only services such as the audit log need a separate plan check. See [workspace capabilities](./capabilities.md)
+Enterprise-only services such as the audit log need a separate plan check. [Plans below Pro](#plans-below-pro) says how the
+answers carry over to Free, Basic and Standard. See [workspace capabilities](./capabilities.md)
 for the evidence and settings behind each SDK decision.
 
 - [The roles](#the-roles)
@@ -17,6 +18,7 @@ for the evidence and settings behind each SDK decision.
 - [Refusals with another cause](#refusals-with-another-cause)
 - [Where the API and the web app differ](#where-the-api-and-the-web-app-differ)
 - [What the MCP server does](#what-the-mcp-server-does)
+- [Plans below Pro](#plans-below-pro)
 
 ## The roles
 
@@ -713,3 +715,36 @@ These were the limits observed in the original role matrix.
 - creating a shared report under the original rate and sharing settings.
 
 The `clk115` command line looks a task up through the project in the same way when the task list is closed.
+
+## Plans below Pro
+
+These facts come from Clockify's documentation, not from measurements. The SDK and the twin label them `documented`.
+
+| Role | First plan | Source |
+|---|---|---|
+| Owner, Admin, Member | Free | [Who can do what](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what): "Workspace owners, admins, and team members are available on the Free plan." |
+| Project manager | Basic (any paid plan) | [Who can do what](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what) and [Manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role): "The Project manager role is available on any paid plan." On Basic it is granted per project from the Projects page. |
+| Team manager | Standard | [Manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role): "The Team manager role is available on the Standard, Pro, or Enterprise plans." |
+
+- Editing role permissions needs a paid plan, and "available permission settings depend on your subscription plan"
+  ([Edit role permissions](https://clockify.me/help/administration/user-roles-and-permissions/edit-role-permissions)).
+  On Free the switches keep their defaults. Pass the workspace's own `workspaceSettings`: the answer follows them on
+  every plan.
+- Features start at the tier on the [pricing page](https://clockify.me/pricing): for example hide time and pages,
+  required fields, user groups and project templates on Basic; approval, time off, invoicing and the manager role on
+  Standard; expenses, scheduling, custom fields and data regions on Pro; the audit log on Enterprise. The
+  [plan table](../spec/evidence/capability-plans.md) gives the minimum for each SDK action.
+- The help center names no permission that differs by plan for a role that exists, and the API follows the web app's
+  permissions ([API overview](https://clockify.me/help/getting-started/clockify-api-overview)).
+
+So on Free, Basic and Standard:
+
+1. A request for a feature that the plan lacks gets the documented refusal: `canPerform` answers `restricted`,
+   `evidence: "documented"`, `reason: "plan_feature_unavailable"` with `requiredPlan`, and the twin answers 403
+   `Wrong subscription plan` with `X-Clockify-Emulator-Plan` naming that plan. Set `planGates: "abstain"` for the old
+   local 501.
+2. A role that the plan lacks, such as a Team manager on Basic, stays `unknown`: the reason names the plan where the
+   role starts.
+3. Otherwise the answer is the one measured on the Pro-feature trial in the tables above. `match.plan.inheritanceSource`
+   points at the [role table](../spec/evidence/capability-plans.md#roles-by-plan).
+

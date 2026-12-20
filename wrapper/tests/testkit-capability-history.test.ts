@@ -81,7 +81,7 @@ describe("history access for a single change tracker document type", () => {
                 expect(ws.can(action, { entity: invalid })).toMatchObject(unknown);
             }
             expect(ws.can(action, { entity: { ...entity, subject: "self" } })).toMatchObject(unknown);
-            expect(ws.can(action, { entity, plan: "FREE" })).toMatchObject(unknown);
+            expect(ws.can(action, { entity, plan: "FREE" })).toMatchObject({ status: "supported", evidence: "observed" });
             const scheduling = ws.can(action, { entity, settings: { ...changes.settings, schedulingEnabled: false } });
             expect(scheduling).toMatchObject({ status: "supported", evidence: "observed" });
             expect(scheduling.match.ignoredSettings.schedulingEnabled).toContain("/irrelevant/");

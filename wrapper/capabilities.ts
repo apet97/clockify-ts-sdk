@@ -27,6 +27,7 @@ import {
     PLAN_REQUIREMENTS,
     PLAN_SOURCES,
     ROLE_LIMITS,
+    ROLE_PLANS,
     SCOPED_IRRELEVANT_SETTINGS,
     SETTINGS_EVIDENCE,
     UNLOCKED_SETTINGS,
@@ -422,6 +423,8 @@ function recordedPlan(plan: PlanDetails, recorded: string): PlanDetails {
         ...plan, recorded,
         ...(recorded === "TRIAL" && { recordedSource: PLAN_SOURCES.trial }),
         ...(plan.normalized === "ENTERPRISE" && recorded !== "ENTERPRISE" && { inheritanceSource: PLAN_SOURCES.cumulative }),
+        // A lower tier that has the role and the feature answers as the measured Pro-feature trial did.
+        ...(plan.normalized !== null && !includesPlan(plan.normalized, "PRO") && { inheritanceSource: PLAN_SOURCES.roles }),
     };
 }
 
@@ -779,6 +782,9 @@ function resolve(context: LookupContext): (action: Action) => Capability {
     const invalid = context[transportConflict];
     if (invalid) return () => unknownCapability("Conflicting " + invalid + " on the bound client.", emptyMatch(plan));
     if (!plan.normalized) return () => unknownCapability("Missing or unrecognized workspace plan.", emptyMatch(plan));
+    const tier = plan.normalized;
+    // Roles that the plan lacks (PLAN_SOURCES.roles): no measured answer can apply to them.
+    const absent = "roles" in choice ? choice.roles.find((role) => !includesPlan(tier, ROLE_PLANS[role])) : undefined;
     if (historical && (context.settings !== undefined || context.entity !== undefined)) {
         return () => unknownCapability("Historical cases cannot be combined with settings or entity facts.", emptyMatch(plan));
     }
@@ -857,8 +863,10 @@ function resolve(context: LookupContext): (action: Action) => Capability {
         const replay = historical && sole && tokenType === "apiKey" ? historicalCase(action, historical, sole, plan) : undefined;
         const restriction = planRestriction(action, plan, replay?.facts ?? planFacts);
         if (restriction) return replay?.facts ? { ...restriction, match: replay.match } : restriction;
-        if (plan.normalized !== "PRO" && plan.normalized !== "ENTERPRISE") {
-            return unknownCapability("No role observations cover this plan.", emptyMatch(plan));
+        if (absent) {
+            return unknownCapability("The " + absent.replace("_", " ") + " role does not exist on " + tier +
+                "; Clockify documents it from " + ROLE_PLANS[absent] + ".",
+            { ...emptyMatch(plan), plan: { ...plan, inheritanceSource: PLAN_SOURCES.roles } });
         }
         if (tokenType !== "apiKey") return unknownCapability("Only API keys were measured.", emptyMatch(plan));
         if ("invalid" in choice) return unknownCapability(choice.invalid, emptyMatch(plan));

@@ -78,7 +78,9 @@ export const CREATION_SWITCHES: Readonly<Partial<Record<OperationName, string>>>
 export const CAPABILITY_TIERS = ["FREE","BASIC","STANDARD","PRO","ENTERPRISE"] as const;
 type Tier = (typeof CAPABILITY_TIERS)[number];
 export const PLAN_ALIASES: Readonly<Partial<Record<string, Tier>>> = {"TRIAL":"PRO"};
-export const PLAN_SOURCES = {"trial":"spec/evidence/capability-plans.json#/sources/trial","cumulative":"spec/evidence/capability-plans.json#/sources/cumulative","region":"spec/evidence/capability-plans.json#/sources/region","audit":"spec/evidence/capability-plans.json#/sources/audit"} as const;
+export const PLAN_SOURCES = {"trial":"spec/evidence/capability-plans.json#/sources/trial","cumulative":"spec/evidence/capability-plans.json#/sources/cumulative","region":"spec/evidence/capability-plans.json#/sources/region","audit":"spec/evidence/capability-plans.json#/sources/audit","roles":"spec/evidence/capability-plans.json#/roles"} as const;
+/** The lowest documented tier on which each role exists (PLAN_SOURCES.roles). */
+export const ROLE_PLANS: Readonly<Record<"owner" | "admin" | "member" | "project_manager" | "team_manager", Tier>> = {"owner":"FREE","admin":"FREE","member":"FREE","project_manager":"BASIC","team_manager":"STANDARD"};
 type Requirement = { readonly plan: Tier; readonly features: readonly string[] };
 export const PLAN_REQUIREMENTS: Readonly<Record<OperationName, Requirement & {
     readonly source: string;

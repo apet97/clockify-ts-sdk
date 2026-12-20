@@ -13,13 +13,15 @@ export type ClockifyRoutingOptions =
     | { readonly profile: "global" }
     | {
           readonly profile: Exclude<ClockifyRegion, "global">;
-          readonly acknowledgeUnconfirmedRegion: true;
+          /** @deprecated Accepted and ignored. Clockify documents the regional and developer base URLs. */
+          readonly acknowledgeUnconfirmedRegion?: true;
       }
     | {
           readonly profile: "subdomain";
           readonly region: ClockifyRegionalPrefix;
           readonly subdomain: string;
-          readonly acknowledgeUnconfirmedRegion: true;
+          /** @deprecated Accepted and ignored. Clockify documents the subdomain base URLs. */
+          readonly acknowledgeUnconfirmedRegion?: true;
       }
     | {
           readonly profile: "custom";
@@ -47,7 +49,7 @@ function isOneOf<T extends string>(values: readonly T[], value: string | undefin
 
 /**
  * Turns a region name and an optional workspace subdomain, as a user gave them, into routing options.
- * Returns undefined when neither is given. A profile other than global is acknowledged as unconfirmed.
+ * Returns undefined when neither is given.
  */
 export function routingFromRegion(
     region: string | undefined,
@@ -57,11 +59,11 @@ export function routingFromRegion(
     if (region === undefined && subdomain === undefined) return undefined;
     if (subdomain !== undefined) {
         if (!isOneOf(CLOCKIFY_REGIONAL_PREFIXES, region)) throw errors.subdomainNeedsRegionalPrefix(region);
-        return { profile: "subdomain", region, subdomain, acknowledgeUnconfirmedRegion: true };
+        return { profile: "subdomain", region, subdomain };
     }
     if (!isOneOf(CLOCKIFY_REGIONS, region)) throw errors.unknownRegion(region);
     if (region === "global") return { profile: "global" };
-    return { profile: region, acknowledgeUnconfirmedRegion: true };
+    return { profile: region };
 }
 
 const REGIONAL_PREFIX_HOST = {
@@ -165,11 +167,6 @@ export function validateRoutingOptions(routing: ClockifyRoutingOptions | undefin
                 `createClockifyClient: routing.region ${JSON.stringify(region)} has no regional prefix for a subdomain profile to attach to (expected one of ${Object.keys(REGIONAL_PREFIX_HOST).join(", ")}).`,
             );
         }
-        if (raw.acknowledgeUnconfirmedRegion !== true) {
-            throw new TypeError(
-                "createClockifyClient: routing.acknowledgeUnconfirmedRegion must be true -- subdomain routing is documented but not yet live-confirmed.",
-            );
-        }
         if (!isValidSubdomainLabel(routing.subdomain)) {
             throw new TypeError(
                 `createClockifyClient: routing.subdomain ${JSON.stringify(routing.subdomain)} is not a valid Clockify workspace-subdomain label.`,
@@ -181,11 +178,6 @@ export function validateRoutingOptions(routing: ClockifyRoutingOptions | undefin
     if (!isOneOf(CLOCKIFY_REGIONS, profile)) {
         throw new TypeError(
             `createClockifyClient: routing.profile ${JSON.stringify(profile)} is not a recognized Clockify routing profile (expected one of ${CLOCKIFY_REGIONS.join(", ")}, "subdomain", or "custom").`,
-        );
-    }
-    if (raw.acknowledgeUnconfirmedRegion !== true) {
-        throw new TypeError(
-            `createClockifyClient: routing.acknowledgeUnconfirmedRegion must be true to select the ${JSON.stringify(profile)} profile -- it is documented but not yet live-confirmed. See spec/surface/service-routing-matrix.json.`,
         );
     }
 }

@@ -190,9 +190,9 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
         });
     });
 
-    it("records a startup notice for an unconfirmed region and stays silent for global", () => {
+    it("records a startup notice for a documented, not live-checked region and stays silent for global", () => {
         expect(loadContext({ ...goodEnv, CLOCKIFY_REGION: "eu" }).startupNotices).toEqual([
-            expect.stringContaining('unconfirmed "eu"'),
+            expect.stringContaining('documented "eu"'),
         ]);
         expect(
             loadContext({ ...goodEnv, CLOCKIFY_REGION: "eu", CLOCKIFY_SUBDOMAIN: "acme" })
@@ -207,7 +207,7 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
         const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
         try {
             warnStartupDiagnostics(loadContext({ ...goodEnv, CLOCKIFY_REGION: "uk" }));
-            expect(stderr).toHaveBeenCalledWith(expect.stringContaining('unconfirmed "uk"'));
+            expect(stderr).toHaveBeenCalledWith(expect.stringContaining('documented "uk"'));
             expect(stdout).not.toHaveBeenCalled();
         } finally {
             stderr.mockRestore();
@@ -229,8 +229,8 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
         expect(failure(undefined, "acme")).toEqual(plain('CLOCKIFY_SUBDOMAIN requires CLOCKIFY_REGION to be one of eu, us, uk, au (got undefined).'));
         expect(failure("developer", "acme")).toEqual(plain('CLOCKIFY_SUBDOMAIN requires CLOCKIFY_REGION to be one of eu, us, uk, au (got "developer").'));
         expect(failure("mars", undefined)).toEqual(plain('Unrecognized CLOCKIFY_REGION "mars". Expected one of global, eu, us, uk, au, developer.'));
-        expect(buildRoutingOptions("developer", undefined)).toEqual({ profile: "developer", acknowledgeUnconfirmedRegion: true });
-        expect(buildRoutingOptions("uk", "acme")).toEqual({ profile: "subdomain", region: "uk", subdomain: "acme", acknowledgeUnconfirmedRegion: true });
+        expect(buildRoutingOptions("developer", undefined)).toEqual({ profile: "developer" });
+        expect(buildRoutingOptions("uk", "acme")).toEqual({ profile: "subdomain", region: "uk", subdomain: "acme" });
         expect(buildRoutingOptions("global", undefined)).toEqual({ profile: "global" });
         expect(buildRoutingOptions(undefined, undefined)).toBeUndefined();
     });

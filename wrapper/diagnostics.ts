@@ -130,7 +130,7 @@ function effectiveRegularRoute(input: ClockifyDiagnosticsInput): ClockifyDiagnos
             return {
                 source: "unavailable",
                 recovery: rejected?.profile === "subdomain"
-                    ? "Repair the routing subdomain label, region or acknowledgement."
+                    ? "Repair the routing subdomain label or region."
                     : "Repair the routing profile or its required options.",
             };
         }

@@ -547,8 +547,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Clockify waits about 8 seconds for an answer (the log shows `statusCode` 0). Redeliveries are sent by a sweep that runs
   about once a minute: the second attempt came 18 to 61 seconds after the first, the third 11 minutes and the fourth 31 minutes after the one
   before (52 events over 42 minutes, claim `delivery.redelivery`).
-  The owner reports (2026-12-19, not measured) that redelivery continues for 24 hours and then stops; the model keeps
-  that as `delivery.redelivery-window`, labelled unknown. Each attempt has a new `Idempotency-Key`, so the header
+  The owner states (2026-12-19, not measured) that Clockify redelivers a failed delivery for up to 24 hours and then
+  stops, and that how often it redelivers inside that window is unknown. The model keeps that as
+  `delivery.redelivery-window`, labelled owner-stated: nothing arrives more than 24 hours after the first attempt, and
+  only the early gaps above are measured. Each attempt has a new `Idempotency-Key`, so the header
   identifies the attempt, not the event: deduplicate on the record and event type. The log has one row per event, with the body that was sent,
   and keeps seven days; `undeliveredWebhookEvents` reads what never arrived.
 - The app's "Send test" button delivers a made-up record under the webhook's own event name, signed like any other.

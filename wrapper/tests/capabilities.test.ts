@@ -150,8 +150,10 @@ describe("evidence-backed predictions", () => {
         expect(local.can("timeEntries.update", edit)).toMatchObject({
             status: "restricted", requiredPlan: "BASIC", requiredFeatures: expect.arrayContaining(["edit-time-for-others"]),
         });
-        expect(local.can("timeEntries.update", { ...edit, historical: { profile: "a", case: "entry.update_own" } }).status)
-            .toBe("unknown");
+        // Free has editing one's own time, so the measured case answers (capability-plans.json#/roles).
+        const own = local.can("timeEntries.update", { ...edit, historical: { profile: "a", case: "entry.update_own" } });
+        expect(own.status).toBe("supported");
+        expect(own.match.plan.inheritanceSource).toContain("#/roles");
         expect(local.can("timeEntries.createForUser", {
             ...edit, role: "team_manager", historical: { profile: "g", case: "entry.create_for_other_switch_on" },
         })).toMatchObject({ status: "restricted", requiredPlan: "BASIC" });
@@ -589,10 +591,11 @@ describe("evidence-backed predictions", () => {
     it("keeps unmeasured entities and conflicting transport claims unknown", () => {
         const { forceTasks: _absent, ...partial } = baseline;
         for (const change of [
-            { entity: { archived: false } }, { plan: "BASIC" }, { region: "eu" }, { tokenType: "addonToken" }, { settings: {} },
+            { entity: { archived: false } }, { region: "eu" }, { tokenType: "addonToken" }, { settings: {} },
         ] satisfies CapabilityContext[]) {
             expect(ws.can("projects.create", change)).toMatchObject({ status: "unknown", evidence: "none" });
         }
+        expect(ws.can("projects.create", { plan: "BASIC" })).toMatchObject({ status: "supported", evidence: "observed" });
         for (const [key, settings] of [
             ["forceTasks", partial], ["canManagerEditUsersTime", { ...baseline, canManagerEditUsersTime: true }],
         ] as const) {
@@ -677,7 +680,12 @@ describe("evidence-backed predictions", () => {
                 expect(answer.match.blockedSettings).toEqual([]);
             }
         }
-        for (const plan of ["FREE", "BASIC", "STANDARD", "STANDARD_2021", "unknown"]) {
+        for (const plan of ["FREE", "BASIC", "STANDARD"]) {
+            const lower = canPerform("projects.create", { ...context, plan });
+            expect(lower.status).toBe(canPerform("projects.create", { ...context, plan: "PRO" }).status);
+            expect(lower.match.plan.inheritanceSource).toContain("#/roles");
+        }
+        for (const plan of ["STANDARD_2021", "unknown"]) {
             expect(canPerform("projects.create", { ...context, plan }).status).toBe("unknown");
         }
     });

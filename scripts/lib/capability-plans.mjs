@@ -63,6 +63,20 @@ export function compilePlans(actions, table = read()) {
         return minimum;
     }
 
+    // The lowest tier on which each role exists. A role answers alike on every tier that has it.
+    const roleTable = table.roles;
+    assert.deepEqual(Object.keys(roleTable ?? {}).sort(), ["features", "scope", "sources"], "unexpected role plan table");
+    assert(Array.isArray(roleTable.sources) && roleTable.sources.length &&
+        roleTable.sources.every((id) => Object.hasOwn(sources, id)), "missing role plan evidence");
+    assert.deepEqual(Object.keys(roleTable.features).sort(),
+        ["admin", "member", "owner", "project_manager", "team_manager"], "role plan table differs from the roles");
+    const roles = {};
+    for (const [role, feature] of Object.entries(roleTable.features)) {
+        assert(rank.has(feature), "unknown feature for role " + role);
+        roles[role] = tiers[rank.get(feature)];
+    }
+    references.roles = file + "#/roles";
+
     const requirements = {};
     for (const action of actions) {
         const row = table.actions[action];
@@ -88,7 +102,7 @@ export function compilePlans(actions, table = read()) {
         }
         requirements[action] = requirement;
     }
-    return { tiers, aliases, requirements, sources: references };
+    return { tiers, aliases, requirements, roles, sources: references };
 }
 
 /** Keep the review copy adjacent to the source used by the compiler. */
@@ -121,6 +135,12 @@ export function renderPlanTable({ requirements, tiers }, table = read()) {
         const { plan, features, when = [] } = requirements[name];
         lines.push("| " + [code(name), plan, names(features), when.map(condition).join("<br>") || "—",
             text(table.actions[name].note ?? "—")].join(" | ") + " |");
+    }
+    lines.push("", "## Roles by plan", "", text(table.roles.scope), "",
+        "| Role | First tier | Clockify sources |", "| --- | --- | --- |");
+    for (const [role, feature] of Object.entries(table.roles.features)) {
+        const tier = tiers.find(name => Object.hasOwn(table.introduced[name], feature));
+        lines.push("| " + [code(role), tier, table.introduced[tier][feature].map(id => link(id)).join(", ")].join(" | ") + " |");
     }
     lines.push("", "## Features by plan", "",
         "| First tier | Feature | Clockify sources |", "| --- | --- | --- |");

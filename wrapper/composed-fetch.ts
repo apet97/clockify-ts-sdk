@@ -1,5 +1,6 @@
 import { retry } from "./generated/behavior-policy.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
+import { hostNodeVersion } from "./internal/host-env.js";
 import { isRecord } from "./internal/is-record.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
 import * as transport from "./src/core/request.js";
@@ -79,7 +80,7 @@ export function defaultUserAgent(): string {
     const product = `${PACKAGE_NAME}/${PACKAGE_VERSION}`;
     const runtime: { version?: string; platform?: string; arch?: string } | undefined =
         typeof process === "undefined" ? undefined : process;
-    if (!runtime?.version || !runtime.platform || !runtime.arch) return product;
+    if (!hostNodeVersion() || !runtime?.version || !runtime.platform || !runtime.arch) return product;
     return `${product} (Node.js ${runtime.version}; ${runtime.platform} ${runtime.arch})`;
 }
 

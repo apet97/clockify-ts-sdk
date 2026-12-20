@@ -1053,11 +1053,24 @@
     {
       "id": "delivery.redelivery-window",
       "family": "effect",
-      "statement": "How long a refused delivery keeps being sent again. Owner-provided on 2026-12-19, not measured: Clockify redelivers for 24 hours and then stops.",
-      "wanted": "Keep a refused webhook registered for more than 24 hours and read its delivery log until the event is FAILED.",
-      "label": "unknown",
+      "statement": "A refused delivery is sent again for up to 24 hours after the first attempt and never after that. How often it is sent within the window is unknown beyond the measured early attempts.",
+      "wanted": "Keep a refused webhook registered for more than 24 hours and read its delivery log until the event is FAILED, to measure the attempts after the first 42 minutes.",
+      "label": "owner-stated",
       "context": {},
-      "evidence": []
+      "value": {
+        "rule": "redelivery-window",
+        "windowHours": 24,
+        "afterWindow": "stops",
+        "frequency": "unknown"
+      },
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#webhooks",
+          "date": "2026-12-19",
+          "detail": "The owner stated that Clockify redelivers a failed webhook for up to 24 hours and then stops, and that how often it redelivers within that window is unknown. Not measured."
+        }
+      ]
     }
   ]
 }

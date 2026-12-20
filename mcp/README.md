@@ -104,9 +104,10 @@ destinations remain rejected.
 Optional `CLOCKIFY_REGION` (`global`, `eu`, `us`, `uk`, `au`, or `developer`)
 selects a Clockify routing profile; optional `CLOCKIFY_SUBDOMAIN` selects a
 workspace subdomain and requires `CLOCKIFY_REGION` to be `eu`/`us`/`uk`/`au`.
-Both are mutually exclusive with `CLOCKIFY_BASE_URL`. Only the `global`
-profile is live-confirmed; setting any other `CLOCKIFY_REGION` is itself
-the acknowledgement that its route is unproven for data residency.
+Both are mutually exclusive with `CLOCKIFY_BASE_URL`. Every profile follows
+the base URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs);
+only `global` has also been checked live, and the server notes any other
+profile on stderr at startup.
 
 Set `CLOCKIFY_MCP_TOOLS` to `lean` (default), `full`, or a comma-separated
 selection such as `lean,reports,tags`. Categories and resource groups add

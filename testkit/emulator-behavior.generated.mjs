@@ -448,6 +448,14 @@ export const RATES = deep({
     }
 });
 
+export const REDELIVERY = deep({
+    "windowMs": 86400000,
+    "afterWindow": "stops",
+    "frequency": "unknown",
+    "claim": "delivery.redelivery-window",
+    "label": "owner-stated"
+});
+
 // [role, plan, entity facts, status, code]
 export const OUTCOMES = deep({
     "approvals.list": [

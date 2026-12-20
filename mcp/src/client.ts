@@ -282,7 +282,7 @@ export function unconfirmedRegionNotice(
     if (routing === undefined || routing.profile === "global") return undefined;
     const host =
         routing.profile === "subdomain" ? `${routing.subdomain} (${routing.region})` : routing.profile;
-    return `routing: using the unconfirmed "${host}" Clockify profile from CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN. Only the global profile is live-confirmed; unset them to route to api.clockify.me.`;
+    return `routing: using the documented "${host}" Clockify profile from CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN (https://docs.clockify.me/#section/API-URLs). Only the global profile has been checked live; unset them to route to api.clockify.me.`;
 }
 
 function makeSetupRequiredContext(error: MissingCredentialsError): Context {

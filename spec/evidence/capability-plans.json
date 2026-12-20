@@ -20,7 +20,7 @@
     "budgets": {"evidence":"documented","url":"https://clockify.me/help/projects/project-budget","fact":"A project budget or its task-level budget estimates require Pro."},
     "rounding": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/time-rounding","fact":"Standard and higher plans support report rounding. An admin sets the workspace method and interval. Members toggle rounding in their own report view."},
     "locks": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/lock-timesheets","fact":"Workspace lock choices are a fixed date, an automatic schedule or no lock. A fixed lock affects earlier entries."},
-    "roles": {"evidence":"documented","url":"https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what","fact":"Admin is available on Free. A project manager requires a paid plan. Team managers require Standard."},
+    "roles": {"evidence":"documented","url":"https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what","fact":"Workspace owners, admins and team members are available on the Free plan. Project managers are available on any paid plan. Team managers and financial managers require Standard or higher. Custom roles require Enterprise."},
     "groups": {"evidence":"documented","url":"https://clockify.me/help/administration/user-groups","fact":"User groups require Basic or higher."},
     "users": {"evidence":"documented","url":"https://clockify.me/help/administration/inviting-users","fact":"Team profiles have ordinary fields on Free and paid plans. The team manager field starts on Standard."},
     "limited": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/limited-users","fact":"Limited members require Basic or higher."},
@@ -41,7 +41,10 @@
     "expenseApproval": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/submit-time-expenses-for-approval","fact":"Submitting time requires Standard. Submitting expenses for approval requires Pro."},
     "reports": {"evidence":"documented","url":"https://clockify.me/help/getting-started/understand-use-your-reports","fact":"Spreadsheet exports require a paid plan. Rounding starts on Standard. Custom field filters require Pro. Filtering by approval or invoice status depends on those features being enabled."},
     "reportStatus": {"evidence":"documented","url":"https://clockify.me/help/reports/filtering-reports","fact":"The status filter selects entries by approval or invoicing status."},
-    "timeAudit": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/time-audit","fact":"Time audit filters require a paid plan."}
+    "timeAudit": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/time-audit","fact":"Time audit filters require a paid plan."},
+    "managerRole": {"evidence":"documented","url":"https://clockify.me/help/administration/user-roles-and-permissions/manager-role","fact":"The Project manager role is available on any paid plan; on Basic it is granted per project from the Projects page. The Team manager role is available on Standard, Pro and Enterprise."},
+    "rolePermissions": {"evidence":"documented","url":"https://clockify.me/help/administration/user-roles-and-permissions/edit-role-permissions","fact":"Editing role permissions requires a paid plan, and the permission settings offered depend on the plan. Admin permissions are always on."},
+    "apiPermissions": {"evidence":"documented","url":"https://clockify.me/help/getting-started/clockify-api-overview","fact":"An API key acts as its user, and the API follows the permissions that user has in the web app."}
   },
   "tiers": ["FREE","BASIC","STANDARD","PRO","ENTERPRISE"],
   "aliases": {"TRIAL":"PRO"},
@@ -64,7 +67,7 @@
       "project-templates": ["subscriptions","pricing"],
       "private-projects": ["free","schema"],
       "project-access": ["projects"],
-      "project-managers": ["roles"],
+      "project-managers": ["roles","managerRole"],
       "time-estimates": ["estimates","pricing"],
       "shared-reports": ["sharing","free"],
       "user-groups": ["groups"],
@@ -91,7 +94,7 @@
       "invoicing": ["subscriptions","invoicing","reportStatus","reports"],
       "attendance": ["subscriptions","pricing"],
       "task-rates": ["subscriptions","taskRates","tasks"],
-      "team-managers": ["roles","users"],
+      "team-managers": ["roles","managerRole","users"],
       "lock-time": ["subscriptions","locks"],
       "targets-and-reminders": ["subscriptions"],
       "rounding": ["subscriptions","rounding"],
@@ -125,6 +128,11 @@
       "control-accounts": ["subscriptions"],
       "scim": ["subscriptions"]
     }
+  },
+  "roles": {
+    "scope": "The lowest documented tier on which each role exists, as a feature of the introduced table. A role answers the same on every tier that has it: the API follows the web app permissions, and the role pages name no tier-specific permission. A tier changes which features exist (actions) and which role switches an admin can edit (rolePermissions).",
+    "sources": ["roles","managerRole","rolePermissions","apiPermissions"],
+    "features": {"owner":"team","admin":"team","member":"team","project_manager":"project-managers","team_manager":"team-managers"}
   },
   "actions": {
     "files.uploadImage": {"plan":"FREE","features":["api"]},

@@ -217,7 +217,7 @@ describe("clockifyDiagnostics on routing the client would reject", () => {
 
     it.each([
         ["a bad subdomain label", { routing: { profile: "subdomain", region: "eu", subdomain: MARK, acknowledgeUnconfirmedRegion: true } }, /subdomain label/i],
-        ["a missing acknowledgement", { routing: { profile: "eu" } }, /routing profile/i],
+        ["a custom profile without its opt-in", { routing: { profile: "custom", services: { regular: "https://proxy.example/api/v1" } } }, /routing profile/i],
         ["an unknown profile", { routing: { profile: MARK, acknowledgeUnconfirmedRegion: true } }, /routing profile/i],
         ["a null profile", { routing: null }, /routing profile/i],
         ["routing together with a base URL", { routing: { profile: "global" }, baseUrl: "https://api.clockify.me/api/v1" }, /not both/i],
@@ -237,7 +237,7 @@ describe("clockifyDiagnostics on routing the client would reject", () => {
     });
 
     it("keeps a missing credential as the first step", () => {
-        const report = clockifyDiagnostics({ env: {}, workspaceId: "w", routing: { profile: "eu" } } as unknown as Parameters<typeof clockifyDiagnostics>[0]);
+        const report = clockifyDiagnostics({ env: {}, workspaceId: "w", routing: { profile: "mars" } } as unknown as Parameters<typeof clockifyDiagnostics>[0]);
 
         expect(report.readiness).toBe("configuration_incomplete");
         expect(report.next).toHaveLength(2);

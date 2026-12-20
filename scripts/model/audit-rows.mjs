@@ -68,7 +68,7 @@ export function summarize(index,proofs) {
         if(proof.counts?.contradictions)throw new Error("Unresolved contradiction "+id);
         const scan=scans.add(scope(c,proof.scan??support(),files,contexts));
         const result=c.label==="unknown"?"unresolved":c.conflict?"conflict":"verified";
-        const rule=c.rule??(c.label==="documented"?"quotation":c.label==="unknown"?"unknown":
+        const rule=c.rule??(c.label==="documented"?"quotation":c.label==="owner-stated"?"owner-report":c.label==="unknown"?"unknown":
             c.subject??c.value?.rule??c.family);
         claims[id]={label:c.label,family:c.family,rule,result,scan,witnesses:checks(c,proof),
             ...(c.derivedFrom?{parents:c.derivedFrom}:{}),...(proof.counts?{counts:proof.counts}:{})};

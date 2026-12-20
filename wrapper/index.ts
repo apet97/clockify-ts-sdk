@@ -225,14 +225,23 @@ export {
 } from "./ensure.js";
 
 export {
+    attendanceEntries,
+    attendanceTimes,
+    detailedAmount,
     detailedEntries,
+    detailedFields,
     detailedFilter,
+    detailedRowId,
+    detailedTags,
+    expenseReportAmount,
     HIDE_AMOUNT,
     reportTotals,
     runTimeReport,
     summaryFilter,
     summaryGroups,
     weeklyFilter,
+    type DetailedAmount,
+    type DetailedField,
     type DetailedFilter,
     type DetailedReportResponse,
     type SummaryFilter,

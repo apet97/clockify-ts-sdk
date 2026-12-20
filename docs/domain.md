@@ -75,3 +75,10 @@ The [type tests](../wrapper/tests/types/domain.test-d.ts) cover both accepted an
 ## Repeat the live check
 
 With the pinned sandbox configured, run `node scripts/live/elevation-domain.mjs` followed by `node scripts/live/elevation-evidence.mjs --register <pool>`. Choose the pool before recording. Use `derive` to build rules, `heldOut` for independent verification, `timing` for timed probes, `interrupted` for incomplete runs or `other` to keep a capture sealed. Register one pool at a time. The guarded run uses a temporary priced project and one time entry. It checks the returned duration, monetary fields and independent entry scan, then removes both records. The testkit can replay the entire confirmation offline.
+
+## Projects in a detailed list
+
+Import `projectCurrency` and `projectTasks` from `@apet97/clockify115-sdk/domain`.
+The first checks the project and hourly rate currencies, rejects a disagreement
+and returns undefined when both are absent. The second requires the project
+response to include its tasks. It validates each task and rejects repeated IDs.

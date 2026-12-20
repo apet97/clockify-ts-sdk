@@ -80,6 +80,8 @@ export function verifyAuthored(model,transitions,op,c) {
             const effect=scaffold(op,docs).claims.effect[0];
             if(!equal(effect,c))throw new Error("Unverified documented purpose "+c.id);
         }
+    } else if(c.label==="owner-stated") {
+        if(op || c.family!=="effect" || c.value?.rule!=="redelivery-window")throw new Error("Unsupported owner statement "+c.id);
     } else if(c.label==="inferred") {
         // All recording-backed inferences were matched by exact derivation.
         // Remaining inferences must be the consequences of documented reads.
