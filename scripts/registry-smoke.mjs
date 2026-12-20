@@ -33,12 +33,8 @@ export class RegistrySmokeError extends Error {
     }
 }
 
-function now() {
-    return Date.now();
-}
-
 function remaining(deadline) {
-    return deadline - now();
+    return deadline - Date.now();
 }
 
 function requireTime(deadline, operation) {
@@ -93,12 +89,8 @@ function commandSucceeded(result) {
 }
 
 function binPath(consumerRoot, packageName, name) {
-    const packageDir = path.join(consumerRoot, "node_modules", ...packageName.split("/"));
-    const bin = name === undefined
-        ? Object.values({ sdk: "", cli: "", mcp: "" })[0]
-        : name;
-    if (bin) return path.join(consumerRoot, "node_modules", ".bin", bin);
-    return path.join(packageDir, "dist", "index.js");
+    if (name) return path.join(consumerRoot, "node_modules", ".bin", name);
+    return path.join(consumerRoot, "node_modules", ...packageName.split("/"), "dist", "index.js");
 }
 
 function exactVersion(output, expected, label) {
@@ -121,11 +113,10 @@ async function runCommandChecked(runCommand, command, args, options, label, dead
     return result;
 }
 
-async function installExact({ root, packageName, version, runCommand, deadline, retries, commandLog }) {
+async function installExact({ root, packageName, version, runCommand, deadline, retries }) {
     const attempts = [];
     const specifier = `${packageName}@${version}`;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
-        requireTime(deadline, "registry install");
         const result = await runCommand(
             "npm",
             ["install", "--no-audit", "--no-fund", "--ignore-scripts", "--save-exact", specifier],
@@ -279,11 +270,6 @@ async function runMcpSmoke({ root, packageName, runCommand, deadline, commandLog
     return result;
 }
 
-function safePackageKind(kind) {
-    if (!Object.hasOwn(REGISTRY_PACKAGES, kind)) throw new RegistrySmokeError(`unknown registry smoke subcommand ${JSON.stringify(kind)}`, { code: "usage" });
-    return kind;
-}
-
 export async function runRegistrySmoke({
     kind,
     packageName = REGISTRY_PACKAGES[kind],
@@ -294,17 +280,17 @@ export async function runRegistrySmoke({
     spawnServer = defaultSpawnServer,
     tempRootFactory = () => fs.mkdtempSync(path.join(os.tmpdir(), "clockify-registry-smoke-")),
 } = {}) {
-    safePackageKind(kind);
+    if (!Object.hasOwn(REGISTRY_PACKAGES, kind)) throw new RegistrySmokeError(`unknown registry smoke subcommand ${JSON.stringify(kind)}`, { code: "usage" });
     if (typeof packageName !== "string" || packageName.length === 0) throw new RegistrySmokeError("packageName is required", { code: "usage" });
     if (typeof version !== "string" || version.length === 0) throw new RegistrySmokeError("exact version is required", { code: "usage" });
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1) throw new RegistrySmokeError("timeoutMs must be a positive integer", { code: "usage" });
     if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) throw new RegistrySmokeError(`retries must be an integer from 0 to ${MAX_RETRIES}`, { code: "usage" });
-    const deadline = now() + timeoutMs;
+    const deadline = Date.now() + timeoutMs;
     const root = tempRootFactory();
     const commandLog = [];
     try {
         fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "clockify-registry-smoke-consumer", private: true }, null, 2) + "\n");
-        const install = await installExact({ root, packageName, version, runCommand, deadline, retries, commandLog });
+        const install = await installExact({ root, packageName, version, runCommand, deadline, retries });
         const checks = kind === "sdk"
             ? await runSdkSmoke({ root, packageName, runCommand, deadline, commandLog })
             : kind === "cli"

@@ -21,31 +21,18 @@ const LOCK = Object.freeze({
     approvedAt: "2026-07-26T00:00:00Z",
 });
 
-function okResponse(body) {
-    return {
-        ok: true,
-        status: 200,
-        redirected: false,
-        arrayBuffer: async () =>
-            Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) : body,
-        json: async () => body,
-    };
+const bodyBytes = (body) =>
+    Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) : body;
+
+function okResponse(body, redirected = false) {
+    return { ok: true, status: 200, redirected, arrayBuffer: async () => bodyBytes(body), json: async () => body };
 }
 
 function notOkResponse(status) {
     return { ok: false, status, redirected: false, arrayBuffer: async () => new ArrayBuffer(0), json: async () => ({}) };
 }
 
-function redirectedResponse(body) {
-    return {
-        ok: true,
-        status: 200,
-        redirected: true,
-        arrayBuffer: async () =>
-            Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) : body,
-        json: async () => body,
-    };
-}
+const redirectedResponse = (body) => okResponse(body, true);
 
 function makeHappyPathFetcher(bytes = SOURCE_BYTES) {
     return async (url) => {
@@ -55,127 +42,96 @@ function makeHappyPathFetcher(bytes = SOURCE_BYTES) {
     };
 }
 
-function makeTempTarget() {
+function makeTempTarget(t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sync-locked-openapi-test-"));
-    return { dir, targetPath: path.join(dir, "clockify.corrected.openapi.yaml") };
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    return { targetPath: path.join(dir, "clockify.corrected.openapi.yaml") };
 }
 
-test("writes the target file on a first sync (happy path)", async () => {
-    const { dir, targetPath } = makeTempTarget();
-    try {
-        const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: makeHappyPathFetcher() });
-        assert.equal(result.ok, true);
-        assert.equal(result.changed, true);
-        assert.ok(fs.readFileSync(targetPath).equals(SOURCE_BYTES));
-    } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-    }
+test("writes the target file on a first sync (happy path)", async (t) => {
+    const { targetPath } = makeTempTarget(t);
+    const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: makeHappyPathFetcher() });
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, true);
+    assert.ok(fs.readFileSync(targetPath).equals(SOURCE_BYTES));
 });
 
-test("is a no-op when the target already matches the locked bytes", async () => {
-    const { dir, targetPath } = makeTempTarget();
-    try {
-        fs.writeFileSync(targetPath, SOURCE_BYTES);
-        const before = fs.statSync(targetPath).mtimeNs;
-        const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: makeHappyPathFetcher() });
-        assert.equal(result.ok, true);
-        assert.equal(result.changed, false);
-        assert.equal(fs.statSync(targetPath).mtimeNs, before, "unchanged file must not be rewritten");
-    } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-    }
+test("is a no-op when the target already matches the locked bytes", async (t) => {
+    const { targetPath } = makeTempTarget(t);
+    fs.writeFileSync(targetPath, SOURCE_BYTES);
+    const before = fs.statSync(targetPath).mtimeNs;
+    const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: makeHappyPathFetcher() });
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, false);
+    assert.equal(fs.statSync(targetPath).mtimeNs, before, "unchanged file must not be rewritten");
 });
 
-test("refuses to write when lock verification fails (byte/hash mismatch)", async () => {
-    const { dir, targetPath } = makeTempTarget();
-    try {
-        const fetcher = makeHappyPathFetcher(Buffer.from("totally different content\n"));
-        const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.startsWith("source:")));
-        assert.equal(fs.existsSync(targetPath), false, "verification failure must not create the target file");
-    } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-    }
+test("refuses to write when lock verification fails (byte/hash mismatch)", async (t) => {
+    const { targetPath } = makeTempTarget(t);
+    const fetcher = makeHappyPathFetcher(Buffer.from("totally different content\n"));
+    const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.startsWith("source:")));
+    assert.equal(fs.existsSync(targetPath), false, "verification failure must not create the target file");
 });
 
-test("refuses to write when lock verification fails and leaves an existing target untouched", async () => {
-    const { dir, targetPath } = makeTempTarget();
-    try {
-        const staleBytes = Buffer.from("stale previous content\n");
-        fs.writeFileSync(targetPath, staleBytes);
-        const fetcher = makeHappyPathFetcher(Buffer.from("totally different content\n"));
-        const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
-        assert.equal(result.ok, false);
-        assert.ok(fs.readFileSync(targetPath).equals(staleBytes), "existing target must remain untouched on failure");
-    } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-    }
+test("refuses to write when lock verification fails and leaves an existing target untouched", async (t) => {
+    const { targetPath } = makeTempTarget(t);
+    const staleBytes = Buffer.from("stale previous content\n");
+    fs.writeFileSync(targetPath, staleBytes);
+    const fetcher = makeHappyPathFetcher(Buffer.from("totally different content\n"));
+    const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
+    assert.equal(result.ok, false);
+    assert.ok(fs.readFileSync(targetPath).equals(staleBytes), "existing target must remain untouched on failure");
 });
 
-test("refuses to write on an unavailable (404) commit", async () => {
-    const { dir, targetPath } = makeTempTarget();
-    try {
-        const fetcher = async (url) => (url.includes("api.github.com") ? notOkResponse(404) : okResponse(SOURCE_BYTES));
-        const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.startsWith("commit:") && message.includes("404")));
-        assert.equal(fs.existsSync(targetPath), false);
-    } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-    }
+test("refuses to write on an unavailable (404) commit", async (t) => {
+    const { targetPath } = makeTempTarget(t);
+    const fetcher = async (url) => (url.includes("api.github.com") ? notOkResponse(404) : okResponse(SOURCE_BYTES));
+    const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.startsWith("commit:") && message.includes("404")));
+    assert.equal(fs.existsSync(targetPath), false);
 });
 
-test("refuses to write on a redirected source fetch", async () => {
-    const { dir, targetPath } = makeTempTarget();
-    try {
-        const fetcher = async (url) =>
-            url.includes("api.github.com") ? okResponse({ sha: LOCK.commit }) : redirectedResponse(SOURCE_BYTES);
-        const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.includes("redirected")));
-        assert.equal(fs.existsSync(targetPath), false);
-    } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-    }
+test("refuses to write on a redirected source fetch", async (t) => {
+    const { targetPath } = makeTempTarget(t);
+    const fetcher = async (url) =>
+        url.includes("api.github.com") ? okResponse({ sha: LOCK.commit }) : redirectedResponse(SOURCE_BYTES);
+    const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: fetcher });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.includes("redirected")));
+    assert.equal(fs.existsSync(targetPath), false);
 });
 
-test("rejects a malformed lock before ever fetching", async () => {
-    const { dir, targetPath } = makeTempTarget();
-    try {
-        const fetcher = async () => {
-            throw new Error("must not be called for a malformed lock");
-        };
-        const result = await syncLockedOpenApi({ lock: { ...LOCK, commit: "not-a-sha" }, targetPath, fetchImpl: fetcher });
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.startsWith("commit:")));
-    } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-    }
+test("rejects a malformed lock before ever fetching", async (t) => {
+    const { targetPath } = makeTempTarget(t);
+    const fetcher = async () => {
+        throw new Error("must not be called for a malformed lock");
+    };
+    const result = await syncLockedOpenApi({ lock: { ...LOCK, commit: "not-a-sha" }, targetPath, fetchImpl: fetcher });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.startsWith("commit:")));
 });
 
-test("an ambient sibling with different bytes cannot affect the synchronized output", async () => {
-    const { dir, targetPath } = makeTempTarget();
+test("an ambient sibling with different bytes cannot affect the synchronized output", async (t) => {
+    const { targetPath } = makeTempTarget(t);
     const siblingRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fake-goclmcp-sibling-"));
-    try {
-        const siblingSourceDir = path.join(siblingRoot, "docs", "openapi");
-        fs.mkdirSync(siblingSourceDir, { recursive: true });
-        fs.writeFileSync(path.join(siblingSourceDir, "clockify-openapi.yaml"), "sibling has completely different bytes\n");
+    t.after(() => fs.rmSync(siblingRoot, { recursive: true, force: true }));
+    const siblingSourceDir = path.join(siblingRoot, "docs", "openapi");
+    fs.mkdirSync(siblingSourceDir, { recursive: true });
+    fs.writeFileSync(path.join(siblingSourceDir, "clockify-openapi.yaml"), "sibling has completely different bytes\n");
 
-        const previousCwd = process.cwd();
-        process.chdir(path.dirname(siblingRoot));
-        try {
-            const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: makeHappyPathFetcher() });
-            assert.equal(result.ok, true);
-            assert.ok(
-                fs.readFileSync(targetPath).equals(SOURCE_BYTES),
-                "target must match the fetcher's bytes, never the sibling's",
-            );
-        } finally {
-            process.chdir(previousCwd);
-        }
+    const previousCwd = process.cwd();
+    process.chdir(path.dirname(siblingRoot));
+    try {
+        const result = await syncLockedOpenApi({ lock: LOCK, targetPath, fetchImpl: makeHappyPathFetcher() });
+        assert.equal(result.ok, true);
+        assert.ok(
+            fs.readFileSync(targetPath).equals(SOURCE_BYTES),
+            "target must match the fetcher's bytes, never the sibling's",
+        );
     } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-        fs.rmSync(siblingRoot, { recursive: true, force: true });
+        process.chdir(previousCwd);
     }
 });
