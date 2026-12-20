@@ -279,3 +279,11 @@ test("an add-on webhook list for an add-on with no registrations is empty and co
     assert.deepEqual(await listed.json(), { workspaceWebhookCount: 0, webhooks: [] });
     assert.notEqual((await call(e, "/addons/not-an-id/webhooks")).status, 200);
 });
+
+test("model decisions save a complete manual entry and refuse one missing a forced field", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const manual = { start: "2026-11-17T10:00:00Z", end: "2026-11-17T10:01:00Z", description: "Manual" };
+    assert.equal((await call(e, "/time-entries", "POST", manual)).status, 201);
+    e.configure({ settings: { ...e.settings, forceProjects: true } });
+    assert.equal((await call(e, "/time-entries", "POST", manual)).status, 400);
+});
