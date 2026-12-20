@@ -93,3 +93,55 @@ export function verifyRedelivery(corpus,c) {
     if(c.statement!==redeliveryStatement(c.value))fail("inconsistent statement");
     return scanned(c,rows);
 }
+
+// Repeats (scripts/live/repeat-probe.mjs): the same request sent twice. Rows
+// repeat.<label>.first and .second are the two requests; for a write,
+// .after-first and .after-second read the affected state after each. The
+// repeat is safe when the second left the state as the first left it. A
+// documented read sent as POST needs no state reads: both answers succeed.
+const REPEAT_PARTS=["first","after-first","second","after-second"];
+const answerText=a=>a.status+(Number.isInteger(a.code)?" code "+a.code:"");
+export function repeatStatement(read,value) {
+    const answer=answerText(value.answer);
+    if(read)return "The same read sent twice answered "+answer+" the second time.";
+    return value.repeat==="safe"
+        ?"Sent twice, the second request left the state as the first left it and answered "+answer+"."
+        :"Sent twice, the second request changed the state again and answered "+answer+".";
+}
+
+export function repeatValue(rows,read) {
+    const part=name=>rows.find(o=>o.row.case.endsWith("."+name))?.row;
+    const second=part("second");
+    const answer=outcome(second);
+    if(read)return {repeat:"safe",answer};
+    // Two successful answers naming different new records are two records, whatever the reads show.
+    const first=part("first");
+    const another=second.status<300 && typeof first.response?.id==="string" && typeof second.response?.id==="string" &&
+        first.response.id!==second.response.id;
+    // A record that is gone is gone, whatever words the refusal of the read uses.
+    const state=row=>row.response?.absent===true?{absent:true}:row.response;
+    return {repeat:!another && equal(state(part("after-first")),state(part("after-second")))?"safe":"unsafe",answer};
+}
+
+export function verifyMeasuredRepeat(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"repeats");
+    const effect=op?.claims.effect.find(e=>e.id===op.operationId+".effect");
+    const read=effect?.label==="documented" && effect.value?.kind==="read";
+    const parts=read?["first","second"]:REPEAT_PARTS;
+    if(rows.length!==parts.length)fail("expected "+parts.length+" repeat rows");
+    const label=/^repeat\.(.+)\.first$/.exec(rows[0].row.case)?.[1];
+    if(!label || rows.some((o,i)=>o.row.case!=="repeat."+label+"."+parts[i]))fail("rows are not one repeat in order");
+    if(rows.some((o,i)=>i>0 && o.index<=rows[i-1].index))fail("rows out of recorded order");
+    const [first,second]=[rows[0].row,rows.find(o=>o.row.case.endsWith(".second")).row];
+    if(!op || first.operationId!==op.operationId || second.operationId!==op.operationId)fail("row of another operation");
+    if(!equal(first.request,second.request))fail("the two requests differ");
+    if(first.status<200 || first.status>=300)fail("the first request did not succeed");
+    if(!read) {
+        const reads=rows.filter(o=>o.row.case.includes(".after-"));
+        if(reads.some(o=>o.row.method!=="GET" || !equal(o.row.request,reads[0].row.request)))fail("state reads differ");
+    }
+    if(!equal(contextOf(rows[0]),c.context))fail("unverified context");
+    if(!equal(c.value,repeatValue(rows,read)))fail("disagrees with the cited rows");
+    if(c.statement!==repeatStatement(read,c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
