@@ -314,7 +314,8 @@ function eventPayload(local, event, { action, params }, row, body) {
         const invoice = local.state.invoices.find(item => item.id === row.id);
         const client = local.state.clients.find(item => item.id === invoice.clientId);
         return {
-            ...invoice, clientName: client.name, clientAddress: client.address ?? "", note: invoice.note ?? "", subject: "",
+            // The add-on checks every delivery against its workspace.
+            ...invoice, workspaceId: local.workspaceId, clientName: client.name, clientAddress: client.address ?? "", note: invoice.note ?? "", subject: "",
             subtotal: 0, discount: 0, tax: 0, tax2: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0,
         };
     }

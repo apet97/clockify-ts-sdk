@@ -1000,6 +1000,7 @@ test("expense, assignment and invoice events use the stored record even for empt
         issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z" };
     const [invoice] = await commit("/invoices", write(input), "NEW_INVOICE");
     assert.equal(invoice.number, input.number);
+    assert.equal(invoice.workspaceId, local.workspaceId);
     await commit("/invoices/" + invoice.id, write({ ...input, note: "Local review" }, "PUT"), "INVOICE_UPDATED");
 });
 
