@@ -738,6 +738,8 @@ export type ProjectMembershipsBody = ClockifyRequestBody<ClockifyApi.UpdateMembe
  * member left out of the list loses the project, and a membership sent without hourlyRate or costRate has that project
  * rate cleared. Each listed member's stored rates are carried, and every current member the list leaves out is kept
  * with its rates. Pass `{ replace: true }` to send the list as the whole member set (stored rates are still carried).
+ * Not measured: memberships a project holds through a user group (membershipType other than PROJECT). They are not
+ * carried, because the body's memberships list names users and groups go in userGroups.
  */
 export function projectMembershipsBody(
     current: unknown,

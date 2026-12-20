@@ -1233,7 +1233,7 @@ describe("project memberships body", () => {
         expect(projectMembershipsBody(project, { memberships: [{ userId: "b" }] }, { replace: true }).memberships).toEqual([{ userId: "b" }]);
     });
 
-    it("does not carry a membership the project holds through a group", () => {
+    it("does not carry a membership held through a group (unmeasured: groups go in userGroups, not the users list)", () => {
         const viaGroup = { memberships: [{ userId: "g", membershipType: "USERGROUP" }] };
         expect(projectMembershipsBody(viaGroup, { memberships: [{ userId: "a" }] }).memberships).toEqual([{ userId: "a" }]);
     });
