@@ -507,7 +507,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
-    if (table === "invoices" || table === "invoicePayments") return draftInvoice(input, ctx);
+    if (table === "invoices" || table === "invoicePayments" || action === "invoiceItems.import") return draftInvoice(input, ctx);
     if (table === "expenses") return expense(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (action === "webhooks.listForAddon") {
