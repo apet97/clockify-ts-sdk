@@ -90,6 +90,32 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getExpenseById.measured-null.fileId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.fileId",
+        "statement": "response.fileId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.fileId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/29"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

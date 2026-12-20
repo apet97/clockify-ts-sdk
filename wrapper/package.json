@@ -87,6 +87,16 @@
         "default": "./dist/cjs/webhooks.js"
       }
     },
+    "./input-limits": {
+      "import": {
+        "types": "./dist/esm/input-limits.d.ts",
+        "default": "./dist/esm/input-limits.js"
+      },
+      "require": {
+        "types": "./dist/cjs/input-limits.d.ts",
+        "default": "./dist/cjs/input-limits.js"
+      }
+    },
     "./webhook-events": {
       "import": {
         "types": "./dist/esm/webhook-events.d.ts",

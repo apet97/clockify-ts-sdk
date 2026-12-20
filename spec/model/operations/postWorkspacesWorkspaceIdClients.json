@@ -135,12 +135,142 @@
     ],
     "lag": [
       {
-        "id": "postWorkspacesWorkspaceIdClients.lag",
+        "id": "postWorkspacesWorkspaceIdClients.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/0",
+              "spec/evidence/recordings/lag-core.json#rows/1",
+              "spec/evidence/recordings/lag-core.json#rows/2",
+              "spec/evidence/recordings/lag-core.json#rows/3",
+              "spec/evidence/recordings/lag-core.json#rows/4",
+              "spec/evidence/recordings/lag-core.json#rows/5",
+              "spec/evidence/recordings/lag-core.json#rows/6",
+              "spec/evidence/recordings/lag-core.json#rows/7",
+              "spec/evidence/recordings/lag-core.json#rows/8",
+              "spec/evidence/recordings/lag-core.json#rows/9",
+              "spec/evidence/recordings/lag-core.json#rows/10",
+              "spec/evidence/recordings/lag-core.json#rows/12",
+              "spec/evidence/recordings/lag-core.json#rows/14",
+              "spec/evidence/recordings/lag-core.json#rows/15",
+              "spec/evidence/recordings/lag-core.json#rows/20",
+              "spec/evidence/recordings/lag-core.json#rows/21",
+              "spec/evidence/recordings/lag-core.json#rows/25",
+              "spec/evidence/recordings/lag-core.json#rows/27",
+              "spec/evidence/recordings/lag-core.json#rows/29",
+              "spec/evidence/recordings/lag-core.json#rows/33"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/0",
+              "spec/evidence/recordings/lag-core.json#rows/1",
+              "spec/evidence/recordings/lag-core.json#rows/2",
+              "spec/evidence/recordings/lag-core.json#rows/3",
+              "spec/evidence/recordings/lag-core.json#rows/4",
+              "spec/evidence/recordings/lag-core.json#rows/5",
+              "spec/evidence/recordings/lag-core.json#rows/7",
+              "spec/evidence/recordings/lag-core.json#rows/8",
+              "spec/evidence/recordings/lag-core.json#rows/9",
+              "spec/evidence/recordings/lag-core.json#rows/10",
+              "spec/evidence/recordings/lag-core.json#rows/13",
+              "spec/evidence/recordings/lag-core.json#rows/17",
+              "spec/evidence/recordings/lag-core.json#rows/18",
+              "spec/evidence/recordings/lag-core.json#rows/23",
+              "spec/evidence/recordings/lag-core.json#rows/24",
+              "spec/evidence/recordings/lag-core.json#rows/26",
+              "spec/evidence/recordings/lag-core.json#rows/35",
+              "spec/evidence/recordings/lag-core.json#rows/37",
+              "spec/evidence/recordings/lag-core.json#rows/38",
+              "spec/evidence/recordings/lag-core.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/0",
+              "spec/evidence/recordings/lag-core.json#rows/1",
+              "spec/evidence/recordings/lag-core.json#rows/2",
+              "spec/evidence/recordings/lag-core.json#rows/3",
+              "spec/evidence/recordings/lag-core.json#rows/4",
+              "spec/evidence/recordings/lag-core.json#rows/5",
+              "spec/evidence/recordings/lag-core.json#rows/7",
+              "spec/evidence/recordings/lag-core.json#rows/8",
+              "spec/evidence/recordings/lag-core.json#rows/9",
+              "spec/evidence/recordings/lag-core.json#rows/10",
+              "spec/evidence/recordings/lag-core.json#rows/11",
+              "spec/evidence/recordings/lag-core.json#rows/16",
+              "spec/evidence/recordings/lag-core.json#rows/19",
+              "spec/evidence/recordings/lag-core.json#rows/22",
+              "spec/evidence/recordings/lag-core.json#rows/28",
+              "spec/evidence/recordings/lag-core.json#rows/30",
+              "spec/evidence/recordings/lag-core.json#rows/31",
+              "spec/evidence/recordings/lag-core.json#rows/32",
+              "spec/evidence/recordings/lag-core.json#rows/34",
+              "spec/evidence/recordings/lag-core.json#rows/36"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -172,6 +302,925 @@
         "wanted": "Compare complete baseline and later searches after a marked refusal.",
         "subject": "applied",
         "of": "postWorkspacesWorkspaceIdClients.errors"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/76"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/76"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/77"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/77"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/79"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/79"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.missing-name.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.missing-name.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.missing-name.outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.duplicate-name.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose name is already taken by another record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.duplicate-name.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.duplicate-name.outcome",
+        "statement": "A write whose name is already taken by another record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client with name 'zz-measure-m-errors-client-a-mxwdjm30' already exists"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-length-100.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-100"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-length-101.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-length-101.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-name-length-101.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client name cannot be longer than 100."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-empty.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-empty"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-empty.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-name-empty.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-empty"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-padded.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-padded"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-note-length-3000.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "note-length-3000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-note-length-3001.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "note-length-3001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-note-length-3001.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-note-length-3001.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "note-length-3001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client note cannot be longer than 3000."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-address-length-3000.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "address-length-3000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-address-length-3001.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "address-length-3001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-address-length-3001.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-address-length-3001.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "address-length-3001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client address cannot be longer than 3000."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-email-invalid.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "email-invalid"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/24"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-email-invalid.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-email-invalid.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "email-invalid"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Please enter valid value for email"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/24"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-duplicate-exact.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-exact"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/26"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-duplicate-exact.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-name-duplicate-exact.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-exact"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client with name 'zz-measure-m-limits-mxwdr03n-cldup' already exists"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/26"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-duplicate-other-case.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-other-case"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-duplicate-padded.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-padded"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/28"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-duplicate-padded.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-name-duplicate-padded.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-padded"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client with name 'zz-measure-m-limits-mxwdr03n-cldup' already exists"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/28"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-duplicate-archived.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-archived"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.input-name-duplicate-archived.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdClients.input-name-duplicate-archived.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-archived"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client with name 'zz-measure-m-limits-mxwdr03n-clarch' already exists"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/31"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -182,16 +1231,184 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.measured-null.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.email",
+        "statement": "response.email was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.measured-null.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.ccEmails",
+        "statement": "response.ccEmails was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.measured-null.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.address",
+        "statement": "response.address was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.measured-null.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/0"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
       {
+        "id": "postWorkspacesWorkspaceIdClients.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/12",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/13",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/14",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
         "id": "postWorkspacesWorkspaceIdClients.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-core.json#rows/12",
+              "spec/evidence/recordings/repeats-core.json#rows/13",
+              "spec/evidence/recordings/repeats-core.json#rows/14",
+              "spec/evidence/recordings/repeats-core.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
       }
     ]
   }

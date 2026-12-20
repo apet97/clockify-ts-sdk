@@ -68,6 +68,201 @@
         "evidence": []
       },
       {
+        "id": "addInvoicePayment.input-amount-zero.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "amount-zero"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/131"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.input-amount-zero.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoicePayment.input-amount-zero.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "amount-zero"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must be greater than or equal to 1"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/131"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.input-amount-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "amount-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/132"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.input-amount-negative.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoicePayment.input-amount-negative.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "amount-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must be greater than or equal to 1"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/132"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.input-note-length-1001.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "note-length-1001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/133"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.input-note-length-1001.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoicePayment.input-note-length-1001.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "note-length-1001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Note length should not exceed 1000 characters"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/133"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.input-amount-over-balance.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "amount-over-balance"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/134"
+            ]
+          }
+        ]
+      },
+      {
         "id": "addInvoicePayment.empty-body.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -362,10 +557,60 @@
       {
         "id": "addInvoicePayment.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request changed the state again and answered 201.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-finance.json#rows/50",
+              "spec/evidence/recordings/repeats-finance.json#rows/51",
+              "spec/evidence/recordings/repeats-finance.json#rows/52",
+              "spec/evidence/recordings/repeats-finance.json#rows/53"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "addInvoicePayment.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request changed the state again and answered 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/50",
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/51",
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/52",
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/53"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 201
+          }
+        }
       }
     ]
   }

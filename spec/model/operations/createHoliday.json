@@ -40,12 +40,96 @@
     ],
     "lag": [
       {
-        "id": "createHoliday.lag",
+        "id": "createHoliday.lag.list",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people.json#rows/150",
+              "spec/evidence/recordings/lag-people.json#rows/151",
+              "spec/evidence/recordings/lag-people.json#rows/152",
+              "spec/evidence/recordings/lag-people.json#rows/153",
+              "spec/evidence/recordings/lag-people.json#rows/154",
+              "spec/evidence/recordings/lag-people.json#rows/155",
+              "spec/evidence/recordings/lag-people.json#rows/156",
+              "spec/evidence/recordings/lag-people.json#rows/157",
+              "spec/evidence/recordings/lag-people.json#rows/158",
+              "spec/evidence/recordings/lag-people.json#rows/159",
+              "spec/evidence/recordings/lag-people.json#rows/160",
+              "spec/evidence/recordings/lag-people.json#rows/163",
+              "spec/evidence/recordings/lag-people.json#rows/164",
+              "spec/evidence/recordings/lag-people.json#rows/165",
+              "spec/evidence/recordings/lag-people.json#rows/166",
+              "spec/evidence/recordings/lag-people.json#rows/170",
+              "spec/evidence/recordings/lag-people.json#rows/171",
+              "spec/evidence/recordings/lag-people.json#rows/174",
+              "spec/evidence/recordings/lag-people.json#rows/176",
+              "spec/evidence/recordings/lag-people.json#rows/177"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people.json#rows/150",
+              "spec/evidence/recordings/lag-people.json#rows/151",
+              "spec/evidence/recordings/lag-people.json#rows/152",
+              "spec/evidence/recordings/lag-people.json#rows/153",
+              "spec/evidence/recordings/lag-people.json#rows/154",
+              "spec/evidence/recordings/lag-people.json#rows/155",
+              "spec/evidence/recordings/lag-people.json#rows/156",
+              "spec/evidence/recordings/lag-people.json#rows/157",
+              "spec/evidence/recordings/lag-people.json#rows/158",
+              "spec/evidence/recordings/lag-people.json#rows/159",
+              "spec/evidence/recordings/lag-people.json#rows/161",
+              "spec/evidence/recordings/lag-people.json#rows/162",
+              "spec/evidence/recordings/lag-people.json#rows/167",
+              "spec/evidence/recordings/lag-people.json#rows/168",
+              "spec/evidence/recordings/lag-people.json#rows/169",
+              "spec/evidence/recordings/lag-people.json#rows/172",
+              "spec/evidence/recordings/lag-people.json#rows/173",
+              "spec/evidence/recordings/lag-people.json#rows/175",
+              "spec/evidence/recordings/lag-people.json#rows/178",
+              "spec/evidence/recordings/lag-people.json#rows/179"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -66,6 +150,257 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createHoliday.input-name-length-100.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-100"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/140"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/141"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-name-length-101.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Holiday name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/141"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-1.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-1"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/142"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-1.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-name-length-1.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-1"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Holiday name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/142"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-date-range-reversed.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-range-reversed"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-date-range-reversed.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-date-range-reversed.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-range-reversed"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Start datetime 2031-02-05 is greater than end datetime 2031-02-03."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-color-invalid.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "color-invalid"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-color-invalid.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-color-invalid.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "color-invalid"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Color not valid"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/53"
+            ]
+          }
+        ]
       },
       {
         "id": "createHoliday.empty-body.outcome",
@@ -362,10 +697,62 @@
       {
         "id": "createHoliday.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-holidays.json#rows/0",
+              "spec/evidence/recordings/repeats-holidays.json#rows/1",
+              "spec/evidence/recordings/repeats-holidays.json#rows/2",
+              "spec/evidence/recordings/repeats-holidays.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
+        "id": "createHoliday.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-holidays.json#rows/0",
+              "spec/evidence/recordings/repeats-admin-holidays.json#rows/1",
+              "spec/evidence/recordings/repeats-admin-holidays.json#rows/2",
+              "spec/evidence/recordings/repeats-admin-holidays.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
       }
     ]
   }

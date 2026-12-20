@@ -7,6 +7,7 @@ lists what the public API answered to a Member, a Project manager and a Team man
 change the answer.
 
 The measurements here used a [trial with Pro features](https://clockify.me/learn/resources/discovering-clockifys-extra-features/).
+The same probe was run again on Enterprise, with an Admin as a fifth role: see [Measured on Enterprise](#measured-on-enterprise).
 Enterprise-only services such as the audit log need a separate plan check. [Plans below Pro](#plans-below-pro) says how the
 answers carry over to Free, Basic and Standard. See [workspace capabilities](./capabilities.md)
 for the evidence and settings behind each SDK decision.
@@ -14,6 +15,7 @@ for the evidence and settings behind each SDK decision.
 - [The roles](#the-roles)
 - [Where the permissions are set](#where-the-permissions-are-set)
 - [Answers per role](#answers-per-role)
+- [Measured on Enterprise](#measured-on-enterprise)
 - [What the switches change](#what-the-switches-change)
 - [Refusals with another cause](#refusals-with-another-cause)
 - [Where the API and the web app differ](#where-the-api-and-the-web-app-differ)
@@ -148,6 +150,10 @@ measured. `GET /user` answered every role in every state.
 | Set its estimate, `PATCH /projects/{projectId}/estimate` | 403 | 200 | 403 |
 | Add a member to it, `POST /projects/{projectId}/memberships` | 403 | 200 | 403 |
 | Set the hourly rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/hourly-rate` | 403 | 403 | 403 |
+
+On the Free plan a project update, an archive included, must send `"isPublic": true`, because Free has no private projects. This is owner-stated (owner, 2026-12-20), not measured; the status and text of Clockify's refusal are unknown (`updateProject.free-plan-public`). `projectUpdate.body` and `projectUpdate.apply` with `{ plan: "FREE" }` fill in `isPublic: true` when the caller did not set it, and refuse an explicit `isPublic: false` with `FreePlanProjectError` before sending. The twin refuses such a PUT on FREE with a synthetic 400 whose text starts with `unknown:`.
+
+A project update replaces the whole record: measured on the developer workspace with all five role keys (`spec/evidence/recordings/omit-defaults.json`, `spec/evidence/recordings/omit-defaults-roles.json`), a PUT of `{"archived": true}` alone resets `billable` to `false` and keeps the other fields, for the owner, an admin and the project's manager; a team manager and a member get 403.
 
 - The list holds the projects that the user can see and leaves out the private projects of others. With
   `hydrated=true` each project comes with its tasks.
@@ -453,6 +459,37 @@ to see the specific requests recorded for that pair.
 All four roles received HTTP 401 from the [Enterprise audit service](https://clockify.me/help/administration/audit-log)
 on the trial. The SDK checks the plan first. Those responses cannot establish which roles have
 access on Enterprise.
+
+## Measured on Enterprise
+
+On 2026-12-20 the probe ran every request of the tables above once more, in the developer workspace on an Enterprise
+plan, with all five role keys: the Owner, an Admin, a Member, a Project manager and a Team manager
+([matrix](../spec/evidence/role-access-matrix-developer.json), 875 rows, settings profile `a`). The workspace settings
+were read before setup and after teardown and did not change; each role's run was kept only when no settings change
+ran during it (three runs were repeated). The behaviour model reads these rows as `observed` claims for
+`plan: "ENTERPRISE"` and `environment: "developer"`. Before, the model had the trial's answers alone and only inferred
+them for Enterprise.
+
+- Of the 500 requests sent in both workspaces to the same role, 487 got the same status.
+- The Admin got the Owner's answer on every request sent to both (122). The four rate changes that the probe does not
+  send to the Owner (`PUT /users/{userId}/hourly-rate` and `/cost-rate`, and the workspace rates set to their own
+  value) answered the Admin 200.
+- 44 to 52 requests per role were not measured (`status: null`, label `unknown` in the model). Most need the second
+  set of fixtures, which the probe creates as the Project manager; here that project creation answered 403.
+
+The 13 answers that differ are listed below. The setting column gives the developer workspace's own setting where one
+explains the answer; no answer pointed at the plan.
+
+| Request | Role | Trial | Enterprise | Setting behind it |
+|---|---|---|---|---|
+| Create a project, `POST /projects` | Member, Project manager, Team manager | 201 | 403 | Who can create projects and clients: Admins |
+| Create a project from a template, `POST /projects/from-template` | Member, Team manager | 200 | 403 | Who can create projects and clients: Admins |
+| Create a client, `POST /clients` | Member, Project manager, Team manager | 201 | 403 | Who can create projects and clients: Admins |
+| Mark a project that the user does not manage as a template, `PATCH /projects/{projectId}/template` | Project manager | 200 | 403 | Not established (`Access Denied`) |
+| Publish assignments, `PUT /scheduling/assignments/publish` | Project manager | 200 | 403 | Not established (`Access Denied`) |
+| Approve another user's timesheet, `PATCH /approval-requests/{approvalRequestId}` | Team manager | 200 | 403 | The other user is not one of the Team manager's users |
+| Approve another user's time off, `PATCH /time-off/policies/{policyId}/requests/{requestId}` | Team manager | 200 | 403 | The same |
+| Read another user's balance assignment, `GET /time-off/balance/assignment/user/{userId}/policy/{policyId}` | Team manager | 200 | 403 | The same |
 
 ## What the switches change
 

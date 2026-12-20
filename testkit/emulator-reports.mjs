@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { actorMatches, activeRosterUser, administers, holdsRole } from "./emulator-controls.mjs";
 import { assertNever } from "./entry-shapes.mjs";
-import { maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals, wallClockInstant } from "./report-rows.mjs";
+import { maxAttendancePageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals, wallClockInstant } from "./report-rows.mjs";
 
 const recordedPageSize = 5;
 
@@ -74,6 +74,38 @@ export function reportControl(verb, row, settings) {
             group.children[0].days?.[2]?.duration !== 60)) return;
     }
     return input.visible ? "visible" : "masked";
+}
+
+// Refusals measured with the owner and role API keys (spec/evidence/recordings/reports.json). Each answers before any
+// modeled report: a page size past the server's limit, a detailed request without detailedFilter, a range bound
+// with an offset other than Z, an unknown weekly subgroup, and an amount report for a role that may not see rates.
+const invalidDate = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO " +
+    "date format [1996-03-15T23:59:59.999Z]";
+const offsetBound = (value) => typeof value === "string" && /[+-]\d{2}:?\d{2}$/.test(value) && !/[+-]00:?00$/.test(value);
+const weeklySubgroups = { PROJECT: ["TIME", "USER", "CLIENT", "TASK", "TAG", "DATE"] };
+export function reportRefusal(action, body, role, settings) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) return;
+    const verb = action.split(".")[1];
+    if (["summary", "detailed", "weekly"].includes(verb) && (offsetBound(body.dateRangeStart) || offsetBound(body.dateRangeEnd))) {
+        return { status: 400, code: 501, message: invalidDate };
+    }
+    if (verb === "detailed") {
+        if (body.detailedFilter === undefined) return { status: 400, code: 501, message: "Please provide detailed filter." };
+        if (Number.isSafeInteger(body.detailedFilter?.pageSize) && body.detailedFilter.pageSize > maxReportPageSize) {
+            return { status: 400, code: 400, message: "Maximum page size is 1,000" };
+        }
+    }
+    if (verb === "attendance" && Number.isSafeInteger(body.attendanceFilter?.pageSize) && body.attendanceFilter.pageSize > maxAttendancePageSize) {
+        return { status: 400, code: 501, message: "Maximum page size is 201" };
+    }
+    const sub = body.weeklyFilter?.subgroup;
+    if (verb === "weekly" && body.weeklyFilter?.group === "PROJECT" && typeof sub === "string" && sub === "EARNED") {
+        return { status: 400, code: 501, message: "Invalid sub group name" };
+    }
+    if (["summary", "detailed"].includes(verb) && body.amountShown === "EARNED" && settings?.onlyAdminsSeeBillableRates === true &&
+        ["team_manager", "project_manager", "member"].includes(role)) {
+        return { status: 403, code: 403, message: "You don't have a permission for that action" };
+    }
 }
 
 function fixture(input, { view, state, userId, role, workspaceId, workspace }) {

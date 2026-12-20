@@ -1,12 +1,20 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {contextOf} from "./context.mjs";
 import {observe,outcome,support} from "./outcomes.mjs";
+import {members} from "./observed.mjs";
+import {malformedIds} from "./recorded-path.mjs";
 
 // Observed claims decided by rows of a measured recording (pool "measured")
 // other than the invoice scales:
 //   outcomes    one row answers an operation in a stated state, for example
 //               a well-formed ID that names no record, a malformed ID, or a
-//               replace update whose body omits the field it needs.
+//               replace update whose body omits the field it needs, an
+//               empty body, a body without a needed field or naming an
+//               unknown, malformed or archived record, a name already taken,
+//               a delete of a record that is not archived, a timer stop
+//               with no timer running, one workspace setting changed from
+//               the recorded baseline, or a write input at or past a limit
+//               (state input names the case).
 //   redelivery  Clockify's own delivery log for webhooks whose receiver
 //               refused every attempt.
 
@@ -16,6 +24,45 @@ const MALFORMED_ID_STATEMENT="An ID that is not 24 hexadecimal characters was an
 const MALFORMED_ID_MESSAGE="An ID that is not 24 hexadecimal characters was answered with this message.";
 const OMITTED_STATEMENT="A replace update whose body omits the named field was answered with this status and code.";
 const OMITTED_MESSAGE="A replace update whose body omits the named field was answered with this message.";
+const SETTING_STATEMENT="With the named workspace settings changed from the baseline, the request was answered with this status and code.";
+const SETTING_MESSAGE="With the named workspace settings changed from the baseline, the request was answered with this message.";
+
+// Write refusals (scripts/live/write-errors-probe.mjs). Each state names one cause; check() proves the cited request has it.
+const isId=v=>typeof v==="string" && /^0{20}\d{4}$/.test(v);
+const malformedValue=v=>typeof v==="string" && malformedIds.includes(v);
+const values=(row,field)=>{
+    const body=row.request?.body,query=row.request?.query;
+    const items=Array.isArray(body)?body:[body];
+    const found=items.flatMap(item=>item && typeof item==="object" && Object.hasOwn(item,field)?[item[field]].flat():[]);
+    if(query && Object.hasOwn(query,field))found.push(query[field]);
+    return found.flatMap(v=>v && typeof v==="object"?Object.values(v):[v]);
+};
+const empty=body=>Array.isArray(body)?body.length===0:body && typeof body==="object" && Object.keys(body).length===0;
+const WRITE_STATES=[
+    [s=>s.emptyBody===true,"A write whose body is empty was answered with this status and code.",
+        "A write whose body is empty was answered with this message.",row=>empty(row.request?.body)],
+    [s=>typeof s.missingField==="string","A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "A write whose body leaves out or blanks the named field was answered with this message.",
+        (row,s)=>[row.request?.body].flat().every(item=>!item || !Object.hasOwn(item,s.missingField) || item[s.missingField]==="")],
+    [s=>typeof s.refField==="string" && s.malformedId===true,"A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        (row,s)=>values(row,s.refField).some(malformedValue)],
+    [s=>typeof s.refField==="string" && s.missingId===true,"A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "A request field holding a well-formed ID that names no record was answered with this message.",
+        (row,s)=>values(row,s.refField).some(isId)],
+    [s=>typeof s.archivedRef==="string","A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        (row,s)=>values(row,s.archivedRef).some(isId) || row.path.includes("{"+s.archivedRef+"}")],
+    [s=>s.duplicateName===true,"A write whose name is already taken by another record was answered with this status and code.",
+        "A write whose name is already taken by another record was answered with this message.",row=>typeof row.request?.body?.name==="string"],
+    [s=>s.notArchived===true,"A delete of a record that is not archived was answered with this status and code.",
+        "A delete of a record that is not archived was answered with this message.",row=>row.method==="DELETE"],
+    [s=>s.noTimer===true,"Stopping the timer while none is running was answered with this status and code.",
+        "Stopping the timer while none is running was answered with this message.",row=>row.method==="PATCH"],
+];
+export const writeState=state=>WRITE_STATES.find(([test])=>test(state ?? {}));
+const INPUT_STATEMENT="A write whose input is the named limit case was answered with this status and code.";
+const INPUT_MESSAGE="A write whose input is the named limit case was answered with this message.";
 
 // Write refusals measured by scripts/live/write-errors-probe.mjs name their case in state.probe (and the field or path
 // parameter in state.field). Each case has one fixed sentence for the outcome and one for the message.
@@ -62,7 +109,11 @@ export function verifyMeasuredOutcome(corpus,op,c) {
         if(state.probe==="empty-body" && !equal(body,{}))fail("the cited request body is not empty");
         if(state.probe.startsWith("role") && obs.row.role==="owner")fail("an owner row cannot decide a role probe");
     }
-    const [statement,message]=typeof state.probe==="string"?probeStatements[state.probe]:typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
+    const write=typeof state.probe==="string"?undefined:writeState(state);
+    if(write && !write[3](obs.row,state))fail("the cited request does not have the stated cause");
+    const [statement,message]=typeof state.probe==="string"?probeStatements[state.probe]:c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
+        typeof state.input==="string"?[INPUT_STATEMENT,INPUT_MESSAGE]:
+        write?write.slice(1,3):typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");
     if(c.subject==="outcome") {
@@ -70,6 +121,33 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     } else if(c.subject==="message") {
         if(c.statement!==message || !equal(c.value,{template:obs.row.response?.message}))fail("disagrees with the cited row");
     } else fail("unsupported measured subject");
+    return scanned(c,rows);
+}
+
+const lookup=(value,path)=>path.split(".").reduce((node,key)=>node!==null && typeof node==="object" && Object.hasOwn(node,key)?node[key]:undefined,value);
+const index=location=>Number(/#rows\/(\d+)$/.exec(location)[1]);
+const sentAs=field=>({public:"isPublic","timeInterval.end":"end"})[field]??field;
+
+// A clears claim cites three rows of one measured recording: the record before (a read or the
+// answer of an earlier full update), the update that leaves the field out, and a read after it.
+// Used for the omit-defaults recordings; verifyMeasuredClears below decides the clears-* recordings.
+export function verifyMeasuredDefaultClears(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"outcomes");
+    if(rows.length!==3)fail("expected the record before, the update and a read after");
+    const [before,update,after]=rows;
+    if(!(index(before.location)<index(update.location) && index(update.location)<index(after.location)))fail("rows out of order");
+    if(!op || update.row.operationId!==op.operationId || update.row.method!=="PUT" || update.row.status<200 || update.row.status>299)fail("not a successful update of this operation");
+    const path=update.row.request?.path;
+    if(before.row.request?.path!==path || after.row.request?.path!==path || after.row.method!=="GET" ||
+        ![before,after].every(o=>o.row.status>=200 && o.row.status<300))fail("the reads are not of the updated record");
+    const {field,onOmit,to}=c.value;
+    if(Object.hasOwn(update.row.request?.body ?? {},sentAs(field)))fail("the cited request sends the omitted field");
+    if(!equal(contextOf(update),c.context))fail("unverified context");
+    const a=lookup(before.row.response,field),b=lookup(after.row.response,field);
+    if(a===undefined || b===undefined)fail("the field was not read");
+    const holds=onOmit==="kept"?a!==null && equal(a,b):onOmit==="cleared"?a!==null && b===null:
+        onOmit==="reset"?!equal(a,to) && equal(b,to):false;
+    if(!holds)fail("disagrees with the cited rows");
     return scanned(c,rows);
 }
 
@@ -115,5 +193,245 @@ export function verifyRedelivery(corpus,c) {
     if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
     if(!equal(c.value,redeliverySummary(groups)))fail("disagrees with the cited rows");
     if(c.statement!==redeliveryStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// Paging measured by scripts/live/reads-probe.mjs and reads-sweep.mjs: each
+// row keeps the query or body, the Last-Page and Total-Count headers and a
+// summary of the page (row count and first ID). Every property of the claim
+// must be shown by a cited row.
+const SIZE_NAMES=["page-size","pageSize","size","limit"];
+const header=(obs,name)=>obs.row.headers?.[name];
+const sent=(obs,name)=>{
+    const value=obs.row.request?.query?.[name] ?? obs.row.request?.body?.[name];
+    return value===undefined || value===null?undefined:String(value);
+};
+const counted=obs=>obs.row.status===200 && Number.isInteger(obs.row.response?.count);
+
+export function pagingValue(rows) {
+    const value={};
+    const sizeParam=SIZE_NAMES.find(name=>rows.some(o=>sent(o,name)!==undefined));
+    if(!sizeParam)return value;
+    const size=o=>sent(o,sizeParam),page=o=>sent(o,"page");
+    const first=rows.find(o=>o.row.status===200 && page(o)==="1" && size(o)==="1");
+    const second=rows.find(o=>o.row.status===200 && page(o)==="2" && size(o)==="1");
+    const bare=rows.find(o=>counted(o) && page(o)===undefined && size(o)===undefined);
+    if(first) {
+        value.pageParam="page";
+        value.sizeParam=sizeParam;
+    }
+    // Page one of size one starts where the unparameterised page starts and page two does not.
+    const id=o=>o && counted(o)?o.row.response.firstId:null;
+    if(id(first)!==null && id(first)===id(bare) && id(second)!==null && id(second)!==id(first))value.firstPage=1;
+    if(bare && header(bare,"last-page")==="false")value.defaultSize=bare.row.response.count;
+    const sizes=status=>rows.filter(o=>o.row.status===status && page(o)===undefined && /^\d+$/.test(size(o) ?? "")).map(o=>Number(size(o)));
+    const accepted=sizes(200),refused=sizes(400);
+    if(accepted.length)value.largestAccepted=Math.max(...accepted);
+    if(accepted.length && refused.includes(value.largestAccepted+1) && refused.every(n=>n>value.largestAccepted)) {
+        value.serverMax=value.largestAccepted;
+        value.aboveMax="refused";
+        // The answer to the first refused size, verbatim.
+        const answer=rows.find(o=>o.row.status===400 && page(o)===undefined && size(o)===String(value.serverMax+1)).row;
+        if(typeof answer.response?.message==="string" && answer.response.message)value.refusal={status:answer.status,
+            code:Number.isInteger(answer.response.code)?answer.response.code:null,message:answer.response.message};
+    }
+    const past=rows.find(o=>counted(o) && Number(page(o))>1 && o.row.response.count===0 && header(o,"last-page")==="true");
+    const more=rows.find(o=>counted(o) && header(o,"last-page")==="false" && o.row.response.count>0);
+    if(past && more)value.lastPageHeader="Last-Page";
+    return value;
+}
+
+export function pagingStatement(v) {
+    const parts=[];
+    if(v.defaultSize!==undefined)parts.push("a request without page-size returned "+v.defaultSize+" rows");
+    if(v.serverMax!==undefined)parts.push("page-size "+v.serverMax+" was accepted and "+(v.serverMax+1)+" refused"+
+        (v.refusal?" ("+v.refusal.status+", "+JSON.stringify(v.refusal.message)+")":""));
+    else if(v.largestAccepted!==undefined)parts.push("page-size "+v.largestAccepted+" was accepted");
+    if(v.firstPage!==undefined)parts.push("page "+v.firstPage+" is the first page");
+    if(v.lastPageHeader)parts.push("the "+v.lastPageHeader+" header was false on a full page and true on an empty page past the end");
+    return "Measured paging: "+parts.join("; ")+".";
+}
+
+export function verifyMeasuredPaging(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"paging");
+    if(!op || rows.some(o=>o.row.operationId!==op.operationId))fail("row of another operation");
+    const {request,settings,state,...context}=c.context;
+    if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
+    if(!equal(c.value,pagingValue(rows)))fail("disagrees with the cited rows");
+    if(c.statement!==pagingStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// A field measured as null in one cited create, read, list or update answer.
+export function verifyMeasuredNull(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"nulls");
+    if(rows.length!==1)fail("expected one deciding row");
+    const [obs]=rows;
+    if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
+    if(c.subject!=="nullable" || !equal(c.value,{field:c.field,nullable:"yes"}))fail("unsupported measured nullability");
+    if(!equal(contextOf(obs),c.context))fail("unverified context");
+    if(!(obs.row.status>=200 && obs.row.status<300) || !members(obs.row,c.field).includes(null))fail("the cited row has no null at "+c.field);
+    if(c.statement!==c.field+" was null in the measured answer.")fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// Repeats (scripts/live/repeat-probe.mjs): the same request sent twice. Rows
+// repeat.<label>.first and .second are the two requests; for a write,
+// .after-first and .after-second read the affected state after each. The
+// repeat is safe when the second left the state as the first left it. A
+// documented read sent as POST needs no state reads: both answers succeed.
+const REPEAT_PARTS=["first","after-first","second","after-second"];
+const answerText=a=>a.status+(Number.isInteger(a.code)?" code "+a.code:"");
+export function repeatStatement(read,value) {
+    const answer=answerText(value.answer);
+    if(read)return "The same read sent twice answered "+answer+" the second time.";
+    return value.repeat==="safe"
+        ?"Sent twice, the second request left the state as the first left it and answered "+answer+"."
+        :"Sent twice, the second request changed the state again and answered "+answer+".";
+}
+
+export function repeatValue(rows,read) {
+    const part=name=>rows.find(o=>o.row.case.endsWith("."+name))?.row;
+    const second=part("second");
+    const answer=outcome(second);
+    if(read)return {repeat:"safe",answer};
+    // Two successful answers naming different new records are two records, whatever the reads show.
+    const first=part("first");
+    const another=second.status<300 && typeof first.response?.id==="string" && typeof second.response?.id==="string" &&
+        first.response.id!==second.response.id;
+    // A record that is gone is gone, whatever words the refusal of the read uses.
+    const state=row=>row.response?.absent===true?{absent:true}:row.response;
+    return {repeat:!another && equal(state(part("after-first")),state(part("after-second")))?"safe":"unsafe",answer};
+}
+
+export function verifyMeasuredRepeat(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"repeats");
+    const effect=op?.claims.effect.find(e=>e.id===op.operationId+".effect");
+    const read=effect?.label==="documented" && effect.value?.kind==="read";
+    const parts=read?["first","second"]:REPEAT_PARTS;
+    if(rows.length!==parts.length)fail("expected "+parts.length+" repeat rows");
+    const label=/^repeat\.(.+)\.first$/.exec(rows[0].row.case)?.[1];
+    if(!label || rows.some((o,i)=>o.row.case!=="repeat."+label+"."+parts[i]))fail("rows are not one repeat in order");
+    if(rows.some((o,i)=>i>0 && o.index<=rows[i-1].index))fail("rows out of recorded order");
+    const [first,second]=[rows[0].row,rows.find(o=>o.row.case.endsWith(".second")).row];
+    if(!op || first.operationId!==op.operationId || second.operationId!==op.operationId)fail("row of another operation");
+    if(!equal(first.request,second.request))fail("the two requests differ");
+    if(first.status<200 || first.status>=300)fail("the first request did not succeed");
+    if(!read) {
+        const reads=rows.filter(o=>o.row.case.includes(".after-"));
+        if(reads.some(o=>o.row.method!=="GET" || !equal(o.row.request,reads[0].row.request)))fail("state reads differ");
+    }
+    if(!equal(contextOf(rows[0]),c.context))fail("unverified context");
+    if(!equal(c.value,repeatValue(rows,read)))fail("disagrees with the cited rows");
+    if(c.statement!==repeatStatement(read,c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// A clears claim from a measured recording: three consecutive rows, a read, the update without the field
+// context.state.omitted names, and the same read again. value.field is the read path the write row names (readAs).
+// kept: the value read after equals the value read before; cleared: it reads null or is gone; reset: it reads
+// another scalar, value.to; refused: the update answered 4xx and the read did not change. Except for refused,
+// the value read before must be set, so the omission is not vacuous.
+const readPath=path=>path.replace(/\[(\d+)\]/g,".$1").split(".");
+export function readValue(response,path) {
+    const record=Array.isArray(response)?(response.length===1?response[0]:undefined):response;
+    return readPath(path).reduce((value,part)=>value!==null && typeof value==="object"?value[part]:undefined,record);
+}
+
+export function omittedFrom(body,path) {
+    const parts=readPath(path),last=parts.pop();
+    const holder=parts.reduce((value,part)=>value!==null && typeof value==="object"?value[part]:undefined,body);
+    return holder===null || typeof holder!=="object" || !Object.hasOwn(holder,last);
+}
+
+export function clearsOutcome(before,write,after,field) {
+    const read=obs=>obs.row.method==="GET" && obs.row.status>=200 && obs.row.status<300;
+    if(!read(before) || !read(after) || !equal(before.row.request,after.row.request))return;
+    const b=readValue(before.row.response,field),a=readValue(after.row.response,field);
+    if(write.row.status>=400 && write.row.status<500)return equal(a,b)?{field,onOmit:"refused"}:undefined;
+    if(write.row.status<200 || write.row.status>=300 || b===undefined || b===null)return;
+    if(equal(a,b))return {field,onOmit:"kept"};
+    if(a===undefined || a===null)return {field,onOmit:"cleared"};
+    if(["string","number","boolean"].includes(typeof a))return {field,onOmit:"reset",to:a};
+}
+
+export function verifyMeasuredClears(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"clears");
+    if(rows.length!==3 || rows[1].index!==rows[0].index+1 || rows[2].index!==rows[1].index+1)fail("expected a read, the update and a read, in a row");
+    const [before,write,after]=rows;
+    if(!op || write.row.operationId!==op.operationId)fail("row of another operation");
+    if(!equal(contextOf(write),c.context))fail("unverified context");
+    const omitted=c.context.state?.omitted;
+    if(typeof omitted!=="string" || !omittedFrom(write.row.request?.body ?? {},omitted))fail("the cited request sends the omitted field");
+    if((write.row.readAs ?? omitted)!==c.value?.field)fail("the claim reads another field than the recording");
+    if(!equal(c.value,clearsOutcome(before,write,after,c.value.field)))fail("disagrees with the cited rows");
+    return scanned(c,rows);
+}
+
+// Read-after-write visibility (feature "lag"). A write row carries
+// probe {write, change, id, field, value}; each read row carries probe {of,
+// read, atMs, sentMs, receivedMs} and keeps only the probed record. A claim covers every write
+// of its operation in one recording and one read path.
+export const LAG_PROBES_MS=Object.freeze([0,50,100,250,500,1000,2000,5000]);
+const LAG_READS={"by-id":"a single GET","list":"the list","search":"a filtered list"};
+
+function probedItem(row,id) {
+    const r=row.response;
+    if(Array.isArray(r))return r.find(x=>x?.id===id) ?? null;
+    return r && typeof r==="object" && r.id===id ? r : null;
+}
+
+export function lagShown(write,read) {
+    const {change,id,field,value}=write.probe;
+    if(change==="deleted")return read.status<300 ? probedItem(read,id)===null : read.status===404 || read.status===400;
+    const item=read.status<300 ? probedItem(read,id) : null;
+    if(!item)return false;
+    if(!field)return change==="created";
+    return equal(item[field],value);
+}
+
+export function lagStatement(v) {
+    const ms=v.visibleByMs===0?"on the first read, sent as soon as the write answered":
+        "on a read sent at most "+v.visibleByMs+" ms after the write answered";
+    return "After each of "+v.writes+" writes, "+LAG_READS[v.read]+" showed the "+v.change+" record "+ms+" (probes at "+
+        LAG_PROBES_MS.join(", ")+" ms); "+v.staleReads+" earlier reads did not.";
+}
+
+export function lagSummary(operationId,read,rows,all) {
+    const writes=[...all.entries()].filter(([,row])=>row.probe?.write===true && row.operationId===operationId);
+    if(!writes.length || writes.some(([,row])=>row.status>=300))return;
+    let visibleByMs=0,staleReads=0;
+    const change=writes[0][1].probe.change;
+    for(const [index,write] of writes) {
+        if(write.probe.change!==change)return;
+        const reads=rows.filter(o=>o.row.probe?.of===index && o.row.probe.read===read).map(o=>o.row)
+            .sort((a,b)=>a.probe.atMs-b.probe.atMs);
+        if(!reads.length || !equal(reads.map(r=>r.probe.atMs),LAG_PROBES_MS.slice(0,reads.length)))return;
+        const shown=reads.map(r=>lagShown(write,r));
+        if(!shown.at(-1) || shown.slice(0,-1).some(Boolean))return;
+        // The first read is sent as soon as the write answers. A later read
+        // counts from when it was sent, which a slow earlier answer delays.
+        const sent=reads.at(-1).probe.sentMs;
+        if(reads.length>1 && !(Number.isSafeInteger(sent) && sent>=reads.at(-1).probe.atMs))return;
+        visibleByMs=Math.max(visibleByMs,reads.length>1?sent:0);
+        staleReads+=reads.length-1;
+    }
+    return {read,change,writes:writes.length,visibleByMs,staleReads};
+}
+
+export function verifyLag(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"lag");
+    if(!op || c.id!==op.operationId+".lag."+c.value.read)fail("unexpected lag claim id");
+    const {run}=rows[0];
+    const {request,settings,state,...context}=c.context;
+    if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
+    // Every write of the operation and every read of this path that follows one must be cited.
+    const writes=new Set(run.rows.flatMap((row,i)=>row.probe?.write===true && row.operationId===op.operationId?[i]:[]));
+    const wanted=new Set(run.rows.flatMap((row,i)=>writes.has(i) || (writes.has(row.probe?.of) && row.probe.read===c.value.read)?[i]:[]));
+    const named=new Set(rows.map(o=>o.index));
+    if(wanted.size!==named.size || [...wanted].some(i=>!named.has(i)))fail("cites a partial probe");
+    const summary=lagSummary(op.operationId,c.value.read,rows,run.rows);
+    if(!summary || !equal(c.value,summary))fail("disagrees with the cited rows");
+    if(c.statement!==lagStatement(c.value))fail("inconsistent statement");
     return scanned(c,rows);
 }

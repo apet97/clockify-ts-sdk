@@ -1,0 +1,3534 @@
+{
+  "description": "Answers of Clockify to one representative call per role with one workspace setting changed from the developer workspace baseline (ENTERPRISE; forceProjects on, approvals on, no lock, DEFAULT tracking mode). Each row names the changed setting(s) and the settings snapshot it was recorded under: the start snapshot (GET /v1/workspaces/{id}) with the delta that an order-insensitive GET diff confirmed just before the calls. Settings were changed in the web app one at a time and restored; every record was removed.",
+  "environment": "developer",
+  "recordedAt": "2026-12-20T21:49:00Z",
+  "producer": "scripts/live/settings-variation-probe.mjs (battery rows) and a one-call recorder (one-call rows)",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey"
+  },
+  "snapshots": {
+    "forceDescription=True": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": true,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "forceTasks=True": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": true,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": false,
+      "approvalSettings": {
+        "approvalEnabled": false,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": false,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": true,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "canSeeTimeSheet=False-forceProjects=False": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": false,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "forceTags=True": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": true,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "timeTrackingMode=STOPWATCH_ONLY": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "STOPWATCH_ONLY",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "lockTimeEntries=2026-12-19T23:00:00Z": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": "2026-12-19T23:00:00Z",
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": false,
+      "expensesEnabled": false,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": false,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "activeBillableHours=False": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": false,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": false,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": false,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": false,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": true,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "case": "force-description:entry.no-description",
+      "role": "admin",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:25:00Z",
+          "end": "2021-03-08T14:27:00Z",
+          "projectId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceDescription": true
+      },
+      "snapshot": "forceDescription=True"
+    },
+    {
+      "case": "force-description:entry.no-description",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:20:00Z",
+          "end": "2021-03-08T14:22:00Z",
+          "projectId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceDescription": true
+      },
+      "snapshot": "forceDescription=True"
+    },
+    {
+      "case": "force-description:entry.no-description",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:40:00Z",
+          "end": "2021-03-08T14:42:00Z",
+          "projectId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceDescription": true
+      },
+      "snapshot": "forceDescription=True"
+    },
+    {
+      "case": "force-description:entry.no-description",
+      "role": "project_manager",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:35:00Z",
+          "end": "2021-03-08T14:37:00Z",
+          "projectId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceDescription": true
+      },
+      "snapshot": "forceDescription=True"
+    },
+    {
+      "case": "force-description:entry.no-description",
+      "role": "team_manager",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:30:00Z",
+          "end": "2021-03-08T14:32:00Z",
+          "projectId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceDescription": true
+      },
+      "snapshot": "forceDescription=True"
+    },
+    {
+      "case": "force-tasks:entry.project-description",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:20:00Z",
+          "end": "2021-03-08T14:22:00Z",
+          "projectId": "000000000000000000000003",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:entry.project-description",
+      "role": "admin",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:25:00Z",
+          "end": "2021-03-08T14:27:00Z",
+          "projectId": "000000000000000000000003",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:entry.project-description",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:40:00Z",
+          "end": "2021-03-08T14:42:00Z",
+          "projectId": "000000000000000000000003",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:entry.project-description",
+      "role": "team_manager",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:30:00Z",
+          "end": "2021-03-08T14:32:00Z",
+          "projectId": "000000000000000000000003",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:entry.project-description",
+      "role": "project_manager",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T14:35:00Z",
+          "end": "2021-03-08T14:37:00Z",
+          "projectId": "000000000000000000000003",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:timer.stop",
+      "role": "owner",
+      "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:timer.stop",
+      "role": "admin",
+      "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000005/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:timer.stop",
+      "role": "member",
+      "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:timer.stop",
+      "role": "project_manager",
+      "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "force-tasks:timer.stop",
+      "role": "team_manager",
+      "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTasks": true
+      },
+      "snapshot": "forceTasks=True"
+    },
+    {
+      "case": "approvals-off:approvals.list",
+      "role": "admin",
+      "operationId": "getApprovalRequests",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/approval-requests"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeApprovalEnabled": false,
+        "approvalSettings.approvalEnabled": false
+      },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+    },
+    {
+      "case": "approvals-off:approvals.list",
+      "role": "team_manager",
+      "operationId": "getApprovalRequests",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/approval-requests"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeApprovalEnabled": false,
+        "approvalSettings.approvalEnabled": false
+      },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+    },
+    {
+      "case": "approvals-off:approvals.list",
+      "role": "project_manager",
+      "operationId": "getApprovalRequests",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/approval-requests"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeApprovalEnabled": false,
+        "approvalSettings.approvalEnabled": false
+      },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+    },
+    {
+      "case": "approvals-off:approvals.list",
+      "role": "member",
+      "operationId": "getApprovalRequests",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/approval-requests"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeApprovalEnabled": false,
+        "approvalSettings.approvalEnabled": false
+      },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+    },
+    {
+      "case": "approvals-off:approvals.list",
+      "role": "owner",
+      "operationId": "getApprovalRequests",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/approval-requests"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeApprovalEnabled": false,
+        "approvalSettings.approvalEnabled": false
+      },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "body": {
+          "name": "zz-measure-m-settings-tag-member"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS",
+        "onlyAdminsCreateTag": true
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "project_manager",
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "body": {
+          "name": "zz-measure-m-settings-tag-pm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS",
+        "onlyAdminsCreateTag": true
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "member",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": null,
+      "setting": {
+        "onlyAdminsSeeBillableRates": false
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "project_manager",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": null,
+      "setting": {
+        "onlyAdminsSeeBillableRates": false
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "team_manager",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": null,
+      "setting": {
+        "onlyAdminsSeeBillableRates": false
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "team_manager",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000009",
+          "hourlyRate": {
+            "amount": 0,
+            "currency": "USD"
+          }
+        }
+      },
+      "setting": {
+        "onlyAdminsSeeBillableRates": false
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "owner",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": {
+            "amount": 0,
+            "currency": "USD"
+          }
+        }
+      },
+      "setting": {
+        "onlyAdminsSeeBillableRates": false
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "member",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": {
+            "amount": 0,
+            "currency": "USD"
+          }
+        }
+      },
+      "setting": {
+        "onlyAdminsSeeBillableRates": false
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+      "role": "admin",
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "body": {
+          "name": "zz-measure-m-settings-tag-admin"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000011"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS",
+        "onlyAdminsCreateTag": true
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+    },
+    {
+      "case": "one:forceProjects=false(canSeeTimeSheet=false)",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "description": "zz-measure-m-settings-noproject"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000012"
+      },
+      "setting": {
+        "forceProjects": false,
+        "canSeeTimeSheet": false
+      },
+      "snapshot": "canSeeTimeSheet=False-forceProjects=False"
+    },
+    {
+      "case": "one:forceProjects=false(canSeeTimeSheet=false)",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "description": "zz-measure-m-settings-noproject"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000013"
+      },
+      "setting": {
+        "forceProjects": false,
+        "canSeeTimeSheet": false
+      },
+      "snapshot": "canSeeTimeSheet=False-forceProjects=False"
+    },
+    {
+      "case": "one:forceTags=true",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-notag"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTags": true
+      },
+      "snapshot": "forceTags=True"
+    },
+    {
+      "case": "one:forceTags=true",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2026-12-20T21:46:18Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-timer-notag"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000014"
+      },
+      "setting": {
+        "forceTags": true
+      },
+      "snapshot": "forceTags=True",
+      "entity": {
+        "mode": "timer"
+      }
+    },
+    {
+      "case": "one:forceTags=true",
+      "role": "member",
+      "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000015/time-entries",
+        "body": {
+          "end": "2026-12-20T21:46:29Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
+      },
+      "setting": {
+        "forceTags": true
+      },
+      "snapshot": "forceTags=True"
+    },
+    {
+      "case": "one:timeTrackingMode=STOPWATCH_ONLY",
+      "role": "admin",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-manual-admin"
+        }
+      },
+      "response": {
+        "code": 4030,
+        "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
+      },
+      "setting": {
+        "timeTrackingMode": "STOPWATCH_ONLY"
+      },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+    },
+    {
+      "case": "one:timeTrackingMode=STOPWATCH_ONLY",
+      "role": "member",
+      "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000016",
+        "body": {
+          "start": "2021-03-08T16:01:00Z",
+          "end": "2021-03-08T16:05:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-lockseed-1"
+        }
+      },
+      "response": {
+        "code": 4030,
+        "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Updating time entry 'end' value is not allowed"
+      },
+      "setting": {
+        "timeTrackingMode": "STOPWATCH_ONLY"
+      },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+    },
+    {
+      "case": "one:timeTrackingMode=STOPWATCH_ONLY",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-manual-owner"
+        }
+      },
+      "response": {
+        "code": 4030,
+        "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
+      },
+      "setting": {
+        "timeTrackingMode": "STOPWATCH_ONLY"
+      },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+    },
+    {
+      "case": "one:timeTrackingMode=STOPWATCH_ONLY",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-manual-member"
+        }
+      },
+      "response": {
+        "code": 4030,
+        "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
+      },
+      "setting": {
+        "timeTrackingMode": "STOPWATCH_ONLY"
+      },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "member",
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000017"
+      },
+      "response": {
+        "code": 1003,
+        "message": "Can't edit locked time entry."
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "member",
+      "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000016",
+        "body": {
+          "start": "2021-03-08T16:01:00Z",
+          "end": "2021-03-08T16:05:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-lockseed-1"
+        }
+      },
+      "response": {
+        "code": 1003,
+        "message": "Can't edit locked time entry."
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-locked-member"
+        }
+      },
+      "response": {
+        "code": 1003,
+        "message": "Can't edit locked time entry."
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "admin",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-locked-admin"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000018"
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-locked-owner"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000019"
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "team_manager",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000020",
+          "description": "zz-measure-m-settings-locked2-team_manager"
+        }
+      },
+      "response": {
+        "code": 1003,
+        "message": "Can't edit locked time entry."
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000020",
+          "description": "zz-measure-m-settings-locked2-member"
+        }
+      },
+      "response": {
+        "code": 1003,
+        "message": "Can't edit locked time entry."
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:lockTimeEntries=fixed-today",
+      "role": "project_manager",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "body": {
+          "start": "2021-03-08T15:00:00Z",
+          "end": "2021-03-08T15:02:00Z",
+          "projectId": "000000000000000000000020",
+          "description": "zz-measure-m-settings-locked2-project_manager"
+        }
+      },
+      "response": {
+        "code": 1003,
+        "message": "Can't edit locked time entry."
+      },
+      "setting": {
+        "lockTimeEntries": "2026-12-19T23:00:00Z"
+      },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "entity": {
+        "locked": true
+      }
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "owner",
+      "operationId": "getWorkspaceExpenses",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "expensesEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "owner",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": {
+            "amount": 0,
+            "currency": "USD"
+          }
+        }
+      },
+      "setting": {
+        "isCostRateActive": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "admin",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": {
+            "amount": 0,
+            "currency": "USD"
+          }
+        }
+      },
+      "setting": {
+        "isCostRateActive": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "admin",
+      "operationId": "getWorkspaceExpenses",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "expensesEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "project_manager",
+      "operationId": "getWorkspaceExpenses",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "expensesEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "team_manager",
+      "operationId": "getWorkspaceExpenses",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "expensesEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "member",
+      "operationId": "getWorkspaceExpenses",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "expensesEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "owner",
+      "operationId": "getWorkspaceInvoices",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "invoicingEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "team_manager",
+      "operationId": "getWorkspaceInvoices",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "invoicingEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "member",
+      "operationId": "getWorkspaceInvoices",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "invoicingEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "project_manager",
+      "operationId": "getWorkspaceInvoices",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "invoicingEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "admin",
+      "operationId": "getWorkspaceInvoices",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "invoicingEnabled": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "member",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": null
+        }
+      },
+      "setting": {
+        "isCostRateActive": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "team_manager",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000009",
+          "hourlyRate": null
+        }
+      },
+      "setting": {
+        "isCostRateActive": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+      "role": "project_manager",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000021",
+          "hourlyRate": null
+        }
+      },
+      "setting": {
+        "isCostRateActive": false
+      },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+    },
+    {
+      "case": "one:activeBillableHours=false",
+      "role": "owner",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": null
+        }
+      },
+      "setting": {
+        "activeBillableHours": false
+      },
+      "snapshot": "activeBillableHours=False"
+    },
+    {
+      "case": "one:activeBillableHours=false",
+      "role": "member",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": null
+        }
+      },
+      "setting": {
+        "activeBillableHours": false
+      },
+      "snapshot": "activeBillableHours=False"
+    },
+    {
+      "case": "one:activeBillableHours=false",
+      "role": "admin",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects"
+      },
+      "response": {
+        "first": {
+          "id": "000000000000000000000010",
+          "hourlyRate": null
+        }
+      },
+      "setting": {
+        "activeBillableHours": false
+      },
+      "snapshot": "activeBillableHours=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "owner",
+      "operationId": "getTimeOffPolicies",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeOff.active": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "owner",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "schedulingEnabled": false,
+        "schedulingSettings.enabled": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "team_manager",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "schedulingEnabled": false,
+        "schedulingSettings.enabled": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "admin",
+      "operationId": "getTimeOffPolicies",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeOff.active": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "member",
+      "operationId": "getTimeOffPolicies",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeOff.active": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "project_manager",
+      "operationId": "getTimeOffPolicies",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeOff.active": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "admin",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "schedulingEnabled": false,
+        "schedulingSettings.enabled": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "team_manager",
+      "operationId": "getTimeOffPolicies",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "timeOff.active": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "member",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "schedulingEnabled": false,
+        "schedulingSettings.enabled": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:timeOff.active=false+schedulingEnabled=false",
+      "role": "project_manager",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "schedulingEnabled": false,
+        "schedulingSettings.enabled": false
+      },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+    },
+    {
+      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "role": "team_manager",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-measure-m-settings-proj-team_manager",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+    },
+    {
+      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "role": "member",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-measure-m-settings-proj-member",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+    },
+    {
+      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "role": "project_manager",
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "body": {
+          "name": "zz-measure-m-settings-client-project_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+    },
+    {
+      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "role": "member",
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "body": {
+          "name": "zz-measure-m-settings-client-member"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+    },
+    {
+      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "role": "project_manager",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-measure-m-settings-proj-project_manager",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+    },
+    {
+      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "role": "team_manager",
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "body": {
+          "name": "zz-measure-m-settings-client-team_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+    },
+    {
+      "case": "one:whoCanCreateTasks-member-unticked",
+      "role": "project_manager",
+      "operationId": "addTaskOnProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-task-project_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+        "onlyAdminsCreateTask": true
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True"
+    },
+    {
+      "case": "one:whoCanCreateTasks-member-unticked",
+      "role": "team_manager",
+      "operationId": "addTaskOnProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-task-team_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+        "onlyAdminsCreateTask": true
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True"
+    },
+    {
+      "case": "one:whoCanCreateTasks-member-unticked",
+      "role": "member",
+      "operationId": "addTaskOnProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-task-member"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "setting": {
+        "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+        "onlyAdminsCreateTask": true
+      },
+      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True"
+    }
+  ]
+}

@@ -27,6 +27,6 @@ test("all tracked uncertainties stay addressable, including supplemental refusal
         assert.deepEqual(parent.claim.value,{status:key==="missing-task"?400:404,code:501});
     }
     const bad=new Map(index);
-    bad.set("debt.empty-cost",{claim:{...index.get("debt.empty-cost").claim,wanted:""}});
-    assert.throws(()=>checkDebts(bad),/empty-cost/);
+    bad.set("debt.tied-names",{claim:{...index.get("debt.tied-names").claim,wanted:""}});
+    assert.throws(()=>checkDebts(bad),/tied-names/);
 });

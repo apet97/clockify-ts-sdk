@@ -45,6 +45,35 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateApprovalRequest.omit.state",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting state was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "state"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-approvals.json#rows/0",
+              "spec/evidence/recordings/clears-approvals.json#rows/1",
+              "spec/evidence/recordings/clears-approvals.json#rows/2"
+            ]
+          }
+        ],
+        "value": {
+          "field": "status.state",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [
@@ -380,10 +409,32 @@
       {
         "id": "updateApprovalRequest.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 4006.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-approvals.json#rows/23",
+              "spec/evidence/recordings/repeats-approvals.json#rows/24",
+              "spec/evidence/recordings/repeats-approvals.json#rows/25",
+              "spec/evidence/recordings/repeats-approvals.json#rows/26"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 4006
+          }
+        }
       }
     ]
   }

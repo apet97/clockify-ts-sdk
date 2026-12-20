@@ -551,7 +551,8 @@ const ANCHORS = [
         "if (cause instanceof ClockifyApiError) throw cause;",
         "if (isBlockedRedirectError(cause) || cause instanceof ResponseTooLargeError) throw cause;",
         "if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);",
-        'throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
+        'const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
+        "if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);\n        throw error;",
     ]),
     ...gen("GStrictDecodeFailed and ReadDone distinguish JSON parsing from body reads and void cleanup", [
         'if (responseType === "void" || response.status === 204) {\n        void discardBody(response);\n        return undefined;',

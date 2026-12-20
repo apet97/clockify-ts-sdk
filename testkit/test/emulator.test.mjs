@@ -343,13 +343,47 @@ test("an owner's replace update without its needed field answers the measured 40
 test("an owner's write with an empty body answers the measured refusal, other roles do not", async () => {
     const e = createClockifyEmulator();
     for (const [route, method, message] of [["/expenses/categories", "POST", "Category name is required"],
-        ["/holidays", "POST", "must not be null"], ["/user-groups", "POST", "User group name is required"],
+        ["/user-groups", "POST", "User group name is required"],
         ["/approval-requests", "POST", "The periodStart parameter is required."]]) {
         assert.deepEqual(await json(submit(e, route, {}, method), 400), { code: 501, message }, route);
     }
     assert.notEqual((await submit(e, "/user-groups", { name: "Ops" })).status, 400);
     const member = createClockifyEmulator({ role: "member" });
     assert.notDeepEqual(await (await submit(member, "/user-groups", {})).json(), { code: 501, message: "User group name is required" });
+});
+
+test("an owner's write past a measured input limit or with a taken name answers as Clockify did", async () => {
+    const e = createClockifyEmulator();
+    const project = e.fixtures.projects.public.id;
+    const refused = async (route, body, message, method = "POST") =>
+        assert.deepEqual(await json(submit(e, route, body, method), 400), { code: 501, message }, route + " " + message);
+    await refused("/tags", { name: "x".repeat(101) }, "Tag name cannot be longer than 100.");
+    await refused("/tags", { name: "   " }, "Tag name is required");
+    await refused("/tags", { name: "a<b>" }, "You entered wrong value. Don't use \"<\" and \">\" characters");
+    await refused("/clients", { name: "Acme", note: "n".repeat(3001) }, "Client note cannot be longer than 3000.");
+    await refused("/projects", { name: "z" }, "Project name has to be between 2 and 250 characters long");
+    await refused("/projects", { name: "Rated", hourlyRate: { amount: -1 } }, "Amount has to be a positive value.");
+    await refused("/projects/" + project + "/tasks", { name: "t".repeat(1001) }, "Task name has to be between 1 and 1000 characters long");
+    await refused("/time-entries", { ...minute, projectId: project, description: "d".repeat(3001) }, "Description must be less than 3000 characters long");
+    await refused("/time-entries", { start: "2026-12-01T10:00:00Z", end: "2026-12-01T09:00:00Z", projectId: project },
+        "Start datetime 2026-12-01T10:00:00Z is greater than end datetime 2026-12-01T09:00:00Z.");
+    await refused("/time-entries", { start: "2026-10-01T00:00:00Z", end: "2026-11-12T00:00:00Z", projectId: project }, "Time entry cannot have duration more than 999 hours.");
+    const dated = await json(submit(e, "/time-entries", { start: "2026-12-01", end: "2026-12-01", projectId: project }), 400);
+    assert.match(dated.message, /^You entered invalid value for field : \[start\]/);
+    // Names are trimmed and compared case-sensitively against every record of the kind.
+    const tag = await json(submit(e, "/tags", { name: "  Sprint  " }), 201);
+    await refused("/tags", { name: "Sprint " }, "Tag with name 'Sprint' already exists");
+    assert.notEqual((await json(submit(e, "/tags", { name: "SPRINT" }), 201)).id, tag.id);
+    await json(submit(e, "/clients", { name: "Acme" }), 201);
+    await refused("/clients", { name: "Acme" }, "Client with name 'Acme' already exists");
+    await json(submit(e, "/projects/" + project + "/tasks", { name: "Plan" }), 201);
+    await refused("/projects/" + project + "/tasks", { name: "Plan" }, "Task with name 'Plan' already exists");
+    // Clockify accepts a zero-length entry and one over 24 hours; the twin does not refuse them (it may abstain).
+    for (const end of ["2026-12-02T10:00:00Z", "2026-12-03T12:00:00Z"]) {
+        assert.notEqual((await submit(e, "/time-entries", { start: "2026-12-02T10:00:00Z", end, projectId: project })).status, 400, end);
+    }
+    const member = createClockifyEmulator({ role: "member" });
+    assert.notEqual((await submit(member, "/tags", { name: "x".repeat(101) })).status, 400);
 });
 
 test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {

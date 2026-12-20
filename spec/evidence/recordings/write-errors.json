@@ -1,0 +1,2766 @@
+{
+ "description": "Refusals of writes on time entries, timers, projects, tasks, tags, clients, timesheet templates and the workspace rates: an empty body, a body without a needed field, an unknown or malformed ID in the path or the body, an archived record or done task named in the body or path, a name already taken, and a delete of a record that is not archived. Recorded on developer.clockify.me with one owner API key; every record made was removed again.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:52:05.565Z",
+ "producer": "scripts/live/write-errors-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "workspaceSettingsAfter": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "settingsChanged": [
+   "approvalSettings",
+   "workingDays",
+   "expenseApprovalSettings"
+  ]
+ },
+ "rows": [
+  {
+   "case": "client.create.empty",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Client name is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "client.create.no-name",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "note": "x"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client name is required"
+   },
+   "entity": {
+    "missingField": "name"
+   }
+  },
+  {
+   "case": "client.create.duplicate",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-errors-client-a-mxwdjm30"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client with name 'zz-measure-m-errors-client-a-mxwdjm30' already exists"
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "client.update.missing",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdp0w0"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "client.update.malformed",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/zzzzzzzzzzzzzzzzzzzzzzzz",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdp1a0"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "client.update.duplicate",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000003",
+    "body": {
+     "name": "zz-measure-m-errors-client-a-mxwdjm30",
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client with name 'zz-measure-m-errors-client-a-mxwdjm30' already exists"
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "client.delete.missing",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "client.delete.malformed",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "client.delete.active",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Cannot delete an active client"
+   },
+   "entity": {
+    "notArchived": true
+   }
+  },
+  {
+   "case": "tag.create.empty",
+   "operationId": "postWorkspacesWorkspaceIdTags",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag name is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "tag.create.blank-name",
+   "operationId": "postWorkspacesWorkspaceIdTags",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": ""
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag name is required"
+   },
+   "entity": {
+    "missingField": "name"
+   }
+  },
+  {
+   "case": "tag.create.duplicate",
+   "operationId": "postWorkspacesWorkspaceIdTags",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": "zz-measure-m-errors-tag-g-mxwdlz7j"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag with name 'zz-measure-m-errors-tag-g-mxwdlz7j' already exists"
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "tag.update.missing",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdp4cq"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "tag.update.malformed",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/zzzzzzzzzzzzzzzzzzzzzzzz",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdp51d"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "tag.update.duplicate",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000005",
+    "body": {
+     "name": "zz-measure-m-errors-tag-g-mxwdlz7j",
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag with name 'zz-measure-m-errors-tag-g-mxwdlz7j' already exists"
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "tag.delete.missing",
+   "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "tag.delete.malformed",
+   "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "tag.delete.active",
+   "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000006"
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   },
+   "entity": {
+    "notArchived": true
+   }
+  },
+  {
+   "case": "project.create.empty",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Project name is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.create.duplicate",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-errors-project-p-mxwdlwo4",
+     "isPublic": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "zz-measure-m-errors-project-p-mxwdlwo4 project for client  already exists."
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "project.create.client-missing",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-errors-p1-mxwdrrvg",
+     "clientId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "clientId"
+   }
+  },
+  {
+   "case": "project.create.client-malformed",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-errors-p2-mxwdrs2r",
+     "clientId": "zzzzzzzzzzzzzzzzzzzzzzzz"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "clientId"
+   }
+  },
+  {
+   "case": "project.create.client-archived",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-errors-p3-mxwdrs9v",
+     "clientId": "000000000000000000000003"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You can not create entities for archived client."
+   },
+   "entity": {
+    "archivedRef": "clientId"
+   }
+  },
+  {
+   "case": "project.template.empty",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Template project id is required."
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.template.no-template",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "name": "zz-measure-m-errors-p4-mxwdrslz"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Template project id is required."
+   },
+   "entity": {
+    "missingField": "templateProjectId"
+   }
+  },
+  {
+   "case": "project.template.no-name",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "templateProjectId": "000000000000000000000007"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project name is required"
+   },
+   "entity": {
+    "missingField": "name"
+   }
+  },
+  {
+   "case": "project.template.missing",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "name": "zz-measure-m-errors-p5-mxwdrszf",
+     "templateProjectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "templateProjectId"
+   }
+  },
+  {
+   "case": "project.template.malformed",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "name": "zz-measure-m-errors-p6-mxwdrt5a",
+     "templateProjectId": "zzzzzzzzzzzzzzzzzzzzzzzz"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "templateProjectId"
+   }
+  },
+  {
+   "case": "project.update.missing",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdrtaq"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.update.malformed",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdrtgg"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "project.update.client-missing",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-errors-project-p-mxwdlwo4",
+     "clientId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "clientId"
+   }
+  },
+  {
+   "case": "project.update.client-archived",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-errors-project-p-mxwdlwo4",
+     "clientId": "000000000000000000000003"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Can't set archived client."
+   },
+   "entity": {
+    "archivedRef": "clientId"
+   }
+  },
+  {
+   "case": "project.update.duplicate",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000008",
+    "body": {
+     "name": "zz-measure-m-errors-project-p-mxwdlwo4",
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "zz-measure-m-errors-project-p-mxwdlwo4 project for client  already exists."
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "project.delete.missing",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.delete.malformed",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "project.delete.active",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Cannot delete an active project"
+   },
+   "entity": {
+    "notArchived": true
+   }
+  },
+  {
+   "case": "project.estimate.empty",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/estimate",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.estimate.missing",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.estimate.malformed",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/estimate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "project.members.empty",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/memberships",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.members.user-missing",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/memberships",
+    "body": {
+     "userIds": [
+      "000000000000000000000002"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "userIds"
+   }
+  },
+  {
+   "case": "project.members.user-malformed",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/memberships",
+    "body": {
+     "userIds": [
+      "zzzzzzzzzzzzzzzzzzzzzzzz"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "invalid hexadecimal character: [z]"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "userIds"
+   }
+  },
+  {
+   "case": "project.members.missing",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/memberships",
+    "body": {
+     "userIds": [
+      "000000000000000000000009"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.members.malformed",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/memberships",
+    "body": {
+     "userIds": [
+      "000000000000000000000009"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "project.memberships.empty",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/memberships",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Memberships are required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.memberships.user-missing",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000002"
+      }
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User or group not a member of workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "memberships"
+   }
+  },
+  {
+   "case": "project.memberships.missing",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000009"
+      }
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.memberships.malformed",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000009"
+      }
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "project.template-flag.empty",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/template",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.template-flag.missing",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/template",
+    "body": {
+     "isTemplate": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.template-flag.malformed",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/template",
+    "body": {
+     "isTemplate": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "project.user-cost.empty",
+   "operationId": "updateProjectUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/users/000000000000000000000009/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.user-cost.user-missing",
+   "operationId": "updateProjectUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/users/000000000000000000000002/cost-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.user-cost.malformed",
+   "operationId": "updateProjectUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/users/000000000000000000000009/cost-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "PROJECT with ID 'zzzzzzzzzzzzzzzzzzzzzzzz' not found"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "project.user-hourly.empty",
+   "operationId": "updateProjectUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/users/000000000000000000000009/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "project.user-hourly.user-missing",
+   "operationId": "updateProjectUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/users/000000000000000000000002/hourly-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "project.user-hourly.malformed",
+   "operationId": "updateProjectUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/users/000000000000000000000009/hourly-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "task.create.empty",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Task name is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "task.create.duplicate",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks",
+    "body": {
+     "name": "zz-measure-m-errors-task-t-mxwdlxd4"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task with name 'zz-measure-m-errors-task-t-mxwdlxd4' already exists"
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "task.create.missing",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks",
+    "body": {
+     "name": "zz-measure-m-errors-t-mxwds22s"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "task.create.malformed",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks",
+    "body": {
+     "name": "zz-measure-m-errors-t-mxwds2bb"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "task.create.archived-project",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000008/tasks",
+    "body": {
+     "name": "zz-measure-m-errors-t-mxwds2h8"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000010"
+   },
+   "entity": {
+    "archivedRef": "projectId"
+   }
+  },
+  {
+   "case": "task.create.assignee-missing",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks",
+    "body": {
+     "name": "zz-measure-m-errors-t2-mxwds2te",
+     "assigneeIds": [
+      "000000000000000000000002"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "assigneeIds"
+   }
+  },
+  {
+   "case": "task.create.assignee-malformed",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks",
+    "body": {
+     "name": "zz-measure-m-errors-t3-mxwds3j0",
+     "assigneeIds": [
+      "zzzzzzzzzzzzzzzzzzzzzzzz"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "invalid hexadecimal character: [z]"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "assigneeIds"
+   }
+  },
+  {
+   "case": "task.update.missing",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwds8h4"
+    }
+   },
+   "response": null,
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "task.update.malformed",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/zzzzzzzzzzzzzzzzzzzzzzzz",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwds8so"
+    }
+   },
+   "response": null,
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "task.update.duplicate",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/000000000000000000000011",
+    "body": {
+     "name": "zz-measure-m-errors-task-t-mxwdlxd4",
+     "status": "DONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task with name 'zz-measure-m-errors-task-t-mxwdlxd4' already exists"
+   },
+   "entity": {
+    "duplicateName": true
+   }
+  },
+  {
+   "case": "task.update.archived-project",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000008/tasks/000000000000000000000012",
+    "body": {
+     "name": "zz-measure-m-errors-task-q-mxwdlym0-x"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000012"
+   },
+   "entity": {
+    "archivedRef": "projectId"
+   }
+  },
+  {
+   "case": "task.delete.missing",
+   "operationId": "deleteTaskFromProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "task.delete.malformed",
+   "operationId": "deleteTaskFromProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "task.cost.empty",
+   "operationId": "updateTaskCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/000000000000000000000013/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "task.cost.missing",
+   "operationId": "updateTaskCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/000000000000000000000002/cost-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "task.cost.malformed",
+   "operationId": "updateTaskCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/zzzzzzzzzzzzzzzzzzzzzzzz/cost-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "task.hourly.empty",
+   "operationId": "updateTaskBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/000000000000000000000013/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "task.hourly.missing",
+   "operationId": "updateTaskBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/000000000000000000000002/hourly-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "task.hourly.malformed",
+   "operationId": "updateTaskBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/tasks/zzzzzzzzzzzzzzzzzzzzzzzz/hourly-rate",
+    "body": {
+     "amount": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "template.create.empty",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": []
+   },
+   "response": {
+    "code": 501,
+    "message": "Request body is incorrect"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "template.create.no-name",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {
+      "projectsAndTasks": [
+       {
+        "projectId": "000000000000000000000007",
+        "taskId": "000000000000000000000013"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "missingField": "name"
+   }
+  },
+  {
+   "case": "template.create.no-projects",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {
+      "name": "zz-measure-m-errors-template2-mxwdsc89"
+     }
+    ]
+   },
+   "response": {
+    "code": 501,
+    "message": "Project and task tuples are required"
+   },
+   "entity": {
+    "missingField": "projectsAndTasks"
+   }
+  },
+  {
+   "case": "template.update.empty",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000014",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "template.update.missing",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 500,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdscsp"
+    }
+   },
+   "response": {
+    "code": 500,
+    "message": "Internal server error."
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "template.update.malformed",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 500,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/zzzzzzzzzzzzzzzzzzzzzzzz",
+    "body": {
+     "name": "zz-measure-m-errors-x-mxwdsd1x"
+    }
+   },
+   "response": {
+    "code": 500,
+    "message": "Internal server error."
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "template.delete.missing",
+   "operationId": "delete_1",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 500,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000002"
+   },
+   "response": {
+    "code": 500,
+    "message": "Internal server error."
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "template.delete.malformed",
+   "operationId": "delete_1",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 500,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 500,
+    "message": "Internal server error."
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "entry.create.empty",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000015"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "entry.create.no-start",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "end": "2023-10-12T10:00:00Z",
+     "description": "zz-measure-m-errors-"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Can't create time entry with end time only."
+   },
+   "entity": {
+    "missingField": "start"
+   }
+  },
+  {
+   "case": "entry.create.project-missing",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "projectId"
+   }
+  },
+  {
+   "case": "entry.create.project-malformed",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "zzzzzzzzzzzzzzzzzzzzzzzz"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "projectId"
+   }
+  },
+  {
+   "case": "entry.create.project-archived",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000008"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016"
+   },
+   "entity": {
+    "archivedRef": "projectId"
+   }
+  },
+  {
+   "case": "entry.create.task-missing",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000007",
+     "taskId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "taskId"
+   }
+  },
+  {
+   "case": "entry.create.task-done",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000007",
+     "taskId": "000000000000000000000011"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000017"
+   },
+   "entity": {
+    "archivedRef": "taskId"
+   }
+  },
+  {
+   "case": "entry.create.tag-missing",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "tagIds": [
+      "000000000000000000000002"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "tagIds"
+   }
+  },
+  {
+   "case": "entry.create.tag-malformed",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "tagIds": [
+      "zzzzzzzzzzzzzzzzzzzzzzzz"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "tagIds"
+   }
+  },
+  {
+   "case": "entry.create.tag-archived",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "tagIds": [
+      "000000000000000000000005"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You can not create entities for archived tag"
+   },
+   "entity": {
+    "archivedRef": "tagIds"
+   }
+  },
+  {
+   "case": "entry.batch.empty",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "At least one time entry must be provided."
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "entry.batch.malformed",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {
+     "timeEntryIds": [
+      "zzzzzzzzzzzzzzzzzzzzzzzz"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Invalid ObjectId: 'zzzzzzzzzzzzzzzzzzzzzzzz'"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "timeEntryIds"
+   }
+  },
+  {
+   "case": "entry.batch.unknown",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {
+     "timeEntryIds": [
+      "000000000000000000000002"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "timeEntryIds"
+   }
+  },
+  {
+   "case": "entry.update.malformed",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/zzzzzzzzzzzzzzzzzzzzzzzz",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "entry.update.project-missing",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "projectId"
+   }
+  },
+  {
+   "case": "entry.update.task-missing",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000007",
+     "taskId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "taskId"
+   }
+  },
+  {
+   "case": "entry.update.tag-missing",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000007",
+     "tagIds": [
+      "000000000000000000000002"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "tagIds"
+   }
+  },
+  {
+   "case": "entry.update.project-archived",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000008"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018"
+   },
+   "entity": {
+    "archivedRef": "projectId"
+   }
+  },
+  {
+   "case": "entry.update.task-done",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000007",
+     "taskId": "000000000000000000000011"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018"
+   },
+   "entity": {
+    "archivedRef": "taskId"
+   }
+  },
+  {
+   "case": "entry.update.tag-archived",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z",
+     "projectId": "000000000000000000000007",
+     "tagIds": [
+      "000000000000000000000005"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018"
+   },
+   "entity": {
+    "archivedRef": "tagIds"
+   }
+  },
+  {
+   "case": "entry.delete.malformed",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "entry.for-user.empty",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000019"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "entry.for-user.missing",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "entry.for-user.malformed",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/zzzzzzzzzzzzzzzzzzzzzzzz/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T10:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "invalid hexadecimal character: [z]"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "entry.replace-many.empty",
+   "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+    "body": []
+   },
+   "response": {
+    "ids": []
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "entry.replace-many.unknown",
+   "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000002",
+      "start": "2023-10-12T09:00:00Z",
+      "end": "2023-10-12T10:00:00Z"
+     }
+    ]
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "id"
+   }
+  },
+  {
+   "case": "entry.replace-many.missing",
+   "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000018",
+      "start": "2023-10-12T09:00:00Z",
+      "end": "2023-10-12T10:00:00Z"
+     }
+    ]
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to User"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "timer.stop.empty",
+   "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "timer.stop.none-running",
+   "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+    "body": {
+     "end": "2023-10-12T10:00:00Z"
+    }
+   },
+   "response": {
+    "code": 404,
+    "message": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+   },
+   "entity": {
+    "noTimer": true
+   }
+  },
+  {
+   "case": "timer.stop.missing",
+   "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "body": {
+     "end": "2023-10-12T10:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "timer.stop.malformed",
+   "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/zzzzzzzzzzzzzzzzzzzzzzzz/time-entries",
+    "body": {
+     "end": "2023-10-12T10:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "invalid hexadecimal character: [z]"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "entry.delete-many.unknown",
+   "operationId": "deleteMany",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to User"
+   },
+   "entity": {
+    "missingId": true,
+    "refField": "time-entry-ids"
+   }
+  },
+  {
+   "case": "entry.delete-many.malformed",
+   "operationId": "deleteMany",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+    "query": {
+     "time-entry-ids": "zzzzzzzzzzzzzzzzzzzzzzzz"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to User"
+   },
+   "entity": {
+    "malformedId": true,
+    "refField": "time-entry-ids"
+   }
+  },
+  {
+   "case": "entry.delete-many.user-missing",
+   "operationId": "deleteMany",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000018"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "entry.duplicate.missing",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries/000000000000000000000002/duplicate"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "entry.duplicate.malformed",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries/zzzzzzzzzzzzzzzzzzzzzzzz/duplicate"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "entry.duplicate.user-missing",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries/000000000000000000000018/duplicate"
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "workspace.cost.empty",
+   "operationId": "updateWorkspaceCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "workspace.hourly.empty",
+   "operationId": "updateWorkspaceBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "emptyBody": true
+   }
+  },
+  {
+   "case": "workspace.hourly.no-currency",
+   "operationId": "updateWorkspaceBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/hourly-rate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/hourly-rate",
+    "body": {
+     "amount": 0
+    }
+   },
+   "response": {
+    "id": "000000000000000000000001"
+   },
+   "entity": {
+    "missingField": "currency"
+   }
+  }
+ ]
+}

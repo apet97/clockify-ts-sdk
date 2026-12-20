@@ -34,11 +34,10 @@ const timeOff = {
     requesterUserId: "user", excludeDays: [], negativeBalanceUsed: 0, balanceValueAtRequest: 1,
     status: { statusType: "PENDING", changedByUserId: null, changedByUserName: null, changedAt: null, note: null },
 };
-const expenseChange = { ...member, projectId: "project", categoryId: "category", expenseId: "expense" };
 const expense = {
-    ...expenseChange, id: "expense", date: dateRange.start, notes: "", quantity: 1, billable: true, fileId: "file", total: 20,
+    ...member, projectId: "project", categoryId: "category", id: "expense", date: dateRange.start, notes: "", quantity: 1, billable: true, fileId: "file", total: 20,
 };
-const assignment = { ...member, projectId: "project", assignmentId: "assignment" };
+const assignment = { ...member, id: "assignment", projectId: "project" };
 const group = { ...named, workspaceId, userIds: ["user"], teamManagers: [] };
 const rate = {
     workspaceId, rateChangeSource: "project", currency: { id: "currency", code: "USD" }, amount: 1, since: dateRange.start,
@@ -90,8 +89,8 @@ const examples = {
     BALANCE_UPDATED: { ...member, value: "2", note: "", updatedBy: "user" },
     EXPENSE_CREATED: expense,
     EXPENSE_RESTORED: expense,
-    EXPENSE_UPDATED: expenseChange,
-    EXPENSE_DELETED: expenseChange,
+    EXPENSE_UPDATED: expense,
+    EXPENSE_DELETED: expense,
     ASSIGNMENT_CREATED: assignment,
     ASSIGNMENT_PUBLISHED: assignment,
     ASSIGNMENT_UPDATED: assignment,
@@ -107,9 +106,10 @@ describe("webhook payload codecs", () => {
     it("reports evidence for each event without transferring it to other events in the same family", () => {
         expect(Object.keys(WEBHOOK_PAYLOAD_EVIDENCE)).toEqual(CLOCKIFY_WEBHOOK_EVENT_NAMES);
         expect(Object.isFrozen(WEBHOOK_PAYLOAD_EVIDENCE)).toBe(true);
-        expect(Object.values(WEBHOOK_PAYLOAD_EVIDENCE).filter((e) => e === "unverified")).toHaveLength(46);
+        expect(Object.values(WEBHOOK_PAYLOAD_EVIDENCE).filter((e) => e === "unverified")).toHaveLength(11);
         expect(WEBHOOK_PAYLOAD_EVIDENCE.NEW_TAG).toBe("recorded");
-        expect(WEBHOOK_PAYLOAD_EVIDENCE.TAG_UPDATED).toBe("unverified");
+        expect(WEBHOOK_PAYLOAD_EVIDENCE.TAG_UPDATED).toBe("recorded");
+        expect(WEBHOOK_PAYLOAD_EVIDENCE.TIME_ENTRY_SPLIT).toBe("unverified");
     });
 
     it.each(CLOCKIFY_WEBHOOK_EVENT_NAMES)("%s validates the matching structure", (event) => {

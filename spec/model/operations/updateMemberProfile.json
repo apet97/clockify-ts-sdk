@@ -36,6 +36,180 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateMemberProfile.omit.weekStart",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting weekStart left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "weekStart"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/42",
+              "spec/evidence/recordings/clears-owner.json#rows/43",
+              "spec/evidence/recordings/clears-owner.json#rows/44"
+            ]
+          }
+        ],
+        "value": {
+          "field": "weekStart",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateMemberProfile.omit.workCapacity",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting workCapacity left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "workCapacity"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/46",
+              "spec/evidence/recordings/clears-owner.json#rows/47",
+              "spec/evidence/recordings/clears-owner.json#rows/48"
+            ]
+          }
+        ],
+        "value": {
+          "field": "workCapacity",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateMemberProfile.omit.workingDays",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting workingDays left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "workingDays"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/50",
+              "spec/evidence/recordings/clears-owner.json#rows/51",
+              "spec/evidence/recordings/clears-owner.json#rows/52"
+            ]
+          }
+        ],
+        "value": {
+          "field": "workingDays",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateMemberProfile.omit.weekStart.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting weekStart left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "weekStart"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/42",
+              "spec/evidence/recordings/clears-admin.json#rows/43",
+              "spec/evidence/recordings/clears-admin.json#rows/44"
+            ]
+          }
+        ],
+        "value": {
+          "field": "weekStart",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateMemberProfile.omit.workCapacity.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting workCapacity left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "workCapacity"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/46",
+              "spec/evidence/recordings/clears-admin.json#rows/47",
+              "spec/evidence/recordings/clears-admin.json#rows/48"
+            ]
+          }
+        ],
+        "value": {
+          "field": "workCapacity",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateMemberProfile.omit.workingDays.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting workingDays left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "workingDays"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/50",
+              "spec/evidence/recordings/clears-admin.json#rows/51",
+              "spec/evidence/recordings/clears-admin.json#rows/52"
+            ]
+          }
+        ],
+        "value": {
+          "field": "workingDays",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [
@@ -382,10 +556,31 @@
       {
         "id": "updateMemberProfile.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-projects.json#rows/77",
+              "spec/evidence/recordings/repeats-projects.json#rows/78",
+              "spec/evidence/recordings/repeats-projects.json#rows/79",
+              "spec/evidence/recordings/repeats-projects.json#rows/80"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

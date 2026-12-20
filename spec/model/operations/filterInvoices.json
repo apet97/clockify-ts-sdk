@@ -66,10 +66,36 @@
       {
         "id": "filterInvoices.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 5001 was accepted; page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "pageSize",
+          "firstPage": 1,
+          "largestAccepted": 5001,
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/104",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/105",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/106",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/107",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/108",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/109",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/110",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/111"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -96,10 +122,56 @@
       {
         "id": "filterInvoices.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-fixes2.json#rows/22",
+              "spec/evidence/recordings/repeats-fixes2.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "filterInvoices.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-fixes2.json#rows/14",
+              "spec/evidence/recordings/repeats-admin-fixes2.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

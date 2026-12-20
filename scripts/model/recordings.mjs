@@ -12,6 +12,7 @@ import pinned from "../twin/baseline-inputs.json" with {type:"json"};
 import catalog from "../../spec/surface/operation-parity.json" with {type:"json"};
 import { verifyPools } from "./pools.mjs";
 import { matchesPath } from "./recorded-path.mjs";
+import { settingValues } from "../lib/capability-settings.mjs";
 
 const root=new URL("../../",import.meta.url);
 const read=path=>readFileSync(new URL(path,root));
@@ -44,6 +45,7 @@ export function registry(bytes=read(path)) {
         }
     }
     files.add("spec/evidence/role-access-matrix.json");
+    files.add("spec/evidence/role-access-matrix-developer.json");
     return checkMembership([...elevation.runs,...additional],files);
 }
 
@@ -59,36 +61,64 @@ export function checkMembership(records,paths) {
 }
 
 function supplement(feature,data) {
-    if(feature==="control") return [];
-    if(["units","outcomes","redelivery"].includes(feature)) return measuredUnits(data);
+    // token: add-on token claims and request-rate runs, cited by documents and report evidence, not by rows.
+    if(feature==="control" || feature==="token") return [];
+    if(["units","outcomes","redelivery","clears","paging","nulls","repeats","lag"].includes(feature)) return measuredUnits(data,feature);
+    if(feature==="reports") return measuredReports(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
+        ...(data.environment==="developer"?{environment:"developer"}:{}),
     }));
     if(feature==="delivery") return [{payload:data.payload}];
     if(feature!=="scopes" || data.environment!=="developer") throw new Error("Invalid supplemental recording");
-    return data.answers.flatMap(answer=>["withoutScopes","granted"].filter(mode=>answer[mode]).map(mode=>{
-        const {status,code,message}=answer[mode];
+    // partial: one installation token whose manifest declared only the recording's listed scopes.
+    return data.answers.flatMap(answer=>["withoutScopes","granted","partial"].filter(mode=>answer[mode]).map(mode=>{
+        const {status,code,message,text}=answer[mode];
         if(!Number.isInteger(status)) throw new Error("Invalid supplemental outcome");
         return {operationId:route(answer),mode,status,environment:"developer",tokenType:"addon",
-            ...(/^\d+$/.test(code)?{code:Number(code)}:{}),message};
+            ...(/^\d+$/.test(String(code ?? ""))?{code:Number(code)}:{}),message:message ?? text};
     }));
 }
 
 // A measured recording keeps whole requests and projected responses from one
 // API key in the developer workspace. Its rows carry that run's context.
-function measuredUnits(data) {
+export function measuredUnits(data) {
     const {role,plan,tokenType}=data.context??{};
-    if(data.environment!=="developer" || !Array.isArray(data.rows) || role!=="owner" || typeof plan!=="string" ||
-        tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(row=>{
-        const {case:name,method,path,status,request,response,entity}=row;
-        if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
+    const roles=["owner","admin","team_manager","project_manager","member"];
+    // Every feature is measured with each of the five role keys. A recording names one role in its
+    // context, or (settings variation) one per row.
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || (role!==undefined && !roles.includes(role)) ||
+        typeof plan!=="string" || tokenType!=="apiKey") throw new Error("Invalid measured recording");
+    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers,role:caller=role,setting,snapshot,probe})=>{
+        if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !roles.includes(caller)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
-        // A row sent with another role's key (scripts/live/write-refusals-probe.mjs) names that role.
-        if(row.role!==undefined && !["admin","member","team_manager","project_manager"].includes(row.role)) throw new Error("Invalid measured row role");
-        return {case:name,operationId,method,path,status,request,response,role:row.role??role,plan,tokenType,environment:"developer",
-            ...(entity?{entity}:{})};
+        // A changed setting must hold in the snapshot the row was recorded under.
+        if(setting!==undefined) {
+            const values=data.snapshots?.[snapshot] && settingValues(data.snapshots[snapshot]);
+            if(!values || !Object.keys(setting).length || Object.entries(setting).some(([k,v])=>values[k]!==v))
+                throw new Error("Measured setting disagrees with its snapshot");
+        }
+        return {case:name,operationId,method,path,status,request,response,role:caller,plan,tokenType,environment:"developer",
+            ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{}),...(setting?{setting}:{}),...(probe?{probe}:{})};
+    });
+}
+
+// A report recording reads the same seeded entries with the owner key and
+// each role key: every row names its role. The workspace settings the
+// answers depend on were snapshotted before and after; they must agree.
+const reportRoles=new Set(["owner","admin","team_manager","project_manager","member"]);
+function measuredReports(data) {
+    const {plan,tokenType}=data.context??{};
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || typeof plan!=="string" || tokenType!=="apiKey" ||
+        data.settings?.unchanged!==true || !data.settings.before) throw new Error("Invalid measured recording");
+    return data.rows.map(({case:name,role,method,path,status,request,response,afterMs})=>{
+        if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !reportRoles.has(role)) throw new Error("Invalid measured row");
+        const operationId=route({method,route:path});
+        const shared=path==="/shared-reports/{sharedReportId}" && /^\/shared-reports\/0{20}\d{4}$/.test(request.path);
+        if(!shared && !matchesPath(path,request.path,operationId,false)) throw new Error("Invalid recorded request path");
+        return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
+            workspace:data.settings.before,...(Number.isInteger(afterMs)?{afterMs}:{})};
     });
 }
 
@@ -164,7 +194,7 @@ export function checkPurpose(record,purpose) {
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
-        if(!["units","outcomes","redelivery"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
+        if(!["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","reports"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");

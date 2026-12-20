@@ -68,6 +68,62 @@
         "evidence": []
       },
       {
+        "id": "updateBalanceAssignment.input-balance-over-10000.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.input-balance-over-10000.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
         "id": "updateBalanceAssignment.missing-id-balanceAssignmentId.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -382,10 +438,31 @@
       {
         "id": "updateBalanceAssignment.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request changed the state again and answered 204.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-timeoff.json#rows/17",
+              "spec/evidence/recordings/repeats-timeoff.json#rows/18",
+              "spec/evidence/recordings/repeats-timeoff.json#rows/19",
+              "spec/evidence/recordings/repeats-timeoff.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 204
+          }
+        }
       }
     ]
   }

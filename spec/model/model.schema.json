@@ -65,6 +65,7 @@
               "addonFilter",
               "approvalState",
               "approved",
+              "archivedRef",
               "archived",
               "assignedRole",
               "billable",
@@ -74,13 +75,16 @@
               "customFieldChecked",
               "customFieldSupplied",
               "description",
+              "duplicateName",
               "empty",
+              "emptyBody",
               "field",
               "fieldOverride",
               "fieldStatus",
               "fieldTarget",
               "fieldType",
               "groupOnly",
+              "input",
               "invoiceStatus",
               "invoiced",
               "kiosk",
@@ -91,8 +95,11 @@
               "managerBillableEdit",
               "managerEntryVisibility",
               "measure",
+              "missingField",
               "missingId",
               "mode",
+              "noTimer",
+              "notArchived",
               "notifyUsers",
               "omitted",
               "onlyAdminCanEdit",
@@ -102,6 +109,7 @@
               "projectMember",
               "published",
               "receipt",
+              "refField",
               "recurring",
               "requiredCustomField",
               "running",
@@ -298,6 +306,18 @@
         {
           "type": "object",
           "properties": {
+            "rule": {"const":"plan-requires-field"},
+            "plan": {"enum":["FREE","TRIAL","BASIC","STANDARD","PRO","ENTERPRISE"]},
+            "field": {"type":"string","minLength":1},
+            "equals": {"$ref":"#/$defs/scalar"},
+            "refusal": {"const":"unknown"}
+          },
+          "required": ["rule","plan","field","equals","refusal"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
             "rule": {"const":"redelivery-window"},
             "windowHours": {"type":"integer","minimum":1},
             "afterWindow": {"const":"stops"},
@@ -327,7 +347,7 @@
           "properties": {
             "field": {"type":"string","minLength":1,"pattern":"^[A-Za-z_][.A-Za-z0-9_\\[\\]-]*$"},
             "onOmit": {"const":"reset"},
-            "to": {"$ref":"#/$defs/scalar"}
+            "to": {"oneOf":[{"$ref":"#/$defs/scalar"},{"type":"array","maxItems":0}]}
           },
           "required": ["field","onOmit","to"],
           "additionalProperties": false
@@ -360,6 +380,18 @@
           },
           "required": ["read","symptom","seenUpToMs"],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "read": {"enum":["by-id","list","search"]},
+            "change": {"enum":["created","updated","deleted"]},
+            "writes": {"type":"integer","minimum":1},
+            "visibleByMs": {"type":"integer","minimum":0},
+            "staleReads": {"type":"integer","minimum":0}
+          },
+          "required": ["read","change","writes","visibleByMs","staleReads"],
+          "additionalProperties": false
         }
       ]
     },
@@ -380,7 +412,19 @@
             "lastPageHeader": {"type":"string","minLength":1},
             "envelope": {"type":"string","minLength":1},
             "largestAccepted": {"type":"integer","minimum":0},
-            "serverMax": {"type":"integer","minimum":0}
+            "serverMax": {"type":"integer","minimum":0},
+            "defaultSize": {"type":"integer","minimum":1},
+            "aboveMax": {"enum":["refused","clamped"]},
+            "refusal": {
+              "type": "object",
+              "properties": {
+                "status": {"type":"integer","minimum":400,"maximum":499},
+                "code": {"type":["integer","null"]},
+                "message": {"type":"string","minLength":1}
+              },
+              "required": ["status","code","message"],
+              "additionalProperties": false
+            }
           },
           "required": [],
           "additionalProperties": false,
@@ -466,7 +510,10 @@
     },
     "repeatSafe": {
       "type": "object",
-      "properties": {"repeat":{"enum":["safe","unsafe"]}},
+      "properties": {
+        "repeat":{"enum":["safe","unsafe"]},
+        "answer":{"type":"object","properties":{"status":{"type":"integer"},"code":{"type":"integer"}},"required":["status"],"additionalProperties":false}
+      },
       "required": ["repeat"],
       "additionalProperties": false
     },

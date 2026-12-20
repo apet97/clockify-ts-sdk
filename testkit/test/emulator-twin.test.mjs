@@ -400,3 +400,20 @@ test("a member creates nothing the workspace reserves for admins", async () => {
     for (const path of ["/projects", "/clients", "/tags"]) assert.equal((await send(path, { name: "Reserved" })).status, 403);
     assert.equal((await send("/projects/" + e.state.projects[0].id + "/tasks", { name: "Reserved" })).status, 403);
 });
+
+test("a Free-plan project update without isPublic: true is refused (owner-stated, refusal text unknown)", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, plan: "FREE" });
+    const project = e.state.projects.find(row => row.archived === false);
+    const refused = await call(e, "/projects/" + project.id, "PUT", { archived: true });
+    assert.equal(refused.status, 400);
+    assert.equal(refused.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+    assert.match((await refused.json()).message, /^unknown: .*updateProject\.free-plan-public/);
+    const sent = await call(e, "/projects/" + project.id, "PUT", { archived: true, isPublic: false });
+    assert.equal(sent.status, 400);
+    const kept = await call(e, "/projects/" + project.id, "PUT", { name: project.name, archived: false, isPublic: true, billable: project.billable });
+    assert.notEqual(kept.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+    const enterprise = createClockifyEmulator({ rateLimit: false, plan: "ENTERPRISE" });
+    const other = enterprise.state.projects.find(row => row.archived === false);
+    const accepted = await call(enterprise, "/projects/" + other.id, "PUT", { archived: true });
+    assert.notEqual(accepted.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+});

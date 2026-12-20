@@ -378,6 +378,31 @@ describe("project membership administration", () => {
         expect(calls.updates).toEqual([]);
     });
 
+    it("carries a member's stored project rates, which a membership without them would clear", async () => {
+        const calls = captured();
+        const project = {
+            id: PROJECT_ID,
+            memberships: [{ userId: ALICE, hourlyRate: { amount: 7700, currency: "USD" }, costRate: { amount: 3300, currency: "USD" } }],
+        };
+        const client = await connect(context(calls, { project }));
+        const args = { projectId: PROJECT_ID, memberships: [{ userId: "Alice" }, { userId: "Bob", costRate: { amount: 4200 } }] };
+        const preview = await client.callTool({ name: "clockify_projects_memberships_update", arguments: { ...args, dry_run: true } });
+        await client.callTool({
+            name: "clockify_projects_memberships_update",
+            arguments: { ...args, confirm_token: confirmationToken(preview) },
+        });
+        expect(calls.updates).toEqual([
+            {
+                workspaceId: "ws-1",
+                projectId: PROJECT_ID,
+                memberships: [
+                    { userId: ALICE, hourlyRate: { amount: 7700 }, costRate: { amount: 3300 } },
+                    { userId: BOB, costRate: { amount: 4200 } },
+                ],
+            },
+        ]);
+    });
+
     it("executes once without re-resolution and rejects token replay", async () => {
         const calls = captured();
         const client = await connect(context(calls));
