@@ -7,7 +7,7 @@ import {checkFilter,filterScan} from "./filters.mjs";
 import {rateCheck} from "./rate-scan.mjs";
 import {constrained,verifyFact} from "./observed.mjs";
 import {verifyScale} from "./scales.mjs";
-import {verifyLag,verifyMeasuredClears,verifyMeasuredOmission,verifyMeasuredDefaultClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredPaging,verifyMeasuredRepeat,verifyRedelivery,writeState} from "./measured.mjs";
+import {verifyLag,verifyMeasuredClears,verifyMeasuredEffect,verifyMeasuredOmission,verifyMeasuredDefaultClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredPaging,verifyMeasuredRepeat,verifyRedelivery,writeState} from "./measured.mjs";
 import {verifyReportFact,REPORT_RECORDING} from "./report-facts.mjs";
 
 function observed(model,transitions,op,claim) {
@@ -58,6 +58,8 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.evidence[0]?.rows?.[0]?.startsWith(REPORT_RECORDING+"#"))return verifyReportFact(model.corpus,c);
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
+    // effects-* recordings: write rows of the raw-effect workers.
+    if(c.label==="observed" && c.family==="effect" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/effects-"))return verifyMeasuredEffect(model.corpus,op,c);
     // omissions-* recordings: a read, the update without the field and a read (scripts/live/update-omission-probe.mjs).
     if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/omissions-"))return verifyMeasuredOmission(model.corpus,op,c);
     if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/")) {

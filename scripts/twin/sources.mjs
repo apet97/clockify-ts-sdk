@@ -24,8 +24,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/settings-variation.json", "spec/evidence/recordings/write-errors.json",
     // scripts/live/repeat-probe.mjs: one recording per batch.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^repeats-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
-    // scripts/live/update-omission-probe.mjs: one recording per group and role.
-    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^omissions-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
+    // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers.
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";
 
 export function checkInputs(expected, actual) {

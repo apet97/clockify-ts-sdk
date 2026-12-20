@@ -26,6 +26,110 @@
             "quote": "Create a time off request"
           }
         ]
+      },
+      {
+        "id": "createTimeOffRequest.effect.echo.note.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted note.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.note",
+          "to": "note"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/210"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffRequest.effect.echo.note.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted note.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.note",
+          "to": "note"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/221"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffRequest.effect.echo.note.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted note.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.note",
+          "to": "note"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/229"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffRequest.effect.echo.note.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted note.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.note",
+          "to": "note"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/238"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

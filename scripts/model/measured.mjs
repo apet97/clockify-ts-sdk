@@ -465,3 +465,30 @@ export function verifyMeasuredOmission(corpus,op,c) {
     if(c.statement!==omissionStatement(c.value))fail("inconsistent statement");
     return scanned(c,rows);
 }
+
+// Effects (raw-effect workers): one write row whose request sent a distinctive value (a string of two
+// or more characters, a nonzero number or true) for a top-level field. "echo" claims the write's own
+// answer showed that value in the same field; "identity" that a read after the write did.
+export function effectStatement(subject,field) {
+    return subject==="identity"?"A read after the recorded write showed the submitted "+field+".":
+        "The recorded write's answer showed the submitted "+field+".";
+}
+
+export function verifyMeasuredEffect(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"effects");
+    if(rows.length!==1)fail("expected one write row");
+    const [obs]=rows,{row}=obs;
+    if(!op || row.operationId!==op.operationId)fail("row of another operation");
+    if(!equal(contextOf(obs),c.context))fail("unverified context");
+    const {rule,from,to}=c.value ?? {};
+    const field=typeof from==="string" && from.startsWith("body.")?from.slice(5):undefined;
+    if(rule!=="echo" || !field || field.includes(".") || to!==field)fail("unsupported effect value");
+    const sent=row.request?.body?.[field];
+    if(!((typeof sent==="string" && sent.length>=2) || (typeof sent==="number" && sent!==0) || sent===true))fail("the submitted value is not distinctive");
+    if(row.status<200 || row.status>=300)fail("the write was not accepted");
+    const shown=c.subject==="identity"?(row.readBack?.status===200?row.readBack.body?.[field]:undefined):
+        c.subject==="echo"?row.response?.[field]:fail("unsupported effect subject");
+    if(!equal(shown,sent))fail("disagrees with the cited row");
+    if(c.statement!==effectStatement(c.subject,field))fail("inconsistent statement");
+    return scanned(c,rows);
+}

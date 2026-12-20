@@ -26,6 +26,32 @@
             "quote": "Re-submit rejected/withdrawn entries/expenses for an approval of a user"
           }
         ]
+      },
+      {
+        "id": "resubmitEntriesForApprovalForUser.effect.echo.type.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted type.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.type",
+          "to": "type"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/523"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
