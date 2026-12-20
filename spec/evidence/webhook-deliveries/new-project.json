@@ -1,0 +1,104 @@
+{
+    "source": "recorded from a live delivery on 2026-12-20 in the developer workspace, identifiers, names, emails and token replaced",
+    "context": {
+        "environment": "developer",
+        "plan": "ENTERPRISE_YEAR_2021",
+        "delivery": "workspace webhook (API-created, triggerSourceType WORKSPACE_ID)",
+        "trigger": {
+            "role": "owner",
+            "tokenType": "apiKey",
+            "method": "POST",
+            "path": "/workspaces/{workspaceId}/projects"
+        },
+        "workspaceSettings": {
+            "onlyAdminsCreateProject": true,
+            "onlyAdminsSeeAllTimeEntries": false,
+            "trackTimeDownToSecond": true,
+            "approvalSettings": {
+                "approvalEnabled": true,
+                "approvalPeriod": "WEEKLY",
+                "approvalRoles": [
+                    "ADMIN",
+                    "TEAM_MANAGER"
+                ]
+            },
+            "timeTrackingMode": "DEFAULT",
+            "weekStart": "MONDAY",
+            "isProjectPublicByDefault": true,
+            "lockTimeEntries": null
+        },
+        "workspaceSettingsNote": "these keys were read before the batch and again after it, unchanged; no full snapshot was kept from before the batch"
+    },
+    "expectedToken": "fixture-token-020202020202020202",
+    "headers": {
+        "Clockify-Signature": "fixture-token-020202020202020202",
+        "Clockify-Webhook-Event-Type": "NEW_PROJECT",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAy",
+        "Action-Url": "https://developer.clockify.me/projects"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a30000001003",
+        "name": "zz-liverec-project",
+        "hourlyRate": {
+            "amount": 0
+        },
+        "costRate": null,
+        "clientId": "65f7c3a4b8e8a30000001001",
+        "workspaceId": "0123456789abcdef01234567",
+        "billable": true,
+        "memberships": [
+            {
+                "userId": "65f7c3a4b8e8a30000001004",
+                "hourlyRate": null,
+                "costRate": null,
+                "targetId": "65f7c3a4b8e8a30000001003",
+                "membershipType": "PROJECT",
+                "membershipStatus": "ACTIVE",
+                "sourceType": "PRODUCTION",
+                "membershipTypeOrDefault": "PROJECT"
+            }
+        ],
+        "color": "#FF5722",
+        "estimate": {
+            "estimate": "PT0S",
+            "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "zz-liverec-client",
+        "note": "rec",
+        "timeEstimate": {
+            "estimate": "PT0S",
+            "type": "AUTO",
+            "resetOption": null,
+            "active": false,
+            "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "currency": null,
+        "sourceType": null,
+        "template": false,
+        "public": true,
+        "tasks": [],
+        "client": {
+            "name": "zz-liverec-client",
+            "email": "zz@example.com",
+            "ccEmails": null,
+            "address": "Street 1",
+            "workspaceId": "0123456789abcdef01234567",
+            "archived": false,
+            "note": "rec2",
+            "currencyId": {
+                "timestamp": 1774036659,
+                "date": 1774036659000
+            },
+            "sourceType": "PRODUCTION",
+            "auditMetadata": {
+                "updatedAt": 1797801726000
+            },
+            "id": "65f7c3a4b8e8a30000001001"
+        }
+    }
+}
