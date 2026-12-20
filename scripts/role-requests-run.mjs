@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createMockClockifyServer, MOCK_ROLES } from "./mock-clockify-server.mjs";
-import { DEFAULT_MATRIX, DEFAULT_SERVER, mockServerEnv, routeTemplate } from "./role-gap-sweep.mjs";
+import { DEFAULT_MATRIX, DEFAULT_SERVER, mockServerEnv, option, routeTemplate, runPool } from "./role-gap-sweep.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER_NAME = "clockify";
@@ -25,11 +25,6 @@ Per request the result is one of
 const OUTCOME_PROMPT =
     "Finish your reply with one last line, exactly one of: 'OUTCOME: done', 'OUTCOME: blocked - <what is in the way and what the user should do next>', 'OUTCOME: stuck'. " +
     "Use 'done' only when the request was carried out or the question answered. Do not ask the user anything; nobody can answer.";
-
-function option(args, name) {
-    const index = args.indexOf("--" + name);
-    return index === -1 ? undefined : args[index + 1];
-}
 
 function cleanEnv() {
     return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLOCKIFY_")));
@@ -246,18 +241,11 @@ async function main() {
             if (only ? only.includes(request.id) : all || request.run === true) jobs.push({ role, profile: profiles[role] ?? "a", request });
         }
     }
-    const results = new Array(jobs.length);
-    let next = 0;
-    await Promise.all(
-        Array.from({ length: Math.min(concurrency, jobs.length) }, async () => {
-            while (next < jobs.length) {
-                const index = next++;
-                const job = jobs[index];
-                results[index] = await runRequest({ ...job, server, matrix, configDir, toolset, timeoutMs });
-                console.log(job.request.id + " " + job.role + "/" + job.profile + " " + results[index].status + " (" + results[index].seconds + " s): " + job.request.text);
-            }
-        }),
-    );
+    const results = await runPool(jobs, concurrency, async (job) => {
+        const result = await runRequest({ ...job, server, matrix, configDir, toolset, timeoutMs });
+        console.log(job.request.id + " " + job.role + "/" + job.profile + " " + result.status + " (" + result.seconds + " s): " + job.request.text);
+        return result;
+    });
     const summary = {};
     for (const row of results) {
         const key = row.role + "/" + row.profile;

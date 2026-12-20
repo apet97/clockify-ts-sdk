@@ -255,11 +255,19 @@ export function webAppVerdict(caseId, role, profile) {
             return verdict(true, "The help center describes sharing a report with the share icon, without naming a role.", "/reports/sharing-reports");
         case "scheduling.assignments_list_switch_on":
             return verdict(true, "With 'View everyone’s assignments' on, the role sees the schedule of other people.", "/projects/manage-scheduled-team-assignments");
+        case "project.rate_set":
         case "project.user_rate_set":
+        case "project.user_cost_rate_set":
+        case "task.rate_set":
+        case "task.cost_rate_set":
             return pm
                 ? verdict(false, "'View hourly rates and amounts' is off for this role, so it neither sees nor sets rates.", "/administration/user-roles-and-permissions/edit-role-permissions")
                 : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "project.rate_set_switch_on":
         case "project.user_rate_set_switch_on":
+        case "project.user_cost_rate_set_switch_on":
+        case "task.rate_set_switch_on":
+        case "task.cost_rate_set_switch_on":
             return pm
                 ? verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions")
                 : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
@@ -316,27 +324,8 @@ export function webAppVerdict(caseId, role, profile) {
             return verdict(true, "A project manager archives and deletes the projects it manages.", "/administration/user-roles-and-permissions/manager-role");
         case "project.delete_not_managed":
             return verdict(false, "A project is deleted by admins and by its manager.", "/administration/user-roles-and-permissions/who-can-do-what");
-        case "task.rate_set":
-        case "task.cost_rate_set":
-        case "project.user_cost_rate_set":
-            return pm
-                ? verdict(false, "'View hourly rates and amounts' is off for this role, so it neither sees nor sets rates.", "/administration/user-roles-and-permissions/edit-role-permissions")
-                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
-        case "task.rate_set_switch_on":
-        case "task.cost_rate_set_switch_on":
-        case "project.user_cost_rate_set_switch_on":
-            return pm
-                ? verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions")
-                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
-        case "project.update_not_managed":
-            return verdict(false, "A project is changed by admins and by its manager.", "/administration/user-roles-and-permissions/who-can-do-what");
-        case "project.rate_set":
-            return pm
-                ? verdict(false, "'View hourly rates and amounts' is off for this role, so it neither sees nor sets rates.", "/administration/user-roles-and-permissions/edit-role-permissions")
-                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
-        case "approval.resubmit_for_other_without_type":
-            return verdict(null, "The request leaves out a field that the API needs; that is not a question of role.", null);
         case "approval.resubmit_for_other":
+        case "approval.submit_for_other":
             return tm
                 ? verdict(true, "A team manager submits time for the users it manages.", "/track-time-and-expenses/submit-time-expenses-for-approval")
                 : verdict(false, "Time is submitted for somebody else by admins and by that user's team manager.", "/track-time-and-expenses/submit-time-expenses-for-approval");
@@ -349,15 +338,12 @@ export function webAppVerdict(caseId, role, profile) {
                 ? verdict(true, "A project manager manages the access of its projects.", "/projects/managing-people-on-projects")
                 : verdict(false, "Project access is managed by admins and by the project's manager.", "/projects/managing-people-on-projects");
         case "approval.resubmit_own_without_type":
+        case "approval.resubmit_for_other_without_type":
             return verdict(null, "The request leaves out a field that the API needs; that is not a question of role.", null);
         case "approval.resubmit_own":
         case "approval.resubmit_own_expense":
         case "approval.submit_own_expense":
             return verdict(true, "A user submits its own time and expenses for approval and adds to a pending submission.", "/track-time-and-expenses/submit-time-expenses-for-approval");
-        case "approval.submit_for_other":
-            return tm
-                ? verdict(true, "A team manager submits time for the users it manages.", "/track-time-and-expenses/submit-time-expenses-for-approval")
-                : verdict(false, "Time is submitted for somebody else by admins and by that user's team manager.", "/track-time-and-expenses/submit-time-expenses-for-approval");
         case "expense.create_for_other":
             return tm
                 ? verdict(true, "Team managers see and add expenses for their team members.", "/track-time-and-expenses/expenses")
@@ -373,6 +359,7 @@ export function webAppVerdict(caseId, role, profile) {
                 ? verdict(true, "A team manager requests time off on behalf of its team.", "/getting-started/manage-time-off-for-your-team")
                 : verdict(false, "Time off is requested on behalf of a user by admins and by that user's team manager.", "/getting-started/manage-time-off-for-your-team");
         case "time_off.balance_change":
+        case "time_off.balance_assignment_create":
             return tm
                 ? verdict(null, "The help center lets a team manager view balances and does not say whether it changes them.", "/getting-started/manage-time-off-for-your-team")
                 : verdict(false, "Time off balances are changed by admins.", "/getting-started/manage-time-off-for-your-team");
@@ -398,15 +385,12 @@ export function webAppVerdict(caseId, role, profile) {
         case "time_off.policy_archive":
         case "time_off.policy_delete":
             return verdict(false, "Time off policies are created and managed by the workspace owner and admins.", "/track-time-and-expenses/create-manage-time-off-policy");
-        case "time_off.balance_assignment_create":
-            return tm
-                ? verdict(null, "The help center lets a team manager view balances and does not say whether it changes them.", "/getting-started/manage-time-off-for-your-team")
-                : verdict(false, "Time off balances are changed by admins.", "/getting-started/manage-time-off-for-your-team");
         case "time_off.balance_assignments_list":
             if (tm) return verdict(true, "A team manager views the balances and the history of its team members.", "/getting-started/manage-time-off-for-your-team");
             return pm
                 ? verdict(null, "The help center lets a project manager view balances and does not say whose.", "/getting-started/manage-time-off-for-your-team")
                 : verdict(false, "The balances of other people are viewed by managers and admins.", "/getting-started/manage-time-off-for-your-team");
+        case "project.update_not_managed":
         case "project.estimate_not_managed":
         case "project.add_member_not_managed":
         case "project.memberships_replace_not_managed":
@@ -420,10 +404,6 @@ export function webAppVerdict(caseId, role, profile) {
         case "task.update_not_managed":
         case "task.delete_not_managed":
             return verdict(false, "A role that does not manage the project creates tasks on it, if allowed, and nothing more.", "/administration/user-roles-and-permissions/regular-users");
-        case "project.rate_set_switch_on":
-            return pm
-                ? verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions")
-                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
         case "approval.approve_other_expense":
             if (tm) return verdict(true, "'Approve expenses' is on for the Team manager role in this workspace.", "/track-time-and-expenses/approval");
             return pm
@@ -1058,9 +1038,22 @@ function markdown(report) {
     return lines.join("\n") + "\n";
 }
 
-function option(args, name) {
+export function option(args, name) {
     const index = args.indexOf("--" + name);
     return index === -1 ? undefined : args[index + 1];
+}
+
+/** Run the jobs, at most `concurrency` at a time, and answer each job's result in its own place. */
+export async function runPool(jobs, concurrency, run) {
+    const results = new Array(jobs.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, async () => {
+        while (next < jobs.length) {
+            const index = next++;
+            results[index] = await run(jobs[index], index);
+        }
+    }));
+    return results;
 }
 
 async function main() {
@@ -1078,20 +1071,9 @@ async function main() {
     if (!fs.existsSync(server)) throw new Error("no server entry at " + server);
     const matrixData = JSON.parse(fs.readFileSync(matrix, "utf8"));
     const jobs = roles.flatMap((role) => profiles.map((profile) => ({ role, profile })));
-    const done = new Array(jobs.length);
-    let next = 0;
-    let toolCount = 0;
-    await Promise.all(
-        Array.from({ length: Math.min(concurrency, jobs.length) }, async () => {
-            while (next < jobs.length) {
-                const index = next++;
-                const outcome = await sweepOne({ server, matrix, matrixData, ...jobs[index], parts });
-                done[index] = outcome.results;
-                toolCount = outcome.toolCount;
-            }
-        }),
-    );
-    const results = done.flat();
+    const done = await runPool(jobs, concurrency, (job) => sweepOne({ server, matrix, matrixData, ...job, parts }));
+    const toolCount = done.at(-1)?.toolCount ?? 0;
+    const results = done.flatMap((outcome) => outcome.results);
     const report = {
         meta: { server: path.relative(root, server), matrix: path.relative(root, matrix), roles, profiles, parts, toolCount },
         summary: summarize(results),
