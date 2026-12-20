@@ -9,8 +9,8 @@ import {observe,outcome,support} from "./outcomes.mjs";
 //   redelivery  Clockify's own delivery log for webhooks whose receiver
 //               refused every attempt.
 
-export const MISSING_ID_STATEMENT="A well-formed ID that names no record was answered with this status and code.";
-export const MISSING_ID_MESSAGE="A well-formed ID that names no record was answered with this message.";
+const MISSING_ID_STATEMENT="A well-formed ID that names no record was answered with this status and code.";
+const MISSING_ID_MESSAGE="A well-formed ID that names no record was answered with this message.";
 
 function cited(corpus,c,purpose) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};

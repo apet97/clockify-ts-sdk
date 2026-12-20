@@ -37,7 +37,7 @@ export function modelOperations(root=ROOT) {
 
 // The wire of each recorded operation under one document, keyed by the
 // SDK operation ID that rows carry.
-export function contractsFor(doc,operations=modelOperations()) {
+function contractsFor(doc,operations=modelOperations()) {
     const form=wireForm(doc);
     const map=new Map();
     for (const op of operations) {
