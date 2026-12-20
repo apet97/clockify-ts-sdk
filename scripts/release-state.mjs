@@ -12,18 +12,19 @@ import {
     updateStateFile,
 } from "./lib/release-state.mjs";
 
-const COMMANDS = new Set([
-    "init",
-    "set-artifact",
-    "proof-only",
-    "publish-command-succeeded",
-    "publish",
-    "registry-smoke",
-    "attestation",
-    "github-release",
-    "fail",
-    "show",
-]);
+// Every command, with the payload fields it requires: field name -> option name.
+const COMMANDS = {
+    "init": {},
+    "set-artifact": { path: "path", integrity: "integrity" },
+    "proof-only": {},
+    "publish-command-succeeded": {},
+    "publish": { mode: "mode", remoteIntegrity: "remote-integrity" },
+    "registry-smoke": { status: "status" },
+    "attestation": { status: "status" },
+    "github-release": { status: "status" },
+    "fail": {},
+    "show": {},
+};
 const VALUE_OPTIONS = new Set([
     "file",
     "repository",
@@ -45,7 +46,7 @@ const VALUE_OPTIONS = new Set([
 function usage() {
     return [
         "Usage: node scripts/release-state.mjs <command> --file <receipt.json> [options]",
-        "Commands: init, set-artifact, proof-only, publish-command-succeeded, publish, registry-smoke, attestation, github-release, fail, show",
+        `Commands: ${Object.keys(COMMANDS).join(", ")}`,
         "Init metadata defaults to the corresponding GITHUB_* / PACKAGE_NAME / VERSION environment variables.",
         "Publication modes include published_pending_registry, published_now, and already_present_matching; publication is tag-push only.",
     ].join("\n");
@@ -57,7 +58,7 @@ function parseArgs(argv) {
         process.stdout.write(`${usage()}\n`);
         return null;
     }
-    if (!COMMANDS.has(command)) throw new ReleaseStateError(`unknown release-state command ${JSON.stringify(command)}`, { code: "usage", exitCode: 2 });
+    if (!Object.hasOwn(COMMANDS, command)) throw new ReleaseStateError(`unknown release-state command ${JSON.stringify(command)}`, { code: "usage", exitCode: 2 });
     const options = {};
     for (let index = 0; index < rest.length; index += 1) {
         const arg = rest[index];
@@ -125,28 +126,8 @@ export function execute(command, options, { clock, beforeRename } = {}) {
         return initializeStateFile(filePath, metadata, { clock, beforeRename });
     }
 
-    const payload = {};
-    switch (command) {
-        case "set-artifact":
-            payload.path = required(options, "path");
-            payload.integrity = required(options, "integrity");
-            break;
-        case "publish":
-            payload.mode = required(options, "mode");
-            payload.remoteIntegrity = required(options, "remote-integrity");
-            break;
-        case "registry-smoke":
-        case "attestation":
-        case "github-release":
-            payload.status = required(options, "status");
-            break;
-        case "proof-only":
-        case "publish-command-succeeded":
-        case "fail":
-            break;
-        default:
-            throw new ReleaseStateError(`unsupported command ${command}`, { code: "usage", exitCode: 2 });
-    }
+    const payload = Object.fromEntries(Object.entries(COMMANDS[command] ?? {})
+        .map(([field, option]) => [field, required(options, option)]));
     return updateStateFile(filePath, command, payload, { clock, beforeRename });
 }
 

@@ -15,14 +15,7 @@ function findPendingReviewMarker(value) {
     if (typeof value === "string") {
         return PENDING_REVIEW_MARKERS.find((marker) => value.includes(marker));
     }
-    if (Array.isArray(value)) {
-        for (const item of value) {
-            const found = findPendingReviewMarker(item);
-            if (found) return found;
-        }
-        return undefined;
-    }
-    if (isPlainObject(value)) {
+    if (Array.isArray(value) || isPlainObject(value)) {
         for (const child of Object.values(value)) {
             const found = findPendingReviewMarker(child);
             if (found) return found;
@@ -120,13 +113,12 @@ function checkRow(row, label, reasons, { regionalPrefixes } = {}) {
         } else {
             const rendered = row.urlTemplate.replace("{prefix}", "euc1").replace("{subdomain}", "example");
             checkServiceUrlShape(rendered, label, reasons);
-            if (regionalPrefixes && row.urlTemplate.includes("{prefix}") === false) {
-                const referenced = Object.keys(regionalPrefixes).find((prefix) => row.urlTemplate.includes(prefix));
-                if (!referenced && /https:\/\/[a-z0-9-]+\.clockify\.me/.test(row.urlTemplate)) {
-                    const hostMatch = row.urlTemplate.match(/https:\/\/([a-z0-9-]+)\.clockify\.me/);
-                    if (hostMatch && !Object.keys(regionalPrefixes).includes(hostMatch[1]) && hostMatch[1] !== "example") {
-                        reasons.push(`${label}: urlTemplate references an unrecognized regional prefix "${hostMatch[1]}"`);
-                    }
+            // A fixed host must name a known prefix: no {prefix} placeholder and no prefix anywhere in the template.
+            if (regionalPrefixes && !row.urlTemplate.includes("{prefix}")
+                && !Object.keys(regionalPrefixes).some((prefix) => row.urlTemplate.includes(prefix))) {
+                const host = row.urlTemplate.match(/https:\/\/([a-z0-9-]+)\.clockify\.me/)?.[1];
+                if (host !== undefined && host !== "example") {
+                    reasons.push(`${label}: urlTemplate references an unrecognized regional prefix "${host}"`);
                 }
             }
         }
@@ -291,29 +283,21 @@ function extractOperations(doc) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    const requireOk = (result, headline) => {
+        if (result.ok) return;
+        console.error(headline);
+        for (const reason of result.reasons) console.error(`- ${reason}`);
+        process.exit(1);
+    };
     const matrixPath = path.join(root, "spec", "surface", "service-routing-matrix.json");
     const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf8"));
-    const matrixResult = validateServiceRoutingMatrix(matrix);
-    if (!matrixResult.ok) {
-        console.error("service-routing-matrix validation failed:");
-        for (const reason of matrixResult.reasons) console.error(`- ${reason}`);
-        process.exit(1);
-    }
+    requireOk(validateServiceRoutingMatrix(matrix), "service-routing-matrix validation failed:");
 
     const correctedDoc = YAML.parse(fs.readFileSync(path.join(root, "spec", "corrected", "clockify.corrected.openapi.yaml"), "utf8"));
     const operations = extractOperations(correctedDoc);
     const mapResult = deriveOperationServiceMap(operations, correctedDoc.servers);
-    if (!mapResult.ok) {
-        console.error("operation-to-service derivation failed:");
-        for (const reason of mapResult.reasons) console.error(`- ${reason}`);
-        process.exit(1);
-    }
-    const snapshotResult = compareStoredOperationServiceDerivation(matrix, mapResult);
-    if (!snapshotResult.ok) {
-        console.error("service-routing-matrix derivation snapshot drift:");
-        for (const reason of snapshotResult.reasons) console.error(`- ${reason}`);
-        process.exit(1);
-    }
+    requireOk(mapResult, "operation-to-service derivation failed:");
+    requireOk(compareStoredOperationServiceDerivation(matrix, mapResult), "service-routing-matrix derivation snapshot drift:");
 
     console.log(
         `service-routing-matrix valid; ${operations.length} operations map to exactly one service (api=${mapResult.counts.api}, reports=${mapResult.counts.reports}, audit=${mapResult.counts.audit}).`,
