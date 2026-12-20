@@ -8451,6 +8451,34 @@
       "feature": "control",
       "pool": "synthetic",
       "calls": 0
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-admin.json",
+      "sha256": "104ca43f7c6336aeef0a75abc762486dde1d19713014827e1be7ea24f6354a30",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 127
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-approvals.json",
+      "sha256": "307db0b2ab8b04834617ec2fe0452c3ca5a6489d9dc2f8f66b73c25aacf10188",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 3
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-owner.json",
+      "sha256": "5e730d8604d826a8f912a34ed8d3c98e70dc640997911990ae672b40fc36f84c",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 127
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-project-manager.json",
+      "sha256": "4651e199a009a6c0a65c717148a3a1d0e27c46858eabd05bf389296ce0b859dd",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 14
     }
   ]
 }

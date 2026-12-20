@@ -1,0 +1,497 @@
+{
+ "description": "Project estimate, template and membership updates that leave one field out, sent by a project manager of a temporary project on developer.clockify.me, each read before and after. Reads keep only the tested fields. The owner made and removed the project and the grant; those calls are not recorded.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:36:04.182Z",
+ "producer": "scripts/live/clears-roles-probe.mjs",
+ "context": {
+  "role": "project_manager",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "featureSubscriptionType": "ENTERPRISE_YEAR_2021",
+   "hourlyRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "workspaceSettings": {
+    "timeRoundingInReports": false,
+    "onlyAdminsSeeBillableRates": true,
+    "activeBillableHours": true,
+    "onlyAdminsCanChangeBillableStatus": false,
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsSeeDashboard": false,
+    "defaultBillableProjects": true,
+    "lockTimeEntries": null,
+    "lockTimeZone": "Europe/Belgrade",
+    "round": {
+     "round": "Round to nearest",
+     "minutes": "15"
+    },
+    "projectFavorites": true,
+    "canSeeTimeSheet": true,
+    "canSeeTracker": true,
+    "projectPickerSpecialFilter": false,
+    "forceProjects": true,
+    "forceTasks": false,
+    "forceTags": false,
+    "forceDescription": false,
+    "onlyAdminsSeeAllTimeEntries": false,
+    "onlyAdminsSeePublicProjectsEntries": false,
+    "onlyAdminsSeeProjectStatus": false,
+    "trackTimeDownToSecond": true,
+    "projectGroupingLabel": "CLIENT",
+    "adminOnlyPages": [],
+    "automaticLock": null,
+    "onlyAdminsCreateTag": false,
+    "timeApprovalEnabled": true,
+    "approvalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "TEAM_MANAGER",
+      "ADMIN"
+     ]
+    },
+    "screenshotsEnabled": false,
+    "highResolutionScreenshots": false,
+    "locationsEnabled": true,
+    "onlyAdminsCreateTask": false,
+    "timeTrackingMode": "DEFAULT",
+    "taskBillableEnabled": false,
+    "taskRateEnabled": false,
+    "invoicingEnabled": true,
+    "expensesEnabled": true,
+    "schedulingEnabled": true,
+    "companyAddress": "",
+    "canManagerEditUsersTime": false,
+    "timeOff": {
+     "active": true,
+     "regularUserCanSeeOtherUsersTimeOff": false,
+     "showDefaultPoliciesMessageToUsers": []
+    },
+    "auditLogSettings": {
+     "timeEntryStartedRecording": null,
+     "projectStartedRecording": null,
+     "clientStartedRecording": null,
+     "tagStartedRecording": null,
+     "expensesStartedRecording": null,
+     "auditEnabled": false,
+     "timeEntryAuditing": false,
+     "projectAuditing": false,
+     "clientAuditing": false,
+     "tagAuditing": false,
+     "expensesAuditing": false
+    },
+    "schedulingSettings": {
+     "enabled": true,
+     "everyoneCanSeeAllAssignments": false,
+     "whoCanCreateAssignments": "ADMINS",
+     "canSeeBillableAndCostAmount": false
+    },
+    "kioskEnabled": false,
+    "kioskAuthType": null,
+    "kioskProjectsAndTasksEnabled": false,
+    "kioskAutologinEnabled": false,
+    "canManagerLaunchKiosk": false,
+    "kioskPhotoCaptureEnabled": false,
+    "multiFactorEnabled": false,
+    "numberFormat": "PERIOD_COMMA",
+    "currencyFormat": "VALUE_SPACE_CURRENCY",
+    "favoriteEntriesEnabled": false,
+    "breakSettings": {
+     "breaksEnabled": true,
+     "defaultBreakEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "weekStart": "MONDAY",
+    "timeViewMode": "TIME_SENSITIVE_VIEW",
+    "whitelistedForAggregateView": false,
+    "workCapacity": "PT8H",
+    "overtimeCalculationPeriod": "DAILY",
+    "decimalFormat": false,
+    "durationFormat": "FULL",
+    "entityCreationPermissions": {
+     "whoCanCreateTasks": "EVERYONE",
+     "whoCanCreateProjectsAndClients": "ADMINS",
+     "whoCanCreateTags": "EVERYONE"
+    },
+    "projectLabel": "project",
+    "taskLabel": "task",
+    "customLabels": {
+     "projectGroupingLabel": "project",
+     "projectLabel": "project",
+     "taskLabel": "task"
+    },
+    "workingDays": [
+     "TUESDAY",
+     "THURSDAY",
+     "FRIDAY",
+     "MONDAY",
+     "WEDNESDAY"
+    ],
+    "isCostRateActive": true,
+    "expenseApprovalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "TEAM_MANAGER",
+      "ADMIN"
+     ]
+    },
+    "isProjectPublicByDefault": true
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "estimate.restore.timeEstimate",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY",
+      "includeNonBillable": false
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "estimate.before.timeEstimate",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": false
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate.omit.timeEstimate",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   },
+   "entity": {
+    "omitted": "timeEstimate"
+   },
+   "readAs": "timeEstimate.active"
+  },
+  {
+   "case": "estimate.after.timeEstimate",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": false
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate.restore.timeEstimate.resetOption",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY",
+      "includeNonBillable": false
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "estimate.before.timeEstimate.resetOption",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": false
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate.omit.timeEstimate.resetOption",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "includeNonBillable": false
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   },
+   "entity": {
+    "omitted": "timeEstimate.resetOption"
+   },
+   "readAs": "timeEstimate.resetOption"
+  },
+  {
+   "case": "estimate.after.timeEstimate.resetOption",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": false
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate.restore.timeEstimate.includeNonBillable",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY",
+      "includeNonBillable": false
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "estimate.before.timeEstimate.includeNonBillable",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": false
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate.omit.timeEstimate.includeNonBillable",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY"
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   },
+   "entity": {
+    "omitted": "timeEstimate.includeNonBillable"
+   },
+   "readAs": "timeEstimate.includeNonBillable"
+  },
+  {
+   "case": "estimate.after.timeEstimate.includeNonBillable",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": false
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "template.restore.isTemplate",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/template",
+    "body": {
+     "isTemplate": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "memberships.restore.memberships[1].hourlyRate",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000003"
+      },
+      {
+       "userId": "000000000000000000000004",
+       "hourlyRate": {
+        "amount": 7700
+       },
+       "costRate": {
+        "amount": 3300
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Action not allowed. Enable rates in your workspace settings."
+   }
+  }
+ ]
+}
