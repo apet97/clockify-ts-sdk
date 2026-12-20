@@ -1582,9 +1582,16 @@
         "iterPages"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "debt.page-size",
+        "getWorkspacesWorkspaceIdTags.pageSize",
+        "getWorkspacesWorkspaceIdClients.pageSize",
+        "getWorkspaceProjects.pageSize",
+        "findTasksOnProject.pageSize",
+        "findAllGroupsOnWorkspace.pageSize",
+        "getExpenseCategories.pageSize",
+        "getWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize"
       ],
-      "reason": "Set a default request size for generic walks."
+      "reason": "Request the server's measured default page size of 50 for generic walks."
     },
     {
       "id": "paging.cap",
@@ -1601,9 +1608,19 @@
         "iterPages"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "debt.page-size",
+        "getTimeOffPolicies.pageSize",
+        "getApprovalRequests.pageSize",
+        "getWorkspaceExpenses.pageSize",
+        "getProjectTotals.pageSize",
+        "getUserCapacityTotal.pageSize",
+        "getBalancesForPolicy.pageSize",
+        "getBalanceForUser.pageSize",
+        "getAllTimeOffRequestsOnWorkspace.pageSize",
+        "getScheduledAssignmentsPerProject.pageSize",
+        "getUsersCapacityTotals.pageSize"
       ],
-      "reason": "Bound the size accepted by the generic client."
+      "reason": "Bound the size accepted by the generic client at the lowest measured server maximum: 200, where time-off, approval, expense and scheduling-total lists refuse 201; most other lists accept 5000."
     },
     {
       "id": "paging.start",
@@ -1812,9 +1829,10 @@
         "expense list"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "debt.page-size",
+        "getWorkspaceExpenses.pageSize"
       ],
-      "reason": "Bound the expense request size."
+      "reason": "Bound the expense request size at the measured server maximum of 200."
     },
     {
       "id": "paging.expenseLimit",

@@ -10,6 +10,7 @@ import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
+import { PAGING } from "./emulator-behavior.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
@@ -462,6 +463,13 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (http === null && status === "restricted" && prediction.requiredPlan && environment.planGates === "refuse") {
             return finish(json(403, planGateBody, { "X-Clockify-Emulator-Plan": prediction.requiredPlan }, "synthetic"), prediction);
+        }
+        // Above the measured largest page-size, the list's recorded refusal, verbatim.
+        const paging = PAGING.operations[route.action];
+        const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
+        if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
+            const { status: refused, code: refusedCode, message } = paging.refusal;
+            return finish(json(refused, { code: refusedCode, message }, {}, "observed"), prediction);
         }
         if (http === null && !absent) return finish(unknown(reason), prediction);
         const headers = {};

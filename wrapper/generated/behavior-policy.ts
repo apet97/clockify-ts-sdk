@@ -329,9 +329,9 @@ export const deadlines = /* @__PURE__ */ deepFreeze({
 export const paging = /* @__PURE__ */ deepFreeze({
     /** Stop even when a server keeps returning a full page. Unit: pages. Policy `paging.walk`. */
     "walk": 5000,
-    /** Set a default request size for generic walks. Unit: rows. Policy `paging.default`. */
+    /** Request the server's measured default page size of 50 for generic walks. Unit: rows. Policy `paging.default`. */
     "default": 50,
-    /** Bound the size accepted by the generic client. Unit: rows. Policy `paging.cap`. */
+    /** Bound the size accepted by the generic client at the lowest measured server maximum: 200, where time-off, approval, expense and scheduling-total lists refuse 201; most other lists accept 5000. Unit: rows. Policy `paging.cap`. */
     "cap": 200,
     /** Begin ordinary list walks on page one. Unit: page-number. Policy `paging.start`. */
     "start": 1,
@@ -349,7 +349,7 @@ export const paging = /* @__PURE__ */ deepFreeze({
     "expenseStart": 1,
     /** Default number of expenses requested from the API. Unit: rows. Policy `paging.expenseDefault`. */
     "expenseDefault": 50,
-    /** Bound the expense request size. Unit: rows. Policy `paging.expenseCap`. */
+    /** Bound the expense request size at the measured server maximum of 200. Unit: rows. Policy `paging.expenseCap`. */
     "expenseCap": 200,
     /** Default output budget independent of page size. Unit: rows. Policy `paging.expenseLimit`. */
     "expenseLimit": 50,

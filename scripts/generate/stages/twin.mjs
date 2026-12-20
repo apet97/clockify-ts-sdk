@@ -16,9 +16,11 @@ function twinModule(bundle) {
     for(const {operation} of bundle.operations) {
         const claim=operation.claims.pageSize.find(c=>c.label!=="unknown" && !c.conflict && c.value && !("applicable" in c.value));
         if(!claim)continue;
-        const {firstPage,largestAccepted,serverMax}=claim.value;
+        const {firstPage,largestAccepted,serverMax,defaultSize,aboveMax,lastPageHeader,refusal}=claim.value;
         operations[operation.action]={claim:claim.id,label:claim.label,
-            ...(firstPage!==undefined?{firstPage}:{}),...(serverMax??largestAccepted)!==undefined?{maxPageSize:serverMax??largestAccepted}:{}};
+            ...(firstPage!==undefined?{firstPage}:{}),...(serverMax??largestAccepted)!==undefined?{maxPageSize:serverMax??largestAccepted}:{},
+            ...(defaultSize!==undefined?{defaultSize}:{}),...(aboveMax?{aboveMax}:{}),...(lastPageHeader?{lastPageHeader}:{}),
+            ...(refusal?{refusal}:{}),...(claim.value.sizeParam?{sizeParam:claim.value.sizeParam}:{})};
     }
     const paging={default:{firstPage:need("paging.start"),maxPageSize:need("paging.cap"),label:"unknown",
         policies:["paging.start","paging.cap"]},operations};
