@@ -2,7 +2,7 @@ import { PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
-import { findCustomField, findExpenseCategory, findHoliday } from "./lookup.js";
+import { findAssignment, findCustomField, findExpenseCategory, findHoliday, findSharedReport } from "./lookup.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi, ClockifyRequestBody } from "./requests.js";
 import { brandErrorClass } from "./src/errors/brand.js";
@@ -719,6 +719,112 @@ export function expenseChangeFields(
         .filter((key) => fields[key] !== undefined)
         .map((key) => EXPENSE_CHANGE_FIELDS[key]);
 }
+
+/** Clockify reads an expense's amount back as `total` in minor units: 14.5 sent read back as 1450 (omissions-expense-owner.json). */
+const EXPENSE_TOTAL_PER_AMOUNT = 100;
+const optionalId: Field = { is: isName, optional: true };
+
+/**
+ * An expense update. Measured (spec/evidence/recordings/omissions-expense-*.json): leaving out billable resets it to
+ * false and leaving out notes or taskId clears them, so every field the expense holds is carried; Clockify refuses
+ * an update without amount, date, projectId, userId or categoryId. `changeFields` names every field sent.
+ */
+export const expenseUpdate = entityUpdate<InWorkspace & { expenseId: string }, ExpenseUpdateBody, ClockifyApi.ExpenseDtoV1>(
+    "expense",
+    {
+        amount: { from: "total", is: isNumber, to: (total) => (total as number) / EXPENSE_TOTAL_PER_AMOUNT, required: true },
+        billable: requiredFlag,
+        categoryId: { is: isName, required: true },
+        date: { is: isName, required: true },
+        notes: optional(text),
+        projectId: optionalId,
+        taskId: optionalId,
+        userId: { is: isName, required: true },
+        file: kept(text),
+        changeFields: kept(texts),
+    },
+    {
+        read: (client, ref, options) => client.expenses.get(ref, options),
+        write: (client, ref, body, options) => client.expenses.update({ ...ref, body }, options),
+        finish: (body) => ({ ...body, changeFields: expenseChangeFields(body) }),
+    },
+);
+
+export type RecurringAssignmentUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateRecurringSchedulingRequest>;
+/**
+ * A recurring assignment update (a PATCH). Measured (spec/evidence/recordings/omissions-scheduling-*.json): leaving out
+ * hoursPerDay resets it to 0 and billable to true, and leaving out note, taskId or startTime clears them, so each is
+ * carried; start and end are required. includeNonWorkingDays is not in the read, so it is sent only when the patch
+ * names it. Clockify has no read by ID: the ref's `start` and `end` give the window the assignment is found in.
+ */
+export const recurringAssignmentUpdate = entityUpdate<
+    InWorkspace & { assignmentId: string; start: string; end: string },
+    RecurringAssignmentUpdateBody,
+    ClockifyApi.AssignmentListItem
+>(
+    "recurring assignment",
+    {
+        start: { from: "period.start", is: isName, required: true },
+        end: { from: "period.end", is: isName, required: true },
+        hoursPerDay: { is: isNumber, required: true },
+        billable: requiredFlag,
+        note: optional(text),
+        taskId: optionalId,
+        startTime: optional(text),
+        includeNonWorkingDays: kept(flag),
+        seriesUpdateOption: kept(text),
+    },
+    {
+        read: (client, ref, options) => findAssignment(client, ref, options),
+        // The PATCH answers with the series' assignments; read this one back so apply returns it.
+        write: async (client, ref, body, options) => {
+            await client.scheduling.updateRecurring({ workspaceId: ref.workspaceId, assignmentId: ref.assignmentId, body }, options);
+            const updated = await findAssignment(client, ref, options);
+            if (updated === undefined) throw new Error("The recurring assignment was not found after the update.");
+            return updated;
+        },
+    },
+);
+
+/**
+ * The body a shared report update sends. Measured (spec/evidence/recordings/omissions-sharedreport-*.json): Clockify
+ * takes it without filter and type, and leaving out isPublic or fixedDate resets them to false and leaving out
+ * visibleToUsers or visibleToUserGroups clears them, so each is carried. The read lists users and groups as
+ * {id, name}; the update sends their IDs.
+ */
+export interface SharedReportUpdateBody {
+    name: string;
+    isPublic: boolean;
+    fixedDate: boolean;
+    visibleToUsers: string[];
+    visibleToUserGroups: string[];
+}
+const ids: Field = {
+    is: (value) => Array.isArray(value) && value.every((item) => isRecord(item) && isName(item.id)),
+    to: (value) => (value as Json[]).map((item) => item.id),
+    takes: isTexts,
+    optional: true,
+};
+export const sharedReportUpdate = entityUpdate<
+    InWorkspace & { sharedReportId: string },
+    SharedReportUpdateBody,
+    ClockifyApi.SharedReport
+>(
+    "shared report",
+    {
+        name,
+        isPublic: requiredFlag,
+        fixedDate: { is: isBoolean, optional: true },
+        visibleToUsers: ids,
+        visibleToUserGroups: ids,
+    },
+    {
+        read: (client, ref, options) => findSharedReport(client, ref, options),
+        // The generated request type still requires filter and type; Clockify does not (see above).
+        write: (client, ref, body, options) =>
+            client.sharedReports.update({ ...ref, body: body as unknown as ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> }, options),
+    },
+);
 
 export type ProjectEstimateBody = ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest>;
 type EstimateKey = "timeEstimate" | "budgetEstimate";

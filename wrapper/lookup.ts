@@ -165,3 +165,35 @@ function itemsOf<Item>(response: unknown, key: string, what: string, absent?: re
     if (!Array.isArray(items)) throw new TypeError(`The ${what} response is not a list.`);
     return items as Item[];
 }
+
+/** A shared report by ID: Clockify has no read by ID, so the list is searched (sharedReportsFilter ALL_ADMIN). */
+export function findSharedReport(
+    client: Client<"sharedReports">,
+    { workspaceId, sharedReportId }: { workspaceId: string; sharedReportId: string },
+    options?: LookupOptions,
+): Promise<ClockifyApi.SharedReport | undefined> {
+    return findInWholeList(
+        sharedReportId,
+        async (page, request) =>
+            (await client.sharedReports.list({ workspaceId, page, pageSize: PAGE_SIZE, sharedReportsFilter: "ALL_ADMIN" }, request))
+                .reports ?? [],
+        options,
+    );
+}
+
+/**
+ * A scheduled assignment by ID. Clockify has no read by ID, so the assignments in the window from
+ * `start` to `end` (yyyy-MM-ddThh:mm:ssZ) are searched; the window must include the assignment.
+ */
+export function findAssignment(
+    client: Client<"scheduling">,
+    { workspaceId, assignmentId, start, end }: { workspaceId: string; assignmentId: string; start: string; end: string },
+    options?: LookupOptions,
+): Promise<ClockifyApi.AssignmentListItem | undefined> {
+    return findInWholeList(
+        assignmentId,
+        (page, request) => client.scheduling.list({ workspaceId, start, end, page, "page-size": PAGE_SIZE }, request),
+        options,
+    );
+}
+
