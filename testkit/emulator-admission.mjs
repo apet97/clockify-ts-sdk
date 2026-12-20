@@ -9,7 +9,7 @@ import { projectControlFacts } from "./emulator-project-controls.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
-import { measuredRoleAnswer, measuredRoleRows } from "./emulator-roles.generated.mjs";
+import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
@@ -127,15 +127,13 @@ export function predictClockifyResponse(action, context) {
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
 }
 
-const operationOfAction = new Map(measuredRoleRows.filter((row) => row[1]).map((row) => [row[1], row[0]]));
-
 /**
  * A refusal from the generated role x setting table (spec/model/roles.json) when the rule model
  * has no answer. Only a measured denial answers; otherwise the result stays unknown.
  */
 function measuredDenial(action, role, settings = {}) {
-    const operationId = operationOfAction.get(action);
-    if (!operationId || !plain(settings)) return undefined;
+    const operationId = roleOperationId(action);
+    if (operationId === action || !plain(settings)) return undefined;
     const nested = plain(settings.entityCreationPermissions) ? settings.entityCreationPermissions : {};
     const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
     if (answer.decision !== "deny" || !answer.denial) return undefined;

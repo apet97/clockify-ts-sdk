@@ -1,7 +1,7 @@
 // Role pre-checks made before a request is sent. The answers come only from the measured
 // role x setting table (spec/model/roles.json) through generated data; nothing here restates
 // a role rule. Run the plan check first: a plan refusal wins over a role answer.
-import { measuredRoleAnswer, measuredRoleRows, type MeasuredRoleAnswer } from "./internal/role-matrix.generated.js";
+import { measuredRoleAnswer, roleOperationId, type MeasuredRoleAnswer } from "./internal/role-matrix.generated.js";
 
 export type MeasuredRole = "owner" | "admin" | "project_manager" | "team_manager" | "member";
 
@@ -20,8 +20,6 @@ export interface RoleCheck {
     readonly warning?: string;
 }
 
-const byAction = new Map(measuredRoleRows.filter((row) => row[1]).map((row) => [row[1], row[0]]));
-
 /** Flatten WorkspaceSettingsDtoV1 to the keys the table records (entityCreationPermissions are nested). */
 export function roleSettings(settings: Readonly<Record<string, unknown>> = {}): Record<string, unknown> {
     const nested = settings.entityCreationPermissions;
@@ -33,7 +31,7 @@ export function roleSettings(settings: Readonly<Record<string, unknown>> = {}): 
  * under the workspace settings. An unknown cell warns and does not block.
  */
 export function checkRole(operation: string, role: string, settings?: Readonly<Record<string, unknown>>): RoleCheck {
-    const operationId = byAction.get(operation) ?? operation;
+    const operationId = roleOperationId(operation);
     const answer = measuredRoleAnswer(operationId, role, roleSettings(settings));
     if (answer.decision === "unknown") {
         return { ok: true, decision: "unknown", operationId,

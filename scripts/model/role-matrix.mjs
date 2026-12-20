@@ -300,7 +300,26 @@ export function renderDocs(t) {
     return lines.join("\n");
 }
 
-// The lookup both the twin and the SDK use, emitted into each generated file.
+// Compact data for the twin and the SDK: strings live once in tables, rows are small integers.
+// A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)].
+const DECISIONS=["allow","deny","varies"];
+function compact(t) {
+    const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
+    const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
+    const rows=[];
+    for(const r of t.rows) {
+        if(!r.answers||!DECISIONS.includes(r.decision))continue;
+        const op=at("operations",r.operation);
+        if(tables.actions.length<=op)tables.actions[op]=r.action;
+        const denied=r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
+        const cite=(r.decision==="deny"?denied:passed??denied).source.split("#/rows/");
+        const fields=r.answers.find(a=>a.fields)?.fields;
+        rows.push([op,ROLES.indexOf(r.role),at("states",r.when),DECISIONS.indexOf(r.decision),
+            denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1]);
+    }
+    return {...tables,rows};
+}
+
 const LOOKUP=ts=>`
 const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${ts?": Readonly<Record<string, unknown>>":""}) => Object.entries(when).every(([k, v]) => {
     const have = k === "roleProfile" ? (settings.roleProfile ?? "a") : settings[k];
@@ -308,61 +327,73 @@ const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${t
     if (v === null) return have === null || have === undefined;
     return have === v;
 });
+const DECISIONS = ["allow", "deny", "varies"]${ts?" as const":""};
+
+/** The official operationId the parity catalog names for an SDK action, or the input unchanged. */
+export function roleOperationId(operation${ts?": string":""})${ts?": string":""} {
+    const i = ROLE_DATA.actions.indexOf(operation);
+    return i < 0 ? operation : ROLE_DATA.operations[i]${ts?"!":""};
+}
 
 /**
  * The measured role answer for an operation under the caller's settings. Rows whose recorded
  * state agrees with the given settings are candidates and the most specific state wins. Returns
- * {decision: "allow" | "deny" | "varies", denial?, source} or {decision: "unknown"} when no
- * measured request reached the role gate. Run the plan check first.
+ * {decision: "allow" | "deny" | "varies", denial?, fields?, source} or {decision: "unknown"} when
+ * no measured request reached the role gate. Run the plan check first.
  */
 export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": string":""}, settings${ts?": Readonly<Record<string, unknown>>":""} = {})${ts?": MeasuredRoleAnswer":""} {
-    const roles = String(role).split("+");
+    const op = ROLE_DATA.operations.indexOf(operationId);
+    const roles = String(role).split("+").map((name) => ROLE_MATRIX_ROLES.indexOf(name${ts?" as never":""}));
     let size = -1;
-    let hits${ts?": MeasuredRoleRow[]":""} = [];
-    for (const row of measuredRoleRows) {
-        if (row[0] !== operationId || !roles.includes(row[2]) || row[4] === "unknown" || !applies(row[3], settings)) continue;
-        const n = Object.keys(row[3]).length;
+    let hits${ts?": (typeof ROLE_DATA.rows)[number][]":""} = [];
+    for (const row of ROLE_DATA.rows) {
+        if (row[0] !== op || !roles.includes(row[1])) continue;
+        const when = ROLE_DATA.states[row[2]]${ts?"!":""};
+        if (!applies(when, settings)) continue;
+        const n = Object.keys(when).length;
         if (n > size) { size = n; hits = [row]; } else if (n === size) hits.push(row);
     }
     if (!hits.length) return { decision: "unknown", operationId, role };
-    const allow = hits.find(r => r[4] === "allow");
-    const deny = hits.find(r => r[4] === "deny");
-    if (allow && !deny && hits.every(r => r[4] === "allow")) return { decision: "allow", operationId, role, source: allow[6], ...(allow[7] ? { fields: allow[7] } : {}) };
-    if (deny && hits.every(r => r[4] === "deny")) return { decision: "deny", operationId, role, denial: deny[5] ?? undefined, source: deny[6] };
-    const first = hits[0];
-    return { decision: "varies", operationId, role, ...(deny?.[5] ? { denial: deny[5] } : {}), source: first[6] };
+    const decisions = new Set(hits.map((row) => DECISIONS[row[3]]${ts?"!":""}));
+    const decision = decisions.size === 1 ? [...decisions][0]${ts?"!":""} : "varies";
+    const row = hits.find((r) => DECISIONS[r[3]] === (decision === "varies" ? "deny" : decision)) ?? hits[0]${ts?"!":""};
+    const denied = hits.find((r) => r[4] >= 0);
+    const fieldsRow = hits.find((r) => r[7] >= 0);
+    const source = ROLE_DATA.files[row[5]] + "#/rows/" + row[6];
+    const denial = decision !== "allow" && denied ? (() => {
+        const [status, code, message] = ROLE_DATA.denials[denied[4]]${ts?"!":""};
+        return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: ROLE_DATA.files[denied[5]] + "#/rows/" + denied[6] };
+    })() : undefined;
+    return { decision, operationId, role, source, ...(denial ? { denial } : {}),
+        ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]] } : {}) };
 }
 `;
-
-function compactRows(t) {
-    return t.rows.filter(r=>r.answers).map(r=>[r.operation,r.action,r.role,r.when,r.decision,
-        r.answers.filter(a=>a.gate==="denied").map(({status,code,message,source})=>({status,code,message,source}))[0]??null,
-        r.answers[0].source,r.answers.find(a=>a.fields)?.fields??null]);
-}
 
 export function renderTwin(t) {
     return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
 export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)};
-export const measuredRoleRows = ${JSON.stringify(compactRows(t))};
+const ROLE_DATA = ${JSON.stringify(compact(t))};
 ${LOOKUP(false)}`;
 }
 
 export function renderSdk(t) {
     return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
-export type MeasuredRoleRow = readonly [operationId: string, action: string, role: string,
-    when: Readonly<Record<string, unknown>>, decision: string,
-    denial: { readonly status: number; readonly code?: number; readonly message?: string; readonly source: string } | null, source: string,
-    fields: Readonly<Record<string, "visible" | "hidden">> | null];
 export interface MeasuredRoleAnswer {
     readonly decision: "allow" | "deny" | "varies" | "unknown";
     readonly operationId: string;
     readonly role: string;
     readonly denial?: { readonly status: number; readonly code?: number; readonly message?: string; readonly source: string };
     readonly source?: string;
-    readonly fields?: Readonly<Record<string, "visible" | "hidden">>;
+    readonly fields?: Readonly<Record<string, string>>;
 }
 export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)} as const;
-export const measuredRoleRows: readonly MeasuredRoleRow[] = ${JSON.stringify(compactRows(t))};
+const ROLE_DATA: {
+    readonly operations: readonly string[]; readonly actions: readonly (string | null)[];
+    readonly states: readonly Readonly<Record<string, unknown>>[];
+    readonly denials: readonly (readonly [number, number | null, string | null])[];
+    readonly files: readonly string[]; readonly fields: readonly Readonly<Record<string, string>>[];
+    readonly rows: readonly (readonly [number, number, number, number, number, number, number, number])[];
+} = ${JSON.stringify(compact(t))};
 ${LOOKUP(true)}`;
 }
 
