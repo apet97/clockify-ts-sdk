@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome, PartialOperationError } from "../errors.js";
@@ -17,6 +17,7 @@ import {
     taskUpdate,
     timeEntryUpdate,
     timeOffPolicyUpdate,
+    FreePlanProjectError,
     UnsafeUpdateError,
     webhookTriggerSource,
     webhookUpdate,
@@ -1223,5 +1224,55 @@ describe("project memberships body", () => {
         expect(projectMembershipsBody(project, { memberships: [{ userId: "a", hourlyRate: { amount: 1 } }, { userId: "c" }] })).toEqual({
             memberships: [{ userId: "a", hourlyRate: { amount: 1 }, costRate: { amount: 3300 } }, { userId: "c" }],
         });
+    });
+});
+
+describe("fields a replace-style PUT resets when omitted (spec/evidence/recordings/omit-defaults.json)", () => {
+    // Measured on the developer workspace: each field below changed when an update left it out.
+    const cases: [string, Entity["update"], Json, string[]][] = [
+        ["project", projectUpdate, { billable: true, public: false, archived: false }, ["billable"]],
+        ["tag", tagUpdate, { name: "t", archived: true }, ["archived"]],
+        ["client", clientUpdate, { name: "c", email: "e", address: "a", note: "n", archived: true }, ["email", "address", "note", "archived"]],
+        ["task", taskUpdate, { name: "t", assigneeIds: ["a"], billable: true, status: "ACTIVE" }, ["assigneeIds"]],
+        ["time entry", timeEntryUpdate, {
+            description: "d", billable: true, projectId: "p", taskId: "k", tagIds: ["g"],
+            timeInterval: { start: "2026-01-01T09:00:00Z", end: "2026-01-01T10:00:00Z" },
+        }, ["description", "taskId", "tagIds", "end"]],
+    ];
+    it.each(cases)("%s update bodies carry every field that resets", (_entity, update, current, fields) => {
+        const body = update.body(current, {}) as Json;
+        for (const field of fields) expect(body[field], field).toBeDefined();
+    });
+});
+
+describe("Free-plan project updates (owner-stated, updateProject.free-plan-public)", () => {
+    const project = { billable: false, public: false, archived: false };
+    it("sends isPublic: true on FREE when the caller did not set it, also when the project reads as private", () => {
+        expect(projectUpdate.body(project, { archived: true }, { plan: "FREE" })).toMatchObject({ archived: true, isPublic: true });
+        expect(projectUpdate.body(project, { isPublic: true }, { plan: "FREE_2024" })).toMatchObject({ isPublic: true });
+    });
+    it("refuses an explicit private project on FREE and sends nothing", async () => {
+        expect(() => projectUpdate.body(project, { isPublic: false }, { plan: "FREE" })).toThrow(FreePlanProjectError);
+        const update = vi.fn();
+        const client = { projects: { get: async () => ({ ...project, public: true }), update } } as unknown as Parameters<typeof projectUpdate.apply>[0];
+        await expect(projectUpdate.apply(client, { workspaceId: "w", projectId: "p" }, { isPublic: false }, { plan: "FREE" }))
+            .rejects.toMatchObject({ name: "FreePlanProjectError", claim: "updateProject.free-plan-public" });
+        expect(update).not.toHaveBeenCalled();
+    });
+    it("leaves isPublic as read on other plans", () => {
+        expect(projectUpdate.body(project, { archived: true }, { plan: "ENTERPRISE_YEAR_2021" })).toMatchObject({ isPublic: false });
+        expect(projectUpdate.body(project, { archived: true })).toMatchObject({ isPublic: false });
+    });
+    it("apply sends the plan-adjusted body and keeps the plan out of the request options", async () => {
+        const sent: { body: Json; options: unknown }[] = [];
+        const client = {
+            projects: {
+                get: async () => project,
+                update: async ({ body }: { body: Json }, options: unknown) => { sent.push({ body, options }); return { ...project, public: true }; },
+            },
+        } as unknown as Parameters<typeof projectUpdate.apply>[0];
+        await projectUpdate.apply(client, { workspaceId: "w", projectId: "p" }, { archived: true }, { plan: "FREE" });
+        expect(sent[0]?.body).toMatchObject({ isPublic: true, archived: true });
+        expect(sent[0]?.options).toEqual({});
     });
 });

@@ -66,6 +66,174 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createMany.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/76"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createMany.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createMany.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Request body is incorrect"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/76"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createMany.missing-name.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/77"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createMany.missing-name.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createMany.missing-name.outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/77"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createMany.missing-projectsAndTasks.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "projectsAndTasks"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/78"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createMany.missing-projectsAndTasks.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createMany.missing-projectsAndTasks.outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "projectsAndTasks"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project and task tuples are required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/78"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -79,6 +247,66 @@
       }
     ],
     "repeatSafe": [
+      {
+        "id": "createMany.repeatSafe.team_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/9",
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/10",
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/11",
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
+        "id": "createMany.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/9",
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/10",
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/11",
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
       {
         "id": "createMany.repeatSafe",
         "family": "repeatSafe",
@@ -98,6 +326,66 @@
               "spec/evidence/recordings/repeats-misc2.json#rows/18",
               "spec/evidence/recordings/repeats-misc2.json#rows/19",
               "spec/evidence/recordings/repeats-misc2.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
+        "id": "createMany.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-misc.json#rows/9",
+              "spec/evidence/recordings/repeats-member-misc.json#rows/10",
+              "spec/evidence/recordings/repeats-member-misc.json#rows/11",
+              "spec/evidence/recordings/repeats-member-misc.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
+        "id": "createMany.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/31",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/32",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/33",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/34"
             ]
           }
         ],

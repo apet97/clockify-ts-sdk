@@ -112,3 +112,12 @@ test("owner-stated: owner and admin stand for each other where only one was meas
         assert.ok(!t.rows.some(r=>r.operation===op&&r.answers?.some(a=>a.evidence==="owner-stated")),op);
     assert.deepEqual(t.ownerStated.conflicts,[]);
 });
+
+test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {
+    for(const role of staff) {
+        const a=measuredRoleAnswer("createWebhook",role);
+        assert.deepEqual([a.decision,a.denial.status,a.denial.code],["deny",403,501],role);
+        assert.match(a.denial.source,/recordings\/repeats-[a-z-]+-misc\.json#\/rows\/\d+$/);
+    }
+    assert.equal(measuredRoleAnswer("createWebhook","admin").decision,"allow");
+});

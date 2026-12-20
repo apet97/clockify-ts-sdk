@@ -40,12 +40,142 @@
     ],
     "lag": [
       {
-        "id": "deleteMany.lag",
+        "id": "deleteMany.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries.json#rows/240",
+              "spec/evidence/recordings/lag-entries.json#rows/241",
+              "spec/evidence/recordings/lag-entries.json#rows/242",
+              "spec/evidence/recordings/lag-entries.json#rows/243",
+              "spec/evidence/recordings/lag-entries.json#rows/244",
+              "spec/evidence/recordings/lag-entries.json#rows/245",
+              "spec/evidence/recordings/lag-entries.json#rows/246",
+              "spec/evidence/recordings/lag-entries.json#rows/247",
+              "spec/evidence/recordings/lag-entries.json#rows/248",
+              "spec/evidence/recordings/lag-entries.json#rows/249",
+              "spec/evidence/recordings/lag-entries.json#rows/250",
+              "spec/evidence/recordings/lag-entries.json#rows/251",
+              "spec/evidence/recordings/lag-entries.json#rows/252",
+              "spec/evidence/recordings/lag-entries.json#rows/254",
+              "spec/evidence/recordings/lag-entries.json#rows/255",
+              "spec/evidence/recordings/lag-entries.json#rows/257",
+              "spec/evidence/recordings/lag-entries.json#rows/266",
+              "spec/evidence/recordings/lag-entries.json#rows/267",
+              "spec/evidence/recordings/lag-entries.json#rows/272",
+              "spec/evidence/recordings/lag-entries.json#rows/274"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries.json#rows/240",
+              "spec/evidence/recordings/lag-entries.json#rows/241",
+              "spec/evidence/recordings/lag-entries.json#rows/242",
+              "spec/evidence/recordings/lag-entries.json#rows/243",
+              "spec/evidence/recordings/lag-entries.json#rows/244",
+              "spec/evidence/recordings/lag-entries.json#rows/245",
+              "spec/evidence/recordings/lag-entries.json#rows/246",
+              "spec/evidence/recordings/lag-entries.json#rows/247",
+              "spec/evidence/recordings/lag-entries.json#rows/248",
+              "spec/evidence/recordings/lag-entries.json#rows/249",
+              "spec/evidence/recordings/lag-entries.json#rows/256",
+              "spec/evidence/recordings/lag-entries.json#rows/258",
+              "spec/evidence/recordings/lag-entries.json#rows/260",
+              "spec/evidence/recordings/lag-entries.json#rows/261",
+              "spec/evidence/recordings/lag-entries.json#rows/263",
+              "spec/evidence/recordings/lag-entries.json#rows/268",
+              "spec/evidence/recordings/lag-entries.json#rows/271",
+              "spec/evidence/recordings/lag-entries.json#rows/273",
+              "spec/evidence/recordings/lag-entries.json#rows/277",
+              "spec/evidence/recordings/lag-entries.json#rows/278"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries.json#rows/240",
+              "spec/evidence/recordings/lag-entries.json#rows/241",
+              "spec/evidence/recordings/lag-entries.json#rows/242",
+              "spec/evidence/recordings/lag-entries.json#rows/243",
+              "spec/evidence/recordings/lag-entries.json#rows/244",
+              "spec/evidence/recordings/lag-entries.json#rows/245",
+              "spec/evidence/recordings/lag-entries.json#rows/246",
+              "spec/evidence/recordings/lag-entries.json#rows/247",
+              "spec/evidence/recordings/lag-entries.json#rows/248",
+              "spec/evidence/recordings/lag-entries.json#rows/249",
+              "spec/evidence/recordings/lag-entries.json#rows/253",
+              "spec/evidence/recordings/lag-entries.json#rows/259",
+              "spec/evidence/recordings/lag-entries.json#rows/262",
+              "spec/evidence/recordings/lag-entries.json#rows/264",
+              "spec/evidence/recordings/lag-entries.json#rows/265",
+              "spec/evidence/recordings/lag-entries.json#rows/269",
+              "spec/evidence/recordings/lag-entries.json#rows/270",
+              "spec/evidence/recordings/lag-entries.json#rows/275",
+              "spec/evidence/recordings/lag-entries.json#rows/276",
+              "spec/evidence/recordings/lag-entries.json#rows/279"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -66,6 +196,317 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteMany.unknown-time-entry-ids.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "time-entry-ids"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/115"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.unknown-time-entry-ids.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteMany.unknown-time-entry-ids.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "time-entry-ids"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to User"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/115"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.malformed-time-entry-ids.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "time-entry-ids"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/116"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.malformed-time-entry-ids.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteMany.malformed-time-entry-ids.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "time-entry-ids"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to User"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/116"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/117"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteMany.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/117"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.input-bulk-size-0.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "bulk-size-0"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.input-bulk-size-0.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteMany.input-bulk-size-0.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "bulk-size-0"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry id list cannot be empty."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.input-bulk-size-100.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "bulk-size-100"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.input-bulk-size-100.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteMany.input-bulk-size-100.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "bulk-size-100"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry with ID 000000000000000000000132 doesn't belong to User"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteMany.input-bulk-size-500.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "bulk-size-500"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/98"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

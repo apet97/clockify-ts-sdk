@@ -351,8 +351,6 @@ test("roles without rate access are refused amounts and see only their own rows"
 
 test("report requests and entries outside the recordings stay unknown and name the missing fact", { skip: !measured }, async () => {
     const cases = [
-        [{ detailedFilter: undefined }, [], /detailedFilter/],
-        [{ detailedFilter: { page: 1, pageSize: 1001 } }, [], /pageSize/],
         [{ timeZone: undefined }, [], /timeZone/],
         [{ timeZone: "Mars/Olympus" }, [], /timeZone/],
         [{ dateRangeStart: "2026-12-06T00:00:00Z" }, [], /dateRange/],
@@ -374,6 +372,14 @@ test("report requests and entries outside the recordings stay unknown and name t
         const { body } = await report(local, changes, 501);
         assert.equal(body.code, "emulator_unknown");
         assert.match(body.message, reason);
+    }
+    // Measured refusals (spec/evidence/recordings/reports.json) answer instead of abstaining.
+    const measuredRefusals = [
+        [{ detailedFilter: undefined }, { code: 501, message: "Please provide detailed filter." }],
+        [{ detailedFilter: { page: 1, pageSize: 1001 } }, { code: 400, message: "Maximum page size is 1,000" }],
+    ];
+    for (const [changes, expected] of measuredRefusals) {
+        assert.deepEqual((await report(seeded({}, [paid, unpaid]), changes, 400, "observed")).body, expected);
     }
     const euro = seeded();
     euro.workspace.currencies.push({ id: "b".repeat(24), code: "EUR", isDefault: false });

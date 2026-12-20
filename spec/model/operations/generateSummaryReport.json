@@ -30,20 +30,64 @@
       {
         "id": "debt.empty-cost",
         "family": "effect",
-        "statement": "The shape of an empty cost report.",
-        "context": {},
-        "label": "unknown",
-        "evidence": [],
-        "wanted": "Request COST for a known empty interval with cost access enabled."
+        "statement": "A COST summary of an interval with no entries has empty totals and groupOne arrays.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "totals": {
+              "$len": 0
+            },
+            "groupOne": {
+              "$len": 0
+            }
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/30"
+            ]
+          }
+        ]
       },
       {
         "id": "debt.empty-profit",
         "family": "effect",
-        "statement": "The shape of an empty profit report.",
-        "context": {},
-        "label": "unknown",
-        "evidence": [],
-        "wanted": "Request PROFIT for a known empty interval with cost access enabled."
+        "statement": "A PROFIT summary of an interval with no entries has empty totals and groupOne arrays.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "totals": {
+              "$len": 0
+            },
+            "groupOne": {
+              "$len": 0
+            }
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/31"
+            ]
+          }
+        ]
       },
       {
         "id": "debt.tied-names",
@@ -53,6 +97,122 @@
         "label": "unknown",
         "evidence": [],
         "wanted": "Compare repeated pages containing distinct IDs with identical display names."
+      },
+      {
+        "id": "generateSummaryReport.role.admin",
+        "family": "effect",
+        "statement": "With amountShown HIDE_AMOUNT this role saw every user's entries in a summary grouped by user, with amounts hidden.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "entriesCount": "all",
+            "groups": "every-user",
+            "amounts": "hidden"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/18",
+              "spec/evidence/recordings/reports.json#rows/78"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.role.team_manager",
+        "family": "effect",
+        "statement": "With amountShown HIDE_AMOUNT this role saw every user's entries in a summary grouped by user, with amounts hidden.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "entriesCount": "all",
+            "groups": "every-user",
+            "amounts": "hidden"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/18",
+              "spec/evidence/recordings/reports.json#rows/81"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.role.project_manager",
+        "family": "effect",
+        "statement": "With amountShown HIDE_AMOUNT this role saw every user's entries in a summary grouped by user, with amounts hidden.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "entriesCount": "all",
+            "groups": "every-user",
+            "amounts": "hidden"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/18",
+              "spec/evidence/recordings/reports.json#rows/84"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.role.member",
+        "family": "effect",
+        "statement": "With amountShown HIDE_AMOUNT this role saw every user's entries in a summary grouped by user, with amounts hidden.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "entriesCount": "all",
+            "groups": "every-user",
+            "amounts": "hidden"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/18",
+              "spec/evidence/recordings/reports.json#rows/87"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -107,6 +267,198 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "generateSummaryReport.errors.offset-bound",
+        "family": "errors",
+        "statement": "A range bound with an offset other than Z was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/29"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.errors.earned.team_manager",
+        "family": "errors",
+        "statement": "With onlyAdminsSeeBillableRates on, an EARNED summary requested by this role was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.errors.earned.project_manager",
+        "family": "errors",
+        "statement": "With onlyAdminsSeeBillableRates on, an EARNED summary requested by this role was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.errors.earned.member",
+        "family": "errors",
+        "statement": "With onlyAdminsSeeBillableRates on, an EARNED summary requested by this role was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/86"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.errors.offset-bound.admin",
+        "family": "errors",
+        "statement": "A range bound with an offset other than Z, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.errors.offset-bound.team_manager",
+        "family": "errors",
+        "statement": "A range bound with an offset other than Z, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/106"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.errors.offset-bound.project_manager",
+        "family": "errors",
+        "statement": "A range bound with an offset other than Z, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/117"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.errors.offset-bound.member",
+        "family": "errors",
+        "statement": "A range bound with an offset other than Z, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/128"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -120,6 +472,33 @@
       }
     ],
     "repeatSafe": [
+      {
+        "id": "generateSummaryReport.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/38",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/39"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
       {
         "id": "generateSummaryReport.repeatSafe",
         "family": "repeatSafe",

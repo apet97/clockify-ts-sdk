@@ -8,6 +8,7 @@ import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } fro
 import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
+import { workspacePlan } from "../workspace-diagnostics.js";
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { listGroupRefs, userRefHelpers } from "./user-refs.js";
@@ -337,7 +338,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             const req: ClockifyApi.UpdateProjectsRequest = {
                 workspaceId: ctx.workspaceId,
                 projectId,
-                body: projectUpdate.body(current, patch),
+                body: projectUpdate.body(current, patch, { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
             };
             const updated = await dispatchedWrite(ctx.client.projects.update(req));
             return successResult(
@@ -373,7 +374,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 }
                 const archiveRequest: ClockifyApi.UpdateProjectsRequest = {
                     ...deleteRequest,
-                    ...projectUpdate.body(current, { name: current.name, archived: true }),
+                    ...projectUpdate.body(current, { name: current.name, archived: true },
+                        { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
                 };
                 return {
                     action: "delete",

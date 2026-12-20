@@ -7,6 +7,7 @@ import {
 } from "./error-codes.js";
 import {
     errorsMatchSdkDelete,
+    errorsMatchSdkDuplicate,
     errorsMatchSdkEnableRates,
     errorsMatchSdkFeature,
     errorsMatchSdkLocked,
@@ -361,6 +362,9 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     if (err.statusCode === 400 && matches(errorsMatchSdkDelete, text)) {
         return "active_resource_delete_blocked";
     }
+
+    // A create or rename whose name another client, tag, task or project holds (spec/evidence/recordings/write-errors.json).
+    if (err.statusCode === 400 && matches(errorsMatchSdkDuplicate, text)) return "name_reserved_after_delete";
 
     if (err.statusCode === 403) {
         if (getErrorCode(err) === "4030" || matches(errorsMatchSdkManual, text)) {

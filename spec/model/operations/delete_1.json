@@ -66,6 +66,118 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "delete_1.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/83"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -79,6 +191,66 @@
       }
     ],
     "repeatSafe": [
+      {
+        "id": "delete_1.repeatSafe.team_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 500 code 500.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/17",
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/18",
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/19",
+              "spec/evidence/recordings/repeats-team-manager-misc.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 500,
+            "code": 500
+          }
+        }
+      },
+      {
+        "id": "delete_1.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 500 code 500.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/17",
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/18",
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/19",
+              "spec/evidence/recordings/repeats-project-manager-misc.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 500,
+            "code": 500
+          }
+        }
+      },
       {
         "id": "delete_1.repeatSafe",
         "family": "repeatSafe",
@@ -98,6 +270,66 @@
               "spec/evidence/recordings/repeats-misc2.json#rows/26",
               "spec/evidence/recordings/repeats-misc2.json#rows/27",
               "spec/evidence/recordings/repeats-misc2.json#rows/28"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 500,
+            "code": 500
+          }
+        }
+      },
+      {
+        "id": "delete_1.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 500 code 500.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-misc.json#rows/17",
+              "spec/evidence/recordings/repeats-member-misc.json#rows/18",
+              "spec/evidence/recordings/repeats-member-misc.json#rows/19",
+              "spec/evidence/recordings/repeats-member-misc.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 500,
+            "code": 500
+          }
+        }
+      },
+      {
+        "id": "delete_1.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 500 code 500.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/39",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/40",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/41",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/42"
             ]
           }
         ],

@@ -150,6 +150,33 @@
             "status": 200
           }
         }
+      },
+      {
+        "id": "getWebhookLogs.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/12",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/13"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

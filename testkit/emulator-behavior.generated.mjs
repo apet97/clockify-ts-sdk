@@ -15,7 +15,419 @@ export const PAGING = deep({
             "paging.cap"
         ]
     },
-    "operations": {}
+    "operations": {
+        "approvals.list": {
+            "claim": "getApprovalRequests.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200."
+            },
+            "sizeParam": "page-size"
+        },
+        "clients.list": {
+            "claim": "getWorkspacesWorkspaceIdClients.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "defaultSize": 50,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "entityChangesExperimental.listCreated": {
+            "claim": "getCreatedEntityInfo.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "limit"
+        },
+        "entityChangesExperimental.listDeleted": {
+            "claim": "getDeletedEntityInfo.pageSize",
+            "label": "observed",
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "limit"
+        },
+        "entityChangesExperimental.listUpdated": {
+            "claim": "getUpdatedEntityInfo.pageSize",
+            "label": "observed",
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "limit"
+        },
+        "expenses.list": {
+            "claim": "getWorkspaceExpenses.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200."
+            },
+            "sizeParam": "page-size"
+        },
+        "expenseCategories.list": {
+            "claim": "getExpenseCategories.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "defaultSize": 50,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "invoices.list": {
+            "claim": "getWorkspaceInvoices.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "invoices.filter": {
+            "claim": "filterInvoices.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5001,
+            "lastPageHeader": "Last-Page",
+            "sizeParam": "pageSize"
+        },
+        "invoicePayments.list": {
+            "claim": "getInvoicePayments.pageSize",
+            "label": "observed",
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "projects.list": {
+            "claim": "getWorkspaceProjects.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "defaultSize": 50,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "tasks.list": {
+            "claim": "findTasksOnProject.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "defaultSize": 50,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "reports.attendance": {
+            "claim": "generateAttendanceReport.pageSize",
+            "label": "observed",
+            "maxPageSize": 201,
+            "sizeParam": "attendanceFilter.pageSize"
+        },
+        "reports.detailed": {
+            "claim": "generateDetailedReport.pageSize",
+            "label": "observed",
+            "maxPageSize": 1000,
+            "sizeParam": "detailedFilter.pageSize"
+        },
+        "scheduling.list": {
+            "claim": "getAllSchedulingAssignments.pageSize",
+            "label": "observed",
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "schedulingDeprecated.getProjectTotals": {
+            "claim": "getProjectTotals.pageSize",
+            "label": "observed",
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200."
+            },
+            "sizeParam": "page-size"
+        },
+        "scheduling.listPerProject": {
+            "claim": "getScheduledAssignmentsPerProject.pageSize",
+            "label": "observed",
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Maximum page size is 200"
+            },
+            "sizeParam": "pageSize"
+        },
+        "scheduling.getUsersCapacityFiltered": {
+            "claim": "getUsersCapacityTotals.pageSize",
+            "label": "observed",
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200."
+            },
+            "sizeParam": "pageSize"
+        },
+        "scheduling.getUserCapacity": {
+            "claim": "getUserCapacityTotal.pageSize",
+            "label": "observed",
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200."
+            },
+            "sizeParam": "page-size"
+        },
+        "sharedReports.list": {
+            "claim": "getWorkspacesWorkspaceIdSharedReports.pageSize",
+            "label": "observed",
+            "maxPageSize": 5001,
+            "sizeParam": "pageSize"
+        },
+        "tags.list": {
+            "claim": "getWorkspacesWorkspaceIdTags.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "defaultSize": 50,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "templateDeprecated.getTemplates": {
+            "claim": "getTemplates.pageSize",
+            "label": "observed",
+            "maxPageSize": 5001,
+            "sizeParam": "page-size"
+        },
+        "timeEntries.listInProgress": {
+            "claim": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.pageSize",
+            "label": "observed",
+            "maxPageSize": 201,
+            "sizeParam": "page-size"
+        },
+        "balances.listForPolicy": {
+            "claim": "getBalancesForPolicy.pageSize",
+            "label": "observed",
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200"
+            },
+            "sizeParam": "page-size"
+        },
+        "balances.getForUser": {
+            "claim": "getBalanceForUser.pageSize",
+            "label": "observed",
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200"
+            },
+            "sizeParam": "page-size"
+        },
+        "timeOffPolicies.list": {
+            "claim": "getTimeOffPolicies.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200"
+            },
+            "sizeParam": "page-size"
+        },
+        "timeOff.list": {
+            "claim": "getAllTimeOffRequestsOnWorkspace.pageSize",
+            "label": "observed",
+            "maxPageSize": 200,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 200."
+            },
+            "sizeParam": "pageSize"
+        },
+        "userGroups.list": {
+            "claim": "findAllGroupsOnWorkspace.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "defaultSize": 50,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "timeEntries.listForUser": {
+            "claim": "getWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "defaultSize": 50,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "users.list": {
+            "claim": "findWorkspaceUsers.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "users.filterWorkspaceUsers": {
+            "claim": "filterWorkspaceUsers.pageSize",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "lastPageHeader": "Last-Page",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "pageSize"
+        },
+        "users.findUserTeamManagers": {
+            "claim": "findUserTeamManagers.pageSize",
+            "label": "observed",
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "page-size"
+        },
+        "webhooks.searchLogs": {
+            "claim": "getWebhookLogs.pageSize",
+            "label": "observed",
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "size"
+        },
+        "webhooks.getWebhookEventStatusesWithLatestLog": {
+            "claim": "getWebhookEventStatusesWithLatestLog.pageSize",
+            "label": "observed",
+            "maxPageSize": 5000,
+            "aboveMax": "refused",
+            "refusal": {
+                "status": 400,
+                "code": 501,
+                "message": "Page size cannot be larger than 5,000."
+            },
+            "sizeParam": "size"
+        }
+    }
 });
 
 export const ERRORS = deep([]);
@@ -94,6 +506,18 @@ export const MATCHERS = deep([
         "sample": "Cannot delete an active client",
         "claim": "text.active-delete",
         "source": 4
+    },
+    {
+        "id": "sdk.duplicate",
+        "input": "detail",
+        "statuses": [
+            400
+        ],
+        "pattern": "(?:client|tag|task) with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.",
+        "flags": "i",
+        "sample": "Tag with name 'Sprint' already exists",
+        "claim": "postWorkspacesWorkspaceIdTags.duplicate-name.message",
+        "source": 27
     },
     {
         "id": "sdk.manual",
@@ -455,6 +879,18 @@ export const REDELIVERY = deep({
     "claim": "delivery.redelivery-window",
     "label": "owner-stated"
 });
+
+export const PLAN_FIELDS = deep([
+    {
+        "action": "projects.update",
+        "plan": "FREE",
+        "field": "isPublic",
+        "equals": true,
+        "refusal": "unknown",
+        "claim": "updateProject.free-plan-public",
+        "label": "owner-stated"
+    }
+]);
 
 // [role, plan, entity facts, status, code]
 export const OUTCOMES = deep({

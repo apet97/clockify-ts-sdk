@@ -1,0 +1,635 @@
+{
+ "description": "The same write sent twice on developer.clockify.me with one API key (batch core). Acting role: project_manager. Rows repeat.<label>.first and .second are identical requests; .after-first and .after-second read the affected state after each (a count of marked records or a hash of the record). Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:55:31.418Z",
+ "producer": "scripts/live/repeat-probe.mjs",
+ "context": {
+  "role": "project_manager",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "unchanged": true,
+   "lockSeen": false,
+   "before": {
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "currencies": [
+     {
+      "code": "USD",
+      "id": "000000000000000000000002",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "workspaceSettings": {
+     "activeBillableHours": true,
+     "adminOnlyPages": [],
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "auditLogSettings": {
+      "auditEnabled": false,
+      "clientAuditing": false,
+      "clientStartedRecording": null,
+      "expensesAuditing": false,
+      "expensesStartedRecording": null,
+      "projectAuditing": false,
+      "projectStartedRecording": null,
+      "tagAuditing": false,
+      "tagStartedRecording": null,
+      "timeEntryAuditing": false,
+      "timeEntryStartedRecording": null
+     },
+     "automaticLock": null,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "canManagerEditUsersTime": false,
+     "canManagerLaunchKiosk": false,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "companyAddress": "",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "decimalFormat": false,
+     "defaultBillableProjects": true,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE",
+      "whoCanCreateTasks": "EVERYONE"
+     },
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "expensesEnabled": true,
+     "favoriteEntriesEnabled": false,
+     "forceDescription": false,
+     "forceProjects": true,
+     "forceTags": false,
+     "forceTasks": false,
+     "highResolutionScreenshots": false,
+     "invoicingEnabled": true,
+     "isCostRateActive": true,
+     "isProjectPublicByDefault": true,
+     "kioskAuthType": null,
+     "kioskAutologinEnabled": false,
+     "kioskEnabled": false,
+     "kioskPhotoCaptureEnabled": false,
+     "kioskProjectsAndTasksEnabled": false,
+     "locationsEnabled": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeeBillableRates": true,
+     "onlyAdminsSeeDashboard": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "overtimeCalculationPeriod": "DAILY",
+     "projectFavorites": true,
+     "projectGroupingLabel": "CLIENT",
+     "projectLabel": "project",
+     "projectPickerSpecialFilter": false,
+     "round": {
+      "minutes": "15",
+      "round": "Round to nearest"
+     },
+     "schedulingEnabled": true,
+     "schedulingSettings": {
+      "canSeeBillableAndCostAmount": false,
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS"
+     },
+     "screenshotsEnabled": false,
+     "taskBillableEnabled": false,
+     "taskLabel": "task",
+     "taskRateEnabled": false,
+     "timeApprovalEnabled": true,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "timeRoundingInReports": false,
+     "timeTrackingMode": "DEFAULT",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "trackTimeDownToSecond": true,
+     "weekStart": "MONDAY",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ]
+    }
+   },
+   "after": {
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "currencies": [
+     {
+      "code": "USD",
+      "id": "000000000000000000000002",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "workspaceSettings": {
+     "activeBillableHours": true,
+     "adminOnlyPages": [],
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "auditLogSettings": {
+      "auditEnabled": false,
+      "clientAuditing": false,
+      "clientStartedRecording": null,
+      "expensesAuditing": false,
+      "expensesStartedRecording": null,
+      "projectAuditing": false,
+      "projectStartedRecording": null,
+      "tagAuditing": false,
+      "tagStartedRecording": null,
+      "timeEntryAuditing": false,
+      "timeEntryStartedRecording": null
+     },
+     "automaticLock": null,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "canManagerEditUsersTime": false,
+     "canManagerLaunchKiosk": false,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "companyAddress": "",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "decimalFormat": false,
+     "defaultBillableProjects": true,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE",
+      "whoCanCreateTasks": "EVERYONE"
+     },
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "expensesEnabled": true,
+     "favoriteEntriesEnabled": false,
+     "forceDescription": false,
+     "forceProjects": true,
+     "forceTags": false,
+     "forceTasks": false,
+     "highResolutionScreenshots": false,
+     "invoicingEnabled": true,
+     "isCostRateActive": true,
+     "isProjectPublicByDefault": true,
+     "kioskAuthType": null,
+     "kioskAutologinEnabled": false,
+     "kioskEnabled": false,
+     "kioskPhotoCaptureEnabled": false,
+     "kioskProjectsAndTasksEnabled": false,
+     "locationsEnabled": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeeBillableRates": true,
+     "onlyAdminsSeeDashboard": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "overtimeCalculationPeriod": "DAILY",
+     "projectFavorites": true,
+     "projectGroupingLabel": "CLIENT",
+     "projectLabel": "project",
+     "projectPickerSpecialFilter": false,
+     "round": {
+      "minutes": "15",
+      "round": "Round to nearest"
+     },
+     "schedulingEnabled": true,
+     "schedulingSettings": {
+      "canSeeBillableAndCostAmount": false,
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS"
+     },
+     "screenshotsEnabled": false,
+     "taskBillableEnabled": false,
+     "taskLabel": "task",
+     "taskRateEnabled": false,
+     "timeApprovalEnabled": true,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "timeRoundingInReports": false,
+     "timeTrackingMode": "DEFAULT",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "trackTimeDownToSecond": true,
+     "weekStart": "MONDAY",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ]
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "repeat.tag.create.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-tag"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "repeat.tag.create.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-tag",
+     "strict-name-search": "true",
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.tag.create.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-tag"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag with name 'zz-measure-m-repeat-core-mxwg2acw-tag' already exists"
+   }
+  },
+  {
+   "case": "repeat.tag.create.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-tag",
+     "strict-name-search": "true",
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.tag.update.first",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-tag-b",
+     "archived": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.tag.update.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "hash": "0a4d2b0a718475b1"
+   }
+  },
+  {
+   "case": "repeat.tag.update.second",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-tag-b",
+     "archived": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.tag.update.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "hash": "0a4d2b0a718475b1"
+   }
+  },
+  {
+   "case": "repeat.tag.delete.first",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.tag.delete.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "hash": "0a4d2b0a718475b1"
+   }
+  },
+  {
+   "case": "repeat.tag.delete.second",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.tag.delete.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "hash": "0a4d2b0a718475b1"
+   }
+  },
+  {
+   "case": "repeat.client.create.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-client"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.client.create.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-client",
+     "strict-name-search": "true",
+     "archived": "",
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 0
+   }
+  },
+  {
+   "case": "repeat.client.create.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-client"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.client.create.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-client",
+     "strict-name-search": "true",
+     "archived": "",
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 0
+   }
+  },
+  {
+   "case": "repeat.group.create.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-group"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.group.create.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-group",
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 0
+   }
+  },
+  {
+   "case": "repeat.group.create.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-group"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.group.create.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "name": "zz-measure-m-repeat-core-mxwg2acw-group",
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 0
+   }
+  },
+  {
+   "case": "cleanup.tag",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   },
+   "actor": "owner"
+  }
+ ],
+ "skipped": [
+  "client.update",
+  "client.delete",
+  "group.update",
+  "group.add-member",
+  "group.remove-member",
+  "group.delete"
+ ]
+}

@@ -62,10 +62,13 @@ function claims(local, token) {
 
 function checkCredential(local, token) {
     const value = claims(local, token);
-    assert.equal(value.user, local.userId);
+    // A component token names the viewer; the installation token names the add-on's own user.
+    assert.equal(value.user, value.workspaceRole ? local.userId : local.addonUserId);
+    assert.notEqual(local.addonUserId, local.userId);
     for (const service of services) assert.ok(URL.canParse(value[service]));
-    assert.equal(value.backendUrl, local.backendUrl);
-    assert.equal(value.reportsUrl, local.reportsUrl);
+    const signed = url => local.backendUrl.startsWith("https://developer.clockify.me/") ? url.replace(/\/v1$/, "") : url;
+    assert.equal(value.backendUrl, signed(local.backendUrl));
+    assert.equal(value.reportsUrl, signed(local.reportsUrl));
     assert.equal(value.ptoUrl, local.ptoUrl);
     return value;
 }
@@ -77,7 +80,7 @@ test("each lifecycle signature is RS256, has no service claims and rejects a cha
     const settings = [{ id: "rate", name: "Rate", value: 0 }];
     const ids = { workspaceId: local.workspaceId, addonId: local.addonId };
     const original = local.authToken;
-    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl, addonUserId: local.userId },
+    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl, addonUserId: local.addonUserId },
         { status: "INACTIVE" }, { settings }, { asUser: local.userId }];
     const signatures = new Set();
     for (const [index, { type, path }] of lifecycle.entries()) {
@@ -201,7 +204,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
     const origin = new URL(manifest.baseUrl).origin;
     const body = { page: 2, items: ["one"] };
     const preferences = { theme: "DARK", language: "DE", timezone: "Europe/Belgrade" };
-    const defaults = { theme: "DEFAULT", language: "EN", timezone: "UTC", workspaceRole: "ADMIN" };
+    const defaults = { theme: "DEFAULT", language: "EN", timezone: undefined, workspaceRole: "ADMIN" };
     await local.sendFromComponent("/actions/save", { method: "POST", body, role: "member", ...preferences });
     await local.sendFromComponent("actions/save", { method: "POST" });
     await local.sendFromComponent("/views/current");
@@ -224,6 +227,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
         tokens.add(token);
     }
     assert.equal(tokens.size, 3);
+    assert.equal(Object.hasOwn(fromBase64(requests[2].headers.get("x-addon-token").split(".")[1]), "timezone"), false);
 });
 
 test("a viewer role applies to one token and invalid component requests fail before dispatch", async () => {
@@ -258,13 +262,14 @@ test("a viewer can be another roster member, and a stranger is refused before di
 
 test("global, regional and developer credentials select the documented service paths", async () => {
     const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
-        [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];
-    for (const [options, host, reportsUrl] of cases) {
+        [{ region: "use2" }, "use2"], [{ developer: true }, "developer", undefined, ""]];
+    for (const [options, host, reportsUrl, version = "/v1"] of cases) {
         const { local } = capture(options);
         const api = "https://" + host + ".clockify.me";
         const credential = checkCredential(local, local.authToken);
-        assert.equal(credential.backendUrl, api + "/api/v1");
-        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report/v1");
+        // developer.clockify.me signs its service URLs without /v1 (spec/evidence/recordings/addon-token.json).
+        assert.equal(credential.backendUrl, api + "/api" + version);
+        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report" + version);
         assert.equal((await call(local, "")).status, 200);
     }
 });
@@ -1137,7 +1142,9 @@ test("currency and time zone switches change the workspace, the caller profile a
             return new Response(null, { status: 204 });
         } });
         await spy.sendComponent();
-        assert.equal(fromBase64(viewer.split(".")[1]).timezone, "Asia/Tokyo");
+        // Measured: a component token carries no timezone claim; the zone lives in the user's settings.
+        assert.equal(Object.hasOwn(fromBase64(viewer.split(".")[1]), "timezone"), false);
+        assert.equal(spy.state.users.find(user => user.id === spy.userId).settings.timeZone, "Asia/Tokyo");
         await spy.close();
     } finally {
         await local.close();

@@ -1,5 +1,7 @@
 // Batches for scripts/live/repeat-probe.mjs. Each batch makes its own marked records, sends each write twice
 // through probe.twice and registers an undo for everything it makes (duplicates too).
+// Another role's key repeats on the owner's setup records, so the project is public to it.
+const SHARED = (process.env.CLOCKIFY_ROLE ?? "owner") !== "owner";
 const named = (name) => (item) => item?.name === name;
 const ok = (result) => result.status >= 200 && result.status < 300;
 const ids = (...results) => results.filter(ok).map((r) => r.data?.id).filter(Boolean);
@@ -55,9 +57,10 @@ export const batches = {
         const projectRead = { op: "getProjectById", params: { projectId: project }, query: { hydrated: "true" } };
         await twice("project.update", "updateProject", { projectId: project }, { body: { name: projectName, note: mark, billable: true, isPublic: false, color: "#03A9F4" } }, projectRead);
         await twice("project.estimate", "updateProjectEstimate", { projectId: project }, { body: { timeEstimate: { estimate: "PT10H", type: "MANUAL", resetOption: null, active: true, includeNonBillable: true } } }, projectRead);
-        await twice("project.user-hourly-rate", "updateProjectUserHourlyRate", { projectId: project, userId: me }, { body: { amount: 4321 } }, projectRead);
-        await twice("project.user-cost-rate", "updateProjectUserCostRate", { projectId: project, userId: me }, { body: { amount: 1234 } }, projectRead);
-        if (pm) {
+        // The acting user's own rates, memberships rates and roles: owner only, never a role user's.
+        if (!SHARED) await twice("project.user-hourly-rate", "updateProjectUserHourlyRate", { projectId: project, userId: me }, { body: { amount: 4321 } }, projectRead);
+        if (!SHARED) await twice("project.user-cost-rate", "updateProjectUserCostRate", { projectId: project, userId: me }, { body: { amount: 1234 } }, projectRead);
+        if (pm && !SHARED) {
             await twice("project.assign-users", "assignOrRemoveProjectUsers", { projectId: project }, { body: { userIds: [pm], remove: false } }, projectRead);
             await twice("project.memberships", "updateProjectMemberships", { projectId: project }, { body: { memberships: [{ userId: me, hourlyRate: { amount: 5000 } }, { userId: pm, hourlyRate: { amount: 3000 } }] } }, projectRead);
             const roles = { op: "findWorkspaceUsers", query: { "include-roles": "true", "page-size": "200" }, pick: (users) => (users ?? []).filter((u) => u.id === pm).map((u) => u.roles) };
@@ -90,7 +93,7 @@ export const batches = {
         await twice("field.project-remove", "removeProjectCustomField", { projectId: project, customFieldId: field }, {}, projectFields);
         const userFieldName = mark + "-ufield";
         const userField = await call("setup.user-field", "createWorkspaceCustomField", {}, { body: { name: userFieldName, type: "TXT", entityType: "USER", status: "VISIBLE" } });
-        if (ok(userField)) {
+        if (ok(userField) && !SHARED) {
             const uf = userField.data.id;
             made.push(async () => {
                 await call("cleanup.ufield-inactive", "updateWorkspaceCustomField", { customFieldId: uf }, { body: { name: userFieldName, status: "INACTIVE" } });
@@ -113,7 +116,7 @@ export const batches = {
         await twice("project.delete", "deleteProject", { projectId: project }, {}, projectRead);
     },
     async entries({ call, twice, made, mark, me }) {
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -143,7 +146,7 @@ export const batches = {
     },
 
     async fixes({ call, twice, made, mark }) {
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false, billable: true } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED, billable: true } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -181,7 +184,7 @@ export const batches = {
         const cat = ids(...cats)[0];
         const catRead = { op: "getExpenseCategories", query: { "page-size": "200", archived: "" }, pick: (d) => (d?.categories ?? d ?? []).filter?.((c) => c.id === cat) ?? d };
         await twice("category.update", "updateExpenseCategory", { categoryId: cat }, { body: { name: catName + "-b", hasUnitPrice: false } }, catRead);
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false, billable: true } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED, billable: true } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -249,10 +252,11 @@ export const batches = {
         const read = { op: "getTimeOffPolicy", params: { policyId: pid } };
         await twice("policy.update", "updateTimeOffPolicy", { policyId: pid }, { body: { ...body, allowHalfDay: false } }, read);
         const balances = { op: "getBalancesForPolicy", params: { policyId: pid }, query: { "page-size": "50" } };
-        await twice("balance.update", "updateBalance", { policyId: pid }, { body: { userIds: [me], value: 3, note: mark } }, balances);
+        // Balances are the acting user's own: owner only, never a role user's.
+        if (!SHARED) await twice("balance.update", "updateBalance", { policyId: pid }, { body: { userIds: [me], value: 3, note: mark } }, balances);
         const assignments = { op: "getBalanceAssignmentsForUserAndPolicy", params: { userId: me, policyId: pid }, query: { "page-size": "50" } };
-        const created = await twice("balance-assignment.create", "createBalanceAssignment", {}, { body: { policyId: pid, userIds: [me], balance: 1, note: mark } }, assignments);
-        const listed = await call("setup.assignments", "getBalanceAssignmentsForUserAndPolicy", { userId: me, policyId: pid }, { query: { "page-size": "50" } });
+        const created = SHARED ? [] : await twice("balance-assignment.create", "createBalanceAssignment", {}, { body: { policyId: pid, userIds: [me], balance: 1, note: mark } }, assignments);
+        const listed = SHARED ? { data: [] } : await call("setup.assignments", "getBalanceAssignmentsForUserAndPolicy", { userId: me, policyId: pid }, { query: { "page-size": "50" } });
         const items = Array.isArray(listed.data) ? listed.data : listed.data?.balanceAssignments ?? listed.data?.content ?? Object.values(listed.data ?? {}).find(Array.isArray) ?? [];
         const aid = created.map((r) => r.data?.id ?? r.data?.[0]?.id).find(Boolean) ?? items[0]?.id;
         if (aid) {
@@ -275,7 +279,7 @@ export const batches = {
         await twice("policy.delete", "deleteTimeOffPolicy", { policyId: pid }, {}, read);
     },
     async scheduling({ call, twice, made, mark, me }) {
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -344,13 +348,14 @@ export const batches = {
         }
         // Rates set to their current value (no change).
         const wsRead = { op: "getWorkspaceInfo", pick: (w) => ({ hourlyRate: w?.hourlyRate, costRate: w?.costRate, memberships: w?.memberships }) };
-        if (info.hourlyRate) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
-        if (info.costRate && Number.isInteger(info.costRate.amount)) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
-        const mine = (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
+        // Workspace rates and the acting user's own rates: owner only.
+        if (info.hourlyRate && !SHARED) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
+        if (info.costRate && Number.isInteger(info.costRate.amount) && !SHARED) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
+        const mine = SHARED ? undefined : (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
         if (mine?.hourlyRate) await twice("user.hourly-rate-same", "updateUserHourlyRate", { userId: me }, { body: { amount: mine.hourlyRate.amount } }, wsRead);
         if (mine?.costRate) await twice("user.cost-rate-same", "updateUserCostRate", { userId: me }, { body: { amount: mine.costRate.amount } }, wsRead);
         // Deprecated templates.
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -379,13 +384,13 @@ export const batches = {
     },
 
     async fixes2({ call, twice, made, mark, me, pm, info }) {
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false, billable: true } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED, billable: true } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
             return call("cleanup.project", "deleteProject", { projectId: pid });
         });
-        if (pm) {
+        if (pm && !SHARED) {
             const roles = { op: "findWorkspaceUsers", query: { "include-roles": "true", "page-size": "200" }, pick: (users) => (users ?? []).filter((u) => u.id === pm).map((u) => u.roles) };
             await twice("role.give", "giveUserManagerRole", { userId: pm }, { body: { role: "PROJECT_MANAGER", entityId: pid } }, roles);
             await twice("role.remove", "removeUserManagerRole", { userId: pm }, { body: { role: "PROJECT_MANAGER", entityId: pid } }, roles);
@@ -421,12 +426,13 @@ export const batches = {
 
     async misc2({ call, twice, made, mark, me, info }) {
         const wsRead = { op: "getWorkspaceInfo", pick: (w) => ({ hourlyRate: w?.hourlyRate, costRate: w?.costRate, memberships: w?.memberships }) };
-        if (info.hourlyRate) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
-        if (info.costRate && Number.isInteger(info.costRate.amount)) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
-        const mine = (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
-        await twice("user.hourly-rate-same", "updateUserHourlyRate", { userId: me }, { body: { amount: mine?.hourlyRate?.amount ?? 0 } }, wsRead);
-        await twice("user.cost-rate-same", "updateUserCostRate", { userId: me }, { body: { amount: mine?.costRate?.amount ?? 0 } }, wsRead);
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        // Workspace rates and the acting user's own rates: owner only.
+        if (info.hourlyRate && !SHARED) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
+        if (info.costRate && Number.isInteger(info.costRate.amount) && !SHARED) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
+        const mine = SHARED ? undefined : (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
+        if (!SHARED) await twice("user.hourly-rate-same", "updateUserHourlyRate", { userId: me }, { body: { amount: mine?.hourlyRate?.amount ?? 0 } }, wsRead);
+        if (!SHARED) await twice("user.cost-rate-same", "updateUserCostRate", { userId: me }, { body: { amount: mine?.costRate?.amount ?? 0 } }, wsRead);
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -474,7 +480,7 @@ export const batches = {
         }
     },
     async fixes3({ call, twice, made, mark, pm }) {
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -490,7 +496,7 @@ export const batches = {
         if (!allowApprovals) throw new Error("approval requests stay in the workspace: run with --allow-permanent-approval-history");
         const weekStart = info.workspaceSettings?.weekStart ?? "MONDAY";
         if (weekStart !== "MONDAY") throw new Error("weeks below assume a Monday week start");
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -526,7 +532,7 @@ export const batches = {
 
     async approvals2({ call, twice, made, mark, me, allowApprovals }) {
         if (!allowApprovals) throw new Error("approval requests stay in the workspace: run with --allow-permanent-approval-history");
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -549,7 +555,7 @@ export const batches = {
 
     async approvals3({ call, twice, made, mark, me, allowApprovals }) {
         if (!allowApprovals) throw new Error("approval requests stay in the workspace: run with --allow-permanent-approval-history");
-        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
@@ -572,5 +578,49 @@ export const batches = {
             await twice(label, op, params, { body }, read);
             if (submitted.data?.id) made.push(() => call("cleanup.withdraw", "updateApprovalRequest", { approvalRequestId: submitted.data.id }, { body: { state: "WITHDRAWN_SUBMISSION" } }));
         }
+    },
+
+    // For every role key: repeats on records the actor makes itself (tag, client, time entry) and documented-read
+    // POSTs. Nothing touches the actor's membership, rates, balances or approvals. Refusals are recorded as they come.
+    async roles({ call, twice, made, mark, me }) {
+        const tagName = mark + "-tag";
+        const tagList = { op: "getWorkspacesWorkspaceIdTags", query: { name: tagName, "strict-name-search": "true", "page-size": "50" }, count: named(tagName) };
+        const tags = await twice("tag.create", "postWorkspacesWorkspaceIdTags", {}, { body: { name: tagName } }, tagList);
+        for (const id of ids(...tags)) made.push(() => call("cleanup.tag", "deleteWorkspacesWorkspaceIdTagsTagId", { tagId: id }));
+        const tag = ids(...tags)[0];
+        if (tag) {
+            const tagRead = { op: "getWorkspacesWorkspaceIdTagsTagId", params: { tagId: tag } };
+            await twice("tag.update", "putWorkspacesWorkspaceIdTagsTagId", { tagId: tag }, { body: { name: tagName + "-b", archived: false } }, tagRead);
+            await twice("tag.delete", "deleteWorkspacesWorkspaceIdTagsTagId", { tagId: tag }, {}, tagRead);
+        }
+        const clientName = mark + "-client";
+        const clientList = { op: "getWorkspacesWorkspaceIdClients", query: { name: clientName, "strict-name-search": "true", archived: "", "page-size": "50" }, count: named(clientName) };
+        const clients = await twice("client.create", "postWorkspacesWorkspaceIdClients", {}, { body: { name: clientName } }, clientList);
+        for (const id of ids(...clients)) made.push(async () => {
+            await call("cleanup.client-archive", "putWorkspacesWorkspaceIdClientsClientId", { clientId: id }, { body: { name: clientName, archived: true } });
+            return call("cleanup.client", "deleteWorkspacesWorkspaceIdClientsClientId", { clientId: id });
+        });
+        const client = ids(...clients)[0];
+        if (client) {
+            const clientRead = { op: "getWorkspacesWorkspaceIdClientsClientId", params: { clientId: client } };
+            await twice("client.update", "putWorkspacesWorkspaceIdClientsClientId", { clientId: client }, { body: { name: clientName, archived: true, note: mark } }, clientRead);
+            await twice("client.delete", "deleteWorkspacesWorkspaceIdClientsClientId", { clientId: client }, {}, clientRead);
+        }
+        // The workspace requires a project on entries: a public marked project the owner made for this sweep.
+        const projectId = process.env.CLOCKIFY_ROLE_PROJECT_ID;
+        const day = "2019-04-21";
+        const entryList = { op: "getWorkspacesWorkspaceIdUserUserIdTimeEntries", params: { userId: me }, query: { start: day + "T00:00:00Z", end: day + "T23:59:59Z", "page-size": "200" }, count: (e) => e?.description === mark };
+        const entries = await twice("entry.create", "postWorkspacesWorkspaceIdTimeEntries", {}, { body: { start: day + "T08:00:00Z", end: day + "T09:00:00Z", description: mark, projectId } }, entryList);
+        for (const id of ids(...entries)) made.push(() => call("cleanup.entry", "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: id }));
+        const entry = ids(...entries)[0];
+        if (entry) {
+            const read = { op: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId", params: { timeEntryId: entry } };
+            await twice("entry.update", "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: entry }, { body: { start: day + "T10:00:00Z", end: day + "T11:00:00Z", description: mark, projectId } }, read);
+            await twice("entry.delete", "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: entry }, {}, read);
+        }
+        const range = { dateRangeStart: "2019-04-01T00:00:00Z", dateRangeEnd: "2019-04-30T00:00:00Z", timeZone: "UTC" };
+        await twice("report.detailed", "generateDetailedReport", {}, { body: { ...range, detailedFilter: { page: 1, pageSize: 50 } } });
+        await twice("report.summary", "generateSummaryReport", {}, { body: { ...range, summaryFilter: { groups: ["PROJECT"] } } });
+        await twice("users.filter", "filterWorkspaceUsers", {}, { body: { page: 1, pageSize: 5, status: "ACTIVE" } });
     },
 };

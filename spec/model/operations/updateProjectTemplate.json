@@ -36,6 +36,66 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectTemplate.omit.isTemplate",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting isTemplate reset template to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "isTemplate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/83",
+              "spec/evidence/recordings/clears-owner.json#rows/84",
+              "spec/evidence/recordings/clears-owner.json#rows/85"
+            ]
+          }
+        ],
+        "value": {
+          "field": "template",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectTemplate.omit.isTemplate.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting isTemplate reset template to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "isTemplate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/83",
+              "spec/evidence/recordings/clears-admin.json#rows/84",
+              "spec/evidence/recordings/clears-admin.json#rows/85"
+            ]
+          }
+        ],
+        "value": {
+          "field": "template",
+          "onOmit": "reset",
+          "to": false
+        }
       }
     ],
     "lag": [
@@ -66,6 +126,201 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectTemplate.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/48"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectTemplate.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/50"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectTemplate.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/50"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.input-template-flag-not-boolean.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "template-flag-not-boolean"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.input-template-flag-not-boolean.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectTemplate.input-template-flag-not-boolean.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "template-flag-not-boolean"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "JSON parse error: Cannot deserialize value of type `boolean` from String \"yes\": only \"true\"/\"True\"/\"TRUE\" or \"false\"/\"False\"/\"FALSE\" recognized"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/6"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -98,6 +353,35 @@
               "spec/evidence/recordings/repeats-projects.json#rows/86",
               "spec/evidence/recordings/repeats-projects.json#rows/87",
               "spec/evidence/recordings/repeats-projects.json#rows/88"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "updateProjectTemplate.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/53",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/54",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/55",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/56"
             ]
           }
         ],

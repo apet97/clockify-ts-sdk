@@ -45,6 +45,35 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateApprovalRequest.omit.state",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting state was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "state"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-approvals.json#rows/0",
+              "spec/evidence/recordings/clears-approvals.json#rows/1",
+              "spec/evidence/recordings/clears-approvals.json#rows/2"
+            ]
+          }
+        ],
+        "value": {
+          "field": "status.state",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

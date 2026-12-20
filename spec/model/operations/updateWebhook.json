@@ -40,12 +40,96 @@
     ],
     "lag": [
       {
-        "id": "updateWebhook.lag",
+        "id": "updateWebhook.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people.json#rows/270",
+              "spec/evidence/recordings/lag-people.json#rows/271",
+              "spec/evidence/recordings/lag-people.json#rows/273",
+              "spec/evidence/recordings/lag-people.json#rows/274",
+              "spec/evidence/recordings/lag-people.json#rows/276",
+              "spec/evidence/recordings/lag-people.json#rows/277",
+              "spec/evidence/recordings/lag-people.json#rows/279",
+              "spec/evidence/recordings/lag-people.json#rows/280",
+              "spec/evidence/recordings/lag-people.json#rows/282",
+              "spec/evidence/recordings/lag-people.json#rows/283",
+              "spec/evidence/recordings/lag-people.json#rows/285",
+              "spec/evidence/recordings/lag-people.json#rows/286",
+              "spec/evidence/recordings/lag-people.json#rows/288",
+              "spec/evidence/recordings/lag-people.json#rows/289",
+              "spec/evidence/recordings/lag-people.json#rows/291",
+              "spec/evidence/recordings/lag-people.json#rows/292",
+              "spec/evidence/recordings/lag-people.json#rows/294",
+              "spec/evidence/recordings/lag-people.json#rows/295",
+              "spec/evidence/recordings/lag-people.json#rows/297",
+              "spec/evidence/recordings/lag-people.json#rows/298"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWebhook.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people.json#rows/270",
+              "spec/evidence/recordings/lag-people.json#rows/272",
+              "spec/evidence/recordings/lag-people.json#rows/273",
+              "spec/evidence/recordings/lag-people.json#rows/275",
+              "spec/evidence/recordings/lag-people.json#rows/276",
+              "spec/evidence/recordings/lag-people.json#rows/278",
+              "spec/evidence/recordings/lag-people.json#rows/279",
+              "spec/evidence/recordings/lag-people.json#rows/281",
+              "spec/evidence/recordings/lag-people.json#rows/282",
+              "spec/evidence/recordings/lag-people.json#rows/284",
+              "spec/evidence/recordings/lag-people.json#rows/285",
+              "spec/evidence/recordings/lag-people.json#rows/287",
+              "spec/evidence/recordings/lag-people.json#rows/288",
+              "spec/evidence/recordings/lag-people.json#rows/290",
+              "spec/evidence/recordings/lag-people.json#rows/291",
+              "spec/evidence/recordings/lag-people.json#rows/293",
+              "spec/evidence/recordings/lag-people.json#rows/294",
+              "spec/evidence/recordings/lag-people.json#rows/296",
+              "spec/evidence/recordings/lag-people.json#rows/297",
+              "spec/evidence/recordings/lag-people.json#rows/299"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -98,6 +182,35 @@
               "spec/evidence/recordings/repeats-misc.json#rows/5",
               "spec/evidence/recordings/repeats-misc.json#rows/6",
               "spec/evidence/recordings/repeats-misc.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "updateWebhook.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/4",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/5",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/6",
+              "spec/evidence/recordings/repeats-admin-misc.json#rows/7"
             ]
           }
         ],

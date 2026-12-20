@@ -65,6 +65,7 @@
               "addonFilter",
               "approvalState",
               "approved",
+              "archivedRef",
               "archived",
               "assignedRole",
               "billable",
@@ -74,12 +75,15 @@
               "customFieldChecked",
               "customFieldSupplied",
               "description",
+              "duplicateName",
               "empty",
+              "emptyBody",
               "fieldOverride",
               "fieldStatus",
               "fieldTarget",
               "fieldType",
               "groupOnly",
+              "input",
               "invoiceStatus",
               "invoiced",
               "kiosk",
@@ -90,8 +94,11 @@
               "managerBillableEdit",
               "managerEntryVisibility",
               "measure",
+              "missingField",
               "missingId",
               "mode",
+              "noTimer",
+              "notArchived",
               "notifyUsers",
               "omitted",
               "onlyAdminCanEdit",
@@ -100,6 +107,7 @@
               "projectMember",
               "published",
               "receipt",
+              "refField",
               "recurring",
               "requiredCustomField",
               "running",
@@ -296,6 +304,18 @@
         {
           "type": "object",
           "properties": {
+            "rule": {"const":"plan-requires-field"},
+            "plan": {"enum":["FREE","TRIAL","BASIC","STANDARD","PRO","ENTERPRISE"]},
+            "field": {"type":"string","minLength":1},
+            "equals": {"$ref":"#/$defs/scalar"},
+            "refusal": {"const":"unknown"}
+          },
+          "required": ["rule","plan","field","equals","refusal"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
             "rule": {"const":"redelivery-window"},
             "windowHours": {"type":"integer","minimum":1},
             "afterWindow": {"const":"stops"},
@@ -325,7 +345,7 @@
           "properties": {
             "field": {"type":"string","minLength":1,"pattern":"^[A-Za-z_][.A-Za-z0-9_\\[\\]-]*$"},
             "onOmit": {"const":"reset"},
-            "to": {"$ref":"#/$defs/scalar"}
+            "to": {"oneOf":[{"$ref":"#/$defs/scalar"},{"type":"array","maxItems":0}]}
           },
           "required": ["field","onOmit","to"],
           "additionalProperties": false
@@ -357,6 +377,18 @@
             "seenUpToMs": {"type":"integer","minimum":0}
           },
           "required": ["read","symptom","seenUpToMs"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "read": {"enum":["by-id","list","search"]},
+            "change": {"enum":["created","updated","deleted"]},
+            "writes": {"type":"integer","minimum":1},
+            "visibleByMs": {"type":"integer","minimum":0},
+            "staleReads": {"type":"integer","minimum":0}
+          },
+          "required": ["read","change","writes","visibleByMs","staleReads"],
           "additionalProperties": false
         }
       ]

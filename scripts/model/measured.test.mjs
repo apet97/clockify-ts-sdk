@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {deliveryGroups,redeliverySummary,redeliveryStatement,pagingValue,pagingStatement,repeatStatement,repeatValue,verifyMeasuredRepeat} from "./measured.mjs";
+import {clearsOutcome,deliveryGroups,omittedFrom,pagingStatement,pagingValue,readValue,redeliveryStatement,redeliverySummary,repeatStatement,repeatValue,verifyMeasuredRepeat} from "./measured.mjs";
 
 const logs=(path,items)=>({row:{operationId:"getWebhookLogs",status:200,request:{path},response:items}});
 const item=(event,at,statusCode)=>({webhookEventStatusId:event,respondedAt:at,statusCode});
@@ -96,4 +96,68 @@ test("a repeat claim that disagrees with its rows, or cites rows that are not on
     const changed=structuredClone(rows);
     changed[2].row.request.body.name="y";
     assert.throws(()=>verifyMeasuredRepeat(corpus(changed),op,claimFor(changed,repeatValue(changed,false))),/requests differ/);
+});
+
+const read=response=>({row:{method:"GET",status:200,request:{path:"/p"},response}});
+const write=(status,body={})=>({row:{method:"PATCH",status,request:{path:"/p",body}}});
+
+test("a measured omission reads kept, cleared, reset or refused from the rows around it", () => {
+    const before=read({a:{b:"MONTHLY",on:true},list:[{x:1}]});
+    assert.deepEqual(clearsOutcome(before,write(200),read({a:{b:"MONTHLY",on:true}}),"a.b"),{field:"a.b",onOmit:"kept"});
+    assert.deepEqual(clearsOutcome(before,write(200),read({a:{b:null}}),"a.b"),{field:"a.b",onOmit:"cleared"});
+    assert.deepEqual(clearsOutcome(before,write(200),read({a:{on:false}}),"a.on"),{field:"a.on",onOmit:"reset",to:false});
+    assert.deepEqual(clearsOutcome(before,write(400),before,"a.b"),{field:"a.b",onOmit:"refused"});
+    // A refusal that still changed the record, a vacuous seed and an object that became another object decide nothing.
+    assert.equal(clearsOutcome(before,write(400),read({a:{b:null}}),"a.b"),undefined);
+    assert.equal(clearsOutcome(read({a:{b:null}}),write(200),read({a:{b:null}}),"a.b"),undefined);
+    assert.equal(clearsOutcome(before,write(200),read({a:{b:{c:1}}}),"a.b"),undefined);
+    // Reads of different requests are not a before and after.
+    assert.equal(clearsOutcome(before,write(200),{row:{...read({}).row,request:{path:"/q"}}},"a.b"),undefined);
+});
+
+test("a measured omission path reaches into arrays, and a one-item list read is its record", () => {
+    assert.equal(readValue([{m:[{r:{amount:5}}]}],"m[0].r.amount"),5);
+    assert.equal(readValue([{x:1},{x:2}],"x"),undefined);
+    assert.equal(omittedFrom({m:[{userId:"u"}]},"m[0].costRate"),true);
+    assert.equal(omittedFrom({m:[{costRate:{amount:1}}]},"m[0].costRate"),false);
+    assert.equal(omittedFrom({},"timeEstimate.resetOption"),true);
+});
+
+import {lagShown,lagSummary,lagStatement} from "./measured.mjs";
+
+const lagWrite=(change,field,value)=>({operationId:"op",status:200,probe:{write:true,change,id:"a",field,value}});
+const lagRead=(of,read,atMs,status,response,sentMs=atMs)=>({operationId:"get",status,response,probe:{of,read,atMs,sentMs}});
+const lagRun=rows=>({rows:rows.map((row,index)=>({row,index})),all:rows});
+
+test("a lag summary takes the slowest write and counts stale reads before each change showed", () => {
+    const {rows,all}=lagRun([
+        lagWrite("updated","name","new"),
+        lagRead(0,"by-id",0,200,{id:"a",name:"old"}),
+        lagRead(0,"by-id",50,200,{id:"a",name:"new"},770),
+        lagWrite("updated","name","new"),
+        lagRead(3,"by-id",0,200,{id:"a",name:"new"}),
+        lagRead(3,"list",0,200,[]),
+        lagRead(3,"list",50,200,[]),
+        lagRead(3,"list",100,200,[{id:"a",name:"new"}]),
+    ]);
+    assert.deepEqual(lagSummary("op","by-id",rows,all),{read:"by-id",change:"updated",writes:2,visibleByMs:770,staleReads:1});
+    // The list was probed after one write only: the other write has no probe of that path.
+    assert.equal(lagSummary("op","list",rows,all),undefined);
+    assert.match(lagStatement({read:"list",change:"created",writes:10,visibleByMs:0,staleReads:0}),/on the first read/);
+});
+
+test("a lag probe that keeps reading after the change showed, or skips a probe step, is refused", () => {
+    const shownTwice=lagRun([lagWrite("created",null,null),lagRead(0,"by-id",0,200,{id:"a"}),lagRead(0,"by-id",50,200,{id:"a"})]);
+    assert.equal(lagSummary("op","by-id",shownTwice.rows,shownTwice.all),undefined);
+    const skipped=lagRun([lagWrite("created",null,null),lagRead(0,"by-id",0,404,{code:404}),lagRead(0,"by-id",100,200,{id:"a"})]);
+    assert.equal(lagSummary("op","by-id",skipped.rows,skipped.all),undefined);
+});
+
+test("a deletion shows as a missing record or a refusal, a creation only as the record itself", () => {
+    const deleted=lagWrite("deleted",null,null),created=lagWrite("created",null,null);
+    assert.equal(lagShown(deleted,{status:400,response:{code:501}}),true);
+    assert.equal(lagShown(deleted,{status:200,response:[{id:"a"}]}),false);
+    assert.equal(lagShown(deleted,{status:200,response:[]}),true);
+    assert.equal(lagShown(created,{status:200,response:[{id:"b"}]}),false);
+    assert.equal(lagShown(created,{status:200,response:{id:"a"}}),true);
 });

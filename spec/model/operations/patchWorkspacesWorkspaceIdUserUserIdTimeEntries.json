@@ -66,6 +66,622 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.owner.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.owner.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.owner.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.admin.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.project-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.team-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTasks": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTags-true.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTags": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/33"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTags-true.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTags-true.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "forceTags": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/33"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/111"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/111"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.no-timer.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "Stopping the timer while none is running was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "noTimer": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 404
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/112"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.no-timer.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.no-timer.outcome",
+        "statement": "Stopping the timer while none is running was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "noTimer": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/112"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/113"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/113"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/114"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "invalid hexadecimal character: [z]"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/114"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.input-date-only.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-only"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.input-date-only.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.input-date-only.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-only"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/30"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

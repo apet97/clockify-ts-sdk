@@ -36,6 +36,535 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate reset timeEstimate.active to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/55",
+              "spec/evidence/recordings/clears-owner.json#rows/56",
+              "spec/evidence/recordings/clears-owner.json#rows/57"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.active",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.resetOption",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.resetOption cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.resetOption"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/59",
+              "spec/evidence/recordings/clears-owner.json#rows/60",
+              "spec/evidence/recordings/clears-owner.json#rows/61"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.resetOption",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.includeNonBillable",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.includeNonBillable left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.includeNonBillable"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/63",
+              "spec/evidence/recordings/clears-owner.json#rows/64",
+              "spec/evidence/recordings/clears-owner.json#rows/65"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.includeNonBillable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.includeNonBillable left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.includeNonBillable"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/67",
+              "spec/evidence/recordings/clears-owner.json#rows/68",
+              "spec/evidence/recordings/clears-owner.json#rows/69"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.includeNonBillable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.budgetEstimate",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting budgetEstimate reset budgetEstimate.active to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "budgetEstimate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/71",
+              "spec/evidence/recordings/clears-owner.json#rows/72",
+              "spec/evidence/recordings/clears-owner.json#rows/73"
+            ]
+          }
+        ],
+        "value": {
+          "field": "budgetEstimate.active",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.budgetEstimate.resetOption",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting budgetEstimate.resetOption cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "budgetEstimate.resetOption"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/75",
+              "spec/evidence/recordings/clears-owner.json#rows/76",
+              "spec/evidence/recordings/clears-owner.json#rows/77"
+            ]
+          }
+        ],
+        "value": {
+          "field": "budgetEstimate.resetOption",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.budgetEstimate.includeExpenses",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting budgetEstimate.includeExpenses reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "budgetEstimate.includeExpenses"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/79",
+              "spec/evidence/recordings/clears-owner.json#rows/80",
+              "spec/evidence/recordings/clears-owner.json#rows/81"
+            ]
+          }
+        ],
+        "value": {
+          "field": "budgetEstimate.includeExpenses",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate reset timeEstimate.active to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/55",
+              "spec/evidence/recordings/clears-admin.json#rows/56",
+              "spec/evidence/recordings/clears-admin.json#rows/57"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.active",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.resetOption.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.resetOption cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.resetOption"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/59",
+              "spec/evidence/recordings/clears-admin.json#rows/60",
+              "spec/evidence/recordings/clears-admin.json#rows/61"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.resetOption",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.includeNonBillable.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.includeNonBillable left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.includeNonBillable"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/63",
+              "spec/evidence/recordings/clears-admin.json#rows/64",
+              "spec/evidence/recordings/clears-admin.json#rows/65"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.includeNonBillable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.includeNonBillable left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.includeNonBillable"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/67",
+              "spec/evidence/recordings/clears-admin.json#rows/68",
+              "spec/evidence/recordings/clears-admin.json#rows/69"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.includeNonBillable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.budgetEstimate.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting budgetEstimate reset budgetEstimate.active to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "budgetEstimate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/71",
+              "spec/evidence/recordings/clears-admin.json#rows/72",
+              "spec/evidence/recordings/clears-admin.json#rows/73"
+            ]
+          }
+        ],
+        "value": {
+          "field": "budgetEstimate.active",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.budgetEstimate.resetOption.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting budgetEstimate.resetOption cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "budgetEstimate.resetOption"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/75",
+              "spec/evidence/recordings/clears-admin.json#rows/76",
+              "spec/evidence/recordings/clears-admin.json#rows/77"
+            ]
+          }
+        ],
+        "value": {
+          "field": "budgetEstimate.resetOption",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.budgetEstimate.includeExpenses.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting budgetEstimate.includeExpenses reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "budgetEstimate.includeExpenses"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/79",
+              "spec/evidence/recordings/clears-admin.json#rows/80",
+              "spec/evidence/recordings/clears-admin.json#rows/81"
+            ]
+          }
+        ],
+        "value": {
+          "field": "budgetEstimate.includeExpenses",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.project-manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate reset timeEstimate.active to false.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-project-manager.json#rows/1",
+              "spec/evidence/recordings/clears-project-manager.json#rows/2",
+              "spec/evidence/recordings/clears-project-manager.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.active",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.resetOption.project-manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.resetOption cleared it.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.resetOption"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-project-manager.json#rows/5",
+              "spec/evidence/recordings/clears-project-manager.json#rows/6",
+              "spec/evidence/recordings/clears-project-manager.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.resetOption",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.includeNonBillable.project-manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.includeNonBillable left it unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.includeNonBillable"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-project-manager.json#rows/9",
+              "spec/evidence/recordings/clears-project-manager.json#rows/10",
+              "spec/evidence/recordings/clears-project-manager.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.includeNonBillable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true.project-manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting timeEstimate.includeNonBillable left it unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.includeNonBillable"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-project-manager.json#rows/13",
+              "spec/evidence/recordings/clears-project-manager.json#rows/14",
+              "spec/evidence/recordings/clears-project-manager.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeEstimate.includeNonBillable",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [
@@ -66,6 +595,340 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectEstimate.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-budget-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "budget-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-budget-negative.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.input-budget-negative.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "budget-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount has to be a positive value."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-budget-decimal.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "budget-decimal"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-negative.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.input-time-estimate-negative.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Estimate must be greater than 0h and less than 2,562,047,788,015,215h"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-fraction.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-fraction"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-fraction.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.input-time-estimate-fraction.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-fraction"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/55"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -98,6 +961,35 @@
               "spec/evidence/recordings/repeats-projects.json#rows/9",
               "spec/evidence/recordings/repeats-projects.json#rows/10",
               "spec/evidence/recordings/repeats-projects.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "updateProjectEstimate.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/8",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/9",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/10",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/11"
             ]
           }
         ],

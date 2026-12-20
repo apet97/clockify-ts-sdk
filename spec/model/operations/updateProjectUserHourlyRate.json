@@ -119,6 +119,64 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectUserHourlyRate.omit.amount",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/94",
+              "spec/evidence/recordings/clears-owner.json#rows/95",
+              "spec/evidence/recordings/clears-owner.json#rows/96"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].hourlyRate.amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateProjectUserHourlyRate.omit.amount.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/94",
+              "spec/evidence/recordings/clears-admin.json#rows/95",
+              "spec/evidence/recordings/clears-admin.json#rows/96"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].hourlyRate.amount",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [
@@ -149,6 +207,257 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectUserHourlyRate.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserHourlyRate.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserHourlyRate.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User doesn't belong to Project"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/56"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserHourlyRate.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/56"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.input-rate-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "rate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.input-rate-negative.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserHourlyRate.input-rate-negative.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "rate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount has to be a positive value."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserHourlyRate.input-rate-decimal.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "rate-decimal"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/68"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

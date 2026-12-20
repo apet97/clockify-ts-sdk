@@ -380,7 +380,8 @@ export function roleOperationId(operation${ts?": string":""})${ts?": string":""}
 /**
  * The measured role answer for an operation under the caller's settings. Rows whose recorded
  * state agrees with the given settings are candidates and the most specific state wins. Returns
- * {decision: "allow" | "deny" | "varies", denial?, fields?, source} or {decision: "unknown"} when
+ * {decision: "allow" | "deny" | "varies", denial?, fields?, source} (everyState when no state matched but
+ * every recorded state agrees) or {decision: "unknown"} when
  * no measured request reached the role gate. Run the plan check first.
  */
 export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": string":""}, settings${ts?": Readonly<Record<string, unknown>>":""} = {})${ts?": MeasuredRoleAnswer":""} {
@@ -395,7 +396,13 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
         const n = Object.keys(when).length;
         if (n > size) { size = n; hits = [row]; } else if (n === size) hits.push(row);
     }
-    if (!hits.length) return { decision: "unknown", operationId, role };
+    // No measured state matches: answer only when every measured state of this role agrees.
+    let everyState = false;
+    if (!hits.length) {
+        hits = ROLE_DATA.rows.filter((row) => row[0] === op && roles.includes(row[1]));
+        if (!hits.length || new Set(hits.map((row) => row[3])).size !== 1) return { decision: "unknown", operationId, role };
+        everyState = true;
+    }
     const decisions = new Set(hits.map((row) => DECISIONS[row[3]]${ts?"!":""}));
     const decision = decisions.size === 1 ? [...decisions][0]${ts?"!":""} : "varies";
     const row = hits.find((r) => DECISIONS[r[3]] === (decision === "varies" ? "deny" : decision)) ?? hits[0]${ts?"!":""};
@@ -406,7 +413,7 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
         const [status, code, message] = ROLE_DATA.denials[denied[4]]${ts?"!":""};
         return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: ROLE_DATA.files[denied[5]] + "#/rows/" + denied[6] };
     })() : undefined;
-    return { decision, operationId, role, source, ...(denial ? { denial } : {}),
+    return { decision, operationId, role, source, ...(everyState ? { everyState } : {}), ...(denial ? { denial } : {}),
         ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]]${ts?"!":""} } : {}) };
 }
 `;
@@ -427,6 +434,8 @@ export interface MeasuredRoleAnswer {
     readonly denial?: { readonly status: number; readonly code?: number; readonly message?: string; readonly source: string };
     readonly source?: string;
     readonly fields?: Readonly<Record<string, string>>;
+    /** No recorded state matched the settings; every recorded state of this role gave this answer. */
+    readonly everyState?: boolean;
 }
 export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)} as const;
 const ROLE_DATA: {

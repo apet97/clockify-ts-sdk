@@ -1,0 +1,263 @@
+/**
+ * Clockify's measured input limits for the writes add-ons use most, with the exact refusal Clockify sends.
+ *
+ * Measured live on the developer workspace with an owner API key (spec/evidence/recordings/input-limits.json and
+ * input-limits-more.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
+ * before sending (`operationInputProblems`, `callOperation`), and the testkit twin answers them as Clockify does.
+ *
+ * What is not a rule here because Clockify accepts it: padded names (stored trimmed), a padded time-entry description
+ * (stored as sent), zero-length and over-24-hour entries, entries across midnight, overlapping or in the future,
+ * milliseconds (cut to whole seconds) and UTC offsets (stored in UTC), negative and fractional expense amounts
+ * (stored in cents, half up), a payment larger than the balance, duplicate invoice numbers, and a name that differs
+ * from an existing one only in case. Rates and money amounts in cents are whole numbers: a fraction is cut
+ * (12.345 is stored as 12).
+ */
+
+/** One measured refusal: the HTTP status, Clockify's code and message. */
+export interface InputLimitRefusal {
+    readonly status: number;
+    readonly code: number;
+    readonly message: string;
+    /** Where in the request the refused value sits, for example `body.name`. */
+    readonly at: string;
+}
+
+type Rule =
+    | { readonly kind: "length"; readonly at: string; readonly min?: number; readonly max?: number; readonly trim?: true; readonly message: string }
+    | { readonly kind: "forbid"; readonly at: string; readonly pattern: RegExp; readonly message: string }
+    | { readonly kind: "match"; readonly at: string; readonly pattern: RegExp; readonly message: string }
+    | { readonly kind: "number"; readonly at: string; readonly min?: number; readonly max?: number; readonly message: string }
+    | { readonly kind: "int32"; readonly at: string }
+    | { readonly kind: "items"; readonly at: string; readonly min?: number; readonly max?: number; readonly message: string }
+    | { readonly kind: "dateTime"; readonly at: string; readonly message: (field: string) => string }
+    | { readonly kind: "order"; readonly from: string; readonly to: string; readonly maxHours?: number }
+    | { readonly kind: "negativeDuration"; readonly at: string };
+
+/** A full date-time with seconds and a zone; Clockify refuses a date, a missing zone or missing seconds. */
+const DATE_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/;
+const COLOR = /^#[0-9a-fA-F]{6}$/;
+const ESTIMATE_RANGE = "Estimate must be greater than 0h and less than 2,562,047,788,015,215h";
+const POSITIVE = "Amount has to be a positive value.";
+const dateField = (nullable: boolean) => (field: string) =>
+    `You entered invalid value for field : [${field}]. Values that represent [${field}] ${nullable ? "can" : "can't"} be null and can't be ` +
+    `empty. Please make sure that the [${field}] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the ` +
+    `[${field}] date is in following format: "yyyy-MM-ddThh:mm:ssZ" Example: 2018-11-29T13:00:46Z.`;
+
+const name = (min: number, max: number, message: string, trim = true): Rule =>
+    ({ kind: "length", at: "name", min, max, ...(trim && { trim: true as const }), message });
+const tagName: readonly Rule[] = [
+    { kind: "length", at: "name", min: 1, trim: true, message: "Tag name is required" },
+    { kind: "length", at: "name", max: 100, trim: true, message: "Tag name cannot be longer than 100." },
+    { kind: "forbid", at: "name", pattern: /[<>]/, message: "You entered wrong value. Don't use \"<\" and \">\" characters" },
+];
+const client = (update: boolean): readonly Rule[] => [
+    { kind: "length", at: "name", min: 1, trim: true, message: "Client name is required" },
+    { kind: "length", at: "name", max: 100, trim: true, message: "Client name cannot be longer than 100." },
+    { kind: "length", at: "note", max: 3000, message: "Client note cannot be longer than 3000." },
+    { kind: "length", at: "address", max: 3000, message: "Client address cannot be longer than 3000." },
+    { kind: "match", at: "email", pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter valid value for email" },
+    ...(update ? [{ kind: "items", at: "ccEmails", max: 3, message: "Number of additional emails must be less than 3" } as const] : []),
+];
+const rate = (at: string): readonly Rule[] => [{ kind: "number", at, min: 0, message: POSITIVE }, { kind: "int32", at }];
+const project: readonly Rule[] = [
+    name(2, 250, "Project name has to be between 2 and 250 characters long"),
+    { kind: "length", at: "note", max: 16384, message: "Note cannot contain more than 16384 characters." },
+    { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
+    ...rate("hourlyRate.amount"),
+    ...rate("costRate.amount"),
+];
+const entry = (description: string, nullable: boolean, at = ""): readonly Rule[] => [
+    { kind: "length", at: at + "description", max: 3000, message: description },
+    { kind: "dateTime", at: at + "start", message: dateField(nullable) },
+    { kind: "dateTime", at: at + "end", message: dateField(nullable) },
+    { kind: "order", from: at + "start", to: at + "end", maxHours: 999 },
+];
+const expense: readonly Rule[] = [
+    { kind: "length", at: "notes", max: 3000, message: "Expense note cannot be longer than 3000 characters" },
+    { kind: "dateTime", at: "date", message: dateField(false) },
+];
+const category: readonly Rule[] = [
+    { kind: "length", at: "name", min: 1, trim: true, message: "Category name is required" },
+    { kind: "length", at: "name", max: 250, trim: true, message: "Category name cannot be longer than 250." },
+];
+const policy: readonly Rule[] = [
+    name(2, 100, "Policy name must be between 2 and 100 characters long"),
+    { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
+    { kind: "number", at: "negativeBalance.amount", min: 0, message: "Amount can't be less than 0" },
+];
+const holiday = (min: number, max: number, message: string): readonly Rule[] => [
+    name(min, max, message),
+    { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
+    { kind: "order", from: "datePeriod.startDate", to: "datePeriod.endDate" },
+];
+const customFieldName = name(2, 250, "Custom field name has to be between 2 and 250 characters long");
+const balance = (at: string): Rule => ({ kind: "number", at, max: 10000, message: "Value cannot be larger than 10000" });
+const users: Rule = { kind: "items", at: "userIds", min: 1, message: "must not be empty" };
+
+/** The measured rules per SDK operation name, checked in order; the first refused value is Clockify's answer. */
+const RULES: Readonly<Record<string, readonly Rule[]>> = {
+    "tags.create": tagName,
+    "tags.update": tagName,
+    "clients.create": client(false),
+    "clients.update": client(true),
+    "projects.create": project,
+    "projects.update": project,
+    "projects.createFromTemplate": [name(2, 250, "Project name has to be between 2 and 250 characters long")],
+    "projects.updateEstimate": [
+        { kind: "number", at: "budgetEstimate.estimate", min: 0, message: POSITIVE },
+        { kind: "negativeDuration", at: "timeEstimate.estimate" },
+    ],
+    "projects.updateUserHourlyRate": rate("amount"),
+    "projects.updateUserCostRate": rate("amount"),
+    "projects.updateMemberships": [...rate("memberships[].hourlyRate.amount"), ...rate("memberships[].costRate.amount")],
+    "tasks.create": [
+        name(1, 1000, "Task name has to be between 1 and 1000 characters long"),
+        { kind: "negativeDuration", at: "estimate" },
+        { kind: "number", at: "budgetEstimate", min: 0, message: "Estimate has to be a positive value." },
+    ],
+    "tasks.update": [name(1, 1000, "Task name has to be between 1 and 1000 characters long")],
+    "tasks.updateBillableRate": rate("amount"),
+    "tasks.updateCostRate": rate("amount"),
+    "timeEntries.create": entry("Description must be less than 3000 characters long", true),
+    "timeEntries.createForUser": entry("Description must be less than 3000 characters long", true),
+    "timeEntries.update": entry("size must be between 0 and 3000", false),
+    "timeEntries.startTimer": entry("size must be between 0 and 3000", false, "[]."),
+    "timeEntries.markInvoiced": [{ kind: "items", at: "timeEntryIds", min: 1, message: "At least one time entry must be provided." }],
+    "timeEntries.getMultipleTimeEntries": [{ kind: "items", at: "timeEntryIds", min: 1, message: "At least one time entry must be provided." }],
+    "customFields.createForWorkspace": [customFieldName],
+    "customFields.updateForWorkspace": [customFieldName],
+    "expenseCategories.create": category,
+    "expenseCategories.update": category,
+    "expenses.create": expense,
+    "expenses.update": expense,
+    "invoices.create": [
+        { kind: "dateTime", at: "issuedDate", message: dateField(false) },
+        { kind: "dateTime", at: "dueDate", message: dateField(false) },
+        { kind: "length", at: "number", min: 1, max: 3000, message: "Invoice ID has to be between 1 and 3000 characters long" },
+        { kind: "length", at: "currency", min: 1, max: 100, message: "Currency has to be between 1 and 100 characters long." },
+        { kind: "order", from: "issuedDate", to: "dueDate" },
+    ],
+    "invoices.update": [
+        { kind: "length", at: "number", min: 1, message: "Invoice number is required" },
+        { kind: "length", at: "currency", min: 1, max: 100, message: "Currency has to be between 1 and 100 characters long." },
+        { kind: "number", at: "taxPercent", min: -100, max: 100, message: "Tax must be a value between -100 and 100." },
+        { kind: "number", at: "tax2Percent", min: -100, max: 100, message: "Tax must be a value between -100 and 100." },
+    ],
+    "invoicePayments.create": [
+        { kind: "number", at: "amount", min: 1, message: "must be greater than or equal to 1" },
+        { kind: "length", at: "note", max: 1000, message: "Note length should not exceed 1000 characters" },
+    ],
+    "holidays.create": holiday(2, 100, "Holiday name must be between 2 and 100 characters long"),
+    "holidays.update": holiday(2, 50, "length must be between 2 and 50"),
+    "timeOffPolicies.create": policy,
+    "timeOffPolicies.update": policy,
+    "balances.update": [users, balance("value")],
+    "balanceAssignment.createBalanceAssignment": [users, balance("balance")],
+    "balanceAssignment.updateBalanceAssignment": [balance("balanceChange")],
+};
+
+/** The SDK operation names that carry measured input limits. */
+export const INPUT_LIMIT_OPERATIONS: readonly string[] = Object.freeze(Object.keys(RULES));
+
+const INT32_MAX = 2_147_483_647;
+
+function valuesAt(body: unknown, path: string): { at: string; value: unknown }[] {
+    let found: { at: string; value: unknown }[] = [{ at: "body", value: body }];
+    for (const part of path.split(".")) {
+        found = found.flatMap(({ at, value }) => {
+            if (part === "[]") return Array.isArray(value) ? value.map((item, i) => ({ at: `${at}[${i}]`, value: item })) : [];
+            if (part.endsWith("[]")) {
+                const list = value !== null && typeof value === "object" ? (value as Record<string, unknown>)[part.slice(0, -2)] : undefined;
+                return Array.isArray(list) ? list.map((item, i) => ({ at: `${at}.${part.slice(0, -2)}[${i}]`, value: item })) : [];
+            }
+            const next = value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>)[part] : undefined;
+            return next === undefined || next === null ? [] : [{ at: `${at}.${part}`, value: next }];
+        });
+    }
+    return found;
+}
+
+const number = (value: unknown): number | undefined =>
+    typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : undefined;
+
+/** Clockify prints the instant it compares as UTC whole seconds, or a plain date as sent. */
+const shown = (value: string): string => (/^\d{4}-\d\d-\d\d$/.test(value) ? value : new Date(Date.parse(value)).toISOString().replace(/\.\d{3}Z$/, "Z"));
+
+function refusalOf(rule: Rule, body: unknown): InputLimitRefusal | undefined {
+    const refuse = (at: string, message: string, code = 501): InputLimitRefusal => ({ status: 400, code, message, at });
+    if (rule.kind === "order") {
+        const pairs = rule.from.startsWith("[].")
+            ? valuesAt(body, "[]").map(({ at, value }) => [rule.from, rule.to].map((path) => {
+                const found = valuesAt(value, path.slice(3))[0];
+                return found && { at: at + found.at.slice("body".length), value: found.value };
+            }))
+            : [[valuesAt(body, rule.from)[0], valuesAt(body, rule.to)[0]]];
+        for (const [from, to] of pairs) {
+            if (typeof from?.value !== "string" || typeof to?.value !== "string") continue;
+            const start = Date.parse(from.value), end = Date.parse(to.value);
+            if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+            if (start > end) return refuse(from.at, `Start datetime ${shown(from.value)} is greater than end datetime ${shown(to.value)}.`);
+            if (rule.maxHours !== undefined && end - start > rule.maxHours * 3_600_000)
+                return refuse(to.at, `Time entry cannot have duration more than ${rule.maxHours} hours.`);
+        }
+        return undefined;
+    }
+    for (const { at, value } of valuesAt(body, rule.at)) {
+        switch (rule.kind) {
+            case "length": {
+                if (typeof value !== "string") break;
+                const length = (rule.trim ? value.trim() : value).length;
+                if ((rule.min !== undefined && length < rule.min) || (rule.max !== undefined && length > rule.max)) return refuse(at, rule.message);
+                break;
+            }
+            case "forbid":
+                if (typeof value === "string" && rule.pattern.test(value)) return refuse(at, rule.message);
+                break;
+            case "match":
+                if (typeof value === "string" && !rule.pattern.test(value)) return refuse(at, rule.message);
+                break;
+            case "number": {
+                const n = number(value);
+                if (n !== undefined && ((rule.min !== undefined && n < rule.min) || (rule.max !== undefined && n > rule.max))) return refuse(at, rule.message);
+                break;
+            }
+            case "int32":
+                if (typeof value === "number" && Number.isInteger(value) && Math.abs(value) > INT32_MAX)
+                    return refuse(at, `JSON parse error: Numeric value (${value}) out of range of int (-2147483648 - 2147483647)`, 3002);
+                break;
+            case "items":
+                if (Array.isArray(value) && ((rule.min !== undefined && value.length < rule.min) || (rule.max !== undefined && value.length > rule.max)))
+                    return refuse(at, rule.message);
+                break;
+            case "dateTime":
+                if (typeof value === "string" && !(DATE_TIME.test(value) && Number.isFinite(Date.parse(value))))
+                    return refuse(at, rule.message(at.split(".").at(-1)!.replace(/\[\d+\]$/, "")));
+                break;
+            case "negativeDuration":
+                if (typeof value === "string" && /^-|^P(?:T)?-|T-/.test(value)) return refuse(at, ESTIMATE_RANGE);
+                break;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Clockify's measured refusal of this request body, or undefined when no measured limit refuses it. Only the first
+ * refused value is reported, as Clockify answers one at a time. When two dates are malformed, Clockify named either
+ * one between identical requests; this reports the first. Duplicate names need the workspace's records and are
+ * left to Clockify (exact or padded duplicates of a tag, client, project, task, custom field, expense category or time
+ * off policy, archived ones included, are refused; another case is accepted).
+ */
+export function inputLimitRefusal(operationName: string, body: unknown): InputLimitRefusal | undefined {
+    for (const rule of RULES[operationName] ?? []) {
+        const refusal = refusalOf(rule, body);
+        if (refusal) return refusal;
+    }
+    return undefined;
+}
+
+/** The measured refusal as an input problem line, `body.name: Tag name cannot be longer than 100. (Clockify 400, code 501)`. */
+export function inputLimitProblems(operationName: string, body: unknown): string[] {
+    const refusal = inputLimitRefusal(operationName, body);
+    return refusal ? [`${refusal.at}: ${refusal.message} (Clockify ${refusal.status}, code ${refusal.code})`] : [];
+}

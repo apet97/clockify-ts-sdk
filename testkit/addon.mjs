@@ -26,7 +26,10 @@ const maxCredentials = 10_000;
 const maxPort = 65_535;
 const maxDispatchTimeoutMs = 30_000;
 const jwksPath = "/.well-known/jwks.json";
-const defaultTtlSeconds = 3_600;
+// Measured on developer.clockify.me (spec/evidence/recordings/addon-token.json): an installation token
+// expires 3,153,600,000 seconds (100 years) after it is issued, a component (viewer) token 1,800 seconds.
+const installationTtlSeconds = 3_153_600_000;
+const viewerTtlSeconds = 1_800;
 const maxTtlSeconds = 365 * 86_400;
 const rsaBits = 2048;
 const idBytes = 12;
@@ -57,6 +60,14 @@ function services(origin) {
         locationsUrl: global ? "https://locations.api.clockify.me" : origin + "/locations",
         screenshotsUrl: global ? "https://screenshots.api.clockify.me" : origin + "/screenshots",
     };
+}
+
+// developer.clockify.me signs its API and report URLs, and the INSTALLED apiUrl, without /v1 (measured);
+// the emulator's own backendUrl stays the versioned base that callers append paths to.
+function signedServices(urls) {
+    if (!urls.backendUrl.startsWith(developerApi + "/")) return urls;
+    const bare = url => url.replace(/\/v1$/, "");
+    return { ...urls, backendUrl: bare(urls.backendUrl), reportsUrl: bare(urls.reportsUrl) };
 }
 
 function serviceOrigin(region, developer) {
@@ -132,12 +143,12 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
     return { url, dispatch, post };
 }
 
-function signer(context, seconds, ttl) {
+function signer(context, seconds, ttlOf) {
     const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: rsaBits });
     const credentials = new Map();
     function jwt(kind, claims) {
         const iat = seconds();
-        const exp = iat + ttl;
+        const exp = iat + ttlOf(kind);
         const input = header + "." + encode({ ...context, iat, exp, jti: randomUUID(), ...claims });
         const token = input + "." + sign("RSA-SHA256", Buffer.from(input), privateKey).toString("base64url");
         switch (kind) {
@@ -418,12 +429,13 @@ function notifications(local, hooks, route, response, body) {
 
 /** Sign Clockify requests and connect a local add-on to one isolated workspace. */
 export function emulateAddon(options) {
-    const { manifest, region = "global", developer = false, issuer = "clockify", tokenTtlSeconds = defaultTtlSeconds,
+    const { manifest, region = "global", developer = false, issuer = "clockify", tokenTtlSeconds,
         addonId = randomBytes(idBytes).toString("hex") } = options;
     const key = text(manifest?.key, "manifest key");
     text(addonId, "add-on ID");
     text(issuer, "issuer");
-    if (!Number.isSafeInteger(tokenTtlSeconds) || tokenTtlSeconds < 0 || tokenTtlSeconds > maxTtlSeconds) {
+    if (tokenTtlSeconds !== undefined &&
+        (!Number.isSafeInteger(tokenTtlSeconds) || tokenTtlSeconds < 0 || tokenTtlSeconds > maxTtlSeconds)) {
         throw new RangeError(`Use a tokenTtlSeconds value between 0 and ${maxTtlSeconds}.`);
     }
     const scopes = new Set(list(manifest.scopes ?? [], maxScopes, "scopes").map(scope => text(scope, "scope")));
@@ -457,8 +469,11 @@ export function emulateAddon(options) {
     const ids = { workspaceId, addonId };
     const epoch = local.now();
     const seconds = () => Math.floor((Date.now() + local.now() - epoch) / 1000);
-    const tokens = signer({ ...ids, iss: issuer, sub: key, type: "addon" }, seconds, tokenTtlSeconds);
-    const installationToken = () => tokens.jwt("installation", { ...urls, user: userId });
+    const ttlOf = kind => tokenTtlSeconds ?? (kind === "installation" ? installationTtlSeconds : viewerTtlSeconds);
+    const tokens = signer({ ...ids, iss: issuer, sub: key, type: "addon" }, seconds, ttlOf);
+    // The installation token names the add-on's own user, not the person who installed it (measured).
+    const addonUserId = randomBytes(idBytes).toString("hex");
+    const installationToken = () => tokens.jwt("installation", { ...signedServices(urls), user: addonUserId });
     function issueInstallation() {
         const paths = new Map();
         const hooks = registrations.map(({ event, path }) => {
@@ -485,7 +500,7 @@ export function emulateAddon(options) {
         switch (type) {
             case "INSTALLED":
                 return {
-                    asUser: userId, addonUserId: userId, apiUrl: urls.backendUrl,
+                    asUser: userId, addonUserId, apiUrl: signedServices(urls).backendUrl,
                     authToken: installation.authToken, webhooks: [...installation.paths.values()],
                 };
             case "DELETED": return { asUser: userId };
@@ -532,10 +547,13 @@ export function emulateAddon(options) {
         return result;
     }
 
-    function viewerToken({ theme = "DEFAULT", language = "EN", timezone = options.timeZone ?? "UTC", role = local.role, user = userId } = {}) {
+    // The owner's component token on developer.clockify.me carried no timezone claim (measured 2026-12-20), so the
+    // twin signs one only when a caller asks for it; the workspace time zone stays in the caller's profile.
+    function viewerToken({ theme = "DEFAULT", language = "EN", timezone, role = local.role, user = userId } = {}) {
         if (!emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
         if (!local.state.users.some(member => member.id === user)) throw new TypeError("The viewer is not a workspace member.");
-        return tokens.jwt("viewer", { ...urls, user, workspaceRole: role.toUpperCase(), theme, language, timezone });
+        return tokens.jwt("viewer", { ...signedServices(urls), user, workspaceRole: role.toUpperCase(), theme, language,
+            ...(timezone !== undefined && { timezone }) });
     }
 
     function sendComponent(path = component, options) {
@@ -694,7 +712,7 @@ export function emulateAddon(options) {
     }
 
     return {
-        ...local, addonId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook, act,
+        ...local, addonId, addonUserId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook, act,
         get jwksUrl() { return new URL(jwksPath, urls.backendUrl).href; },
         get authToken() { return installation.authToken; },
         get url() { return urls.backendUrl; },

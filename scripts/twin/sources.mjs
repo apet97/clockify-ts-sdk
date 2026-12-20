@@ -8,13 +8,20 @@ const hash = data => createHash("sha256").update(data).digest("hex");
 const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
-// Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats); the twin does not replay them.
-const measuredFiles = ["spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
-    "spec/evidence/recordings/clears-owner.json", "spec/evidence/recordings/clears-project-manager.json",
+const partialScopeFile = "spec/evidence/recordings/addon-scopes-partial.json";
+const tokenFile = "spec/evidence/recordings/addon-token.json";
+// Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats, settings, write errors, input limits, reports); the twin does not replay them.
+const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json",
+    "spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
+    "spec/evidence/recordings/clears-memberships-set.json", "spec/evidence/recordings/clears-owner.json",
+    "spec/evidence/recordings/clears-project-manager.json", "spec/evidence/recordings/clears-roles-member.json",
+    "spec/evidence/recordings/clears-roles-project-manager.json", "spec/evidence/recordings/clears-roles-team-manager.json",
     "spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
-    "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
+    "spec/evidence/recordings/omit-defaults.json", "spec/evidence/recordings/omit-defaults-roles.json",
+    "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/reports.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
     "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json",
+    "spec/evidence/recordings/settings-variation.json", "spec/evidence/recordings/write-errors.json",
     // scripts/live/repeat-probe.mjs: one recording per batch.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^repeats-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";
@@ -44,7 +51,7 @@ export function baselineSources() {
     }
     const actual = paths.sort().map(file => [file, hash(read(file))]);
     checkInputs(Object.entries(pinned), actual);
-    const synthetic = paths.filter(path => ![scopeFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles].includes(path)
+    const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, tokenFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles].includes(path)
         && !Object.hasOwn(deliveries, path));
     const scopes = [];
     const { answers } = JSON.parse(read(scopeFile));
