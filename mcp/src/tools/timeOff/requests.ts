@@ -16,10 +16,17 @@ import {
     writeReceipt,
 } from "../../result.js";
 import { clarifyResult } from "../resolve-clarify.js";
-import { userRefHelpers } from "../user-refs.js";
+import { userRefHelpers, verifyOneUser } from "../user-refs.js";
 import { resolvePolicyId, validateDatePrefix } from "../workflows/resolve.js";
 
 const REQUEST_SEARCH_STATUSES = ["ALL", "PENDING", "APPROVED", "REJECTED"] as const;
+
+function timeOffPeriod(args: { start: string; end?: string | undefined; days?: number | undefined }): ClockifyApi.PeriodV1Request {
+    const period: ClockifyApi.PeriodV1Request = { start: validateDatePrefix(args.start) };
+    if (args.end !== undefined) period.end = validateDatePrefix(args.end);
+    if (args.days !== undefined) period.days = args.days;
+    return period;
+}
 
 export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId } = userRefHelpers(ctx);
@@ -132,13 +139,8 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                         ),
                     );
                 }
-                const start = validateDatePrefix(args.start);
-                const end =
-                    args.end === undefined ? undefined : validateDatePrefix(args.end);
+                const period = timeOffPeriod(args);
                 const policyId = await resolvePolicyId(ctx, args.policyId);
-                const period: ClockifyApi.PeriodV1Request = { start };
-                if (end !== undefined) period.end = end;
-                if (args.days !== undefined) period.days = args.days;
                 const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
                     note: args.note ?? "",
                     timeOffPeriod: {
@@ -299,28 +301,11 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                         "provide end (date-range / HOURS-unit policies) or days (DAYS-unit policies)",
                     );
                 }
-                const start = validateDatePrefix(args.start);
-                const end =
-                    args.end === undefined ? undefined : validateDatePrefix(args.end);
+                const period = timeOffPeriod(args);
                 const policyId = await resolvePolicyId(ctx, args.policyId);
-                const users = await resolveUserRefs([args.userId], {
-                    verb: "request time off for",
-                    meUserId: await meUserId(args.userId),
-                    listUsers,
-                    verifyIds: true,
-                });
-                if (!users.ok) {
-                    return clarifyResult(
-                        "clockify_time_off_requests_create_for_user",
-                        "userId",
-                        "user",
-                        users.clarify,
-                    );
-                }
-                const userId = users.userIds[0] ?? "";
-                const period: ClockifyApi.PeriodV1Request = { start };
-                if (end !== undefined) period.end = end;
-                if (args.days !== undefined) period.days = args.days;
+                const user = await verifyOneUser(ctx, "clockify_time_off_requests_create_for_user", "request time off for", args.userId);
+                if (!user.ok) return user.result;
+                const userId = user.userId;
                 return {
                     action: "create",
                     entity: "time_off_request",
