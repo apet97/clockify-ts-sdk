@@ -131,6 +131,10 @@ function pushDocumented(operationKey) {
     pushRow(operationKey, { status: "documented" });
 }
 
+function pushAllDocumented(operationKeys) {
+    for (const operationKey of operationKeys) pushDocumented(operationKey);
+}
+
 function pushProbeDocumented(operationKey) {
     pushRow(operationKey, { status: "probe-documented" });
 }
@@ -520,13 +524,11 @@ async function tierBTags() {
         (args) => client.tags.create(args),
     );
     if (!tag?.id) {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/tags/{tagId}",
             "PUT /workspaces/{workspaceId}/tags/{tagId}",
             "DELETE /workspaces/{workspaceId}/tags/{tagId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const tagId = tag.id;
@@ -572,7 +574,7 @@ async function tierBProjects() {
         (args) => client.projects.create(args),
     );
     if (!project?.id) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/projects/from-template",
             "PUT /workspaces/{workspaceId}/projects/{projectId}",
             "DELETE /workspaces/{workspaceId}/projects/{projectId}",
@@ -584,9 +586,7 @@ async function tierBProjects() {
             "PATCH /workspaces/{workspaceId}/projects/{projectId}/template",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const projectId = project.id;
@@ -766,13 +766,11 @@ async function tierBClients() {
         (args) => client.clients.create(args),
     );
     if (!clientRecord?.id) {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/clients/{clientId}",
             "PUT /workspaces/{workspaceId}/clients/{clientId}",
             "DELETE /workspaces/{workspaceId}/clients/{clientId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const clientId = clientRecord.id;
@@ -845,16 +843,14 @@ async function tierBTasks() {
         console.warn(`[setup-failed] task-project ${JSON.stringify(safeErrorSummary(err))}`);
     }
     if (!taskProjectId) {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
             "POST /workspaces/{workspaceId}/projects/{projectId}/tasks",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
             "DELETE /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const cleanupTaskProject = async () => {
@@ -875,15 +871,13 @@ async function tierBTasks() {
         (args) => client.tasks.create(args),
     );
     if (!task?.id) {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
             "DELETE /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         try {
             await cleanupTaskProject();
             retireCleanup(`task project ${taskProjectId}`);
@@ -980,12 +974,10 @@ async function tierBCustomFieldsWorkspace() {
         (args) => client.customFields.createForWorkspace(args),
     );
     if (!field?.id) {
-        for (const key of [
+        pushAllDocumented([
             "PUT /workspaces/{workspaceId}/custom-fields/{customFieldId}",
             "DELETE /workspaces/{workspaceId}/custom-fields/{customFieldId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const customFieldId = field.id;
@@ -1023,7 +1015,7 @@ async function tierBCustomFieldsWorkspace() {
 
 async function tierBTimeEntries() {
     if (!testProjectId || !testUserId) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/time-entries",
             "GET /workspaces/{workspaceId}/time-entries/{timeEntryId}",
             "PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}",
@@ -1035,9 +1027,7 @@ async function tierBTimeEntries() {
             "DELETE /workspaces/{workspaceId}/user/{userId}/time-entries",
             "POST /workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
             "POST /workspaces/{workspaceId}/time-entries/batch",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const start = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
@@ -1062,15 +1052,13 @@ async function tierBTimeEntries() {
         (args) => client.timeEntries.create(args),
     );
     if (!entry?.id) {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/time-entries/{timeEntryId}",
             "PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}",
             "DELETE /workspaces/{workspaceId}/time-entries/{timeEntryId}",
             "PATCH /workspaces/{workspaceId}/time-entries/invoiced",
             "POST /workspaces/{workspaceId}/time-entries/batch",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
     } else {
         const timeEntryId = entry.id;
         registerCleanup(`time entry ${timeEntryId}`, () => cleanupTimeEntry(timeEntryId));
@@ -1259,7 +1247,7 @@ async function tierBTimeEntries() {
 
 async function tierBExpenses() {
     if (!testUserId) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/expenses/categories",
             "PUT /workspaces/{workspaceId}/expenses/categories/{categoryId}",
             "PATCH /workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
@@ -1269,9 +1257,7 @@ async function tierBExpenses() {
             "PUT /workspaces/{workspaceId}/expenses/{expenseId}",
             "DELETE /workspaces/{workspaceId}/expenses/{expenseId}",
             "GET /workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     let residual = false;
@@ -1285,7 +1271,7 @@ async function tierBExpenses() {
         (args) => client.expenseCategories.create(args),
     );
     if (!category?.id) {
-        for (const key of [
+        pushAllDocumented([
             "PUT /workspaces/{workspaceId}/expenses/categories/{categoryId}",
             "PATCH /workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
             "DELETE /workspaces/{workspaceId}/expenses/categories/{categoryId}",
@@ -1294,9 +1280,7 @@ async function tierBExpenses() {
             "PUT /workspaces/{workspaceId}/expenses/{expenseId}",
             "DELETE /workspaces/{workspaceId}/expenses/{expenseId}",
             "GET /workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const categoryId = category.id;
@@ -1387,14 +1371,12 @@ async function tierBExpenses() {
             );
         }
     } else {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/expenses/{expenseId}",
             "PUT /workspaces/{workspaceId}/expenses/{expenseId}",
             "GET /workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
             "DELETE /workspaces/{workspaceId}/expenses/{expenseId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
     }
 
     familyKeys.push(
@@ -1428,7 +1410,7 @@ async function tierBInvoices() {
     pushProbeDocumented("PATCH /workspaces/{workspaceId}/invoices/{invoiceId}/status");
     pushProbeDocumented("POST /workspaces/{workspaceId}/invoices/{invoiceId}/duplicate");
     if (!testUserId) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/invoices",
             "GET /workspaces/{workspaceId}/invoices/{invoiceId}",
             "PUT /workspaces/{workspaceId}/invoices/{invoiceId}",
@@ -1439,9 +1421,7 @@ async function tierBInvoices() {
             "DELETE /workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
             "GET /workspaces/{workspaceId}/invoices/{invoiceId}/payments",
             "DELETE /workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     pushProbeDocumented("POST /workspaces/{workspaceId}/invoices/{invoiceId}/items/import");
@@ -1496,7 +1476,7 @@ async function tierBInvoices() {
         pushDocumented("POST /workspaces/{workspaceId}/invoices");
     }
     if (!invoice?.id) {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/invoices/{invoiceId}",
             "PUT /workspaces/{workspaceId}/invoices/{invoiceId}",
             "DELETE /workspaces/{workspaceId}/invoices/{invoiceId}",
@@ -1504,9 +1484,7 @@ async function tierBInvoices() {
             "POST /workspaces/{workspaceId}/invoices/{invoiceId}/items",
             "DELETE /workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
             "GET /workspaces/{workspaceId}/invoices/{invoiceId}/payments",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const invoiceId = invoice.id;
@@ -1626,7 +1604,7 @@ async function tierBWebhooks() {
         (args) => client.webhooks.create(args),
     );
     if (!webhook?.id) {
-        for (const key of familyKeys) pushDocumented(key);
+        pushAllDocumented(familyKeys);
         return;
     }
     const webhookId = webhook.id;
@@ -1697,9 +1675,7 @@ async function probeBalanceAssignments(policyId) {
         before = await client.balanceAssignment.getBalanceAssignmentsForUserAndPolicy(readArgs);
     } catch (err) {
         if (cancellation.isCancellation(err)) throw err;
-        for (const key of [createKey, readKey, updateKey, deleteKey]) {
-            pushDocumented(key);
-        }
+        pushAllDocumented([createKey, readKey, updateKey, deleteKey]);
         probeFailures.push({ operationKey: readKey });
         console.warn(`[documented] ${readKey} ${JSON.stringify(safeErrorSummary(err))}`);
         return;
@@ -1725,7 +1701,7 @@ async function probeBalanceAssignments(policyId) {
     );
     const balanceAssignmentId = Array.isArray(assignments) ? assignments[0]?.id : undefined;
     if (!balanceAssignmentId) {
-        for (const key of [updateKey, deleteKey]) pushDocumented(key);
+        pushAllDocumented([updateKey, deleteKey]);
         downgradeFamilyCleanup([createKey]);
         return;
     }
@@ -1767,7 +1743,7 @@ async function probeBalanceAssignments(policyId) {
 
 async function tierBTimeOff() {
     if (!testUserId) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/time-off/policies",
             "GET /workspaces/{workspaceId}/time-off/policies/{policyId}",
             "PUT /workspaces/{workspaceId}/time-off/policies/{policyId}",
@@ -1782,9 +1758,7 @@ async function tierBTimeOff() {
             "GET /workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
             "PUT /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
             "DELETE /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     pushProbeDocumented("PATCH /workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}");
@@ -1813,7 +1787,7 @@ async function tierBTimeOff() {
         (args) => client.timeOffPolicies.create(args),
     );
     if (!policy?.id) {
-        for (const key of [
+        pushAllDocumented([
             "GET /workspaces/{workspaceId}/time-off/policies/{policyId}",
             "PUT /workspaces/{workspaceId}/time-off/policies/{policyId}",
             "PATCH /workspaces/{workspaceId}/time-off/policies/{policyId}",
@@ -1827,9 +1801,7 @@ async function tierBTimeOff() {
             "GET /workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
             "PUT /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
             "DELETE /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     const policyId = policy.id;
@@ -1982,15 +1954,13 @@ async function tierBScheduling() {
     const SCHED_END = "2099-06-03T00:00:00Z";
 
     if (!testUserId || !testProjectId) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/scheduling/assignments/recurring",
             "PATCH /workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
             "DELETE /workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
             "PUT /workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
             "POST /workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         pushProbeDocumented("PUT /workspaces/{workspaceId}/scheduling/assignments/publish");
         return;
     }
@@ -2013,11 +1983,10 @@ async function tierBScheduling() {
         console.warn(`[setup-failed] scheduling-project ${JSON.stringify(safeErrorSummary(err))}`);
     }
     if (!schedulingProjectId) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/scheduling/assignments/recurring",
             ...familyKeys,
-        ])
-            pushDocumented(key);
+        ]);
         return;
     }
     registerCleanup(`scheduling project ${schedulingProjectId}`, async () => {
@@ -2044,7 +2013,7 @@ async function tierBScheduling() {
     );
     const assignmentId = Array.isArray(created) ? created[0]?.id : created?.id;
     if (!assignmentId) {
-        for (const key of familyKeys) pushDocumented(key);
+        pushAllDocumented(familyKeys);
         try {
             await withResponse(
                 client.projects.update({
@@ -2175,7 +2144,7 @@ async function tierBSharedReports() {
         (args) => client.sharedReports.create(args),
     );
     if (!report?.id) {
-        for (const key of familyKeys) pushDocumented(key);
+        pushAllDocumented(familyKeys);
         return;
     }
     const sharedReportId = report.id;
@@ -2214,14 +2183,12 @@ async function tierBSharedReports() {
 
 async function tierBUserGroups() {
     if (!testUserId) {
-        for (const key of [
+        pushAllDocumented([
             "PUT /workspaces/{workspaceId}/user-groups/{groupId}",
             "DELETE /workspaces/{workspaceId}/user-groups/{groupId}",
             "POST /workspaces/{workspaceId}/user-groups/{groupId}/users",
             "DELETE /workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     let residual = false;
@@ -2238,7 +2205,7 @@ async function tierBUserGroups() {
         (args) => client.userGroups.create(args),
     );
     if (!group?.id) {
-        for (const key of familyKeys) pushDocumented(key);
+        pushAllDocumented(familyKeys);
         return;
     }
     const groupId = group.id;
@@ -2281,12 +2248,10 @@ async function tierBUserGroups() {
 
 async function tierBHolidays() {
     if (!testUserId) {
-        for (const key of [
+        pushAllDocumented([
             "PUT /workspaces/{workspaceId}/holidays/{holidayId}",
             "DELETE /workspaces/{workspaceId}/holidays/{holidayId}",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         return;
     }
     let residual = false;
@@ -2309,7 +2274,7 @@ async function tierBHolidays() {
         (args) => client.holidays.create(args),
     );
     if (!holiday?.id) {
-        for (const key of familyKeys) pushDocumented(key);
+        pushAllDocumented(familyKeys);
         return;
     }
     const holidayId = holiday.id;
@@ -2384,12 +2349,10 @@ async function tierBFiles() {
 
 async function tierBUserRoles() {
     if (!testUserId || !testProjectId) {
-        for (const key of [
+        pushAllDocumented([
             "POST /workspaces/{workspaceId}/users/{userId}/roles",
             "DELETE /workspaces/{workspaceId}/users/{userId}/roles",
-        ]) {
-            pushDocumented(key);
-        }
+        ]);
         pushDocumented("PUT /workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value");
         return;
     }

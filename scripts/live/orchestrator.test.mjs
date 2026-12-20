@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
+import { CLEANUP_ENTITY_ORDER } from "./cleanup.mjs";
 import {
     GOVERNED_LEGACY_PREFIXES,
     LIVE_CAMPAIGN_CLEANUP_GRACE_MS,
@@ -86,25 +87,6 @@ test("campaign cleanup budget bounds repeated request timeouts below the launche
     );
 });
 
-const CLEANUP_ENTITY_ORDER = [
-    "time_entries",
-    "scheduling_assignments",
-    "time_off_requests",
-    "expenses",
-    "invoices",
-    "shared_reports",
-    "webhooks",
-    "tasks",
-    "projects",
-    "clients",
-    "tags",
-    "balance_assignments",
-    "time_off_policies",
-    "expense_categories",
-    "user_groups",
-    "holidays",
-    "custom_fields",
-];
 
 function cleanActions() {
     return CLEANUP_ENTITY_ORDER.map((entityType) => ({
