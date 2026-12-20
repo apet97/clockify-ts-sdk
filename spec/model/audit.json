@@ -14,7 +14,8 @@
       "observed": 4889,
       "inferred": 2910,
       "documented": 194,
-      "unknown": 6418
+      "owner-stated": 1,
+      "unknown": 6417
     },
     "families": {
       "effect": 281,
@@ -30,42 +31,49 @@
         "observed": 25,
         "inferred": 0,
         "documented": 185,
-        "unknown": 71
+        "owner-stated": 1,
+        "unknown": 70
       },
       "clears": {
         "observed": 1,
         "inferred": 65,
         "documented": 0,
+        "owner-stated": 0,
         "unknown": 110
       },
       "lag": {
         "observed": 0,
         "inferred": 65,
         "documented": 0,
+        "owner-stated": 0,
         "unknown": 114
       },
       "pageSize": {
         "observed": 0,
         "inferred": 0,
         "documented": 0,
+        "owner-stated": 0,
         "unknown": 177
       },
       "errors": {
         "observed": 4657,
         "inferred": 4,
         "documented": 9,
+        "owner-stated": 0,
         "unknown": 5201
       },
       "nullability": {
         "observed": 206,
         "inferred": 2724,
         "documented": 0,
+        "owner-stated": 0,
         "unknown": 622
       },
       "repeatSafe": {
         "observed": 0,
         "inferred": 52,
         "documented": 0,
+        "owner-stated": 0,
         "unknown": 123
       }
     }
@@ -1355,7 +1363,6 @@
     "delete_1.pageSize",
     "delete_1.repeatSafe",
     "delivery.overlap",
-    "delivery.redelivery-window",
     "downloadExpenseReceipt.errors",
     "downloadExpenseReceipt.nullability",
     "downloadExpenseReceipt.outcome.0904d8cbcb3517e54333.applied",
@@ -16493,6 +16500,10 @@
     "effectNotes": [],
     "reports": [
       {
+        "id": "delivery.redelivery-window",
+        "wanted": "Keep a refused webhook registered for more than 24 hours and read its delivery log until the event is FAILED, to measure the attempts after the first 42 minutes."
+      },
+      {
         "id": "rate.addon.applied",
         "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
       },
@@ -24962,7 +24973,7 @@
     "delete_1.repeatSafe":{"label":"unknown","family":"repeatSafe","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "delivery.overlap":{"label":"unknown","family":"effect","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "delivery.redelivery":{"label":"observed","family":"effect","rule":"redelivery","result":"verified","scan":490,"witnesses":[{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/3","result":"sequence"},{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/6","result":"sequence"},{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/9","result":"sequence"},{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/12","result":"sequence"}]},
-    "delivery.redelivery-window":{"label":"unknown","family":"effect","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
+    "delivery.redelivery-window":{"label":"owner-stated","family":"effect","rule":"owner-report","result":"verified","scan":0,"witnesses":[]},
     "downloadExpenseReceipt.clears":{"label":"inferred","family":"clears","rule":"not-applicable","result":"verified","scan":0,"witnesses":[],"parents":["downloadExpenseReceipt.effect"]},
     "downloadExpenseReceipt.effect":{"label":"documented","family":"effect","rule":"quotation","result":"verified","scan":0,"witnesses":[]},
     "downloadExpenseReceipt.errors":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},

@@ -22,7 +22,7 @@ const sources=[{targets:[{pointer:"/unit",operation:"one"},{pointer:"/unit",oper
 test("the evidence judge can enumerate open questions, all required claim sets and every competing local variant",()=>{
     const summary=reviewList(model,sources,1);
     const {judge,totals}=summary;
-    assert.deepEqual(totals.labels,{observed:2,documented:1,inferred:1,unknown:4});
+    assert.deepEqual(totals.labels,{observed:2,documented:1,inferred:1,"owner-stated":0,unknown:4});
     assert.equal(totals.families.effect,4);
     assert.equal(totals.families.errors,4);
     assert.equal(totals.byFamily.effect.unknown,2);
