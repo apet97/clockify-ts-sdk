@@ -29,6 +29,11 @@ function observed(model,transitions,op,claim) {
     return checkTransition(claim,op.operationId,resource,transitions);
 }
 
+function defaultClearsStatement(v) {
+    const result={kept:"left it unchanged",cleared:"cleared it",reset:"reset it to "+JSON.stringify(v.to)};
+    return "In the recorded update, omitting "+v.field+" "+result[v.onOmit]+".";
+}
+
 // Only the typed value is tested against the recording. Keep its sentence
 // equally narrow, including whether a rate was checked on an independent read.
 function description({family,subject,value:v,context}) {
@@ -59,10 +64,11 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
     if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/")) {
-        // omit-defaults recordings are outcome rows; clears-* recordings are their own feature.
-        const verify=c.evidence[0].rows[0].startsWith("spec/evidence/recordings/omit-defaults")?verifyMeasuredDefaultClears:verifyMeasuredClears;
-        const checked=verify(model.corpus,op,c);
-        if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
+        // omit-defaults recordings are outcome rows whose state.omitted names the whole body left out (for example
+        // all-but-name), so their sentence names the field read; clears-* recordings are their own feature.
+        const defaults=c.evidence[0].rows[0].startsWith("spec/evidence/recordings/omit-defaults");
+        const checked=(defaults?verifyMeasuredDefaultClears:verifyMeasuredClears)(model.corpus,op,c);
+        if(c.statement!==(defaults?defaultClearsStatement(c.value):description(c)))throw new Error("Inconsistent observation statement "+c.id);
         return checked;
     }
     if(c.label==="observed" && c.family==="lag")return verifyLag(model.corpus,op,c);
