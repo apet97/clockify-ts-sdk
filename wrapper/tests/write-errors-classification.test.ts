@@ -2,8 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { getStableErrorCode } from "../errors.js";
-import { errorsMatchSdkDuplicate } from "../generated/behavior-policy.js";
-import { matches } from "../internal/policy-match.js";
 import { ClockifyApiError } from "../src/errors/index.js";
 
 // Every refusal measured by scripts/live/write-refusals-probe.mjs (spec/evidence/recordings/write-errors-*.json) must
@@ -28,8 +26,9 @@ function expected(row: Row): string {
     if (row.status === 403) return "auth_or_permission";
     if (row.status === 404) return "not_found";
     if (/does(?:n'?t| not) belong to/i.test(message)) return "not_found";
-    // A name another record holds: the code with the archived-holder advice, for the names the matcher covers.
-    if (matches(errorsMatchSdkDuplicate, message)) return "name_reserved_after_delete";
+    // A name another record holds, independent of the classifier's own matcher (it covers user groups, custom fields
+    // and expense categories once m-errors' union pattern lands).
+    if (/with name '[^\n]*' already exists/i.test(message)) return "name_reserved_after_delete";
     return "invalid_request";
 }
 

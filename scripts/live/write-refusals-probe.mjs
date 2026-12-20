@@ -86,7 +86,7 @@ export function cases(spec) {
 
 async function main() {
     const { values } = parseArgs({ options: { area: { type: "string" }, out: { type: "string" }, minimal: { type: "boolean" },
-        "all-roles": { type: "boolean" }, "skip-owner": { type: "boolean" } } });
+        "all-roles": { type: "boolean" }, "skip-owner": { type: "boolean" }, repeat: { type: "string" } } });
     if (!values.area || !values.out) throw new Error("usage: --area <name> --out <file>");
     const keys = loadKeys();
     const ws = DEVELOPER_WORKSPACE;
@@ -159,7 +159,9 @@ async function main() {
         for (const spec of area.specs(fx)) {
             // With --all-roles each minimal call is also sent with the admin, project manager, team manager and member keys.
             const sent = (values.minimal ? minimalCases : cases)(spec).flatMap((c) => !values["all-roles"] ? [c] :
-                [...(values["skip-owner"] ? [] : [c]), ...ROLES.map((role) => ({ ...c, role }))]);
+                [...(values["skip-owner"] ? [] : [c]), ...ROLES.map((role) => ({ ...c, role }))])
+                // Clockify picks one violation at random when a body breaks several rules: --repeat sends each call N times.
+                .flatMap((c) => Array.from({ length: Number(values.repeat ?? 1) }, (_, n) => ({ ...c, sample: n + 1 })));
             for (const c of sent) {
                 if (spec.skip?.includes(c.probe)) continue;
                 // A write that may consume its target gets a fresh one per call.
@@ -180,7 +182,7 @@ async function main() {
                     c.probe === "missing-id" ? { missingId: true, probe: "missing-id", field: c.field } :
                     c.probe === "malformed-id" ? { malformedId: true, probe: "malformed-id", field: c.field } :
                     { probe: c.probe, ...(c.field && { field: c.field }) };
-                const name = [c.probe, c.field, c.role !== "owner" ? c.role : undefined, spec.op].filter(Boolean).join(".");
+                const name = [c.probe, c.field, c.role !== "owner" ? c.role : undefined, spec.op, c.sample > 1 ? "sample" + c.sample : undefined].filter(Boolean).join(".");
                 const r = await record(name, spec.op, c.role, spec.method, spec.template, path, body, entity, spec.host ?? API, spec.form);
                 if (r.status < 300) await spec.after?.(r.data, fx, fixture, params);
             }
