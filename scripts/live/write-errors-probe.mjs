@@ -28,13 +28,17 @@ const SETTINGS_LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.
 const RATE_HEADERS = ["retry-after", "x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "ratelimit", "ratelimit-policy"];
 
 async function main() {
-    const { values } = parseArgs({ options: { workspace: { type: "string" }, out: { type: "string" }, role: { type: "string" } } });
+    const { values } = parseArgs({ options: { workspace: { type: "string" }, out: { type: "string" }, role: { type: "string" },
+        repeat: { type: "string" } } });
+    // A refused request is sent this many times in all, each answer kept: Clockify picks one answer at random when a
+    // request breaks several rules. An accepted request is never repeated, so nothing is made twice.
+    const repeat = Math.max(1, Number(values.repeat ?? 1));
     const role = values.role ?? "owner";
     if (!["owner", "admin", "team_manager", "project_manager", "member"].includes(role)) throw new Error("unknown role " + role);
     const roleKey = role === "owner" ? process.env.CLOCKIFY_DEV_API_KEY : process.env.CLOCKIFY_ROLE_API_KEY;
     if (!roleKey) throw new Error("CLOCKIFY_ROLE_API_KEY is required with --role");
     // Each role's run keeps its own names, so runs side by side never clean up each other's records.
-    if (role !== "owner") PREFIX += role.replace("_", "-") + "-";
+    if (values.role) PREFIX += role.replace("_", "-") + "-";
     const key = process.env.CLOCKIFY_DEV_API_KEY;
     if (!key || !values.workspace || !values.out) throw new Error("usage: CLOCKIFY_DEV_API_KEY=… --workspace <id> --out <file>");
     const ws = values.workspace;
@@ -91,6 +95,16 @@ async function main() {
                 refusal(data) ?? (text ? { text: text.slice(0, 200) } : null),
             ...(entity && { entity }) }));
         await sleep(10);
+        for (let n = 2; response.status >= 400 && n <= repeat; n++) {
+            const again = await send(op.method, path, query, body, roleHeaders);
+            let more = null;
+            try { more = again.text ? JSON.parse(again.text) : null; } catch { more = null; }
+            rows.push(redact({ case: name + ".repeat" + n, operationId, method: op.method, path: op.path, status: again.response.status,
+                request: { path, ...(query && { query }), ...(body !== undefined && { body }) },
+                response: again.response.status < 300 ? (more?.id ? { id: more.id } : null) :
+                    refusal(more) ?? (again.text ? { text: again.text.slice(0, 200) } : null),
+                ...(entity && { entity }) }));
+        }
         return { status: response.status, data };
     }
 
