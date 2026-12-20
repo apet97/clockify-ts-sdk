@@ -100,12 +100,142 @@
     ],
     "lag": [
       {
-        "id": "putWorkspacesWorkspaceIdTagsTagId.lag",
+        "id": "putWorkspacesWorkspaceIdTagsTagId.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/160",
+              "spec/evidence/recordings/lag-core.json#rows/161",
+              "spec/evidence/recordings/lag-core.json#rows/162",
+              "spec/evidence/recordings/lag-core.json#rows/163",
+              "spec/evidence/recordings/lag-core.json#rows/164",
+              "spec/evidence/recordings/lag-core.json#rows/165",
+              "spec/evidence/recordings/lag-core.json#rows/166",
+              "spec/evidence/recordings/lag-core.json#rows/167",
+              "spec/evidence/recordings/lag-core.json#rows/168",
+              "spec/evidence/recordings/lag-core.json#rows/169",
+              "spec/evidence/recordings/lag-core.json#rows/170",
+              "spec/evidence/recordings/lag-core.json#rows/173",
+              "spec/evidence/recordings/lag-core.json#rows/174",
+              "spec/evidence/recordings/lag-core.json#rows/178",
+              "spec/evidence/recordings/lag-core.json#rows/182",
+              "spec/evidence/recordings/lag-core.json#rows/184",
+              "spec/evidence/recordings/lag-core.json#rows/185",
+              "spec/evidence/recordings/lag-core.json#rows/191",
+              "spec/evidence/recordings/lag-core.json#rows/193",
+              "spec/evidence/recordings/lag-core.json#rows/195"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/160",
+              "spec/evidence/recordings/lag-core.json#rows/161",
+              "spec/evidence/recordings/lag-core.json#rows/162",
+              "spec/evidence/recordings/lag-core.json#rows/163",
+              "spec/evidence/recordings/lag-core.json#rows/164",
+              "spec/evidence/recordings/lag-core.json#rows/165",
+              "spec/evidence/recordings/lag-core.json#rows/166",
+              "spec/evidence/recordings/lag-core.json#rows/167",
+              "spec/evidence/recordings/lag-core.json#rows/168",
+              "spec/evidence/recordings/lag-core.json#rows/169",
+              "spec/evidence/recordings/lag-core.json#rows/172",
+              "spec/evidence/recordings/lag-core.json#rows/176",
+              "spec/evidence/recordings/lag-core.json#rows/177",
+              "spec/evidence/recordings/lag-core.json#rows/180",
+              "spec/evidence/recordings/lag-core.json#rows/183",
+              "spec/evidence/recordings/lag-core.json#rows/186",
+              "spec/evidence/recordings/lag-core.json#rows/189",
+              "spec/evidence/recordings/lag-core.json#rows/190",
+              "spec/evidence/recordings/lag-core.json#rows/197",
+              "spec/evidence/recordings/lag-core.json#rows/198"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/160",
+              "spec/evidence/recordings/lag-core.json#rows/161",
+              "spec/evidence/recordings/lag-core.json#rows/162",
+              "spec/evidence/recordings/lag-core.json#rows/163",
+              "spec/evidence/recordings/lag-core.json#rows/164",
+              "spec/evidence/recordings/lag-core.json#rows/165",
+              "spec/evidence/recordings/lag-core.json#rows/166",
+              "spec/evidence/recordings/lag-core.json#rows/167",
+              "spec/evidence/recordings/lag-core.json#rows/168",
+              "spec/evidence/recordings/lag-core.json#rows/169",
+              "spec/evidence/recordings/lag-core.json#rows/171",
+              "spec/evidence/recordings/lag-core.json#rows/175",
+              "spec/evidence/recordings/lag-core.json#rows/179",
+              "spec/evidence/recordings/lag-core.json#rows/181",
+              "spec/evidence/recordings/lag-core.json#rows/187",
+              "spec/evidence/recordings/lag-core.json#rows/188",
+              "spec/evidence/recordings/lag-core.json#rows/192",
+              "spec/evidence/recordings/lag-core.json#rows/194",
+              "spec/evidence/recordings/lag-core.json#rows/196",
+              "spec/evidence/recordings/lag-core.json#rows/199"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [

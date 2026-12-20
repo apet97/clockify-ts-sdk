@@ -7,7 +7,7 @@ import {checkFilter,filterScan} from "./filters.mjs";
 import {rateCheck} from "./rate-scan.mjs";
 import {constrained,verifyFact} from "./observed.mjs";
 import {verifyScale} from "./scales.mjs";
-import {verifyMeasuredClears,verifyMeasuredDefaultClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredPaging,verifyMeasuredRepeat,verifyRedelivery,writeState} from "./measured.mjs";
+import {verifyLag,verifyMeasuredClears,verifyMeasuredDefaultClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredPaging,verifyMeasuredRepeat,verifyRedelivery,writeState} from "./measured.mjs";
 
 function observed(model,transitions,op,claim) {
     const {corpus,resources,ops}=model;
@@ -63,6 +63,7 @@ export function verifyAuthored(model,transitions,op,c) {
         if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
         return checked;
     }
+    if(c.label==="observed" && c.family==="lag")return verifyLag(model.corpus,op,c);
     if(c.label==="observed" && c.family==="pageSize")return verifyMeasuredPaging(model.corpus,op,c);
     if(c.label==="observed" && c.family==="nullability" && c.id.includes(".measured-null."))return verifyMeasuredNull(model.corpus,op,c);
     if(c.label==="observed" && c.family==="repeatSafe")return verifyMeasuredRepeat(model.corpus,op,c,model);

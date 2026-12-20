@@ -339,3 +339,71 @@ export function verifyMeasuredClears(corpus,op,c) {
     if(!equal(c.value,clearsOutcome(before,write,after,c.value.field)))fail("disagrees with the cited rows");
     return scanned(c,rows);
 }
+
+// Read-after-write visibility (feature "lag"). A write row carries
+// probe {write, change, id, field, value}; each read row carries probe {of,
+// read, atMs, sentMs, receivedMs} and keeps only the probed record. A claim covers every write
+// of its operation in one recording and one read path.
+export const LAG_PROBES_MS=Object.freeze([0,50,100,250,500,1000,2000,5000]);
+const LAG_READS={"by-id":"a single GET","list":"the list","search":"a filtered list"};
+
+function probedItem(row,id) {
+    const r=row.response;
+    if(Array.isArray(r))return r.find(x=>x?.id===id) ?? null;
+    return r && typeof r==="object" && r.id===id ? r : null;
+}
+
+export function lagShown(write,read) {
+    const {change,id,field,value}=write.probe;
+    if(change==="deleted")return read.status<300 ? probedItem(read,id)===null : read.status===404 || read.status===400;
+    const item=read.status<300 ? probedItem(read,id) : null;
+    if(!item)return false;
+    if(!field)return change==="created";
+    return equal(item[field],value);
+}
+
+export function lagStatement(v) {
+    const ms=v.visibleByMs===0?"on the first read, sent as soon as the write answered":
+        "on a read sent at most "+v.visibleByMs+" ms after the write answered";
+    return "After each of "+v.writes+" writes, "+LAG_READS[v.read]+" showed the "+v.change+" record "+ms+" (probes at "+
+        LAG_PROBES_MS.join(", ")+" ms); "+v.staleReads+" earlier reads did not.";
+}
+
+export function lagSummary(operationId,read,rows,all) {
+    const writes=[...all.entries()].filter(([,row])=>row.probe?.write===true && row.operationId===operationId);
+    if(!writes.length || writes.some(([,row])=>row.status>=300))return;
+    let visibleByMs=0,staleReads=0;
+    const change=writes[0][1].probe.change;
+    for(const [index,write] of writes) {
+        if(write.probe.change!==change)return;
+        const reads=rows.filter(o=>o.row.probe?.of===index && o.row.probe.read===read).map(o=>o.row)
+            .sort((a,b)=>a.probe.atMs-b.probe.atMs);
+        if(!reads.length || !equal(reads.map(r=>r.probe.atMs),LAG_PROBES_MS.slice(0,reads.length)))return;
+        const shown=reads.map(r=>lagShown(write,r));
+        if(!shown.at(-1) || shown.slice(0,-1).some(Boolean))return;
+        // The first read is sent as soon as the write answers. A later read
+        // counts from when it was sent, which a slow earlier answer delays.
+        const sent=reads.at(-1).probe.sentMs;
+        if(reads.length>1 && !(Number.isSafeInteger(sent) && sent>=reads.at(-1).probe.atMs))return;
+        visibleByMs=Math.max(visibleByMs,reads.length>1?sent:0);
+        staleReads+=reads.length-1;
+    }
+    return {read,change,writes:writes.length,visibleByMs,staleReads};
+}
+
+export function verifyLag(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"lag");
+    if(!op || c.id!==op.operationId+".lag."+c.value.read)fail("unexpected lag claim id");
+    const {run}=rows[0];
+    const {request,settings,state,...context}=c.context;
+    if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
+    // Every write of the operation and every read of this path that follows one must be cited.
+    const writes=new Set(run.rows.flatMap((row,i)=>row.probe?.write===true && row.operationId===op.operationId?[i]:[]));
+    const wanted=new Set(run.rows.flatMap((row,i)=>writes.has(i) || (writes.has(row.probe?.of) && row.probe.read===c.value.read)?[i]:[]));
+    const named=new Set(rows.map(o=>o.index));
+    if(wanted.size!==named.size || [...wanted].some(i=>!named.has(i)))fail("cites a partial probe");
+    const summary=lagSummary(op.operationId,c.value.read,rows,run.rows);
+    if(!summary || !equal(c.value,summary))fail("disagrees with the cited rows");
+    if(c.statement!==lagStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}

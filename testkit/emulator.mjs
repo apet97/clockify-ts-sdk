@@ -8,7 +8,7 @@ import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
-import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
+import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
@@ -293,7 +293,8 @@ export function createClockifyEmulator(options = {}, addon) {
     if (options.totalVisibility !== undefined && (!totals.length || options.visibilityDelayMs?.timeEntries !== undefined)) {
         throw new TypeError("Total visibility needs upper-bound, completed samples and no explicit timeEntries delay.");
     }
-    const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
+    // Without a recorded replay or explicit delays, reads follow the measured default lag.
+    const view = replica(clock, state, options.visibilityDelayMs ?? (measured ? {} : measuredVisibilityMs), samples, totals);
     // A change journal of record writes, read by the entity change lists.
     const journal = [];
     journal.since = clock.now();

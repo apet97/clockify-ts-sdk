@@ -122,3 +122,42 @@ test("a measured omission path reaches into arrays, and a one-item list read is 
     assert.equal(omittedFrom({m:[{costRate:{amount:1}}]},"m[0].costRate"),false);
     assert.equal(omittedFrom({},"timeEstimate.resetOption"),true);
 });
+
+import {lagShown,lagSummary,lagStatement} from "./measured.mjs";
+
+const lagWrite=(change,field,value)=>({operationId:"op",status:200,probe:{write:true,change,id:"a",field,value}});
+const lagRead=(of,read,atMs,status,response,sentMs=atMs)=>({operationId:"get",status,response,probe:{of,read,atMs,sentMs}});
+const lagRun=rows=>({rows:rows.map((row,index)=>({row,index})),all:rows});
+
+test("a lag summary takes the slowest write and counts stale reads before each change showed", () => {
+    const {rows,all}=lagRun([
+        lagWrite("updated","name","new"),
+        lagRead(0,"by-id",0,200,{id:"a",name:"old"}),
+        lagRead(0,"by-id",50,200,{id:"a",name:"new"},770),
+        lagWrite("updated","name","new"),
+        lagRead(3,"by-id",0,200,{id:"a",name:"new"}),
+        lagRead(3,"list",0,200,[]),
+        lagRead(3,"list",50,200,[]),
+        lagRead(3,"list",100,200,[{id:"a",name:"new"}]),
+    ]);
+    assert.deepEqual(lagSummary("op","by-id",rows,all),{read:"by-id",change:"updated",writes:2,visibleByMs:770,staleReads:1});
+    // The list was probed after one write only: the other write has no probe of that path.
+    assert.equal(lagSummary("op","list",rows,all),undefined);
+    assert.match(lagStatement({read:"list",change:"created",writes:10,visibleByMs:0,staleReads:0}),/on the first read/);
+});
+
+test("a lag probe that keeps reading after the change showed, or skips a probe step, is refused", () => {
+    const shownTwice=lagRun([lagWrite("created",null,null),lagRead(0,"by-id",0,200,{id:"a"}),lagRead(0,"by-id",50,200,{id:"a"})]);
+    assert.equal(lagSummary("op","by-id",shownTwice.rows,shownTwice.all),undefined);
+    const skipped=lagRun([lagWrite("created",null,null),lagRead(0,"by-id",0,404,{code:404}),lagRead(0,"by-id",100,200,{id:"a"})]);
+    assert.equal(lagSummary("op","by-id",skipped.rows,skipped.all),undefined);
+});
+
+test("a deletion shows as a missing record or a refusal, a creation only as the record itself", () => {
+    const deleted=lagWrite("deleted",null,null),created=lagWrite("created",null,null);
+    assert.equal(lagShown(deleted,{status:400,response:{code:501}}),true);
+    assert.equal(lagShown(deleted,{status:200,response:[{id:"a"}]}),false);
+    assert.equal(lagShown(deleted,{status:200,response:[]}),true);
+    assert.equal(lagShown(created,{status:200,response:[{id:"b"}]}),false);
+    assert.equal(lagShown(created,{status:200,response:{id:"a"}}),true);
+});
