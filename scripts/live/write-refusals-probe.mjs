@@ -1,11 +1,12 @@
 #!/usr/bin/env node
+// (Recordings made before the rename name their producer scripts/live/write-errors-probe.mjs.)
 // Measures how Clockify refuses writes: an empty body, each required field left out, a well-formed or malformed ID that
 // names no record in the path, an unknown or archived record named in the body, a duplicate name, and the same valid
 // write sent with the admin, project manager, team manager and member API keys. One area per run (--area), developer
 // workspace only. Every record it makes is named zz-measure-m-errors2-… and removed again; records Clockify keeps
 // (approval request history) are left as the owner allowed.
 //
-// Usage: node scripts/live/write-errors-probe.mjs --area <name> --out <file>
+// Usage: node scripts/live/write-refusals-probe.mjs --area <name> --out <file>
 // Keys come from ~/clockify-platform/.local/env.addon (or the environment) and are never written.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

@@ -66,25 +66,10 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "code": 501,
         "message": "Category name is required"
     },
-    "holidays.create": {
-        "status": 400,
-        "code": 501,
-        "message": "must not be blank"
-    },
-    "holidays.update": {
-        "status": 400,
-        "code": 501,
-        "message": "must not be null"
-    },
     "invoiceItems.create": {
         "status": 400,
         "code": 501,
         "message": "Description is required."
-    },
-    "invoiceItems.import": {
-        "status": 400,
-        "code": 501,
-        "message": "Project filter is required."
     },
     "invoicePayments.create": {
         "status": 400,
@@ -96,11 +81,6 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "code": 501,
         "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
     },
-    "invoices.update": {
-        "status": 400,
-        "code": 501,
-        "message": "Currency is required"
-    },
     "invoices.updateStatus": {
         "status": 400,
         "code": 501,
@@ -110,11 +90,6 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "status": 400,
         "code": 501,
         "message": "must not be null"
-    },
-    "scheduling.createRecurring": {
-        "status": 400,
-        "code": 501,
-        "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
     },
     "scheduling.publish": {
         "status": 400,
@@ -186,20 +161,10 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "code": 501,
         "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
     },
-    "users.removeRole": {
-        "status": 400,
-        "code": 501,
-        "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
-    },
     "webhooks.create": {
         "status": 400,
         "code": 501,
         "message": "must not be blank"
-    },
-    "webhooks.update": {
-        "status": 400,
-        "code": 501,
-        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
     },
     "workspaces.addLimitedUsersWithInfo": {
         "status": 400,

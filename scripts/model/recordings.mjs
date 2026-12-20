@@ -85,7 +85,7 @@ function measuredUnits(data) {
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
-        // A row sent with another role's key (scripts/live/write-errors-probe.mjs) names that role.
+        // A row sent with another role's key (scripts/live/write-refusals-probe.mjs) names that role.
         if(row.role!==undefined && !["admin","member","team_manager","project_manager"].includes(row.role)) throw new Error("Invalid measured row role");
         return {case:name,operationId,method,path,status,request,response,role:row.role??role,plan,tokenType,environment:"developer",
             ...(entity?{entity}:{})};
