@@ -138,10 +138,31 @@
       {
         "id": "updateTaskOnProject.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-projects.json#rows/40",
+              "spec/evidence/recordings/repeats-projects.json#rows/41",
+              "spec/evidence/recordings/repeats-projects.json#rows/42",
+              "spec/evidence/recordings/repeats-projects.json#rows/43"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

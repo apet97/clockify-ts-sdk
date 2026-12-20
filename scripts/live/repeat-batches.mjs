@@ -532,11 +532,12 @@ export const batches = {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
             return call("cleanup.project", "deleteProject", { projectId: pid });
         });
-        const week = "2017-07-10";
-        const e = await call("setup.entry", "postWorkspacesWorkspaceIdTimeEntries", {}, { body: { start: week + "T09:00:00Z", end: week + "T10:00:00Z", projectId: pid, description: mark } });
+        // The owner's week starts on Wednesday (Europe/Belgrade): 2017-07-19 opens a week no earlier run submitted.
+        const week = "2017-07-19";
+        const e = await call("setup.entry", "postWorkspacesWorkspaceIdTimeEntries", {}, { body: { start: "2017-07-20T09:00:00Z", end: "2017-07-20T10:00:00Z", projectId: pid, description: mark } });
         if (ok(e)) made.push(() => call("cleanup.entry", "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: e.data.id }));
-        const read = { op: "getApprovalRequests", query: { "page-size": "200" }, pick: (list) => (Array.isArray(list) ? list : []).filter((a) => JSON.stringify(a).includes(week)) };
-        const body = { periodStart: week + "T00:00:00Z", period: "WEEKLY", type: "TIMESHEET" };
+        const read = { op: "getApprovalRequests", query: { "page-size": "200" }, pick: (list) => (Array.isArray(list) ? list : []).filter((a) => JSON.stringify(a).includes("2017-07-1")) };
+        const body = { periodStart: "2017-07-18T22:00:00Z", period: "WEEKLY", type: "TIMESHEET" };
         const submitted = await call("setup.submit", "submitApprovalRequest", {}, { body });
         const aid = submitted.data?.id;
         if (aid) await call("setup.withdraw", "updateApprovalRequest", { approvalRequestId: aid }, { body: { state: "WITHDRAWN_SUBMISSION" } });
@@ -544,5 +545,32 @@ export const batches = {
         if (aid) await call("setup.withdraw-2", "updateApprovalRequest", { approvalRequestId: aid }, { body: { state: "WITHDRAWN_SUBMISSION" } });
         await twice("approval.resubmit-for-user", "resubmitEntriesForApprovalForUser", { userId: me }, { body }, read);
         if (aid) await call("cleanup.withdraw", "updateApprovalRequest", { approvalRequestId: aid }, { body: { state: "WITHDRAWN_SUBMISSION" } });
+    },
+
+    async approvals3({ call, twice, made, mark, me, allowApprovals }) {
+        if (!allowApprovals) throw new Error("approval requests stay in the workspace: run with --allow-permanent-approval-history");
+        const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: false } });
+        const pid = project.data.id;
+        made.push(async () => {
+            await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
+            return call("cleanup.project", "deleteProject", { projectId: pid });
+        });
+        const entry = async (day) => {
+            const e = await call("setup.entry", "postWorkspacesWorkspaceIdTimeEntries", {}, { body: { start: day + "T09:00:00Z", end: day + "T10:00:00Z", projectId: pid, description: mark } });
+            if (ok(e)) made.push(() => call("cleanup.entry", "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: e.data.id }));
+        };
+        // Owner weeks start on Wednesday (Europe/Belgrade). A pending request gets a new entry, then the resubmit.
+        for (const [label, op, params, start, days] of [
+            ["approval.resubmit", "resubmitEntriesForApproval", {}, "2017-07-25T22:00:00Z", ["2017-07-27", "2017-07-28"]],
+            ["approval.resubmit-for-user", "resubmitEntriesForApprovalForUser", { userId: me }, "2017-08-01T22:00:00Z", ["2017-08-03", "2017-08-04"]],
+        ]) {
+            await entry(days[0]);
+            const body = { periodStart: start, period: "WEEKLY", type: "TIMESHEET" };
+            const submitted = await call("setup.submit", "submitApprovalRequest", {}, { body });
+            await entry(days[1]);
+            const read = { op: "getApprovalRequests", query: { "page-size": "200" }, pick: (list) => (Array.isArray(list) ? list : []).filter((a) => JSON.stringify(a).includes(start.slice(0, 10))) };
+            await twice(label, op, params, { body }, read);
+            if (submitted.data?.id) made.push(() => call("cleanup.withdraw", "updateApprovalRequest", { approvalRequestId: submitted.data.id }, { body: { state: "WITHDRAWN_SUBMISSION" } }));
+        }
     },
 };

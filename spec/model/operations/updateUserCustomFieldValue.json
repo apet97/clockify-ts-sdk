@@ -82,10 +82,31 @@
       {
         "id": "updateUserCustomFieldValue.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 201.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-projects.json#rows/73",
+              "spec/evidence/recordings/repeats-projects.json#rows/74",
+              "spec/evidence/recordings/repeats-projects.json#rows/75",
+              "spec/evidence/recordings/repeats-projects.json#rows/76"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 201
+          }
+        }
       }
     ]
   }
