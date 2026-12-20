@@ -317,6 +317,29 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
     assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
 });
 
+test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {
+    const e = createClockifyEmulator();
+    const project = e.fixtures.projects.public.id;
+    const tag = await json(submit(e, "/tags", { name: "Sprint" }), 201);
+    const client = await json(submit(e, "/clients", { name: "Acme" }), 201);
+    const task = await json(submit(e, "/projects/" + project + "/tasks", { name: "Plan" }), 201);
+    const entry = await json(submit(e, "/time-entries", { ...minute, projectId: project }), 201);
+    for (const [route, body, message] of [["/tags/" + tag.id, { archived: true }, "Tag name is required"],
+        ["/tags/" + tag.id, { name: "", archived: true }, "Tag name is required"],
+        ["/clients/" + client.id, { archived: true }, "Client name is required"],
+        ["/projects/" + project + "/tasks/" + task.id, { status: "DONE" }, "Task name is required"]]) {
+        assert.deepEqual(await json(submit(e, route, body, "PUT"), 400), { code: 501, message }, route);
+    }
+    const refused = await json(submit(e, "/time-entries/" + entry.id, { end: minute.end, projectId: project }, "PUT"), 400);
+    assert.equal(refused.code, 501);
+    assert.match(refused.message, /^You entered invalid value for field : \[start\]/);
+    assert.equal((await json(get(e, "/tags/" + tag.id), 200)).archived, false);
+    assert.equal((await json(submit(e, "/tags/" + tag.id, { name: "Sprint", archived: true }, "PUT"), 200)).archived, true);
+    const member = createClockifyEmulator({ role: "member" });
+    const refusal = await json(submit(member, "/tags/" + member.fixtures.tag.id, { archived: true }, "PUT"), 501);
+    assert.equal(refusal.code, "emulator_unknown");
+});
+
 test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {
     for (const role of ["owner", "team_manager", "project_manager", "member"]) {
         const e = createClockifyEmulator({ role, scenarios: ["approved"] });

@@ -48,6 +48,28 @@ function absentAnswer(missing) {
     return json(400, { code: 501, message }, {}, "observed");
 }
 
+// Measured with the owner's API key (spec/evidence/recordings/replace-updates.json): a PUT that omits the field the
+// replace needs answers 400, code 501, and changes nothing. A tag's empty name is refused the same way.
+const replaceStart = "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be " +
+    "empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the " +
+    "[start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
+const replaceNeeds = {
+    "tags.update": { field: "name", table: "tags", id: "tagId", message: "Tag name is required", empty: true },
+    "clients.update": { field: "name", table: "clients", id: "clientId", message: "Client name is required" },
+    "tasks.update": { field: "name", table: "tasks", id: "taskId", message: "Task name is required" },
+    "timeEntries.update": { field: "start", table: "entries", id: "timeEntryId", message: replaceStart },
+};
+
+// The measured refusal of a replace update without its needed field, for a record the caller can see; else undefined.
+function replaceRefusal(route, body, seed) {
+    const need = replaceNeeds[route.action];
+    if (!need || !body || typeof body !== "object" || Array.isArray(body)) return undefined;
+    const value = body[need.field];
+    if (value !== undefined && !(need.empty && value === "")) return undefined;
+    if (!seed[need.table].some(row => row.id === route.params[need.id])) return undefined;
+    return json(400, { code: 501, message: need.message }, {}, "observed");
+}
+
 class ConnectionClosed extends TypeError {
     code = "ECONNRESET";
 }
@@ -404,6 +426,10 @@ export function createClockifyEmulator(options = {}, addon) {
                 !state.customFields.some(field => field.id === item?.customFieldId && field.entityType === "TIMEENTRY"))) {
             return finish(unknown("No recording shows a time-entry value for a custom field the workspace does not have."), prediction);
         }
+        // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
+        const refusedReplace = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
+            replaceRefusal(route, request.body, seed);
+        if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
