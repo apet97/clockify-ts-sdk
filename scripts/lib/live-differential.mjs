@@ -61,12 +61,11 @@ export function schemaFieldPaths(spec, rootSchema, { maxDepth = DEFAULT_MAX_DEPT
             }
         }
 
+        // Open means the schema admits fields this walk cannot name: extra properties, or no declared properties at all.
         const additional = node.additionalProperties;
-        if (additional === true || (additional && typeof additional === "object")) {
+        if (additional === true || (additional && typeof additional === "object") ||
+            (!hasProperties && (node.type === "object" || node.type === undefined))) {
             openPaths.add(prefix);
-        } else if (!hasProperties && (node.type === "object" || node.type === undefined)) {
-            const isScalar = typeof node.type === "string" && node.type !== "object";
-            if (!isScalar) openPaths.add(prefix);
         }
     };
 
@@ -97,29 +96,17 @@ export function wireFieldPaths(value, { maxDepth = DEFAULT_MAX_DEPTH } = {}) {
 }
 
 function isCoveredByOpenPath(path, openPaths) {
-    if (openPaths.has(path)) return true;
-    for (const open of openPaths) {
-        if (open === "") return true;
-        if (path.startsWith(`${open}.`) || path.startsWith(`${open}[]`)) return true;
-    }
-    return false;
+    return openPaths.has(path) || [...openPaths].some((open) =>
+        open === "" || path.startsWith(`${open}.`) || path.startsWith(`${open}[]`));
 }
 
 export function diffOperation({ spec, schema, body, maxDepth = DEFAULT_MAX_DEPTH }) {
     const { paths: schemaPaths, openPaths } = schemaFieldPaths(spec, schema, { maxDepth });
     const wirePaths = wireFieldPaths(body, { maxDepth });
 
-    const missingFromSchema = [];
-    for (const path of wirePaths) {
-        if (schemaPaths.has(path)) continue;
-        if (isCoveredByOpenPath(path, openPaths)) continue;
-        missingFromSchema.push(path);
-    }
-
-    const schemaOnly = [];
-    for (const path of schemaPaths) {
-        if (!wirePaths.has(path)) schemaOnly.push(path);
-    }
+    const missingFromSchema = [...wirePaths]
+        .filter((path) => !schemaPaths.has(path) && !isCoveredByOpenPath(path, openPaths));
+    const schemaOnly = [...schemaPaths].filter((path) => !wirePaths.has(path));
 
     return {
         missingFromSchema: missingFromSchema.sort(),
