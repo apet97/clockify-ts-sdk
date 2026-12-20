@@ -1,0 +1,2212 @@
+{
+ "description": "Answers of developer.clockify.me to one add-on installation token whose manifest declared only the nine listed scopes. Each official operation was called once with placeholder IDs and, for writes, an empty JSON body. getAuditLogs was not called: the token names no audit-log URL. controls: valid-body creates with the same token, read back with the owner API key and removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:55:08.341Z",
+ "producer": "scripts/live/addon-token-probe.mjs scopes",
+ "context": {
+  "role": null,
+  "installedBy": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "addon",
+  "workspaceSettings": {
+   "before": {
+    "plan": "ENTERPRISE_YEAR_2021",
+    "settings": {
+     "timeRoundingInReports": false,
+     "onlyAdminsSeeBillableRates": true,
+     "activeBillableHours": true,
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsSeeDashboard": false,
+     "defaultBillableProjects": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "round": {
+      "round": "Round to nearest",
+      "minutes": "15"
+     },
+     "projectFavorites": true,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "projectPickerSpecialFilter": false,
+     "forceProjects": true,
+     "forceTasks": false,
+     "forceTags": false,
+     "forceDescription": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "trackTimeDownToSecond": true,
+     "projectGroupingLabel": "CLIENT",
+     "adminOnlyPages": [],
+     "automaticLock": null,
+     "onlyAdminsCreateTag": false,
+     "timeApprovalEnabled": true,
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "screenshotsEnabled": false,
+     "highResolutionScreenshots": false,
+     "locationsEnabled": true,
+     "onlyAdminsCreateTask": false,
+     "timeTrackingMode": "DEFAULT",
+     "taskBillableEnabled": false,
+     "taskRateEnabled": false,
+     "invoicingEnabled": true,
+     "expensesEnabled": true,
+     "schedulingEnabled": true,
+     "companyAddress": "",
+     "canManagerEditUsersTime": false,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "auditLogSettings": {
+      "timeEntryStartedRecording": null,
+      "projectStartedRecording": null,
+      "clientStartedRecording": null,
+      "tagStartedRecording": null,
+      "expensesStartedRecording": null,
+      "auditEnabled": false,
+      "timeEntryAuditing": false,
+      "projectAuditing": false,
+      "clientAuditing": false,
+      "tagAuditing": false,
+      "expensesAuditing": false
+     },
+     "schedulingSettings": {
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS",
+      "canSeeBillableAndCostAmount": false
+     },
+     "kioskEnabled": false,
+     "kioskAuthType": null,
+     "kioskProjectsAndTasksEnabled": false,
+     "kioskAutologinEnabled": false,
+     "canManagerLaunchKiosk": false,
+     "kioskPhotoCaptureEnabled": false,
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "favoriteEntriesEnabled": false,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "weekStart": "MONDAY",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "overtimeCalculationPeriod": "DAILY",
+     "decimalFormat": false,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateTasks": "EVERYONE",
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE"
+     },
+     "projectLabel": "project",
+     "taskLabel": "task",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ],
+     "isCostRateActive": true,
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "isProjectPublicByDefault": true
+    }
+   },
+   "after": {
+    "plan": "ENTERPRISE_YEAR_2021",
+    "settings": {
+     "timeRoundingInReports": false,
+     "onlyAdminsSeeBillableRates": true,
+     "activeBillableHours": true,
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsSeeDashboard": false,
+     "defaultBillableProjects": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "round": {
+      "round": "Round to nearest",
+      "minutes": "15"
+     },
+     "projectFavorites": true,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "projectPickerSpecialFilter": false,
+     "forceProjects": true,
+     "forceTasks": false,
+     "forceTags": false,
+     "forceDescription": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "trackTimeDownToSecond": true,
+     "projectGroupingLabel": "CLIENT",
+     "adminOnlyPages": [],
+     "automaticLock": null,
+     "onlyAdminsCreateTag": false,
+     "timeApprovalEnabled": true,
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "screenshotsEnabled": false,
+     "highResolutionScreenshots": false,
+     "locationsEnabled": true,
+     "onlyAdminsCreateTask": false,
+     "timeTrackingMode": "DEFAULT",
+     "taskBillableEnabled": false,
+     "taskRateEnabled": false,
+     "invoicingEnabled": true,
+     "expensesEnabled": true,
+     "schedulingEnabled": true,
+     "companyAddress": "",
+     "canManagerEditUsersTime": false,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "auditLogSettings": {
+      "timeEntryStartedRecording": null,
+      "projectStartedRecording": null,
+      "clientStartedRecording": null,
+      "tagStartedRecording": null,
+      "expensesStartedRecording": null,
+      "auditEnabled": false,
+      "timeEntryAuditing": false,
+      "projectAuditing": false,
+      "clientAuditing": false,
+      "tagAuditing": false,
+      "expensesAuditing": false
+     },
+     "schedulingSettings": {
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS",
+      "canSeeBillableAndCostAmount": false
+     },
+     "kioskEnabled": false,
+     "kioskAuthType": null,
+     "kioskProjectsAndTasksEnabled": false,
+     "kioskAutologinEnabled": false,
+     "canManagerLaunchKiosk": false,
+     "kioskPhotoCaptureEnabled": false,
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "favoriteEntriesEnabled": false,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "weekStart": "MONDAY",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "overtimeCalculationPeriod": "DAILY",
+     "decimalFormat": false,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateTasks": "EVERYONE",
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE"
+     },
+     "projectLabel": "project",
+     "taskLabel": "task",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ],
+     "isCostRateActive": true,
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "isProjectPublicByDefault": true
+    }
+   }
+  }
+ },
+ "scopes": [
+  "CLIENT_READ",
+  "EXPENSE_READ",
+  "PROJECT_READ",
+  "REPORTS_READ",
+  "TAG_WRITE",
+  "TASK_READ",
+  "TIME_ENTRY_READ",
+  "USER_READ",
+  "WORKSPACE_READ"
+ ],
+ "answers": [
+  {
+   "operation": "files.uploadImage",
+   "method": "POST",
+   "path": "/file/image",
+   "service": "regular",
+   "partial": {
+    "status": 415,
+    "code": 3000,
+    "message": "Content-Type 'application/json' is not supported"
+   }
+  },
+  {
+   "operation": "users.getCurrentUser",
+   "method": "GET",
+   "path": "/user",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "workspaces.list",
+   "method": "GET",
+   "path": "/workspaces",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "workspaces.create",
+   "method": "POST",
+   "path": "/workspaces",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "The name must contain 1-50 characters. Links or special formatting is not allowed."
+   }
+  },
+  {
+   "operation": "workspaces.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "webhooks.listForAddon",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "approvals.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission APPROVAL_READ.\""
+   }
+  },
+  {
+   "operation": "approvals.submit",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   }
+  },
+  {
+   "operation": "approvals.resubmit",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   }
+  },
+  {
+   "operation": "approvals.submitForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   }
+  },
+  {
+   "operation": "approvals.resubmitForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   }
+  },
+  {
+   "operation": "approvals.submitForUserWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   }
+  },
+  {
+   "operation": "approvals.updateStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   }
+  },
+  {
+   "operation": "approvals.submitWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   }
+  },
+  {
+   "operation": "clients.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "clients.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Client name is required"
+   }
+  },
+  {
+   "operation": "clients.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "clients.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Client name is required"
+   }
+  },
+  {
+   "operation": "clients.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission CLIENT_WRITE.\""
+   }
+  },
+  {
+   "operation": "workspaces.updateCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/cost-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Amount is required"
+   }
+  },
+  {
+   "operation": "customFields.listForWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_READ.\""
+   }
+  },
+  {
+   "operation": "customFields.createForWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3002,
+    "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+   }
+  },
+  {
+   "operation": "customFields.updateForWorkspace",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Name can't be empty"
+   }
+  },
+  {
+   "operation": "customFields.deleteForWorkspace",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "entityChangesExperimental.listCreated",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'type' for method parameter type List is not present"
+   }
+  },
+  {
+   "operation": "entityChangesExperimental.listDeleted",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'type' for method parameter type List is not present"
+   }
+  },
+  {
+   "operation": "entityChangesExperimental.listUpdated",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'type' for method parameter type List is not present"
+   }
+  },
+  {
+   "operation": "expenses.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "expenses.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "service": "regular",
+   "partial": {
+    "status": 415,
+    "code": 3000,
+    "message": "Content-Type 'application/json' is not supported"
+   }
+  },
+  {
+   "operation": "expenseCategories.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "expenseCategories.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Category name is required"
+   }
+  },
+  {
+   "operation": "expenseCategories.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Category name is required"
+   }
+  },
+  {
+   "operation": "expenseCategories.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+   }
+  },
+  {
+   "operation": "expenseCategories.archive",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+   }
+  },
+  {
+   "operation": "expenses.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Expense doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "expenses.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "service": "regular",
+   "partial": {
+    "status": 415,
+    "code": 3000,
+    "message": "Content-Type 'application/json' is not supported"
+   }
+  },
+  {
+   "operation": "expenses.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "service": "regular",
+   "partial": {
+    "status": 404,
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000002' not found"
+   }
+  },
+  {
+   "operation": "expenses.downloadReceipt",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+   "service": "regular",
+   "partial": {
+    "status": 404,
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000002' not found"
+   }
+  },
+  {
+   "operation": "holidays.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+   }
+  },
+  {
+   "operation": "holidays.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "holidays.listInPeriod",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/holidays/in-period",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'assigned-to' for method parameter type String is not present"
+   }
+  },
+  {
+   "operation": "holidays.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "holidays.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+   }
+  },
+  {
+   "operation": "workspaces.updateBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/hourly-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "invoices.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+   }
+  },
+  {
+   "operation": "invoices.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Client id is required"
+   }
+  },
+  {
+   "operation": "invoices.filter",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+   }
+  },
+  {
+   "operation": "invoiceSettings.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+   }
+  },
+  {
+   "operation": "invoiceSettings.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "invoices.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+   }
+  },
+  {
+   "operation": "invoices.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "invoices.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+   }
+  },
+  {
+   "operation": "invoices.duplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+   }
+  },
+  {
+   "operation": "invoices.export",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'userLocale' for method parameter type String is not present"
+   }
+  },
+  {
+   "operation": "invoiceItems.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Unit price is required."
+   }
+  },
+  {
+   "operation": "invoiceItems.import",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field: [timeEntryGroupType]. This field can't be empty and can't be null. Make sure that every value representing: [timeEntryGroupType] must be from the following set: SINGLE_ITEM, GROUPED, DETAILED."
+   }
+  },
+  {
+   "operation": "invoiceItems.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3000,
+    "message": "Method parameter 'order': Failed to convert value of type 'java.lang.String' to required type 'int'; For input string: \"000000000000000000000002\""
+   }
+  },
+  {
+   "operation": "invoicePayments.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+   }
+  },
+  {
+   "operation": "invoicePayments.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [paymentDate]. Values that represent [paymentDate] can't be null and can't be empty. Please make sure that the [paymentDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [paymentDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "invoicePayments.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+   }
+  },
+  {
+   "operation": "invoices.updateStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+   }
+  },
+  {
+   "operation": "workspaces.addLimitedUsersWithInfo",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/limited-users",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be empty"
+   }
+  },
+  {
+   "operation": "memberProfiles.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "memberProfiles.update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission USER_WRITE.\""
+   }
+  },
+  {
+   "operation": "projects.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "projects.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Project name is required"
+   }
+  },
+  {
+   "operation": "projects.createFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Template project id is required."
+   }
+  },
+  {
+   "operation": "projects.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "projects.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+   }
+  },
+  {
+   "operation": "projects.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+   }
+  },
+  {
+   "operation": "customFields.listForProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_READ.\""
+   }
+  },
+  {
+   "operation": "customFields.updateForProject",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_WRITE.\""
+   }
+  },
+  {
+   "operation": "customFields.removeFromProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_WRITE.\""
+   }
+  },
+  {
+   "operation": "projects.updateEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+   }
+  },
+  {
+   "operation": "projects.setMembers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+   }
+  },
+  {
+   "operation": "projects.updateMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Memberships are required"
+   }
+  },
+  {
+   "operation": "tasks.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "service": "regular",
+   "partial": {
+    "status": 404,
+    "code": 501,
+    "message": "PROJECT with ID '000000000000000000000002' not found"
+   }
+  },
+  {
+   "operation": "tasks.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Task name is required"
+   }
+  },
+  {
+   "operation": "tasks.updateCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Amount is required"
+   }
+  },
+  {
+   "operation": "tasks.updateBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "tasks.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "tasks.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Task name is required"
+   }
+  },
+  {
+   "operation": "tasks.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TASK_WRITE.\""
+   }
+  },
+  {
+   "operation": "projects.updateTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+   }
+  },
+  {
+   "operation": "projects.updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Amount is required"
+   }
+  },
+  {
+   "operation": "projects.updateUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Amount is required"
+   }
+  },
+  {
+   "operation": "scheduling.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'start' for method parameter type String is not present"
+   }
+  },
+  {
+   "operation": "schedulingDeprecated.getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'start' for method parameter type String is not present"
+   }
+  },
+  {
+   "operation": "scheduling.listPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "scheduling.listOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'start' for method parameter type String is not present"
+   }
+  },
+  {
+   "operation": "scheduling.publish",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "scheduling.createRecurring",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "scheduling.updateRecurring",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "scheduling.deleteRecurring",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "service": "regular",
+   "partial": {
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "operation": "scheduling.changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "service": "regular",
+   "partial": {
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "operation": "scheduling.getUsersCapacityFiltered",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "scheduling.getUserCapacity",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'start' for method parameter type String is not present"
+   }
+  },
+  {
+   "operation": "scheduling.copy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "tags.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TAG_READ.\""
+   }
+  },
+  {
+   "operation": "tags.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Tag name is required"
+   }
+  },
+  {
+   "operation": "tags.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TAG_READ.\""
+   }
+  },
+  {
+   "operation": "tags.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Tag name is required"
+   }
+  },
+  {
+   "operation": "tags.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "templateDeprecated.getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "templateDeprecated.createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3002,
+    "message": "JSON parse error: Cannot deserialize value of type `java.util.ArrayList<TemplateRequest>` from Object value (token `JsonToken.START_OBJECT`)"
+   }
+  },
+  {
+   "operation": "templateDeprecated.getTemplate",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "templateDeprecated.update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Name is required"
+   }
+  },
+  {
+   "operation": "templateDeprecated.delete1",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "service": "regular",
+   "partial": {
+    "status": 500,
+    "code": 500,
+    "message": "Internal server error."
+   }
+  },
+  {
+   "operation": "timeEntries.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+   }
+  },
+  {
+   "operation": "timeEntries.getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "At least one time entry must be provided."
+   }
+  },
+  {
+   "operation": "timeEntries.markInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "At least one time entry must be provided."
+   }
+  },
+  {
+   "operation": "timeEntries.listInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "timeEntries.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "timeEntries.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "timeEntries.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+   }
+  },
+  {
+   "operation": "balanceAssignment.createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Policy is required"
+   }
+  },
+  {
+   "operation": "balanceAssignment.getBalanceAssignmentsForUserAndPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+   }
+  },
+  {
+   "operation": "balanceAssignment.updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "balanceAssignment.deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3002,
+    "message": "Required request body is missing."
+   }
+  },
+  {
+   "operation": "balances.listForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+   }
+  },
+  {
+   "operation": "balances.update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be empty"
+   }
+  },
+  {
+   "operation": "balances.getForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+   }
+  },
+  {
+   "operation": "timeOffPolicies.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+   }
+  },
+  {
+   "operation": "timeOffPolicies.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "timeOffPolicies.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+   }
+  },
+  {
+   "operation": "timeOffPolicies.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Name is required"
+   }
+  },
+  {
+   "operation": "timeOffPolicies.updateStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+   }
+  },
+  {
+   "operation": "timeOffPolicies.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+   }
+  },
+  {
+   "operation": "timeOff.submit",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "timeOff.changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   }
+  },
+  {
+   "operation": "timeOff.withdraw",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "service": "regular",
+   "partial": {
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "operation": "timeOff.submitForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "timeOff.list",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+   }
+  },
+  {
+   "operation": "userGroups.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission GROUP_READ.\""
+   }
+  },
+  {
+   "operation": "userGroups.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "User group name is required"
+   }
+  },
+  {
+   "operation": "userGroups.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "User group name is required"
+   }
+  },
+  {
+   "operation": "userGroups.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+   }
+  },
+  {
+   "operation": "userGroups.addMembers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+   }
+  },
+  {
+   "operation": "userGroups.removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+   }
+  },
+  {
+   "operation": "timeEntries.listForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "timeEntries.createForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+   }
+  },
+  {
+   "operation": "timeEntries.startTimer",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3002,
+    "message": "JSON parse error: Cannot deserialize value of type `java.util.ArrayList<UpdateTimeEntryBulkRequest>` from Object value (token `JsonToken.START_OBJECT`)"
+   }
+  },
+  {
+   "operation": "timeEntries.updateForUser",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   }
+  },
+  {
+   "operation": "timeEntries.deleteMany",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3001,
+    "message": "Required request parameter 'time-entry-ids' for method parameter type List is not present"
+   }
+  },
+  {
+   "operation": "timeEntries.duplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+   }
+  },
+  {
+   "operation": "users.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "workspaces.addUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be blank"
+   }
+  },
+  {
+   "operation": "users.filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "workspaces.updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, INACTIVE."
+   }
+  },
+  {
+   "operation": "workspaceDeprecated.removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+   }
+  },
+  {
+   "operation": "workspaces.updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Amount is required"
+   }
+  },
+  {
+   "operation": "users.updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_WRITE.\""
+   }
+  },
+  {
+   "operation": "workspaces.updateUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be null"
+   }
+  },
+  {
+   "operation": "users.findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "service": "regular",
+   "partial": {
+    "status": 200
+   }
+  },
+  {
+   "operation": "users.giveRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Entity id must be present"
+   }
+  },
+  {
+   "operation": "users.removeRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 3002,
+    "message": "Required request body is missing."
+   }
+  },
+  {
+   "operation": "webhooks.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "webhooks.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be blank"
+   }
+  },
+  {
+   "operation": "webhooks.get",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "webhooks.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "must not be blank"
+   }
+  },
+  {
+   "operation": "webhooks.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "webhooks.searchLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "service": "regular",
+   "partial": {
+    "status": 400,
+    "code": 501,
+    "message": "Webhook doesn't belong to Workspace"
+   }
+  },
+  {
+   "operation": "webhooks.updateToken",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/token",
+   "service": "regular",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "API is not accessible."
+   }
+  },
+  {
+   "operation": "sharedReports.view",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "service": "reports",
+   "partial": {
+    "status": 404,
+    "code": 404,
+    "message": "NOT FOUND"
+   }
+  },
+  {
+   "operation": "reports.attendance",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/attendance",
+   "service": "reports",
+   "partial": {
+    "status": 400,
+    "code": 400,
+    "message": "generateAttendanceReport.arg1.dateRangeEnd: Field dateRangeEnd is required, generateAttendanceReport.arg1.dateRangeStart: Field dateRangeStart is required"
+   }
+  },
+  {
+   "operation": "reports.detailed",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/detailed",
+   "service": "reports",
+   "partial": {
+    "status": 400,
+    "code": 400,
+    "message": "generateDetailedReport.arg1.dateRangeStart: Field dateRangeStart is required, generateDetailedReport.arg1.dateRangeEnd: Field dateRangeEnd is required"
+   }
+  },
+  {
+   "operation": "expenseReport.generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "service": "reports",
+   "partial": {
+    "status": 400,
+    "code": 400,
+    "message": "generateDetailedReportV1.arg1.dateRangeEnd: Field dateRangeEnd is required, generateDetailedReportV1.arg1.dateRangeStart: Field dateRangeStart is required"
+   }
+  },
+  {
+   "operation": "reports.summary",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/summary",
+   "service": "reports",
+   "partial": {
+    "status": 400,
+    "code": 400,
+    "message": "generateSummaryReport.arg1.dateRangeStart: Field dateRangeStart is required, generateSummaryReport.arg1.dateRangeEnd: Field dateRangeEnd is required"
+   }
+  },
+  {
+   "operation": "reports.weekly",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/weekly",
+   "service": "reports",
+   "partial": {
+    "status": 400,
+    "code": 400,
+    "message": "generateWeeklyReport.arg1.dateRangeEnd: Field dateRangeEnd is required, generateWeeklyReport.arg1.dateRangeStart: Field dateRangeStart is required"
+   }
+  },
+  {
+   "operation": "sharedReports.list",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "service": "reports",
+   "partial": {
+    "status": 403,
+    "code": 403,
+    "message": "You don't have a permission for that action"
+   }
+  },
+  {
+   "operation": "sharedReports.create",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "service": "reports",
+   "partial": {
+    "status": 400,
+    "code": 400,
+    "message": "Cannot invoke \"com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()\" because \"this.filter\" is null"
+   }
+  },
+  {
+   "operation": "sharedReports.update",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "service": "reports",
+   "partial": {
+    "status": 400,
+    "code": 400,
+    "message": "updateSharedReportV1.arg0.name: Name can't be empty."
+   }
+  },
+  {
+   "operation": "sharedReports.delete",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "service": "reports",
+   "partial": {
+    "status": 401,
+    "code": 401,
+    "message": "Addon with id <id> does not have permission REPORTS_WRITE."
+   }
+  }
+ ],
+ "controls": [
+  {
+   "operation": "clients.create",
+   "method": "POST",
+   "scopeDeclared": false,
+   "status": 401,
+   "code": 401,
+   "message": "\"Addon with id <id> does not have permission CLIENT_WRITE.\"",
+   "landed": false
+  },
+  {
+   "operation": "projects.create",
+   "method": "POST",
+   "scopeDeclared": false,
+   "status": 401,
+   "code": 401,
+   "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\"",
+   "landed": false
+  },
+  {
+   "operation": "tags.create",
+   "method": "POST",
+   "scopeDeclared": true,
+   "status": 201,
+   "landed": true
+  }
+ ]
+}

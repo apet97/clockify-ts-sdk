@@ -59,18 +59,20 @@ export function checkMembership(records,paths) {
 }
 
 function supplement(feature,data) {
-    if(feature==="control") return [];
+    // token: add-on token claims and request-rate runs, cited by documents and report evidence, not by rows.
+    if(feature==="control" || feature==="token") return [];
     if(["units","outcomes","redelivery"].includes(feature)) return measuredUnits(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
     }));
     if(feature==="delivery") return [{payload:data.payload}];
     if(feature!=="scopes" || data.environment!=="developer") throw new Error("Invalid supplemental recording");
-    return data.answers.flatMap(answer=>["withoutScopes","granted"].filter(mode=>answer[mode]).map(mode=>{
-        const {status,code,message}=answer[mode];
+    // partial: one installation token whose manifest declared only the recording's listed scopes.
+    return data.answers.flatMap(answer=>["withoutScopes","granted","partial"].filter(mode=>answer[mode]).map(mode=>{
+        const {status,code,message,text}=answer[mode];
         if(!Number.isInteger(status)) throw new Error("Invalid supplemental outcome");
         return {operationId:route(answer),mode,status,environment:"developer",tokenType:"addon",
-            ...(/^\d+$/.test(code)?{code:Number(code)}:{}),message};
+            ...(/^\d+$/.test(String(code ?? ""))?{code:Number(code)}:{}),message:message ?? text};
     }));
 }
 

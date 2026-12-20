@@ -8376,6 +8376,20 @@
       "calls": 311
     },
     {
+      "cassette": "spec/evidence/recordings/addon-scopes-partial.json",
+      "sha256": "9bc62b39db4ea1d10e14826de928ae48c7c6b122745edd58b3cd945f2b61df6f",
+      "feature": "scopes",
+      "pool": "supplemental",
+      "calls": 174
+    },
+    {
+      "cassette": "spec/evidence/recordings/addon-token.json",
+      "sha256": "a3dee4d5f1d7a2203ff29121b860e71464baee9060d90831ef8df204150e7405",
+      "feature": "token",
+      "pool": "supplemental",
+      "calls": 0
+    },
+    {
       "cassette": "spec/evidence/recordings/invoice-units.json",
       "sha256": "ff168d046607691647282213d547ab7bc60472cceb8400b701f26b1390d25739",
       "feature": "units",
