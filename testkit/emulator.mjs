@@ -4,7 +4,8 @@ import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.
 import { expenseForm } from "./emulator-expenses.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { assertNever } from "./entry-shapes.mjs";
-import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
+import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
+import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
@@ -380,6 +381,8 @@ export function createClockifyEmulator(options = {}, addon) {
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
+    const features = planFeatures(plan);
+    if (features) workspace.features = features;
     // A seeded project without `public` takes the visibility Clockify gave a project created without `isPublic`
     // under this workspace's isProjectPublicByDefault. Without such a measurement it stays unknown.
     const visibility = measuredDefaultVisibility(settings.isProjectPublicByDefault);
@@ -617,8 +620,23 @@ export function createClockifyEmulator(options = {}, addon) {
         if (absent && held.some(key => removedIds.has(route.params[key]))) {
             return finish(unknown("No recording shows a read of a deleted record."), prediction);
         }
-        if (http === null && status === "restricted" && prediction.requiredPlan && environment.planGates === "refuse") {
-            return finish(json(403, planGateBody, { "X-Clockify-Emulator-Plan": prediction.requiredPlan }, "synthetic"), prediction);
+        const gated = http === null && status === "restricted" && prediction.requiredPlan;
+        const stated = environment.planGates === "refuse" && ownerStatedRefusal(route.action, identity.plan, request.body);
+        if ((gated || stated) && environment.planGates === "refuse") {
+            // Clockify validates the body before the plan or feature gate.
+            const invalid = bodyRefusal(route.action, method, request.body);
+            if (invalid) {
+                return finish(json(invalid.status, invalid.body, { "X-Clockify-Emulator-Evidence": invalid.label }, "synthetic"), prediction);
+            }
+        }
+        if (stated && !gated) {
+            return finish(json(stated.answer.status, stated.answer.body, { "X-Clockify-Emulator-Plan": stated.requiredPlan,
+                "X-Clockify-Emulator-Evidence": stated.answer.label }, "synthetic"), prediction);
+        }
+        if (gated && environment.planGates === "refuse") {
+            const answer = planAnswer(prediction.requiredFeatures);
+            return finish(json(answer.status, answer.body, { "X-Clockify-Emulator-Plan": prediction.requiredPlan,
+                "X-Clockify-Emulator-Evidence": answer.label }, "synthetic"), prediction);
         }
         // Above the measured largest page-size, the list's recorded refusal, verbatim.
         const paging = PAGING.operations[route.action];
@@ -745,8 +763,12 @@ export function createClockifyEmulator(options = {}, addon) {
     /** Switch the live environment. The patch is validated in full before anything changes. */
     function configure(patch) {
         const next = environmentPatch(patch);
+        if (next.settings) refuseUnavailableSettings(next.plan ?? workspace.featureSubscriptionType, next.settings);
         if (next.plan !== undefined) {
             workspace.featureSubscriptionType = next.plan;
+            const features = planFeatures(next.plan);
+            if (features) workspace.features = features;
+            else delete workspace.features;
             for (const actor of users.values()) actor.identity.plan = next.plan;
             if (modeledBudget) for (const actor of users.values()) actor.budget.reset(modeledQuota(next.plan, credential));
         }

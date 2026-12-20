@@ -1,6 +1,6 @@
 import type { Capability, CapabilityContext, CapabilityMatch, CapabilityPlan, CombinedRoleEvidence } from "../capabilities.js";
 
-import { ADDITIONAL_SETTINGS, CAPABILITY_TIERS, PLAN_ALIASES, PLAN_SOURCES } from "./capability-data.js";
+import { ADDITIONAL_SETTINGS, CAPABILITY_TIERS, PLAN_ALIASES, PLAN_NAME_PATTERN, PLAN_SOURCES } from "./capability-data.js";
 
 const additionalGroups = [...new Set(ADDITIONAL_SETTINGS.map(key => key.split(".")[0]!))];
 export function expandedSettings(settings: CapabilityContext["settings"]): boolean {
@@ -20,7 +20,9 @@ export type LookupContext = CapabilityContext & {
 export function planDetails(plan: string | undefined): CapabilityMatch["plan"] {
     const supplied = plan ?? null;
     const alias = plan && Object.hasOwn(PLAN_ALIASES, plan) ? PLAN_ALIASES[plan] : undefined;
-    const normalized = alias ?? CAPABILITY_TIERS.find((tier) => tier === plan) ?? null;
+    // A FeaturePlan name such as ENTERPRISE_YEAR_2021 carries its tier as the leading word (PLAN_NAME_PATTERN).
+    const tier = plan === undefined ? undefined : new RegExp(PLAN_NAME_PATTERN).exec(plan)?.[1];
+    const normalized = alias ?? CAPABILITY_TIERS.find((value) => value === tier) ?? null;
     return { supplied, normalized, ...(alias && { source: PLAN_SOURCES.trial }) };
 }
 

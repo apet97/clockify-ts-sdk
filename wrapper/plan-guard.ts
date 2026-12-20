@@ -1,0 +1,295 @@
+// Plan-aware refusals made before a request is sent. The matrix lives in
+// spec/model/plans.json and reaches this module through the
+// generated capability data; nothing here restates a tier.
+import type { Action, CapabilityEntity, CapabilityPlan } from "./capabilities.js";
+import {
+    CAPABILITY_TIERS, OWNER_STATED_PLAN_FACTS, PLAN_ALIASES, PLAN_FEATURE_FLAGS, PLAN_NAME_PATTERN, PLAN_REQUIREMENTS,
+    PLAN_SETTINGS, PLAN_UNAVAILABLE,
+} from "./internal/capability-data.js";
+import { includesPlan } from "./internal/capability-result.js";
+import { readCompleteRecord } from "./iter.js";
+import { callOperation, type OperationCall, type OperationInput, type OperationName } from "./operations.js";
+import type { ClockifyApiClient } from "./src/index.js";
+import { brandErrorClass } from "./src/errors/brand.js";
+
+const planName = new RegExp(PLAN_NAME_PATTERN);
+
+/** The tier of a featureSubscriptionType such as ENTERPRISE_YEAR_2021, or null when it names no known tier. */
+export function normalizePlan(name: string | null | undefined): CapabilityPlan | null {
+    if (typeof name !== "string") return null;
+    if (Object.hasOwn(PLAN_ALIASES, name)) return PLAN_ALIASES[name] ?? null;
+    const tier = planName.exec(name)?.[1];
+    return CAPABILITY_TIERS.find((value) => value === tier) ?? null;
+}
+
+/** The plan facts of one workspace, read once from workspaces.get. */
+export interface WorkspacePlanFacts {
+    readonly supplied: string | null;
+    readonly plan: CapabilityPlan | null;
+    /** WorkspaceDtoV1.features. null when the response did not carry the list. */
+    readonly features: ReadonlySet<string> | null;
+    readonly settings: Readonly<Record<string, unknown>>;
+}
+
+export function workspacePlanFacts(workspace: {
+    readonly featureSubscriptionType?: unknown; readonly features?: unknown; readonly workspaceSettings?: unknown;
+}): WorkspacePlanFacts {
+    const supplied = typeof workspace.featureSubscriptionType === "string" ? workspace.featureSubscriptionType : null;
+    const features = Array.isArray(workspace.features) && workspace.features.every((flag) => typeof flag === "string")
+        ? new Set<string>(workspace.features) : null;
+    const settings = workspace.workspaceSettings !== null && typeof workspace.workspaceSettings === "object"
+        ? workspace.workspaceSettings as Record<string, unknown> : {};
+    return { supplied, plan: normalizePlan(supplied), features, settings };
+}
+
+const tierOf = (feature: string): CapabilityPlan | undefined =>
+    Object.values(PLAN_FEATURE_FLAGS).find((entry) => entry?.feature === feature)?.plan;
+
+/** Feature flags (WorkspaceDtoV1.features) that carry a reviewed feature. */
+export function featureFlags(feature: string): readonly string[] {
+    return Object.entries(PLAN_FEATURE_FLAGS).filter(([, entry]) => entry?.feature === feature).map(([flag]) => flag);
+}
+
+/**
+ * Whether a reviewed feature exists on the workspace. A workspace features list decides when it names a flag
+ * for the feature; otherwise the plan tier decides. Returns null when neither is known.
+ */
+export function featureAvailable(facts: WorkspacePlanFacts, feature: string, minimum?: CapabilityPlan): boolean | null {
+    const flags = featureFlags(feature);
+    if (facts.features && flags.length) return flags.some((flag) => facts.features!.has(flag));
+    const required = minimum ?? tierOf(feature);
+    if (!facts.plan || !required) return null;
+    return includesPlan(facts.plan, required);
+}
+
+/** The answer Clockify gives for an unavailable feature, with its evidence label. */
+export interface UnavailableAnswer {
+    readonly status: number;
+    readonly body: Readonly<Record<string, unknown>>;
+    /** recorded: a feature-off recording. inferred: the plan answer copied from it. documented-text: the text.plan body with a synthetic status. */
+    readonly label: "recorded" | "inferred" | "documented-text";
+    readonly source: string;
+}
+
+export function unavailableAnswer(feature: string, cause: "plan" | "featureOff"): UnavailableAnswer {
+    const entry = PLAN_UNAVAILABLE.features[feature];
+    const recorded = entry?.featureOff;
+    if (recorded && cause === "featureOff") return { status: recorded.status, body: recorded.body, label: "recorded", source: recorded.source };
+    if (recorded && entry.plan === "inferred") return { status: recorded.status, body: recorded.body, label: "inferred", source: recorded.source };
+    const fallback = PLAN_UNAVAILABLE.fallback;
+    return { status: fallback.status, body: fallback.body, label: "documented-text", source: fallback.source };
+}
+
+export class PlanUnavailableError extends Error {
+    readonly code = "plan_feature_unavailable";
+    constructor(
+        readonly action: Action | null,
+        readonly plan: string | null,
+        readonly requiredPlan: CapabilityPlan,
+        readonly features: readonly string[],
+        /** What Clockify would answer, so callers can handle both alike. */
+        readonly answer: UnavailableAnswer,
+        readonly recovery: string,
+        readonly source: string,
+        readonly setting?: string,
+    ) {
+        super((action ? action : "Setting " + setting) + " needs " + features.join(", ") + " (" + requiredPlan +
+            "); the workspace plan is " + (plan ?? "unknown") + ".");
+        this.name = "PlanUnavailableError";
+    }
+}
+brandErrorClass(PlanUnavailableError, "PlanUnavailableError");
+
+export type SettingsConflictReason =
+    | "required-project" | "required-task" | "required-tags" | "required-description" | "force-timer" | "feature-off";
+
+/** A request the workspace settings would refuse, or a timer they would leave unstoppable. */
+export class SettingsConflictError extends Error {
+    readonly code = "settings_conflict";
+    constructor(
+        readonly action: Action,
+        readonly setting: string,
+        readonly reason: SettingsConflictReason,
+        readonly recovery: string,
+        readonly answer?: UnavailableAnswer,
+    ) {
+        super(action + " conflicts with the workspace setting " + setting + " (" + reason + ").");
+        this.name = "SettingsConflictError";
+    }
+}
+brandErrorClass(SettingsConflictError, "SettingsConflictError");
+
+const record = (value: unknown): Readonly<Record<string, unknown>> =>
+    value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+/** Entity facts a plan condition reads, taken from the request body. An explicit entity wins. */
+export function planEntity(action: Action, input: OperationInput = {}): CapabilityEntity {
+    type Mutable = { -readonly [Key in keyof CapabilityEntity]?: CapabilityEntity[Key] };
+    const body = record(input.body), query = record(input.query), path = record(input.path);
+    const approvalType = body.approvalType ?? query.approvalType ?? path.approvalType;
+    const isPublic = body.isPublic;
+    const entity: Mutable = {};
+    if (approvalType === "TIMESHEET" || approvalType === "EXPENSE" || approvalType === "TIMESHEET_AND_EXPENSE") entity.approvalType = approvalType;
+    if (typeof isPublic === "boolean") {
+        if (action === "projects.update") entity.requestedVisibility = isPublic ? "public" : "private";
+        else entity.visibility = isPublic ? "public" : "private";
+    }
+    if (body.hourlyRate !== undefined) entity.hourlyRate = true;
+    if (body.costRate !== undefined) entity.costRate = true;
+    if (body.billable === true) entity.billable = true;
+    if (body.type === "BREAK") entity.entryType = "BREAK";
+    const exportTypes = ["CSV", "XLSX", "JSON", "JSON_V1", "PDF", "ZIP"] as const;
+    const exportType = exportTypes.find((value) => value === body.exportType);
+    if (exportType) entity.exportType = exportType;
+    return entity;
+}
+
+/** Throw PlanUnavailableError when the workspace plan lacks a feature this call needs. */
+export function checkPlan(action: Action, facts: WorkspacePlanFacts, input: OperationInput = {}, entity?: CapabilityEntity): void {
+    const rule = PLAN_REQUIREMENTS[action];
+    if (!rule) return;
+    const state = { ...planEntity(action, input), ...entity };
+    const needs: { feature: string; plan: CapabilityPlan }[] = rule.features.map((feature) => ({ feature, plan: rule.plan }));
+    for (const condition of rule.when ?? []) {
+        if (state[condition.field] === condition.value) {
+            for (const feature of condition.features) needs.push({ feature, plan: condition.plan });
+        }
+    }
+    for (const fact of OWNER_STATED_PLAN_FACTS) {
+        // Owner-stated: a Free project PUT must send isPublic true, because Free has public projects only.
+        if (fact.action === action && facts.plan === fact.plan && action === "projects.update" &&
+            record(input.body).isPublic !== true && state.requestedVisibility !== "public") {
+            needs.push({ feature: "private-projects", plan: "BASIC" });
+        }
+    }
+    const missing = needs.filter(({ feature, plan }) => featureAvailable(facts, feature, plan) === false);
+    if (!missing.length) return;
+    const required = missing.reduce((top, { plan }) => includesPlan(top, plan) ? top : plan, missing[0]!.plan);
+    const features = [...new Set(missing.map(({ feature }) => feature))];
+    const name = required.slice(0, 1) + required.slice(1).toLowerCase();
+    throw new PlanUnavailableError(action, facts.supplied, required, features, unavailableAnswer(features[0]!, "plan"),
+        "Upgrade the workspace to " + name + (required === "ENTERPRISE" ? "" : " or a higher plan") + ", or leave this call out.",
+        rule.source);
+}
+
+/** True when a setting value uses its feature (PLAN_SETTINGS on rules). */
+export function settingUsesFeature(key: string, value: unknown): boolean {
+    const rule = PLAN_SETTINGS[key];
+    if (!rule?.on || value === undefined) return false;
+    return rule.on.some(({ path, notIn }) => {
+        const selected = path === undefined ? value : record(value)[path];
+        if (selected === undefined) return false;
+        return !notIn.some((off) => JSON.stringify(off) === JSON.stringify(selected));
+    });
+}
+
+/** Throw PlanUnavailableError when a setting value needs a feature the plan does not have. */
+export function checkSetting(facts: WorkspacePlanFacts, key: string, value: unknown): void {
+    const rule = PLAN_SETTINGS[key];
+    if (!rule?.feature || !rule.plan || !settingUsesFeature(key, value)) return;
+    if (featureAvailable(facts, rule.feature, rule.plan) !== false) return;
+    throw new PlanUnavailableError(null, facts.supplied, rule.plan, [rule.feature], unavailableAnswer(rule.feature, "plan"),
+        "Leave " + key + " at its default on this plan, or upgrade the workspace.",
+        "spec/model/plans.json#/settings/keys/" + key, key);
+}
+
+const entryCreates = new Set<Action>(["timeEntries.create", "timeEntries.createForUser"]);
+const moduleSwitches: Readonly<Record<string, string>> = Object.fromEntries(
+    Object.entries(PLAN_UNAVAILABLE.features).filter(([, entry]) => entry.featureOff).map(([feature, entry]) => [feature, entry.setting]));
+
+/**
+ * Throw SettingsConflictError for a write the current settings refuse or that would strand data: a timer started
+ * without a required project, task, tag or description cannot be stopped later, and Force timer refuses an end time.
+ */
+export function checkSettings(action: Action, settings: Readonly<Record<string, unknown>>, input: OperationInput = {}): void {
+    const rule = PLAN_REQUIREMENTS[action];
+    for (const feature of rule?.features ?? []) {
+        const setting = moduleSwitches[feature];
+        if (setting && settings[setting] === false) {
+            throw new SettingsConflictError(action, setting, "feature-off", "Ask an admin to turn on " + setting + ".",
+                unavailableAnswer(feature, "featureOff"));
+        }
+    }
+    if (!entryCreates.has(action) && action !== "timeEntries.update") return;
+    const body = record(input.body);
+    const timer = body.end === undefined || body.end === null;
+    if (settings.timeTrackingMode === "STOPWATCH_ONLY" && !timer) {
+        const recorded = PLAN_UNAVAILABLE.features["force-timer"]?.settingOn;
+        throw new SettingsConflictError(action, "timeTrackingMode", "force-timer", "Start a timer instead of sending an end time.",
+            recorded && { status: recorded.status, body: recorded.body, label: "recorded", source: recorded.source });
+    }
+    if (!entryCreates.has(action)) return;
+    const blank = (value: unknown) => value === undefined || value === null || (typeof value === "string" && !value.trim()) ||
+        (Array.isArray(value) && !value.length);
+    const required: [string, string, SettingsConflictReason][] = [
+        ["forceProjects", "projectId", "required-project"], ["forceTasks", "taskId", "required-task"],
+        ["forceTags", "tagIds", "required-tags"], ["forceDescription", "description", "required-description"],
+    ];
+    for (const [setting, field, reason] of required) {
+        if (settings[setting] === true && blank(body[field])) {
+            throw new SettingsConflictError(action, setting, reason, timer
+                ? "Supply " + field + " when starting the timer: Clockify refuses to stop a timer without it."
+                : "Supply " + field + ".");
+        }
+    }
+}
+
+/** A guard that reads the workspace plan, features and settings once, then refuses unavailable calls up front. */
+export interface PlanGuard {
+    /** Read the workspace once. Later calls reuse the same read. */
+    facts(): Promise<WorkspacePlanFacts>;
+    /** Throw PlanUnavailableError or SettingsConflictError for a call the workspace cannot do. */
+    check(action: Action, input?: OperationInput, entity?: CapabilityEntity): Promise<void>;
+    /** Check, then send the call through callOperation. */
+    call<Name extends OperationName>(action: Name, input?: OperationInput): OperationCall<Name> extends PromiseLike<unknown>
+        ? Promise<Awaited<OperationCall<Name>>> : Promise<unknown>;
+}
+
+export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanGuard {
+    let read: Promise<WorkspacePlanFacts> | undefined;
+    const facts = () => read ??= (async () => {
+        const workspace = await readCompleteRecord(client.workspaces.get({ workspaceId }));
+        if (workspace.id !== workspaceId) throw new Error("The workspace plan could not be confirmed.");
+        return workspacePlanFacts(workspace);
+    })().catch((error: unknown) => {
+        read = undefined;
+        throw error;
+    });
+    const check = async (action: Action, input: OperationInput = {}, entity?: CapabilityEntity) => {
+        const current = await facts();
+        checkPlan(action, current, input, entity);
+        checkSettings(action, current.settings, input);
+    };
+    return {
+        facts,
+        check,
+        call: (async (action: OperationName, input: OperationInput = {}) => {
+            await check(action, input);
+            return await callOperation(client, action, { workspaceId, ...input });
+        }) as PlanGuard["call"],
+    };
+}
+
+/** The Feature flags a workspace on this tier carries: every flag whose documented tier the plan includes. */
+export function planFeatureFlags(plan: CapabilityPlan): readonly string[] {
+    return Object.entries(PLAN_FEATURE_FLAGS)
+        .filter(([, entry]) => entry !== null && includesPlan(plan, entry.plan)).map(([flag]) => flag).sort();
+}
+
+/** Settings a plan cannot hold, with each switched to the first value that leaves its feature off. */
+export function settingsForPlan(plan: CapabilityPlan, settings: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    const facts: WorkspacePlanFacts = { supplied: plan, plan, features: null, settings };
+    const out: Record<string, unknown> = { ...settings };
+    for (const [key, value] of Object.entries(settings)) {
+        const rule = PLAN_SETTINGS[key];
+        if (!rule?.feature || !rule.plan || !rule.on || !settingUsesFeature(key, value)) continue;
+        if (featureAvailable(facts, rule.feature, rule.plan) !== false) continue;
+        let next: unknown = value;
+        for (const { path, notIn } of rule.on) {
+            if (path === undefined) next = notIn[0];
+            else if (next !== null && typeof next === "object") next = { ...next as object, [path]: notIn[0] };
+        }
+        out[key] = next;
+    }
+    return out;
+}
