@@ -5,7 +5,6 @@ const pools = {
 const labels = { http: "HTTP", support: "Access", code: "Error code", transport: "Fetch", fields: "Fields" };
 const number = n => n.toLocaleString("en-US");
 function percent(n, d) {
-    if (!d) return "—";
     if (!n || n === d) return n ? "100%" : "0%";
     const rate = Number((100 * n / d).toFixed(2));
     if (rate === 100) return "&gt;99.99%";

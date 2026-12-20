@@ -7,7 +7,7 @@ export async function withMock(fn) {
     const mock = createMockClockifyServer();
     const baseUrl = await mock.listen();
     try {
-        return await fn({ mock, baseUrl, workspaceId: mock.workspaceId, userId: mock.userId });
+        return await fn({ baseUrl, workspaceId: mock.workspaceId });
     } finally {
         await mock.close();
     }
