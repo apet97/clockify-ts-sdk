@@ -37,7 +37,8 @@ const PROJECT_MEMBERSHIP_GROUPS_SCHEMA = z
     })
     .strict();
 
-const projectAsRead = (record: unknown, given?: Parameters<typeof projectUpdate.body>[1]) => projectUpdate.body(record, { ...given, name: (record as { name?: string } | null)?.name });
+export const projectAsRead: (record: unknown, given?: Parameters<typeof projectUpdate.body>[1]) => ReturnType<typeof projectUpdate.body> = (record, given) =>
+    projectUpdate.body(record, { ...given, name: (record as { name?: string } | null)?.name });
 
 function membersOf(project: unknown): unknown[] {
     const memberships = (project as { memberships?: unknown } | null)?.memberships;

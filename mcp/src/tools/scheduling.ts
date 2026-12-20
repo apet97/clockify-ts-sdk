@@ -322,8 +322,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                             }];
                         }
                     }
-                }
-                if (publish) {
                     receipt.warnings = [...(receipt.warnings ?? []), { code: "publish_scope", message: PUBLISH_NOTICE }];
                 }
                 return successResult("clockify_scheduling_assignments_create", created, {
@@ -636,8 +634,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 {
                     workspaceId: ctx.workspaceId,
                     count: items.length,
-                    page: page ?? 1,
-                    pageSize: pageSize ?? DEFAULT_PAGE_SIZE,
+                    page,
+                    pageSize,
                 },
                 { entity: "scheduling" },
             );

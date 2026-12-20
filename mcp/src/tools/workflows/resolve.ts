@@ -266,21 +266,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     if (tagIds.length > 0) data.tagIds = tagIds;
     if (tags.length > 0) data.tags = tags;
 
-    const next = packageNext(projectId, taskId, tagIds);
-    if (outcome.warnings.length > 0) {
-        return successResult(
-            "clockify_create_work_package",
-            data,
-            { workspaceId: ctx.workspaceId },
-            {
-                entity: "work_package",
-                ids,
-                changed,
-                warnings: outcome.warnings,
-                next,
-            },
-        );
-    }
     return successResult(
         "clockify_create_work_package",
         data,
@@ -289,7 +274,8 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             entity: "work_package",
             ids,
             changed,
-            next,
+            warnings: outcome.warnings,
+            next: packageNext(projectId, taskId, tagIds),
         },
     );
 }

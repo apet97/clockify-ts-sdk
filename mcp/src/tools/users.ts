@@ -229,17 +229,8 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 return successResult(
                     "clockify_users_set_status",
                     workspace,
-                    {
-                        workspaceId: preview.request.workspaceId,
-                        userId: preview.request.userId,
-                        status: preview.request.status,
-                    },
-                    writeReceipt("updated", "workspace_member", preview.request.userId, {
-                        ids: {
-                            workspaceId: preview.request.workspaceId,
-                            userId: preview.request.userId,
-                        },
-                    }),
+                    { workspaceId, userId, status },
+                    writeReceipt("updated", "workspace_member", userId, { ids: { workspaceId, userId } }),
                 );
             },
         },

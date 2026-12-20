@@ -233,11 +233,8 @@ function resolveWeeklyRange(
         ? `${start.value}T00:00:00.000Z`
         : start.value;
     let normalizedEnd = end.dateOnly ? `${end.value}T00:00:00.000Z` : end.value;
-    if (end.dateOnly) {
-        const inclusiveEnd = `${end.value}T23:59:59.999Z`;
-        if (!isExactWeeklyRange(normalizedStart, normalizedEnd)) {
-            normalizedEnd = inclusiveEnd;
-        }
+    if (end.dateOnly && !isExactWeeklyRange(normalizedStart, normalizedEnd)) {
+        normalizedEnd = `${end.value}T23:59:59.999Z`;
     }
     if (isExactWeeklyRange(normalizedStart, normalizedEnd)) {
         return { dateRangeStart: normalizedStart, dateRangeEnd: normalizedEnd };

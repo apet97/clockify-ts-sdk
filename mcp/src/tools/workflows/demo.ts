@@ -8,6 +8,7 @@ import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk
 import { isRecord } from "../../is-record.js";
 import { dispatchedWrite, errorResult, PartialWorkflowError, replacedFields, successResult, unchangedSincePreview } from "../../result.js";
 import { collectPagedList } from "../paging.js";
+import { projectAsRead } from "../projects.js";
 
 import {
     arrayOfStrings,
@@ -45,7 +46,6 @@ class DemoSeedConflict extends Error {
     }
 }
 
-const projectAsRead = (record: unknown, given?: Parameters<typeof projectUpdate.body>[1]) => projectUpdate.body(record, { ...given, name: (record as { name?: string } | null)?.name });
 
 function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string): ClockifyApi.UpdateProjectsRequest {
     const name = value.name;
