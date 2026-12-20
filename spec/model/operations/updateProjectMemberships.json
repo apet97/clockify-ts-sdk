@@ -152,6 +152,35 @@
           "field": "memberships[0].costRate",
           "onOmit": "cleared"
         }
+      },
+      {
+        "id": "updateProjectMemberships.omit.memberships.1",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting memberships[1] cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[1]"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-memberships-set.json#rows/2",
+              "spec/evidence/recordings/clears-memberships-set.json#rows/3",
+              "spec/evidence/recordings/clears-memberships-set.json#rows/4"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[1]",
+          "onOmit": "cleared"
+        }
       }
     ],
     "lag": [
@@ -182,6 +211,90 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectMemberships.omitted-memberships.0.costRate.outcome.team-manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[0].costRate"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-roles-team-manager.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectMemberships.omitted-memberships.0.costRate.outcome.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[0].costRate"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-roles-member.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectMemberships.omitted-memberships.0.costRate.outcome.project-manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[0].costRate"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-roles-project-manager.json#rows/10"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
