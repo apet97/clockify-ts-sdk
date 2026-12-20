@@ -1,6 +1,7 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {contextOf} from "./context.mjs";
 import {observe,outcome,support} from "./outcomes.mjs";
+import {members} from "./observed.mjs";
 
 // Observed claims decided by rows of a measured recording (pool "measured")
 // other than the invoice scales:
@@ -91,5 +92,84 @@ export function verifyRedelivery(corpus,c) {
     if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
     if(!equal(c.value,redeliverySummary(groups)))fail("disagrees with the cited rows");
     if(c.statement!==redeliveryStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// Paging measured by scripts/live/reads-probe.mjs and reads-sweep.mjs: each
+// row keeps the query or body, the Last-Page and Total-Count headers and a
+// summary of the page (row count and first ID). Every property of the claim
+// must be shown by a cited row.
+const SIZE_NAMES=["page-size","pageSize","size","limit"];
+const header=(obs,name)=>obs.row.headers?.[name];
+const sent=(obs,name)=>{
+    const value=obs.row.request?.query?.[name] ?? obs.row.request?.body?.[name];
+    return value===undefined || value===null?undefined:String(value);
+};
+const counted=obs=>obs.row.status===200 && Number.isInteger(obs.row.response?.count);
+
+export function pagingValue(rows) {
+    const value={};
+    const sizeParam=SIZE_NAMES.find(name=>rows.some(o=>sent(o,name)!==undefined));
+    if(!sizeParam)return value;
+    const size=o=>sent(o,sizeParam),page=o=>sent(o,"page");
+    const first=rows.find(o=>o.row.status===200 && page(o)==="1" && size(o)==="1");
+    const second=rows.find(o=>o.row.status===200 && page(o)==="2" && size(o)==="1");
+    const bare=rows.find(o=>counted(o) && page(o)===undefined && size(o)===undefined);
+    if(first) {
+        value.pageParam="page";
+        value.sizeParam=sizeParam;
+    }
+    // Page one of size one starts where the unparameterised page starts and page two does not.
+    const id=o=>o && counted(o)?o.row.response.firstId:null;
+    if(id(first)!==null && id(first)===id(bare) && id(second)!==null && id(second)!==id(first))value.firstPage=1;
+    if(bare && header(bare,"last-page")==="false")value.defaultSize=bare.row.response.count;
+    const sizes=status=>rows.filter(o=>o.row.status===status && page(o)===undefined && /^\d+$/.test(size(o) ?? "")).map(o=>Number(size(o)));
+    const accepted=sizes(200),refused=sizes(400);
+    if(accepted.length)value.largestAccepted=Math.max(...accepted);
+    if(accepted.length && refused.includes(value.largestAccepted+1) && refused.every(n=>n>value.largestAccepted)) {
+        value.serverMax=value.largestAccepted;
+        value.aboveMax="refused";
+        // The answer to the first refused size, verbatim.
+        const answer=rows.find(o=>o.row.status===400 && page(o)===undefined && size(o)===String(value.serverMax+1)).row;
+        if(typeof answer.response?.message==="string" && answer.response.message)value.refusal={status:answer.status,
+            code:Number.isInteger(answer.response.code)?answer.response.code:null,message:answer.response.message};
+    }
+    const past=rows.find(o=>counted(o) && Number(page(o))>1 && o.row.response.count===0 && header(o,"last-page")==="true");
+    const more=rows.find(o=>counted(o) && header(o,"last-page")==="false" && o.row.response.count>0);
+    if(past && more)value.lastPageHeader="Last-Page";
+    return value;
+}
+
+export function pagingStatement(v) {
+    const parts=[];
+    if(v.defaultSize!==undefined)parts.push("a request without page-size returned "+v.defaultSize+" rows");
+    if(v.serverMax!==undefined)parts.push("page-size "+v.serverMax+" was accepted and "+(v.serverMax+1)+" refused"+
+        (v.refusal?" ("+v.refusal.status+", "+JSON.stringify(v.refusal.message)+")":""));
+    else if(v.largestAccepted!==undefined)parts.push("page-size "+v.largestAccepted+" was accepted");
+    if(v.firstPage!==undefined)parts.push("page "+v.firstPage+" is the first page");
+    if(v.lastPageHeader)parts.push("the "+v.lastPageHeader+" header was false on a full page and true on an empty page past the end");
+    return "Measured paging: "+parts.join("; ")+".";
+}
+
+export function verifyMeasuredPaging(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"paging");
+    if(!op || rows.some(o=>o.row.operationId!==op.operationId))fail("row of another operation");
+    const {request,settings,state,...context}=c.context;
+    if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
+    if(!equal(c.value,pagingValue(rows)))fail("disagrees with the cited rows");
+    if(c.statement!==pagingStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// A field measured as null in one cited create, read, list or update answer.
+export function verifyMeasuredNull(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"nulls");
+    if(rows.length!==1)fail("expected one deciding row");
+    const [obs]=rows;
+    if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
+    if(c.subject!=="nullable" || !equal(c.value,{field:c.field,nullable:"yes"}))fail("unsupported measured nullability");
+    if(!equal(contextOf(obs),c.context))fail("unverified context");
+    if(!(obs.row.status>=200 && obs.row.status<300) || !members(obs.row,c.field).includes(null))fail("the cited row has no null at "+c.field);
+    if(c.statement!==c.field+" was null in the measured answer.")fail("inconsistent statement");
     return scanned(c,rows);
 }

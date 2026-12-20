@@ -378,7 +378,19 @@
             "lastPageHeader": {"type":"string","minLength":1},
             "envelope": {"type":"string","minLength":1},
             "largestAccepted": {"type":"integer","minimum":0},
-            "serverMax": {"type":"integer","minimum":0}
+            "serverMax": {"type":"integer","minimum":0},
+            "defaultSize": {"type":"integer","minimum":1},
+            "aboveMax": {"enum":["refused","clamped"]},
+            "refusal": {
+              "type": "object",
+              "properties": {
+                "status": {"type":"integer","minimum":400,"maximum":499},
+                "code": {"type":["integer","null"]},
+                "message": {"type":"string","minLength":1}
+              },
+              "required": ["status","code","message"],
+              "additionalProperties": false
+            }
           },
           "required": [],
           "additionalProperties": false,

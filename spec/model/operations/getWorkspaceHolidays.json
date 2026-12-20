@@ -90,6 +90,58 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/12"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
