@@ -150,12 +150,16 @@ async function main() {
     const { values } = parseArgs({ options: { batch: { type: "string" }, out: { type: "string" },
         "allow-permanent-approval-history": { type: "boolean", default: false } } });
     const key = process.env.CLOCKIFY_DEV_API_KEY;
+    // The acting role; the owner key (CLOCKIFY_OWNER_KEY) reads the workspace settings.
+    const role = process.env.CLOCKIFY_ROLE ?? "owner";
+    if (!["owner", "admin", "team_manager", "project_manager", "member"].includes(role)) throw new Error("Unknown role " + role);
+    const settingsKey = process.env.CLOCKIFY_OWNER_KEY ?? key;
     const ws = DEVELOPER_WORKSPACE;
     if (!key || !values.batch || !values.out) throw new Error("usage: CLOCKIFY_DEV_API_KEY=… --batch <name> --out <file>");
     const batch = (await import("./repeat-batches.mjs")).batches[values.batch];
     if (!batch) throw new Error("Unknown batch " + values.batch);
     await settingsLockFree();
-    const before = await workspaceSettings(key, ws);
+    const before = await workspaceSettings(settingsKey, ws);
     run.started = true;
     const me = await fetch(`${API}/user`, { headers: { "X-Api-Key": key } }).then((r) => r.json());
     const pm = process.env.CLOCKIFY_PM_API_KEY
@@ -179,19 +183,19 @@ async function main() {
         console.log(left.length ? "cleanup INCOMPLETE: " + left.join(", ") : "cleanup complete.");
     }
     if (existsSync(LOCK)) run.lockSeen = true;
-    const after = await workspaceSettings(key, ws);
+    const after = await workspaceSettings(settingsKey, ws);
     const unchanged = fingerprint(before.settings) === fingerprint(after.settings);
     if (!unchanged || run.lockSeen) console.error("workspace settings changed or were locked during the batch: discard and redo it");
     const redact = redactor(ws);
     redact(ws);
     writeFileSync(values.out, JSON.stringify({
-        description: "The same write sent twice on developer.clockify.me with one owner API key (batch " + values.batch + "). " +
-            "Rows repeat.<label>.first and .second are identical requests; .after-first and .after-second read the affected " +
+        description: "The same write sent twice on developer.clockify.me with one API key (batch " + values.batch + "). " +
+            "Acting role: " + role + ". Rows repeat.<label>.first and .second are identical requests; .after-first and .after-second read the affected " +
             "state after each (a count of marked records or a hash of the record). Every record made was removed.",
         environment: "developer",
         recordedAt: new Date().toISOString(),
         producer: "scripts/live/repeat-probe.mjs",
-        context: { role: "owner", plan: before.plan, tokenType: "apiKey",
+        context: { role, plan: before.plan, tokenType: "apiKey",
             settings: { unchanged, lockSeen: run.lockSeen, before: redact(before.settings), after: redact(after.settings) } },
         rows: probe.rows,
     }, null, 1) + "\n");

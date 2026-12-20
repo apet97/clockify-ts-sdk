@@ -573,4 +573,48 @@ export const batches = {
             if (submitted.data?.id) made.push(() => call("cleanup.withdraw", "updateApprovalRequest", { approvalRequestId: submitted.data.id }, { body: { state: "WITHDRAWN_SUBMISSION" } }));
         }
     },
+
+    // For every role key: repeats on records the actor makes itself (tag, client, time entry) and documented-read
+    // POSTs. Nothing touches the actor's membership, rates, balances or approvals. Refusals are recorded as they come.
+    async roles({ call, twice, made, mark, me }) {
+        const tagName = mark + "-tag";
+        const tagList = { op: "getWorkspacesWorkspaceIdTags", query: { name: tagName, "strict-name-search": "true", "page-size": "50" }, count: named(tagName) };
+        const tags = await twice("tag.create", "postWorkspacesWorkspaceIdTags", {}, { body: { name: tagName } }, tagList);
+        for (const id of ids(...tags)) made.push(() => call("cleanup.tag", "deleteWorkspacesWorkspaceIdTagsTagId", { tagId: id }));
+        const tag = ids(...tags)[0];
+        if (tag) {
+            const tagRead = { op: "getWorkspacesWorkspaceIdTagsTagId", params: { tagId: tag } };
+            await twice("tag.update", "putWorkspacesWorkspaceIdTagsTagId", { tagId: tag }, { body: { name: tagName + "-b", archived: false } }, tagRead);
+            await twice("tag.delete", "deleteWorkspacesWorkspaceIdTagsTagId", { tagId: tag }, {}, tagRead);
+        }
+        const clientName = mark + "-client";
+        const clientList = { op: "getWorkspacesWorkspaceIdClients", query: { name: clientName, "strict-name-search": "true", archived: "", "page-size": "50" }, count: named(clientName) };
+        const clients = await twice("client.create", "postWorkspacesWorkspaceIdClients", {}, { body: { name: clientName } }, clientList);
+        for (const id of ids(...clients)) made.push(async () => {
+            await call("cleanup.client-archive", "putWorkspacesWorkspaceIdClientsClientId", { clientId: id }, { body: { name: clientName, archived: true } });
+            return call("cleanup.client", "deleteWorkspacesWorkspaceIdClientsClientId", { clientId: id });
+        });
+        const client = ids(...clients)[0];
+        if (client) {
+            const clientRead = { op: "getWorkspacesWorkspaceIdClientsClientId", params: { clientId: client } };
+            await twice("client.update", "putWorkspacesWorkspaceIdClientsClientId", { clientId: client }, { body: { name: clientName, archived: true, note: mark } }, clientRead);
+            await twice("client.delete", "deleteWorkspacesWorkspaceIdClientsClientId", { clientId: client }, {}, clientRead);
+        }
+        // The workspace requires a project on entries: a public marked project the owner made for this sweep.
+        const projectId = process.env.CLOCKIFY_ROLE_PROJECT_ID;
+        const day = "2019-04-21";
+        const entryList = { op: "getWorkspacesWorkspaceIdUserUserIdTimeEntries", params: { userId: me }, query: { start: day + "T00:00:00Z", end: day + "T23:59:59Z", "page-size": "200" }, count: (e) => e?.description === mark };
+        const entries = await twice("entry.create", "postWorkspacesWorkspaceIdTimeEntries", {}, { body: { start: day + "T08:00:00Z", end: day + "T09:00:00Z", description: mark, projectId } }, entryList);
+        for (const id of ids(...entries)) made.push(() => call("cleanup.entry", "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: id }));
+        const entry = ids(...entries)[0];
+        if (entry) {
+            const read = { op: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId", params: { timeEntryId: entry } };
+            await twice("entry.update", "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: entry }, { body: { start: day + "T10:00:00Z", end: day + "T11:00:00Z", description: mark, projectId } }, read);
+            await twice("entry.delete", "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { timeEntryId: entry }, {}, read);
+        }
+        const range = { dateRangeStart: "2019-04-01T00:00:00Z", dateRangeEnd: "2019-04-30T00:00:00Z", timeZone: "UTC" };
+        await twice("report.detailed", "generateDetailedReport", {}, { body: { ...range, detailedFilter: { page: 1, pageSize: 50 } } });
+        await twice("report.summary", "generateSummaryReport", {}, { body: { ...range, summaryFilter: { groups: ["PROJECT"] } } });
+        await twice("users.filter", "filterWorkspaceUsers", {}, { body: { page: 1, pageSize: 5, status: "ACTIVE" } });
+    },
 };

@@ -8563,6 +8563,34 @@
       "feature": "repeats",
       "pool": "measured",
       "calls": 12
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-roles-admin.json",
+      "sha256": "9e861ae2c1d93e27de1968fdde23ee9e47d4b5c2099d72cd2377e03b92b35e52",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 47
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-roles-member.json",
+      "sha256": "40a88375e36211ecac3b7fbc502fb02d9eed8c1512c61b718cc19fa01812a39f",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 37
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-roles-project-manager.json",
+      "sha256": "f3359c6304f68b0d3bcc07ab63dfeef1b8648748fa65e4fa674d39a434a42410",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 37
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-roles-team-manager.json",
+      "sha256": "60622d92e8958a2ddcc46942ecba47b1df5e9f5bea6982a4161ab3abb423fb69",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 37
     }
   ]
 }

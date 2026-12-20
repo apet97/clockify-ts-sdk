@@ -80,6 +80,36 @@
     ],
     "repeatSafe": [
       {
+        "id": "deleteWorkspacesWorkspaceIdClientsClientId.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/20",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/21",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/22",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
         "id": "deleteWorkspacesWorkspaceIdClientsClientId.repeatSafe",
         "family": "repeatSafe",
         "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",

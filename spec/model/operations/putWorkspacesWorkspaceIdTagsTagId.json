@@ -136,6 +136,35 @@
     ],
     "repeatSafe": [
       {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/4",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/5",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/6",
+              "spec/evidence/recordings/repeats-roles-admin.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
         "id": "putWorkspacesWorkspaceIdTagsTagId.repeatSafe",
         "family": "repeatSafe",
         "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
