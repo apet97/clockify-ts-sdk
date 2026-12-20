@@ -151,7 +151,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
             facts.template = template.template === true;
         }
         if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
-    } else if (["projects", "tasks"].includes(entity)) {
+    } else if (["projects", "tasks"].includes(entity) || action === "customFields.listForProject") {
         const project = find(state.projects, params.projectId);
         if (project) projectFacts(facts, project, userId);
     } else if (entity === "expenses") {

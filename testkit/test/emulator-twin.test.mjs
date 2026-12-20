@@ -241,3 +241,17 @@ test("a two-currency report prices each currency separately and adds the scalar 
         dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
         amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } })).status, 501, "a rate outside the workspace currencies abstains");
 });
+
+test("change lists answer an untracked type only for a window that ends before the journal begins", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const since = new Date(e.now?.() ?? Date.now());
+    const window = (start, end) => "?type=CUSTOM_FIELDS&start=" + start.toISOString().replace(/\.\d+Z$/, "Z") +
+        "&end=" + end.toISOString().replace(/\.\d+Z$/, "Z") + "&limit=1";
+    const before = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)));
+    assert.equal(before.status, 200);
+    assert.deepEqual(await before.json(), []);
+    const after = await call(e, "/entities/created" + window(new Date(since - 3_600_000), new Date(+since + 86_400_000)));
+    assert.equal(after.status, 501);
+    const unknown = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)).replace("CUSTOM_FIELDS", "WIDGETS"));
+    assert.notEqual(unknown.status, 200);
+});

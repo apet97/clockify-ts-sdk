@@ -252,6 +252,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
     // A change journal of record writes, read by the entity change lists.
     const journal = [];
+    journal.since = clock.now();
     const replicaWrite = view.write;
     view.write = (table, id, next, ...rest) => {
         const previous = state[table]?.find(row => row.id === id);

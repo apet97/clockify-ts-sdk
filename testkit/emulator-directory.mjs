@@ -6,7 +6,10 @@ import { find, instant, text } from "./emulator-values.mjs";
 
 const day = 86_400_000;
 
-const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRIES: "entries" };
+const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRIES: "entries", TIME_ENTRY: "entries" };
+// Documented change types the journal does not follow. Before the journal begins no type has a change to list.
+const untrackedChanges = new Set(["APPROVAL_REQUESTS", "BALANCE", "CUSTOM_FIELDS", "HOLIDAYS", "INVOICES", "PTO_POLICY",
+    "SCHEDULED_ASSIGNMENT", "TIME_ENTRY_CUSTOM_FIELD_VALUE", "TIME_ENTRY_RATE", "TIME_OFF_REQUEST", "USER", "USER_GROUPS"]);
 const changeCodes = { projects: "PROJECT", tags: "TAG", clients: "CLIENT", tasks: "TASK", entries: "TIME_ENTRY" };
 
 /** Billable and cost amounts of the entries an approval request covers. */
@@ -88,9 +91,13 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "entityChangesExperimental.listDeleted": {
             const types = [query.type].flat();
             const tables = types.map(type => changeTables[type]);
-            if (!ctx.journal || tables.some(table => !table) || !instant(query.start) || !instant(query.end)) return;
+            if (!ctx.journal || !instant(query.start) || !instant(query.end)) return;
             const kind = action.slice("entityChangesExperimental.list".length).toLowerCase();
             const from = Date.parse(query.start), to = Date.parse(query.end);
+            if (tables.some(table => !table)) {
+                const known = types.every(type => changeTables[type] || untrackedChanges.has(type));
+                if (!known || !(to < ctx.journal.since)) return;
+            }
             const rows = ctx.journal.filter(row => row.kind === kind && tables.includes(row.table) && row.at >= from && row.at <= to);
             const limit = Number(query.limit ?? 50);
             if (!Number.isSafeInteger(limit) || limit < 1) return;
