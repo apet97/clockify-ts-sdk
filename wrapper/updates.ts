@@ -691,3 +691,64 @@ export function expenseChangeFields(
         .filter((key) => fields[key] !== undefined)
         .map((key) => EXPENSE_CHANGE_FIELDS[key]);
 }
+
+export type ProjectEstimateBody = ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest>;
+type EstimateKey = "timeEstimate" | "budgetEstimate";
+const ESTIMATE_FIELDS: Readonly<Record<EstimateKey, readonly string[]>> = {
+    timeEstimate: ["estimate", "type", "active", "resetOption", "includeNonBillable"],
+    budgetEstimate: ["estimate", "type", "active", "resetOption", "includeExpenses"],
+};
+
+/**
+ * The body for `projects.updateEstimate` that changes only what `patch` names. Measured
+ * (spec/evidence/recordings/clears-owner.json): leaving an estimate out of the PATCH turns it off, leaving out
+ * its resetOption clears it, and leaving out budgetEstimate.includeExpenses resets it to false. So each estimate
+ * the project holds is carried whole, the patch is merged over it, and when the patch turns one estimate on the
+ * other is sent off, because Clockify allows only one active estimate.
+ */
+export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody): ProjectEstimateBody {
+    const body: Json = {};
+    const patched = new Set<EstimateKey>();
+    for (const key of ["timeEstimate", "budgetEstimate"] as const) {
+        const stored = isRecord(current) && isRecord(current[key]) ? current[key] : undefined;
+        const carried = Object.fromEntries(
+            ESTIMATE_FIELDS[key].flatMap((field) => {
+                const value = stored?.[field];
+                return value === undefined || value === null ? [] : [[field, value]];
+            }),
+        );
+        const given = patch[key];
+        if (given !== undefined && given !== null) {
+            patched.add(key);
+            body[key] = { ...carried, ...Object.fromEntries(definedEntries(given)) };
+        } else if (Object.keys(carried).length > 0) body[key] = carried;
+    }
+    const active = (key: EstimateKey): boolean => isRecord(body[key]) && body[key].active === true;
+    for (const [on, off] of [["timeEstimate", "budgetEstimate"], ["budgetEstimate", "timeEstimate"]] as const) {
+        if (patched.has(on) && !patched.has(off) && active(on) && active(off)) body[off] = { ...(body[off] as Json), active: false };
+    }
+    return body as ProjectEstimateBody;
+}
+
+export type ProjectMembershipsBody = ClockifyRequestBody<ClockifyApi.UpdateMembershipsProjectsRequest>;
+
+/**
+ * The body for `projects.updateMemberships` with each listed member's stored project rates carried. Measured
+ * (spec/evidence/recordings/clears-owner.json): a membership sent without hourlyRate or costRate has that project
+ * rate cleared. A rate the caller gives, including in a membership the project does not hold yet, is sent as given.
+ */
+export function projectMembershipsBody(current: unknown, body: ProjectMembershipsBody): ProjectMembershipsBody {
+    const held = isRecord(current) && Array.isArray(current.memberships) ? current.memberships.filter(isRecord) : [];
+    const rateOf = (userId: string, key: "hourlyRate" | "costRate"): ClockifyApi.RateRequest | undefined => {
+        const rate = held.find((membership) => membership.userId === userId)?.[key];
+        return isRecord(rate) && isInteger(rate.amount) ? { amount: rate.amount as number } : undefined;
+    };
+    return {
+        ...body,
+        memberships: body.memberships.map((membership) => {
+            const hourlyRate = membership.hourlyRate ?? rateOf(membership.userId, "hourlyRate");
+            const costRate = membership.costRate ?? rateOf(membership.userId, "costRate");
+            return { ...membership, ...(hourlyRate && { hourlyRate }), ...(costRate && { costRate }) };
+        }),
+    };
+}
