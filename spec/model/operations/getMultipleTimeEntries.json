@@ -82,6 +82,866 @@
         "evidence": []
       },
       {
+        "id": "getMultipleTimeEntries.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "At least one time entry must be provided."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.malformed-timeEntryIds.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Invalid ObjectId: '{id}'"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.unknown-timeEntryIds.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.empty-body.admin.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "At least one time entry must be provided."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.malformed-timeEntryIds.admin.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Invalid ObjectId: '{id}'"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.unknown-timeEntryIds.admin.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.empty-body.team-manager.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "At least one time entry must be provided."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.malformed-timeEntryIds.team-manager.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Invalid ObjectId: '{id}'"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.unknown-timeEntryIds.team-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.empty-body.project-manager.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "At least one time entry must be provided."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.malformed-timeEntryIds.project-manager.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Invalid ObjectId: '{id}'"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.unknown-timeEntryIds.project-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.empty-body.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.empty-body.member.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "At least one time entry must be provided."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.malformed-timeEntryIds.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.malformed-timeEntryIds.member.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Invalid ObjectId: '{id}'"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/95"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.unknown-timeEntryIds.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getMultipleTimeEntries.unknown-timeEntryIds.member.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "timeEntryIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
         "id": "getMultipleTimeEntries.input-bulk-size-0.outcome",
         "family": "errors",
         "subject": "outcome",

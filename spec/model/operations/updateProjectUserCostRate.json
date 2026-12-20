@@ -151,6 +151,794 @@
         "evidence": []
       },
       {
+        "id": "updateProjectUserCostRate.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User doesn't belong to Workspace"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User doesn't belong to Project"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/244",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/245",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/246",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/247",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/248"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 404,
+              "code": 501,
+              "message": "PROJECT with ID '{id}' not found"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project doesn't belong to Workspace"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/249",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/250",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/251",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/252",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/253"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.empty-body.admin.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User doesn't belong to Workspace"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User doesn't belong to Project"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/244",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/245",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/246",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/247",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/248"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project doesn't belong to Workspace"
+            },
+            {
+              "status": 404,
+              "code": 501,
+              "message": "PROJECT with ID '{id}' not found"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/249",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/250",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/251",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/252",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/253"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.empty-body.team-manager.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.missing-id.team-manager.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.malformed-id.team-manager.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "invalid hexadecimal character: [z]"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.empty-body.project-manager.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.missing-id.project-manager.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.malformed-id.project-manager.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "invalid hexadecimal character: [z]"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.empty-body.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.empty-body.member.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.missing-id.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.missing-id.member.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.malformed-id.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.malformed-id.member.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "invalid hexadecimal character: [z]"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
         "id": "updateProjectUserCostRate.input-rate-negative.outcome",
         "family": "errors",
         "subject": "outcome",

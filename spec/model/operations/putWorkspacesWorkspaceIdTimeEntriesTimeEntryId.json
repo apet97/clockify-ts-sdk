@@ -180,6 +180,1735 @@
         ]
       },
       {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Task doesn't belong to Project"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.admin.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.admin.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.admin.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Task doesn't belong to Project"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.admin.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.team-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.team-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.team-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.team-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.team-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.team-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.project-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.project-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.project-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.project-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.project-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.project-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-projectId.member.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-taskId.member.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.unknown-tagIds.member.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-projectId.member.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-taskId.member.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.archived-tagIds.member.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
         "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.input-description-length-3001.outcome",
         "family": "errors",
         "subject": "outcome",

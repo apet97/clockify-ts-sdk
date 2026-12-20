@@ -12,8 +12,13 @@ const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json",
     ...["admin", "member", "project-manager", "team-manager"].flatMap(role =>
         [`spec/evidence/recordings/input-limits-${role}.json`, `spec/evidence/recordings/input-limits-${role}-more.json`]),
+    "spec/evidence/recordings/input-limits-repeats.json", "spec/evidence/recordings/input-limits-repeats-admin.json",
     "spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
-    "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json"];
+    "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
+    "spec/evidence/recordings/write-errors-admin.json", "spec/evidence/recordings/write-errors-member.json",
+    "spec/evidence/recordings/write-errors-project-manager.json", "spec/evidence/recordings/write-errors-team-manager.json",
+    ...["admin", "member", "owner", "project-manager", "team-manager"].map(role => `spec/evidence/recordings/write-errors-repeat-${role}.json`),
+    "spec/evidence/recordings/write-errors.json"];
 const matrix = "spec/evidence/role-access-matrix.json";
 
 export function checkInputs(expected, actual) {

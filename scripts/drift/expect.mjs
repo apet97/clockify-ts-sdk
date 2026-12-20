@@ -159,6 +159,24 @@ function mostSpecific(claims, context) {
     return claims.filter((c) => score(c) === best);
 }
 
+// An outcome claim states one answer, or every answer repeated sends of one request got ({ oneOf, samples }).
+const statusesOf = (c) => [...new Set(c.value.oneOf ? c.value.oneOf.map((v) => v.status) : [c.value.status])].sort();
+
+// A listed variant fits a live reply on status, body code and message. In a live run {name}, {id} and {time}
+// stand for whatever name, ID or instant the request carried; the rest of the template must match exactly.
+const SLOT = { name: "[^\\n]*?", id: "[^\\s']*", time: "[^\\s]*" };
+function listedAnswer(variant, reply) {
+    const code = Number.isInteger(reply.body?.code) ? reply.body.code : null;
+    if (variant.status !== reply.status || (variant.code ?? null) !== code) return false;
+    if (typeof variant.message !== "string") return true;
+    const message = reply.body?.message;
+    if (typeof message !== "string") return false;
+    const pattern = variant.message.split(/(\{(?:name|id|time)\})/)
+        .map((part) => /^\{(name|id|time)\}$/.test(part) ? SLOT[part.slice(1, -1)] : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("");
+    return new RegExp(`^${pattern}$`).test(message);
+}
+
 const TRANSIENT = new Set([401, 408, 425, 429]);
 export const isTransient = (status) => TRANSIENT.has(status) || status >= 500;
 
@@ -172,19 +190,24 @@ export function compareReply(op, context, reply, transfer) {
     }
     const outcomes = mostSpecific(
         op.claims
-            .filter((c) => c.subject === "outcome" && c.value?.status !== undefined)
+            .filter((c) => c.subject === "outcome" && (c.value?.status !== undefined || Array.isArray(c.value?.oneOf)))
             .map((c) => applicable(c, context))
             .filter(Boolean),
         context,
     );
-    const expected = [...new Set(outcomes.map((c) => c.value.status))].sort();
-    if (expected.length > 1) {
+    const expected = [...new Set(outcomes.flatMap(statusesOf))].sort();
+    if (new Set(outcomes.map((c) => statusesOf(c).join())).size > 1) {
         add({ check: "status", claim: outcomes[0].id, label: "unknown", result: "inconclusive", expected, observed: reply.status,
             reason: "the most specific model outcomes disagree for this context" });
         if (!expected.includes(reply.status) || isTransient(reply.status)) return checks;
     } else if (expected.length) {
-        const claim = outcomes.find((c) => c.value.status === reply.status) ?? outcomes[0];
-        if (expected.includes(reply.status)) {
+        const claim = outcomes.find((c) => statusesOf(c).includes(reply.status)) ?? outcomes[0];
+        if (expected.includes(reply.status) && claim.value.oneOf && !claim.value.oneOf.some((v) => listedAnswer(v, reply))) {
+            add({ check: "status", claim: claim.id, label: claim.label, result: "drift", expected, observed: reply.status,
+                ...(Number.isInteger(reply.body?.code) ? { observedCode: reply.body.code } : {}),
+                reason: "an answer none of the claim's listed variants gave" });
+            return checks;
+        } else if (expected.includes(reply.status)) {
             add({ check: "status", claim: claim.id, label: claim.label, result: "pass", expected, observed: reply.status });
         } else if (isTransient(reply.status)) {
             add({ check: "status", claim: claim.id, label: claim.label, result: "inconclusive", expected, observed: reply.status,

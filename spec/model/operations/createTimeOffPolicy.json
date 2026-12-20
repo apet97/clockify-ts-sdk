@@ -251,7 +251,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Policy with name zz-measure-m-limits-mxwdr03n-poldup already exists."
+          "template": "Policy with name {name} already exists."
         },
         "evidence": [
           {

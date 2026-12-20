@@ -202,7 +202,7 @@ test("the raw CLI, MCP tools and add-on applications make distinct paging and re
 test("the migration inventory cannot lose decisions, change their meaning or swap unrelated anchors",()=>{
     const index=claimIndex();
     const check=file=>checkPolicies(file,index);
-    check(data);
+    assert.deepEqual(check(data).changed,[]);
     // Refused: a lost decision, an anchor swapped to another policy's callers, a broken
     // matcher or a structural rule (spec/model/hand-kept.json) whose callers keep their own form.
     for(const change of [

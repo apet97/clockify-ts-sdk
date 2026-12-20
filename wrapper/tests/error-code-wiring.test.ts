@@ -112,6 +112,42 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         }
     });
 
+    // Measured answers of writes on clients, tags, projects, tasks, time entries and the workspace rates
+    // (spec/evidence/recordings/write-errors.json, owner API key, developer workspace).
+    it("classifies the measured write refusals", () => {
+        const measured: [number, string, string][] = [
+            [400, "Client with name 'zz-measure-m-errors-client-a' already exists", "name_reserved_after_delete"],
+            [400, "Tag with name 'zz-measure-m-errors-tag-g' already exists", "name_reserved_after_delete"],
+            [400, "Task with name 'zz-measure-m-errors-task-t' already exists", "name_reserved_after_delete"],
+            [400, "zz-measure-m-errors-project-p project for client  already exists.", "name_reserved_after_delete"],
+            [400, "User group with name 'zz-group' already exists", "name_reserved_after_delete"],
+            [400, "Custom field with name 'zz-field' already exists", "name_reserved_after_delete"],
+            [400, "Cannot delete an active client", "active_resource_delete_blocked"],
+            [400, "Cannot delete an active project", "active_resource_delete_blocked"],
+            [400, "Client doesn't belong to Workspace", "not_found"],
+            [400, "Task doesn't belong to Project", "not_found"],
+            [400, "Time entry doesn't belong to User", "not_found"],
+            [400, "User doesn't belong to Project", "not_found"],
+            [404, "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009.", "not_found"],
+            [400, "Client name is required", "invalid_request"],
+            [400, "Amount is required", "invalid_request"],
+            [400, "must not be null", "invalid_request"],
+            [400, "invalid hexadecimal character: [z]", "invalid_request"],
+            [400, "You can not create entities for archived client.", "invalid_request"],
+            [400, "Can't create time entry with end time only.", "invalid_request"],
+            [500, "Internal server error.", "clockify_upstream_error"],
+        ];
+        for (const [statusCode, message, code] of measured) {
+            const err = new ClockifyApiError({ statusCode, body: { code: statusCode === 404 ? 404 : statusCode === 500 ? 500 : 501, message } });
+            expect(getStableErrorCode(err), message).toBe(code);
+        }
+        const taken = new ClockifyApiError({ statusCode: 400, body: { code: 501, message: "Tag with name 'Sprint' already exists" } });
+        expect(getStableErrorCode(taken)).toBe("name_reserved_after_delete");
+        // Only the measured name collisions: another 400 that says "already exists" keeps the status answer.
+        const other = new ClockifyApiError({ statusCode: 400, body: { code: 501, message: "Approval request already exists" } });
+        expect(getStableErrorCode(other)).toBe("invalid_request");
+    });
+
     it("active_resource_delete_blocked also matches body.message", () => {
         const err = new ClockifyApiError({
             statusCode: 400,
@@ -317,7 +353,7 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
 
     it("registry honesty flags unreachable codes and wired codes", () => {
         const by = (code: string) => CLOCKIFY_ERROR_CODES.find((entry) => entry.code === code);
-        for (const code of ["host_routing_required", "dead_route", "name_reserved_after_delete"]) {
+        for (const code of ["host_routing_required", "dead_route"]) {
             expect((by(code) as { reachable?: boolean } | undefined)?.reachable, code).toBe(false);
         }
         for (const code of [

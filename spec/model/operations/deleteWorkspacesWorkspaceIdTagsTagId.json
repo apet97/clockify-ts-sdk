@@ -66,6 +66,788 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A delete of a record that is not archived was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.admin.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.admin.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A delete of a record that is not archived was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.team-manager.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.team-manager.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A delete of a record that is not archived was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.team-manager.outcome",
+        "statement": "A delete of a record that is not archived was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.project-manager.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.project-manager.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A delete of a record that is not archived was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.project-manager.outcome",
+        "statement": "A delete of a record that is not archived was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.missing-id.member.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.malformed-id.member.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A delete of a record that is not archived was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTagsTagId.active-delete.member.outcome",
+        "statement": "A delete of a record that is not archived was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/17"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

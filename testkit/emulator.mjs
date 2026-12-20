@@ -71,6 +71,71 @@ function replaceRefusal(route, body, seed) {
     return json(400, { code: 501, message: need.message }, {}, "observed");
 }
 
+// Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on clients, tags, projects,
+// tasks and time entries that name no record, leave out the name, reuse a taken name, delete an active record or name an
+// archived client or tag answer 400, code 501, and change nothing. A task update of an unknown task answers 404, no body.
+// Owner and admin get every answer. For every role Clockify checks a create's name, a tag name already taken and the
+// records a new entry names before the role: those answers ("first") come before a recorded role refusal.
+const kinds = { clients: "Client", tags: "Tag", projects: "Project" };
+const measuredFirst = Symbol("checked before the role");
+const refused = message => json(400, { code: 501, message }, {}, "observed");
+const named = value => typeof value === "string" && value !== "";
+const sameName = (rows, name, self, keep = () => true) => rows.some(row => row.id !== self && row.name === name && keep(row));
+function writeRefusal(route, body, seed, role) {
+    const elevated = role === "owner" || role === "admin";
+    const first = response => Object.assign(response, { [measuredFirst]: true });
+    const [table, verb] = route.action.split(".");
+    const { params } = route;
+    const input = body && typeof body === "object" && !Array.isArray(body) ? body : undefined;
+    const find = (rows, id) => rows.find(row => row.id === id);
+    if (["clients", "tags", "projects"].includes(table) && ["create", "update", "delete"].includes(verb)) {
+        const kind = kinds[table], self = params[table.slice(0, -1) + "Id"];
+        const record = self === undefined ? undefined : find(seed[table], self);
+        if (verb === "create" && input && !named(input.name)) return first(refused(`${kind} name is required`));
+        if (verb === "create" && table === "tags" && input && sameName(seed.tags, input.name)) {
+            return first(refused(`Tag with name '${input.name}' already exists`));
+        }
+        if (!elevated) return undefined;
+        if (verb !== "create" && !record) return refused(`${kind} doesn't belong to Workspace`);
+        if (verb === "delete") return record.archived === true || table === "tags" ? undefined : refused(`Cannot delete an active ${kind.toLowerCase()}`);
+        if (!input) return undefined;
+        if (table === "projects" && named(input.clientId)) {
+            const client = find(seed.clients, input.clientId);
+            if (!client) return refused("Client doesn't belong to Workspace");
+            if (client.archived === true) return refused(verb === "create" ? "You can not create entities for archived client." : "Can't set archived client.");
+        }
+        if (named(input.name) && table !== "projects" && sameName(seed[table], input.name, self)) {
+            return refused(`${kind} with name '${input.name}' already exists`);
+        }
+        // Only a project without a client was measured.
+        if (named(input.name) && table === "projects" && !named(input.clientId) && !named(record?.clientId) &&
+            sameName(seed.projects, input.name, self, row => !named(row.clientId))) {
+            return refused(`${input.name} project for client  already exists.`);
+        }
+        return undefined;
+    }
+    if (table === "tasks" && verb === "create" && input && !named(input.name) && find(seed.projects, params.projectId)) {
+        return first(refused("Task name is required"));
+    }
+    if (table === "tasks" && ["create", "update", "delete"].includes(verb) && elevated) {
+        if (!find(seed.projects, params.projectId)) return verb === "update" ? undefined : refused("Project doesn't belong to Workspace");
+        const tasks = seed.tasks.filter(task => task.projectId === params.projectId);
+        if (verb !== "create" && !find(tasks, params.taskId)) return verb === "update" ? json(404, null, {}, "observed") : refused("Task doesn't belong to Project");
+        if (verb === "delete" || !input) return undefined;
+        if (named(input.name) && sameName(tasks, input.name, params.taskId)) return refused(`Task with name '${input.name}' already exists`);
+        return undefined;
+    }
+    if (route.action === "timeEntries.create" && input) {
+        if (named(input.projectId) && !find(seed.projects, input.projectId)) return first(refused("Project doesn't belong to Workspace"));
+        if (named(input.taskId) && named(input.projectId) &&
+            !seed.tasks.some(task => task.id === input.taskId && task.projectId === input.projectId)) return first(refused("Task doesn't belong to Project"));
+        const tags = Array.isArray(input.tagIds) ? input.tagIds.map(id => find(seed.tags, id)) : [];
+        if (tags.some(tag => !tag)) return first(refused("Tag doesn't belong to Workspace"));
+        if (tags.some(tag => tag.archived === true)) return first(refused("You can not create entities for archived tag"));
+    }
+    return undefined;
+}
+
 class ConnectionClosed extends TypeError {
     code = "ECONNRESET";
 }
@@ -428,8 +493,13 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(unknown("No recording shows a time-entry value for a custom field the workspace does not have."), prediction);
         }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
-        const refusedReplace = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
-            replaceRefusal(route, request.body, seed);
+        const owner = role === "owner" || addon?.installation(token);
+        const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role);
+        // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
+        // makes before the role answers first.
+        const refusedReplace = (prediction.http === null || prediction.http < 400) ?
+            (owner ? replaceRefusal(route, request.body, seed) : undefined) ?? measuredWrite :
+            measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
         // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
         const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
