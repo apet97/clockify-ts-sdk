@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
@@ -21,28 +21,22 @@ async function readRoot(relativePath) {
     return readFile(path.join(root, relativePath), "utf8");
 }
 
-function runNode(args, cwd) {
-    return spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
-}
-
-const schemasResult = runNode(
-    ["--import", "tsx", "scripts/generate-mcp-tool-schemas.mjs", "--check"],
-    path.join(root, "mcp"),
-);
-if (schemasResult.status !== 0) {
-    fail(
-        `spec/surface/mcp-tool-schemas.json is stale or the generator failed: ${schemasResult.stdout}${schemasResult.stderr}`,
+for (const [generator, staleMessage] of [
+    [
+        "generate-mcp-tool-schemas.mjs",
+        "spec/surface/mcp-tool-schemas.json is stale or the generator failed",
+    ],
+    [
+        "generate-tool-manifest.mjs",
+        "spec/surface/mcp-tool-manifest.json is stale (tools/list surface changed?)",
+    ],
+]) {
+    const result = spawnSync(
+        process.execPath,
+        ["--import", "tsx", `scripts/${generator}`, "--check"],
+        { cwd: path.join(root, "mcp"), encoding: "utf8" },
     );
-}
-
-const manifestResult = runNode(
-    ["--import", "tsx", "scripts/generate-tool-manifest.mjs", "--check"],
-    path.join(root, "mcp"),
-);
-if (manifestResult.status !== 0) {
-    fail(
-        `spec/surface/mcp-tool-manifest.json is stale (tools/list surface changed?): ${manifestResult.stdout}${manifestResult.stderr}`,
-    );
+    if (result.status !== 0) fail(`${staleMessage}: ${result.stdout}${result.stderr}`);
 }
 
 const licenses = JSON.parse(await readRoot("spec/surface/surface-divergence-licenses.json"));
@@ -234,18 +228,10 @@ function bodyParamNames(requestBody, doc) {
 }
 
 async function collectToolsFiles(dir) {
-    const { readdir } = await import("node:fs/promises");
-    const results = [];
-    const walk = async (current) => {
-        const entries = await readdir(current, { withFileTypes: true });
-        for (const entry of entries) {
-            const full = path.join(current, entry.name);
-            if (entry.isDirectory()) await walk(full);
-            else if (entry.isFile() && entry.name.endsWith(".ts")) results.push(full);
-        }
-    };
-    await walk(dir);
-    return results;
+    const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+    return entries
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
+        .map((entry) => path.join(entry.parentPath, entry.name));
 }
 
 if (failures.length > 0) {
