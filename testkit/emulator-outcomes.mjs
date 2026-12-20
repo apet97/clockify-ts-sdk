@@ -1,6 +1,7 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
+import { administers, holdsRole } from "./emulator-controls.mjs";
 import { find } from "./emulator-values.mjs";
 
 const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
@@ -44,7 +45,7 @@ function projectFacts(facts, project, userId) {
 }
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
-export function stateFacts({ action, params }, { body, query }, { state, userId, workspace }) {
+export function stateFacts({ action, params }, { body, query }, { state, userId, role, workspace }) {
     const facts = {};
     const entity = action.split(".")[0];
     const self = target => target === undefined ? undefined : target === userId ? "self" : "other";
@@ -74,6 +75,35 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
             const tags = body?.tagIds ?? entry?.tagIds;
             facts.tag = Array.isArray(tags) && tags.length > 0;
             facts.description = has(body?.description ?? entry?.description);
+        }
+    } else if (action === "scheduling.publish") {
+        // Whether any assignment falls in the range to publish, and whether members are notified.
+        const start = Date.parse(body?.start), end = Date.parse(body?.end);
+        if (typeof body?.notifyUsers === "boolean") facts.notifyUsers = body.notifyUsers;
+        if (Number.isFinite(start) && Number.isFinite(end)) {
+            facts.empty = !(state.assignments ?? []).some(row =>
+                Date.parse(row.period?.start) <= end && Date.parse(row.period?.end) >= start);
+        }
+    } else if (entity === "scheduling") {
+        // An assignment's member, project and state; whether the caller manages that project.
+        const assignment = find(state.assignments ?? [], params.assignmentId);
+        const subject = self(body?.userId ?? assignment?.userId);
+        if (subject) facts.subject = subject;
+        const project = find(state.projects, body?.projectId ?? assignment?.projectId);
+        if (project) {
+            projectFacts(facts, project, userId);
+            if (administers(role)) facts.managed = true;
+            else if (holdsRole(role, "project_manager")) {
+                const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
+                facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
+            } else facts.managed = false;
+        }
+        if (assignment) {
+            facts.published = assignment.published === true;
+            facts.recurring = assignment.recurring != null;
+        } else if (action === "scheduling.createRecurring") {
+            facts.published = false;
+            facts.recurring = body?.recurringAssignment != null;
         }
     } else if (action === "projects.createFromTemplate") {
         // The template decides the outcome. The model records teamManagerCreation only where only admins
