@@ -66,6 +66,10 @@ function managerFacts(run, row, action, settings, result) {
     return result;
 }
 
+/**
+ * Whether a required field was supplied: true or false, or undefined when the value cannot tell (a redacted
+ * "Example" description, a malformed tag list or ID). Every caller rejects the row on undefined.
+ */
 function present(field, value) {
     if (value == null) return false;
     if (field === "description") {
@@ -73,6 +77,7 @@ function present(field, value) {
     } else if (field === "tag") {
         if (Array.isArray(value) && value.every(id)) return value.length > 0;
     } else if (id(value)) return true;
+    return undefined;
 }
 
 /**
@@ -130,9 +135,10 @@ function timerInput(rows, index, entity, active, observedEnd) {
     const current = check.response[0];
     if (!matches(entry) || !matches(current) || (stop.status === 200 && !matches(stop.response, observedEnd ?? body.end))) return;
     for (const [, field, key] of active) {
-        const value = input[key] ?? null;
-        if (!equal(entry[key], value) ||
-            (seed.entity && Object.hasOwn(seed.entity, field) && seed.entity[field] !== present(field, value))) return;
+        const value = input[key] ?? null, supplied = present(field, value);
+        // A seed that records the field must agree with a known answer; an unknown one cannot agree.
+        if (!equal(entry[key], value) || (seed.entity && Object.hasOwn(seed.entity, field) &&
+            (supplied === undefined || seed.entity[field] !== supplied))) return;
         const consistent = (item) => equal(item[key], value) ||
             (field === "description" && value === null && item[key] === "Example");
         if (!consistent(current) || (stop.status === 200 && !consistent(stop.response))) return;
