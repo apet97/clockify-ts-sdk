@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {table,citationFindings,checkRoleMatrix,normalPath,stateOf,decide,ROLES} from "./role-matrix.mjs";
+import {measuredRoleAnswer} from "../../testkit/emulator-roles.generated.mjs";
+
+const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
+const officialIds=Object.values(official.paths).flatMap(item=>Object.values(item).map(op=>op?.operationId).filter(Boolean));
+// The developer workspace's recorded values of the role settings (settings-baseline.json snapshot).
+const dev={onlyAdminsCreateProject:true,onlyAdminsCreateTag:false,onlyAdminsCreateTask:false,onlyAdminsSeeBillableRates:true,timeTrackingMode:"DEFAULT",lockTimeEntries:null};
+const staff=["project_manager","team_manager","member"];
+
+test("the table covers every official operation for every role, each row cited or unknown", () => {
+    const t=table();
+    assert.equal(officialIds.length,175);
+    for(const id of officialIds)for(const role of ROLES)
+        assert.ok(t.rows.some(r=>r.operation===id&&r.role===role),`${id}/${role} has no row`);
+    assert.deepEqual(citationFindings(t),[]);
+    assert.deepEqual(checkRoleMatrix().findings,[]);
+});
+
+test("a row with neither a source nor unknown fails the citation check", () => {
+    const rows=[{operation:"x",role:"member",when:{},decision:"deny",answers:[{status:403}]},{operation:"y",role:"member",when:{},decision:"allow"}];
+    assert.equal(citationFindings({rows},{resolve:false}).length,2);
+    assert.deepEqual(citationFindings({rows:[{operation:"z",role:"admin",when:{},answer:"unknown"}]}),[]);
+});
+
+test("recorded path spellings normalise to the catalog's", () => {
+    assert.equal(normalPath("/tags"),"/workspaces/{workspaceId}/tags");
+    assert.equal(normalPath("/reports/reports/summary"),"/workspaces/{workspaceId}/reports/summary");
+    assert.equal(normalPath("/reports/workspaces/{workspaceId}/reports/summary"),"/workspaces/{workspaceId}/reports/summary");
+    assert.equal(normalPath("/v1/workspaces/w/projects?page=1"),"/workspaces/w/projects");
+    assert.deepEqual(stateOf("lockTimeEntries=fixed-today"),{lockTimeEntries:"set"});
+    assert.deepEqual(stateOf("baseline features"),{});
+    assert.equal(decide([{gate:"not-reached"}]),"unknown");
+    assert.equal(decide([{gate:"denied"},{gate:"not-reached"}]),"deny");
+});
+
+test("onlyAdminsCreateProject governs project and client creation even when the UI lets project managers create", () => {
+    const s={...dev,whoCanCreateProjectsAndClients:"ADMINS_AND_PROJECT_MANAGERS"};
+    for(const op of ["createNewProject","createClient"])for(const role of staff) {
+        const a=measuredRoleAnswer(op,role,s);
+        assert.equal(a.decision,"deny",`${op}/${role}`);
+        assert.deepEqual([a.denial.status,a.denial.code],[403,501]);
+        assert.match(a.denial.source,/settings-one\.json#\/rows\/\d+$/);
+    }
+    for(const role of ["owner","admin"])assert.equal(measuredRoleAnswer("createNewProject",role,s).decision,"allow");
+});
+
+test("a locked period refuses member, team manager and project manager with 403 code 1003; admin and owner pass", () => {
+    const s={...dev,lockTimeEntries:"2026-12-20T00:00:00Z"};
+    for(const role of staff) {
+        const a=measuredRoleAnswer("createTimeEntry",role,s);
+        assert.equal(a.decision,"deny",role);
+        assert.deepEqual([a.denial.status,a.denial.code],[403,1003]);
+    }
+    for(const role of ["owner","admin"])assert.equal(measuredRoleAnswer("createTimeEntry",role,s).decision,"allow");
+    for(const op of ["updateTimeEntry","deleteTimeEntry"])
+        assert.equal(measuredRoleAnswer(op,"member",s).denial.code,1003);
+});
+
+test("force timer refuses manual entries with 403 code 4030 for every measured role, owner included", () => {
+    const s={...dev,timeTrackingMode:"STOPWATCH_ONLY"};
+    for(const role of ["owner","admin","member"]) {
+        const a=measuredRoleAnswer("createTimeEntry",role,s);
+        assert.deepEqual([a.decision,a.denial.status,a.denial.code],["deny",403,4030],role);
+    }
+    // Not measured for project or team managers under force timer: the table says so instead of guessing.
+    const t=table();
+    for(const role of ["project_manager","team_manager"])
+        assert.ok(!t.rows.some(r=>r.operation==="createTimeEntry"&&r.role===role&&r.when.timeTrackingMode==="STOPWATCH_ONLY"));
+});
+
+test("a disabled feature refuses every role with 403 code 501 on reads; a write answers 400 before the role gate", () => {
+    const s={...dev,expensesEnabled:false,invoicingEnabled:false,isCostRateActive:false};
+    for(const role of ROLES)for(const op of ["getExpenses","getInvoices"]) {
+        const a=measuredRoleAnswer(op,role,s);
+        assert.deepEqual([a.decision,a.denial.status,a.denial.code],["deny",403,501],`${op}/${role}`);
+    }
+    const t=table();
+    for(const role of ROLES) {
+        const row=t.rows.find(r=>r.operation==="createInvoice"&&r.role===role&&r.when.invoicingEnabled===false);
+        assert.equal(row.decision,"unknown");
+        assert.deepEqual(row.answers.map(a=>[a.status,a.code,a.gate]),[[400,501,"not-reached"]]);
+    }
+});
+
+test("members see hourlyRate only when onlyAdminsSeeBillableRates is false", () => {
+    assert.equal(measuredRoleAnswer("getProjects","member",dev).fields.hourlyRate,"hidden");
+    assert.equal(measuredRoleAnswer("getProjects","member",{...dev,onlyAdminsSeeBillableRates:false,state:"whoCanCreateTags"}).fields.hourlyRate,"visible");
+    assert.equal(measuredRoleAnswer("getProjects","owner",dev).fields.hourlyRate,"visible");
+});
+
+test("representative baseline cells per role in the role-test workspace", () => {
+    for(const role of ROLES)assert.equal(measuredRoleAnswer("getLoggedUser",role).decision,"allow",role);
+    for(const role of staff)assert.equal(measuredRoleAnswer("getWebhooks",role).decision,"deny",role);
+    assert.equal(measuredRoleAnswer("getWebhooks","owner").decision,"allow");
+});
+
+test("an operation without a measured row answers unknown", () => {
+    const t=table();
+    const unknown=t.rows.find(r=>r.answer==="unknown");
+    assert.equal(measuredRoleAnswer(unknown.operation,unknown.role).decision,"unknown");
+});

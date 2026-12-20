@@ -14,7 +14,7 @@ const REFERENCE=[
     ["Operations","docs/openapi-operations.md","every operation with its method and path"],
     ["API behavior","docs/api-behavior.md","what the live API does that its documentation does not say (generated from the model)"],
     ["Behaviour model","docs/behavior-model.md","the model's claim families, evidence labels and how to query them"],
-    ["Roles and permissions","docs/roles-and-permissions.md","what the API answers a Member, a Project manager and a Team manager"],
+    ["Roles and permissions","docs/roles-and-permissions.md","each role's measured answer per operation and workspace setting, every cell cited or unknown (generated)"],
     ["Error codes","docs/error-codes.md","the shared codes, their meaning and their recovery"],
     ["Recipes","docs/recipes.md","webhooks, nightly export, bulk import, agent setup"],
     ["Testkit","docs/testkit.md","the offline twin and recorded fixtures for tests without a live workspace"],

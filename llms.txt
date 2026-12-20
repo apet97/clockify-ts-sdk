@@ -18,7 +18,7 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 - [Operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/openapi-operations.md): every operation with its method and path
 - [API behavior](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/api-behavior.md): what the live API does that its documentation does not say (generated from the model)
 - [Behaviour model](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/behavior-model.md): the model's claim families, evidence labels and how to query them
-- [Roles and permissions](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/roles-and-permissions.md): what the API answers a Member, a Project manager and a Team manager
+- [Roles and permissions](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/roles-and-permissions.md): each role's measured answer per operation and workspace setting, every cell cited or unknown (generated)
 - [Error codes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/error-codes.md): the shared codes, their meaning and their recovery
 - [Recipes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/recipes.md): webhooks, nightly export, bulk import, agent setup
 - [Testkit](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/testkit.md): the offline twin and recorded fixtures for tests without a live workspace
@@ -28,7 +28,7 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 
 ## SDK entry points
 
-`@apet97/clockify115-sdk` exports 106 root names and 50 subpaths. Import from the subpath:
+`@apet97/clockify115-sdk` exports 113 root names and 50 subpaths. Import from the subpath:
 
 - `composed-fetch`, `create-client`, `errors`, `health`, `iter`, `expense-list`, `otel-hooks`, `paginated-list`, `rate-limit`, `scoped-client`, `webhook-events`, `webhooks`, `with-response`, `diagnostics`, `request-options`, `operation-receipt`, `money`, `invoice-body`, `dates`, `resolve`, `ensure`, `requests`, `reports`, `bulk`, `compose`, `error-codes`, `lookup`, `timer`, `updates`, `operations`, `addon-scopes`, `workspace-access`, `capabilities`, `intents`, `plan`, `sync`, `sync-sqlite`, `sync-postgres`, `changes`, `report-query`, `semantic`, `domain`, `bounded-fetch`, `lag`, `write-outcome`, `workspace-profile`, `webhook-codecs`, `behavior`, `behavior-model.json`, `behavior-model.schema.json`
 
