@@ -1,7 +1,7 @@
 {
  "description": "The same write sent twice on developer.clockify.me with one API key (batch finance). Acting role: project_manager. Rows repeat.<label>.first and .second are identical requests; .after-first and .after-second read the affected state after each (a count of marked records or a hash of the record). Every record made was removed.",
  "environment": "developer",
- "recordedAt": "2026-12-20T22:55:56.512Z",
+ "recordedAt": "2026-12-20T23:02:33.095Z",
  "producer": "scripts/live/repeat-probe.mjs",
  "context": {
   "role": "project_manager",
@@ -313,7 +313,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/expenses/categories",
     "body": {
-     "name": "zz-measure-m-repeat-finance-mxwg2sqj-category",
+     "name": "zz-measure-m-repeat-finance-mxwgbaz7-category",
      "hasUnitPrice": false
     }
    },
@@ -330,7 +330,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/expenses/categories",
     "query": {
-     "name": "zz-measure-m-repeat-finance-mxwg2sqj-category",
+     "name": "zz-measure-m-repeat-finance-mxwgbaz7-category",
      "page-size": "200",
      "archived": ""
     }
@@ -347,7 +347,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/expenses/categories",
     "body": {
-     "name": "zz-measure-m-repeat-finance-mxwg2sqj-category",
+     "name": "zz-measure-m-repeat-finance-mxwgbaz7-category",
      "hasUnitPrice": false
     }
    },
@@ -364,7 +364,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/expenses/categories",
     "query": {
-     "name": "zz-measure-m-repeat-finance-mxwg2sqj-category",
+     "name": "zz-measure-m-repeat-finance-mxwgbaz7-category",
      "page-size": "200",
      "archived": ""
     }
@@ -381,7 +381,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/projects",
     "body": {
-     "name": "zz-measure-m-repeat-finance-mxwg2sqj-project",
+     "name": "zz-measure-m-repeat-finance-mxwgbaz7-project",
      "isPublic": true,
      "billable": true
     }
@@ -404,7 +404,7 @@
      "date": "2019-05-02T00:00:00Z",
      "userId": "000000000000000000000003",
      "projectId": "000000000000000000000002",
-     "notes": "zz-measure-m-repeat-finance-mxwg2sqj",
+     "notes": "zz-measure-m-repeat-finance-mxwgbaz7",
      "file": "{file}"
     }
    },
@@ -442,7 +442,7 @@
      "date": "2019-05-02T00:00:00Z",
      "userId": "000000000000000000000003",
      "projectId": "000000000000000000000002",
-     "notes": "zz-measure-m-repeat-finance-mxwg2sqj",
+     "notes": "zz-measure-m-repeat-finance-mxwgbaz7",
      "file": "{file}"
     }
    },
@@ -475,7 +475,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/clients",
     "body": {
-     "name": "zz-measure-m-repeat-finance-mxwg2sqj-client"
+     "name": "zz-measure-m-repeat-finance-mxwgbaz7-client"
     }
    },
    "response": {
@@ -493,7 +493,7 @@
     "body": {
      "clientId": "000000000000000000000004",
      "currency": "USD",
-     "number": "t-finance-mxwg2sqj-1",
+     "number": "t-finance-mxwgbaz7-1",
      "issuedDate": "2026-12-01T00:00:00Z",
      "dueDate": "2026-12-31T00:00:00Z"
     }
@@ -530,7 +530,7 @@
     "body": {
      "clientId": "000000000000000000000004",
      "currency": "USD",
-     "number": "t-finance-mxwg2sqj-1",
+     "number": "t-finance-mxwgbaz7-1",
      "issuedDate": "2026-12-01T00:00:00Z",
      "dueDate": "2026-12-31T00:00:00Z"
     }
@@ -556,23 +556,6 @@
     "code": 501,
     "message": "Access Denied"
    }
-  },
-  {
-   "case": "setup.payments",
-   "method": "GET",
-   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
-   "status": 400,
-   "request": {
-    "path": "/workspaces/000000000000000000000001/invoices/undefined/payments",
-    "query": {
-     "page-size": "50"
-    }
-   },
-   "response": {
-    "code": 501,
-    "message": "Invoice doesn't belong to Workspace"
-   },
-   "actor": "owner"
   },
   {
    "case": "repeat.invoice.filter.first",
@@ -779,7 +762,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
     "body": {
-     "name": "zz-measure-m-repeat-finance-mxwg2sqj-client",
+     "name": "zz-measure-m-repeat-finance-mxwgbaz7-client",
      "archived": true
     }
    },
@@ -840,6 +823,7 @@
   "invoice.item-delete",
   "invoice.import",
   "invoice.payment-add",
+  "setup.payments",
   "invoice.status",
   "invoice.duplicate",
   "invoice.delete"
