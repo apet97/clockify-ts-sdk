@@ -4,7 +4,7 @@ import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.
 import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
-import { planAnswer, planFeatures, planSettings, refuseUnavailableSettings } from "./emulator-plans.mjs";
+import { planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
@@ -256,8 +256,6 @@ export function createClockifyEmulator(options = {}, addon) {
     const lock = scenarios.includes("locked") ? (lockSchedule ? workspace.workspaceSettings : lockProfile) : undefined;
     const { settings, recordedSettings } = emulatorProfile(options, lock);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
-    // The plan decides which settings exist: a value that uses a feature the plan lacks is switched off.
-    Object.assign(settings, planSettings(plan, settings));
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
     const features = planFeatures(plan);
@@ -598,7 +596,6 @@ export function createClockifyEmulator(options = {}, addon) {
             if (modeledBudget) for (const actor of users.values()) actor.budget.reset(modeledQuota(next.plan, credential));
         }
         if (next.settings) Object.assign(settings, next.settings);
-        if (next.plan !== undefined) Object.assign(settings, planSettings(next.plan, settings));
         if (next.currencies) {
             const previous = new Map((workspace.currencies ?? []).map(row => [row.code, row.id]));
             workspace.currencies = next.currencies.map(row => ({ id: previous.get(row.code) ?? nextId(), ...row }));

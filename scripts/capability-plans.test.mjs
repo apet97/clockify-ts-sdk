@@ -148,9 +148,13 @@ test("ordinary requests do not inherit restrictions from unrelated premium optio
 });
 
 test("an unknown subscription does not mean Free", () => {
-    for (const plan of [undefined, "", "OTHER", "PRO_TRIAL", "constructor", "__proto__"]) {
+    for (const plan of [undefined, "", "OTHER", "GOLD_2021", "PROFESSIONAL", "constructor", "__proto__"]) {
         assert.equal(canPerform("auditLogReport.search", { plan }).status, "unknown");
         assert.equal(canPerform("invoices.create", { plan }).status, "unknown");
+    }
+    // A FeaturePlan name carries its tier as the leading word (spec/model/plans.json#/planNames).
+    for (const plan of ["PRO_TRIAL", "PRO_2021", "STANDARD_2021"]) {
+        assert.equal(canPerform("auditLogReport.search", { plan }).requiredPlan, "ENTERPRISE");
     }
 });
 

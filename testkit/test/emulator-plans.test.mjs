@@ -56,13 +56,3 @@ test("setting an unavailable setting is refused before anything changes", () => 
     e.configure({ plan: "PRO", settings: { timeTrackingMode: "STOPWATCH_ONLY" } });
     assert.equal(e.workspace.workspaceSettings.timeTrackingMode, "STOPWATCH_ONLY");
 });
-
-test("a downgrade switches off the settings the new plan does not have", () => {
-    const e = createClockifyEmulator({ plan: "PRO", rateLimit: false });
-    e.configure({ settings: { timeTrackingMode: "STOPWATCH_ONLY", forceTasks: true } });
-    e.configure({ plan: "BASIC" });
-    assert.equal(e.workspace.workspaceSettings.timeTrackingMode, "DEFAULT");
-    assert.equal(e.workspace.workspaceSettings.forceTasks, true);
-    e.configure({ plan: "FREE" });
-    assert.equal(e.workspace.workspaceSettings.forceTasks, false);
-});
