@@ -296,6 +296,18 @@
         {
           "type": "object",
           "properties": {
+            "rule": {"const":"plan-requires-field"},
+            "plan": {"enum":["FREE","TRIAL","BASIC","STANDARD","PRO","ENTERPRISE"]},
+            "field": {"type":"string","minLength":1},
+            "equals": {"$ref":"#/$defs/scalar"},
+            "refusal": {"const":"unknown"}
+          },
+          "required": ["rule","plan","field","equals","refusal"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
             "rule": {"const":"redelivery-window"},
             "windowHours": {"type":"integer","minimum":1},
             "afterWindow": {"const":"stops"},
@@ -325,7 +337,7 @@
           "properties": {
             "field": {"type":"string","minLength":1,"pattern":"^[A-Za-z_][.A-Za-z0-9_\\[\\]-]*$"},
             "onOmit": {"const":"reset"},
-            "to": {"$ref":"#/$defs/scalar"}
+            "to": {"oneOf":[{"$ref":"#/$defs/scalar"},{"type":"array","maxItems":0}]}
           },
           "required": ["field","onOmit","to"],
           "additionalProperties": false

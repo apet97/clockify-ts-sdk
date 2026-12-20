@@ -45,6 +45,7 @@ export function registry(bytes=read(path)) {
         }
     }
     files.add("spec/evidence/role-access-matrix.json");
+    files.add("spec/evidence/role-access-matrix-developer.json");
     return checkMembership([...elevation.runs,...additional],files);
 }
 
@@ -64,6 +65,7 @@ function supplement(feature,data) {
     if(["units","outcomes","redelivery","clears","paging","nulls","repeats"].includes(feature)) return measuredUnits(data,feature);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
+        ...(data.environment==="developer"?{environment:"developer"}:{}),
     }));
     if(feature==="delivery") return [{payload:data.payload}];
     if(feature!=="scopes" || data.environment!=="developer") throw new Error("Invalid supplemental recording");

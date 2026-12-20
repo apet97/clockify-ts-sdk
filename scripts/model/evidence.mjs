@@ -64,6 +64,10 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.family==="pageSize")return verifyMeasuredPaging(model.corpus,op,c);
     if(c.label==="observed" && c.family==="nullability" && c.id.includes(".measured-null."))return verifyMeasuredNull(model.corpus,op,c);
     if(c.label==="observed" && c.family==="repeatSafe")return verifyMeasuredRepeat(model.corpus,op,c,model);
+    if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/")) {
+        if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
+        return verifyMeasuredClears(model.corpus,op,c);
+    }
     if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string" || c.context.settings!==undefined))return verifyMeasuredOutcome(model.corpus,op,c);
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
@@ -88,7 +92,9 @@ export function verifyAuthored(model,transitions,op,c) {
             if(!equal(effect,c))throw new Error("Unverified documented purpose "+c.id);
         }
     } else if(c.label==="owner-stated") {
-        if(op || c.family!=="effect" || c.value?.rule!=="redelivery-window")throw new Error("Unsupported owner statement "+c.id);
+        const window=!op && c.family==="effect" && c.value?.rule==="redelivery-window";
+        const planField=op?.operationId==="updateProject" && c.family==="effect" && c.value?.rule==="plan-requires-field";
+        if(!window && !planField)throw new Error("Unsupported owner statement "+c.id);
     } else if(c.label==="inferred") {
         // All recording-backed inferences were matched by exact derivation.
         // Remaining inferences must be the consequences of documented reads.

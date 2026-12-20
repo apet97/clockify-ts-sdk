@@ -27,14 +27,19 @@ type NestedPatch<Body extends object, Nested extends keyof Body> = Omit<UpdatePa
     [Key in Nested]?: DeepPatch<Body[Key]> | undefined;
 };
 
+/** The workspace plan, from the workspace's `featureSubscriptionType` or an installation token's claims. */
+export interface UpdateBodyOptions {
+    plan?: string | undefined;
+}
+
 export interface EntityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>> {
-    readonly body: (current: unknown, patch?: Patch) => Body;
+    readonly body: (current: unknown, patch?: Patch, options?: UpdateBodyOptions) => Body;
     readonly changed: (current: unknown, patch: Patch) => string[];
     readonly apply: (
         client: ClockifyApiClient,
         ref: Ref,
         patch: Patch,
-        options?: ClockifyRequestOptions,
+        options?: ClockifyRequestOptions & UpdateBodyOptions,
     ) => Promise<AppliedUpdate<Entity>>;
 }
 
@@ -50,6 +55,20 @@ export class UnsafeUpdateError extends Error {
     }
 }
 brandErrorClass(UnsafeUpdateError, "UnsafeUpdateError");
+
+/**
+ * A project update asked for a private project on the Free plan. Owner-stated, not measured
+ * (updateProject.free-plan-public): Free has no private projects and refuses a project PUT without
+ * isPublic: true; the status and text of that refusal are unknown. Nothing was sent.
+ */
+export class FreePlanProjectError extends Error {
+    readonly claim = "updateProject.free-plan-public";
+    constructor() {
+        super("Cannot make a project private on the Free plan: a project update there must send isPublic: true (updateProject.free-plan-public, owner-stated). Nothing was sent.");
+        this.name = "FreePlanProjectError";
+    }
+}
+brandErrorClass(FreePlanProjectError, "FreePlanProjectError");
 
 interface Field {
     readonly from?: string;
@@ -207,7 +226,7 @@ interface Access<Ref, Body, Entity> {
         body: Body,
         options?: ClockifyRequestOptions,
     ) => PromiseLike<Entity>;
-    finish?: (body: Body, current: unknown, patch: Partial<Body>) => Body;
+    finish?: (body: Body, current: unknown, patch: Partial<Body>, options: UpdateBodyOptions) => Body;
 }
 
 function entityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>>(
@@ -218,8 +237,8 @@ function entityUpdate<Ref, Body extends object, Entity, Patch extends object = U
     /** Project only the requested fields to their writable names, without response metadata. */
     previous(current: unknown, keys: readonly string[]): Json;
 } {
-    const body = (current: unknown, patch: object = {}) =>
-        finish(merge(entity, fields, current, patch) as Body, current, patch);
+    const body = (current: unknown, patch: object = {}, options: UpdateBodyOptions = {}) =>
+        finish(merge(entity, fields, current, patch) as Body, current, patch, options);
     const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, patch);
     return {
         body,
@@ -231,11 +250,13 @@ function entityUpdate<Ref, Body extends object, Entity, Patch extends object = U
             }));
         },
         async apply(client, ref, patch, options) {
-            const current = await read(client, ref, options);
+            const { plan, ...rest } = options ?? {};
+            const request = options && Object.hasOwn(options, "plan") ? rest : options;
+            const current = await read(client, ref, request);
             if (current === undefined) throw new Error(`The ${entity} was not found.`);
             const keys = changed(current, patch);
             if (keys.length === 0) return { entity: current, changed: keys };
-            return { entity: await write(client, ref, body(current, patch), options), changed: keys };
+            return { entity: await write(client, ref, body(current, patch, { plan }), request), changed: keys };
         },
     };
 }
@@ -308,6 +329,13 @@ export const projectUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.projects.get(ref, options),
         write: (client, ref, body, options) => client.projects.update({ ...ref, body }, options),
+        // Owner-stated (updateProject.free-plan-public): Free has no private projects, and a project PUT there
+        // must send isPublic: true. ENTERPRISE_YEAR_2021-style subscription names are matched by their prefix.
+        finish: (body, _current, patch, { plan }) => {
+            if (plan?.split("_")[0] !== "FREE") return body;
+            if (patch.isPublic === false) throw new FreePlanProjectError();
+            return { ...body, isPublic: true };
+        },
     },
 );
 

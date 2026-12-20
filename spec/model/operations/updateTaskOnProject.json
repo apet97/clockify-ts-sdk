@@ -36,6 +36,357 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateTaskOnProject.omit.assigneeIds.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting assigneeIds reset it to [].",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/28",
+              "spec/evidence/recordings/omit-defaults.json#rows/33",
+              "spec/evidence/recordings/omit-defaults.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "assigneeIds",
+          "onOmit": "reset",
+          "to": []
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.estimate.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting estimate left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/28",
+              "spec/evidence/recordings/omit-defaults.json#rows/33",
+              "spec/evidence/recordings/omit-defaults.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "estimate",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.billable.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/28",
+              "spec/evidence/recordings/omit-defaults.json#rows/33",
+              "spec/evidence/recordings/omit-defaults.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.status.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting status left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/28",
+              "spec/evidence/recordings/omit-defaults.json#rows/33",
+              "spec/evidence/recordings/omit-defaults.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "status",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.assigneeIds.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting assigneeIds reset it to [].",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/50",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/55",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/60"
+            ]
+          }
+        ],
+        "value": {
+          "field": "assigneeIds",
+          "onOmit": "reset",
+          "to": []
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.estimate.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting estimate left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/50",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/55",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/60"
+            ]
+          }
+        ],
+        "value": {
+          "field": "estimate",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.billable.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/50",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/55",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/60"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.status.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting status left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/50",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/55",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/60"
+            ]
+          }
+        ],
+        "value": {
+          "field": "status",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.assigneeIds.project_manager.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting assigneeIds reset it to [].",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/91",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/96",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/98"
+            ]
+          }
+        ],
+        "value": {
+          "field": "assigneeIds",
+          "onOmit": "reset",
+          "to": []
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.estimate.project_manager.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting estimate left it unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/91",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/96",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/98"
+            ]
+          }
+        ],
+        "value": {
+          "field": "estimate",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.billable.project_manager.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/91",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/96",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/98"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTaskOnProject.omit.status.project_manager.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting status left it unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/91",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/96",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/98"
+            ]
+          }
+        ],
+        "value": {
+          "field": "status",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [
