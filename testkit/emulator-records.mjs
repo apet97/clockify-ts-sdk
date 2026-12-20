@@ -327,7 +327,10 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     const { timeEntryId: id } = params;
     const visible = view.read("entries");
     const masked = !administers(ctx.role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === true;
-    const shown = row => entryReply(masked && row ? { ...row, hourlyRate: null, costRate: null } : row);
+    // Clockify keeps an entry written without a description as an empty one: write replies echo null,
+    // recorded reads show a string. Model decisions read it back that way.
+    const read = row => ctx.environment?.decisions === "model" && row?.description === null ? { ...row, description: "" } : row;
+    const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
