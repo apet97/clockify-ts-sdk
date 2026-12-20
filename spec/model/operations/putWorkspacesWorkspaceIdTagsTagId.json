@@ -280,7 +280,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Tag with name 'zz-measure-m-errors-tag-g-mxwdlz7j' already exists"
+          "template": "Tag with name '{name}' already exists"
         },
         "evidence": [
           {
@@ -448,7 +448,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Tag with name 'zz-measure-m-errors-admin-tag-g-mxwfiwta' already exists"
+          "template": "Tag with name '{name}' already exists"
         },
         "evidence": [
           {

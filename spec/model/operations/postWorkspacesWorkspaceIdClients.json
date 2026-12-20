@@ -330,7 +330,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Client with name 'zz-measure-m-errors-client-a-mxwdjm30' already exists"
+          "template": "Client with name '{name}' already exists"
         },
         "evidence": [
           {
@@ -498,7 +498,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Client with name 'zz-measure-m-errors-admin-client-a-mxwfgr5z' already exists"
+          "template": "Client with name '{name}' already exists"
         },
         "evidence": [
           {

@@ -13,6 +13,7 @@ const measuredFiles = ["spec/evidence/recordings/invoice-units.json", "spec/evid
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
     "spec/evidence/recordings/write-errors-admin.json", "spec/evidence/recordings/write-errors-member.json",
     "spec/evidence/recordings/write-errors-project-manager.json", "spec/evidence/recordings/write-errors-team-manager.json",
+    ...["admin", "member", "owner", "project-manager", "team-manager"].map(role => `spec/evidence/recordings/write-errors-repeat-${role}.json`),
     "spec/evidence/recordings/write-errors.json"];
 const matrix = "spec/evidence/role-access-matrix.json";
 

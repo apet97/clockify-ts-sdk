@@ -375,7 +375,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "zz-measure-m-errors-project-p-mxwdlwo4 project for client  already exists."
+          "template": "{name} project for client  already exists."
         },
         "evidence": [
           {
@@ -657,7 +657,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "zz-measure-m-errors-admin-project-p-mxwfgtds project for client  already exists."
+          "template": "{name} project for client  already exists."
         },
         "evidence": [
           {

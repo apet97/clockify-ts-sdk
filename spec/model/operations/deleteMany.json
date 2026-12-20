@@ -84,43 +84,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to Workspace"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to User"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/115"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteMany.unknown-time-entry-ids.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "deleteMany.unknown-time-entry-ids.outcome",
-        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "missingId": true,
-            "refField": "time-entry-ids"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Time entry doesn't belong to User"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/115"
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/519",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/520",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/521",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/522",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/523"
             ]
           }
         ]
@@ -142,43 +128,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to Workspace"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to User"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/116"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteMany.malformed-time-entry-ids.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "deleteMany.malformed-time-entry-ids.outcome",
-        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "malformedId": true,
-            "refField": "time-entry-ids"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Time entry doesn't belong to User"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/116"
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/524",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/525",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/526",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/527",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/528"
             ]
           }
         ]
@@ -199,42 +171,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to User"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User doesn't belong to Workspace"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/117"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteMany.missing-id.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "deleteMany.missing-id.outcome",
-        "statement": "A well-formed ID that names no record was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "missingId": true
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "User doesn't belong to Workspace"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/117"
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/529",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/530",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/531",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/532",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/533"
             ]
           }
         ]
@@ -256,43 +215,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to Workspace"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to User"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/115"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteMany.unknown-time-entry-ids.admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "deleteMany.unknown-time-entry-ids.admin.outcome",
-        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "missingId": true,
-            "refField": "time-entry-ids"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Time entry doesn't belong to Workspace"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/115"
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/519",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/520",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/521",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/522",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/523"
             ]
           }
         ]
@@ -314,43 +259,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to User"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to Workspace"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/116"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteMany.malformed-time-entry-ids.admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "deleteMany.malformed-time-entry-ids.admin.outcome",
-        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "malformedId": true,
-            "refField": "time-entry-ids"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Time entry doesn't belong to User"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/116"
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/524",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/525",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/526",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/527",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/528"
             ]
           }
         ]
@@ -371,42 +302,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Time entry doesn't belong to User"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User doesn't belong to Workspace"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/117"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteMany.missing-id.admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "deleteMany.missing-id.admin.outcome",
-        "statement": "A well-formed ID that names no record was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "missingId": true
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "User doesn't belong to Workspace"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/117"
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/529",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/530",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/531",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/532",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/533"
             ]
           }
         ]

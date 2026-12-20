@@ -222,7 +222,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Task with name 'zz-measure-m-errors-task-t-mxwdlxd4' already exists"
+          "template": "Task with name '{name}' already exists"
         },
         "evidence": [
           {
@@ -359,7 +359,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Task with name 'zz-measure-m-errors-admin-task-t-mxwfguir' already exists"
+          "template": "Task with name '{name}' already exists"
         },
         "evidence": [
           {
