@@ -15,8 +15,9 @@ export { policy };
 export type OperationName = (typeof OPERATION_NAMES)[number];
 
 /** Strongest first. A consumer never treats a weaker label as a stronger one. */
-export type EvidenceLabel = "observed" | "documented" | "inferred" | "unknown";
-const ORDER: readonly EvidenceLabel[] = Object.freeze(["observed", "documented", "inferred", "unknown"]);
+// owner-stated: the owner's own measurement, cited but not recorded here (for example the Free plan's isPublic rule).
+export type EvidenceLabel = "observed" | "documented" | "owner-stated" | "inferred" | "unknown";
+const ORDER: readonly EvidenceLabel[] = Object.freeze(["observed", "documented", "owner-stated", "inferred", "unknown"]);
 
 export interface ClaimContext {
     readonly role?: string;
