@@ -119,6 +119,64 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectUserCostRate.omit.amount",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/97",
+              "spec/evidence/recordings/clears-owner.json#rows/98",
+              "spec/evidence/recordings/clears-owner.json#rows/99"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].costRate.amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateProjectUserCostRate.omit.amount.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/97",
+              "spec/evidence/recordings/clears-admin.json#rows/98",
+              "spec/evidence/recordings/clears-admin.json#rows/99"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].costRate.amount",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

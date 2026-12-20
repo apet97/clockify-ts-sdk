@@ -88,6 +88,64 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateTaskCostRate.omit.amount",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/104",
+              "spec/evidence/recordings/clears-owner.json#rows/105",
+              "spec/evidence/recordings/clears-owner.json#rows/106"
+            ]
+          }
+        ],
+        "value": {
+          "field": "costRate.amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateTaskCostRate.omit.amount.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/104",
+              "spec/evidence/recordings/clears-admin.json#rows/105",
+              "spec/evidence/recordings/clears-admin.json#rows/106"
+            ]
+          }
+        ],
+        "value": {
+          "field": "costRate.amount",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

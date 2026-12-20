@@ -93,3 +93,44 @@ export function verifyRedelivery(corpus,c) {
     if(c.statement!==redeliveryStatement(c.value))fail("inconsistent statement");
     return scanned(c,rows);
 }
+
+// A clears claim from a measured recording: three consecutive rows, a read, the update without the field
+// context.state.omitted names, and the same read again. value.field is the read path the write row names (readAs).
+// kept: the value read after equals the value read before; cleared: it reads null or is gone; reset: it reads
+// another scalar, value.to; refused: the update answered 4xx and the read did not change. Except for refused,
+// the value read before must be set, so the omission is not vacuous.
+const readPath=path=>path.replace(/\[(\d+)\]/g,".$1").split(".");
+export function readValue(response,path) {
+    const record=Array.isArray(response)?(response.length===1?response[0]:undefined):response;
+    return readPath(path).reduce((value,part)=>value!==null && typeof value==="object"?value[part]:undefined,record);
+}
+
+export function omittedFrom(body,path) {
+    const parts=readPath(path),last=parts.pop();
+    const holder=parts.reduce((value,part)=>value!==null && typeof value==="object"?value[part]:undefined,body);
+    return holder===null || typeof holder!=="object" || !Object.hasOwn(holder,last);
+}
+
+export function clearsOutcome(before,write,after,field) {
+    const read=obs=>obs.row.method==="GET" && obs.row.status>=200 && obs.row.status<300;
+    if(!read(before) || !read(after) || !equal(before.row.request,after.row.request))return;
+    const b=readValue(before.row.response,field),a=readValue(after.row.response,field);
+    if(write.row.status>=400 && write.row.status<500)return equal(a,b)?{field,onOmit:"refused"}:undefined;
+    if(write.row.status<200 || write.row.status>=300 || b===undefined || b===null)return;
+    if(equal(a,b))return {field,onOmit:"kept"};
+    if(a===undefined || a===null)return {field,onOmit:"cleared"};
+    if(["string","number","boolean"].includes(typeof a))return {field,onOmit:"reset",to:a};
+}
+
+export function verifyMeasuredClears(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"clears");
+    if(rows.length!==3 || rows[1].index!==rows[0].index+1 || rows[2].index!==rows[1].index+1)fail("expected a read, the update and a read, in a row");
+    const [before,write,after]=rows;
+    if(!op || write.row.operationId!==op.operationId)fail("row of another operation");
+    if(!equal(contextOf(write),c.context))fail("unverified context");
+    const omitted=c.context.state?.omitted;
+    if(typeof omitted!=="string" || !omittedFrom(write.row.request?.body ?? {},omitted))fail("the cited request sends the omitted field");
+    if((write.row.readAs ?? omitted)!==c.value?.field)fail("the claim reads another field than the recording");
+    if(!equal(c.value,clearsOutcome(before,write,after,c.value.field)))fail("disagrees with the cited rows");
+    return scanned(c,rows);
+}

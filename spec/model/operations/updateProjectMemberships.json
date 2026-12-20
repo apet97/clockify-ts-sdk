@@ -36,6 +36,122 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectMemberships.omit.memberships.0.hourlyRate",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting memberships[0].hourlyRate cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[0].hourlyRate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/87",
+              "spec/evidence/recordings/clears-owner.json#rows/88",
+              "spec/evidence/recordings/clears-owner.json#rows/89"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].hourlyRate",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectMemberships.omit.memberships.0.costRate",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting memberships[0].costRate cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[0].costRate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/91",
+              "spec/evidence/recordings/clears-owner.json#rows/92",
+              "spec/evidence/recordings/clears-owner.json#rows/93"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].costRate",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectMemberships.omit.memberships.0.hourlyRate.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting memberships[0].hourlyRate cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[0].hourlyRate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/87",
+              "spec/evidence/recordings/clears-admin.json#rows/88",
+              "spec/evidence/recordings/clears-admin.json#rows/89"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].hourlyRate",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateProjectMemberships.omit.memberships.0.costRate.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting memberships[0].costRate cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "memberships[0].costRate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/91",
+              "spec/evidence/recordings/clears-admin.json#rows/92",
+              "spec/evidence/recordings/clears-admin.json#rows/93"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].costRate",
+          "onOmit": "cleared"
+        }
       }
     ],
     "lag": [
