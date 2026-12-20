@@ -270,6 +270,7 @@ export function createClockifyEmulator(options = {}, addon) {
         addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
+    local.scope = scope;
     const assignment = id => rosterAssignment(state.users, id, workspaceId);
     const original = assignment(userId);
     if (original?.role !== role) throw new TypeError("The primary caller conflicts with the local roster.");
@@ -308,7 +309,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const actor = {
             identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
             budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
-            local: { ...local, userId: id, role, recordedSettings, workspace: { ...workspace, workspaceSettings: settings } },
+            local: { ...local, userId: id, role, recordedSettings, scope: context.scope,
+                workspace: { ...workspace, workspaceSettings: settings } },
         };
         users.set(id, actor);
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };

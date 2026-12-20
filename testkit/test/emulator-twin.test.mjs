@@ -287,3 +287,21 @@ test("model decisions save a complete manual entry and refuse one missing a forc
     e.configure({ settings: { ...e.settings, forceProjects: true } });
     assert.equal((await call(e, "/time-entries", "POST", manual)).status, 400);
 });
+
+test("with only admins seeing all entries, a member's report omits other users' entries", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const created = await call(e, "/time-entries", "POST",
+        { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z", description: "Owner work" });
+    assert.equal(created.status, 201);
+    const member = e.state.users.find(user => user.id !== e.userId && !(user.roles ?? []).length);
+    const body = { amountShown: "HIDE_AMOUNT", dateRangeStart: "2026-11-08T00:00:00Z", dateRangeEnd: "2026-11-14T23:59:59.999Z",
+        exportType: "JSON", timeZone: "UTC", summaryFilter: { groups: ["PROJECT"] },
+        users: { ids: [e.userId], contains: "CONTAINS", status: "ALL" } };
+    const read = async settings => {
+        const actor = e.asUser(member.id, { settings });
+        const reply = await actor.fetch("/workspaces/" + e.workspaceId + "/reports/summary", { method: "POST", body: JSON.stringify(body) });
+        return reply.status === 200 ? (await reply.json()).totals.length : reply.status;
+    };
+    assert.equal(await read({ ...e.settings, onlyAdminsSeeAllTimeEntries: false }), 1);
+    assert.equal(await read({ ...e.settings, onlyAdminsSeeAllTimeEntries: true }), 0);
+});
