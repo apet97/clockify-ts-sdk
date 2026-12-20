@@ -41,6 +41,7 @@ export interface AddonSetting {
 export interface ComponentOptions {
     readonly theme?: string;
     readonly language?: string;
+    /** Signed only when given: Clockify's component token carried no timezone claim (measured 2026-12-20). */
     readonly timezone?: string;
     /** Defaults to the emulator's role. The claim is upper case, so the combined role sends TEAM_MANAGER+PROJECT_MANAGER. */
     readonly role?: EmulatorRole;

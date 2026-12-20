@@ -405,10 +405,13 @@ export function emulateAddon(options) {
         return result;
     }
 
-    function viewerToken({ theme = "DEFAULT", language = "EN", timezone = options.timeZone ?? "UTC", role = local.role, user = userId } = {}) {
+    // The owner's component token on developer.clockify.me carried no timezone claim (measured 2026-12-20), so the
+    // twin signs one only when a caller asks for it; the workspace time zone stays in the caller's profile.
+    function viewerToken({ theme = "DEFAULT", language = "EN", timezone, role = local.role, user = userId } = {}) {
         if (!emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
         if (!local.state.users.some(member => member.id === user)) throw new TypeError("The viewer is not a workspace member.");
-        return tokens.jwt("viewer", { ...signedServices(urls), user, workspaceRole: role.toUpperCase(), theme, language, timezone });
+        return tokens.jwt("viewer", { ...signedServices(urls), user, workspaceRole: role.toUpperCase(), theme, language,
+            ...(timezone !== undefined && { timezone }) });
     }
 
     function sendComponent(path = component, options) {
