@@ -8383,6 +8383,27 @@
       "calls": 16
     },
     {
+      "cassette": "spec/evidence/recordings/lag-core.json",
+      "sha256": "94ecf243c9e032073addaf959de8b1d6553577cf6b89c846edb02c468f751dd3",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 480
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-entries.json",
+      "sha256": "29c1a91c25013d78d26255f4066db28b995fe0f6e0c50800d86783dbf32a03f1",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 280
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-people.json",
+      "sha256": "3a49f740ce223b9e08867627686133185784f062fa282e6660e9986bfb3ab873",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 360
+    },
+    {
       "cassette": "spec/evidence/recordings/malformed-ids.json",
       "sha256": "a2fa3ed95d30aaf16f96e6ef269c950fc10652d33ddaa20f6864796e15894243",
       "feature": "outcomes",

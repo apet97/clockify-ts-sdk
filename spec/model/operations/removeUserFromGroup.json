@@ -40,12 +40,96 @@
     ],
     "lag": [
       {
-        "id": "removeUserFromGroup.lag",
+        "id": "removeUserFromGroup.lag.list",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people.json#rows/120",
+              "spec/evidence/recordings/lag-people.json#rows/121",
+              "spec/evidence/recordings/lag-people.json#rows/122",
+              "spec/evidence/recordings/lag-people.json#rows/123",
+              "spec/evidence/recordings/lag-people.json#rows/124",
+              "spec/evidence/recordings/lag-people.json#rows/125",
+              "spec/evidence/recordings/lag-people.json#rows/126",
+              "spec/evidence/recordings/lag-people.json#rows/127",
+              "spec/evidence/recordings/lag-people.json#rows/128",
+              "spec/evidence/recordings/lag-people.json#rows/129",
+              "spec/evidence/recordings/lag-people.json#rows/132",
+              "spec/evidence/recordings/lag-people.json#rows/133",
+              "spec/evidence/recordings/lag-people.json#rows/135",
+              "spec/evidence/recordings/lag-people.json#rows/136",
+              "spec/evidence/recordings/lag-people.json#rows/137",
+              "spec/evidence/recordings/lag-people.json#rows/139",
+              "spec/evidence/recordings/lag-people.json#rows/140",
+              "spec/evidence/recordings/lag-people.json#rows/141",
+              "spec/evidence/recordings/lag-people.json#rows/146",
+              "spec/evidence/recordings/lag-people.json#rows/147"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "removeUserFromGroup.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people.json#rows/120",
+              "spec/evidence/recordings/lag-people.json#rows/121",
+              "spec/evidence/recordings/lag-people.json#rows/122",
+              "spec/evidence/recordings/lag-people.json#rows/123",
+              "spec/evidence/recordings/lag-people.json#rows/124",
+              "spec/evidence/recordings/lag-people.json#rows/125",
+              "spec/evidence/recordings/lag-people.json#rows/126",
+              "spec/evidence/recordings/lag-people.json#rows/127",
+              "spec/evidence/recordings/lag-people.json#rows/128",
+              "spec/evidence/recordings/lag-people.json#rows/129",
+              "spec/evidence/recordings/lag-people.json#rows/130",
+              "spec/evidence/recordings/lag-people.json#rows/131",
+              "spec/evidence/recordings/lag-people.json#rows/134",
+              "spec/evidence/recordings/lag-people.json#rows/138",
+              "spec/evidence/recordings/lag-people.json#rows/142",
+              "spec/evidence/recordings/lag-people.json#rows/143",
+              "spec/evidence/recordings/lag-people.json#rows/144",
+              "spec/evidence/recordings/lag-people.json#rows/145",
+              "spec/evidence/recordings/lag-people.json#rows/148",
+              "spec/evidence/recordings/lag-people.json#rows/149"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [

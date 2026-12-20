@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, emulatorEvidence, parseReadAfterWrite } from "../emulator.mjs";
-import { createClock, replica } from "../emulator-time.mjs";
+import { createClock, measuredVisibilityMs, replica } from "../emulator-time.mjs";
 import { actorTiming } from "./actor-timing-fixture.mjs";
 
 function timing() {
@@ -230,4 +230,30 @@ test("project and task totals may trail an already readable entry by different i
     view.write("entries", "quick", null, "owner", "delete");
     await clock.advance(1000);
     assert.deepEqual(visible(), [0, 0, 0], "a faster deletion cannot be undone by a pending POST becoming visible");
+});
+
+// The twin's default lag is the slowest visibility the observed lag claims
+// record for each resource, so the default changes only with new measurements.
+const lagResource = (path) => /\/tasks(\/|$)/.test(path) ? "tasks" : /\/time-entries(\/|$)/.test(path) ? "timeEntries" :
+    /\/workspaces\/\{workspaceId\}\/(clients|tags|projects)(\/|$)/.exec(path)?.[1];
+
+test("the default twin lag equals the measured read-after-write lag", async () => {
+    const folder = new URL("../../spec/model/operations/", import.meta.url);
+    const slowest = {};
+    for (const file of readdirSync(folder)) {
+        const op = JSON.parse(readFileSync(new URL(file, folder)));
+        const resource = lagResource(op.official.path);
+        if (!resource) continue;
+        for (const claim of op.claims.lag) {
+            if (claim.label !== "observed" || claim.context.role !== "owner") continue;
+            slowest[resource] = Math.max(slowest[resource] ?? 0, claim.value.visibleByMs);
+        }
+    }
+    assert.deepEqual(Object.keys(slowest).sort(), Object.keys(measuredVisibilityMs).sort());
+    assert.deepEqual(slowest, { ...measuredVisibilityMs });
+    const e = createClockifyEmulator({ rateLimit: false });
+    const created = await e.fetch(`/workspaces/${e.workspaceId}/tags`, { method: "POST", body: JSON.stringify({ name: "zz-lag" }) });
+    assert.equal(created.status, 201);
+    const { id } = await created.json();
+    assert.equal((await e.fetch(`/workspaces/${e.workspaceId}/tags/${id}`)).status, 200);
 });

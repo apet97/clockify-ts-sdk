@@ -40,12 +40,142 @@
     ],
     "lag": [
       {
-        "id": "deleteTaskFromProject.lag",
+        "id": "deleteTaskFromProject.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/440",
+              "spec/evidence/recordings/lag-core.json#rows/441",
+              "spec/evidence/recordings/lag-core.json#rows/442",
+              "spec/evidence/recordings/lag-core.json#rows/443",
+              "spec/evidence/recordings/lag-core.json#rows/444",
+              "spec/evidence/recordings/lag-core.json#rows/445",
+              "spec/evidence/recordings/lag-core.json#rows/446",
+              "spec/evidence/recordings/lag-core.json#rows/447",
+              "spec/evidence/recordings/lag-core.json#rows/448",
+              "spec/evidence/recordings/lag-core.json#rows/449",
+              "spec/evidence/recordings/lag-core.json#rows/450",
+              "spec/evidence/recordings/lag-core.json#rows/451",
+              "spec/evidence/recordings/lag-core.json#rows/452",
+              "spec/evidence/recordings/lag-core.json#rows/464",
+              "spec/evidence/recordings/lag-core.json#rows/466",
+              "spec/evidence/recordings/lag-core.json#rows/467",
+              "spec/evidence/recordings/lag-core.json#rows/469",
+              "spec/evidence/recordings/lag-core.json#rows/471",
+              "spec/evidence/recordings/lag-core.json#rows/473",
+              "spec/evidence/recordings/lag-core.json#rows/478"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTaskFromProject.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/440",
+              "spec/evidence/recordings/lag-core.json#rows/441",
+              "spec/evidence/recordings/lag-core.json#rows/442",
+              "spec/evidence/recordings/lag-core.json#rows/443",
+              "spec/evidence/recordings/lag-core.json#rows/444",
+              "spec/evidence/recordings/lag-core.json#rows/445",
+              "spec/evidence/recordings/lag-core.json#rows/446",
+              "spec/evidence/recordings/lag-core.json#rows/453",
+              "spec/evidence/recordings/lag-core.json#rows/454",
+              "spec/evidence/recordings/lag-core.json#rows/456",
+              "spec/evidence/recordings/lag-core.json#rows/458",
+              "spec/evidence/recordings/lag-core.json#rows/461",
+              "spec/evidence/recordings/lag-core.json#rows/463",
+              "spec/evidence/recordings/lag-core.json#rows/464",
+              "spec/evidence/recordings/lag-core.json#rows/466",
+              "spec/evidence/recordings/lag-core.json#rows/467",
+              "spec/evidence/recordings/lag-core.json#rows/468",
+              "spec/evidence/recordings/lag-core.json#rows/475",
+              "spec/evidence/recordings/lag-core.json#rows/476",
+              "spec/evidence/recordings/lag-core.json#rows/477"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTaskFromProject.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core.json#rows/440",
+              "spec/evidence/recordings/lag-core.json#rows/441",
+              "spec/evidence/recordings/lag-core.json#rows/442",
+              "spec/evidence/recordings/lag-core.json#rows/443",
+              "spec/evidence/recordings/lag-core.json#rows/444",
+              "spec/evidence/recordings/lag-core.json#rows/445",
+              "spec/evidence/recordings/lag-core.json#rows/446",
+              "spec/evidence/recordings/lag-core.json#rows/455",
+              "spec/evidence/recordings/lag-core.json#rows/457",
+              "spec/evidence/recordings/lag-core.json#rows/459",
+              "spec/evidence/recordings/lag-core.json#rows/460",
+              "spec/evidence/recordings/lag-core.json#rows/462",
+              "spec/evidence/recordings/lag-core.json#rows/464",
+              "spec/evidence/recordings/lag-core.json#rows/465",
+              "spec/evidence/recordings/lag-core.json#rows/466",
+              "spec/evidence/recordings/lag-core.json#rows/467",
+              "spec/evidence/recordings/lag-core.json#rows/470",
+              "spec/evidence/recordings/lag-core.json#rows/472",
+              "spec/evidence/recordings/lag-core.json#rows/474",
+              "spec/evidence/recordings/lag-core.json#rows/479"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
