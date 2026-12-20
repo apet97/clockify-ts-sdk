@@ -35,6 +35,249 @@
         "label": "unknown",
         "evidence": [],
         "wanted": "Compare known non-round amounts in two currencies with the same entries."
+      },
+      {
+        "id": "generateDetailedReport.paging",
+        "family": "effect",
+        "statement": "Detailed report pages start at 1; a page past the last row is empty; pageSize 0 returns every row and a page below 1 is read as page 1.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "firstPage": 1,
+            "pastLast": "empty",
+            "pageSizeZero": "all-rows",
+            "pageBelowOne": "first-page"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/33",
+              "spec/evidence/recordings/reports.json#rows/35",
+              "spec/evidence/recordings/reports.json#rows/36",
+              "spec/evidence/recordings/reports.json#rows/37",
+              "spec/evidence/recordings/reports.json#rows/38",
+              "spec/evidence/recordings/reports.json#rows/43",
+              "spec/evidence/recordings/reports.json#rows/44"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.order.default",
+        "family": "effect",
+        "statement": "Without sortColumn the detailed report lists entries by start, latest first (DATE, DESCENDING).",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "column": "DATE",
+            "order": "DESCENDING"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/33",
+              "spec/evidence/recordings/reports.json#rows/47",
+              "spec/evidence/recordings/reports.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.filter.tags",
+        "family": "effect",
+        "statement": "Tag filter: CONTAINS keeps entries with any listed tag; DOES_NOT_CONTAIN drops only entries whose tags are all listed (an entry with a listed and an unlisted tag stays); CONTAINS_ONLY with one tag kept the two-tag entry too.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "CONTAINS": "any",
+            "DOES_NOT_CONTAIN": "not-only",
+            "CONTAINS_ONLY": "any|all"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/54",
+              "spec/evidence/recordings/reports.json#rows/55",
+              "spec/evidence/recordings/reports.json#rows/56",
+              "spec/evidence/recordings/reports.json#rows/57"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.filter.other",
+        "family": "effect",
+        "statement": "billable keeps entries with that flag; users CONTAINS and DOES_NOT_CONTAIN select by user; invoicingState selects by the invoiced flag; description matches as a substring.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "billable": "equal",
+            "users": "contains",
+            "invoicingState": "flag",
+            "description": "contains"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/58",
+              "spec/evidence/recordings/reports.json#rows/59",
+              "spec/evidence/recordings/reports.json#rows/60",
+              "spec/evidence/recordings/reports.json#rows/61",
+              "spec/evidence/recordings/reports.json#rows/62",
+              "spec/evidence/recordings/reports.json#rows/63",
+              "spec/evidence/recordings/reports.json#rows/66",
+              "spec/evidence/recordings/reports.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.role.admin",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT detailed report of the seeded day, read by this role, compared with the owner's rows.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/33",
+              "spec/evidence/recordings/reports.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.role.team_manager",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT detailed report of the seeded day, read by this role, compared with the owner's rows.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/33",
+              "spec/evidence/recordings/reports.json#rows/105"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.role.project_manager",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT detailed report of the seeded day, read by this role, compared with the owner's rows.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/33",
+              "spec/evidence/recordings/reports.json#rows/116"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.role.member",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT detailed report of the seeded day, read by this role, compared with the owner's rows.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/33",
+              "spec/evidence/recordings/reports.json#rows/127"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -75,10 +318,31 @@
       {
         "id": "generateDetailedReport.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "detailedFilter.pageSize up to 1000 is accepted and 1001 is refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "detailedFilter.page",
+          "sizeParam": "detailedFilter.pageSize",
+          "largestAccepted": 1000,
+          "serverMax": 1000
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/39",
+              "spec/evidence/recordings/reports.json#rows/40",
+              "spec/evidence/recordings/reports.json#rows/41",
+              "spec/evidence/recordings/reports.json#rows/42"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -89,6 +353,246 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "generateDetailedReport.errors.page-size",
+        "family": "errors",
+        "statement": "A detailedFilter.pageSize above 1000 was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.no-detailed-filter",
+        "family": "errors",
+        "statement": "A detailed report request without detailedFilter was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.page-size.admin",
+        "family": "errors",
+        "statement": "A detailedFilter.pageSize of 1001 requested by this role was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/92"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.no-detailed-filter.admin",
+        "family": "errors",
+        "statement": "A detailed report request without detailedFilter, by this role, was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/93"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.page-size.team_manager",
+        "family": "errors",
+        "statement": "A detailedFilter.pageSize of 1001 requested by this role was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/103"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.no-detailed-filter.team_manager",
+        "family": "errors",
+        "statement": "A detailed report request without detailedFilter, by this role, was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/104"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.page-size.project_manager",
+        "family": "errors",
+        "statement": "A detailedFilter.pageSize of 1001 requested by this role was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/114"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.no-detailed-filter.project_manager",
+        "family": "errors",
+        "statement": "A detailed report request without detailedFilter, by this role, was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/115"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.page-size.member",
+        "family": "errors",
+        "statement": "A detailedFilter.pageSize of 1001 requested by this role was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/125"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReport.errors.no-detailed-filter.member",
+        "family": "errors",
+        "statement": "A detailed report request without detailedFilter, by this role, was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/126"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
