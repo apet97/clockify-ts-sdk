@@ -9399,24 +9399,24 @@
     },
     {
       "cassette": "spec/evidence/recordings/effects-w-e1.json",
-      "sha256": "aef8d7d015bf3ac712c087c4c2eda132ff21e68e4d9e6a6d2f97c5905852ea0f",
+      "sha256": "c3e1a0a7430d201af6f355c43ec448c7251ea704ab9795db187b8395f8435e9f",
       "feature": "effects",
       "pool": "measured",
-      "calls": 342
+      "calls": 352
     },
     {
       "cassette": "spec/evidence/recordings/effects-w-e2.json",
-      "sha256": "c2746f0482003b7e4468cf1d3279276803c5e350530077c7c355e943dbb47a5e",
+      "sha256": "cf2aae8b6ef3570eb0998a48e62a39684447d59faee2f817a6cac3979ff031e7",
       "feature": "effects",
       "pool": "measured",
-      "calls": 736
+      "calls": 798
     },
     {
       "cassette": "spec/evidence/recordings/effects-w-e3.json",
-      "sha256": "b0e207887381003f0f527e45601b75c1905f02a55d4e50e9f16d5c04f34d4e1b",
+      "sha256": "75337957369c4fadc22259ec9ba6f0cdbdf0812f328fd3da4c1103400b9b6ade",
       "feature": "effects",
       "pool": "measured",
-      "calls": 251
+      "calls": 295
     }
   ]
 }

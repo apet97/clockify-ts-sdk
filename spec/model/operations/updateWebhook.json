@@ -130,6 +130,110 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateWebhook.effect.identity.name.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted name.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.name",
+          "to": "name"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWebhook.effect.identity.url.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted url.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.url",
+          "to": "url"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWebhook.effect.identity.webhookEvent.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted webhookEvent.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.webhookEvent",
+          "to": "webhookEvent"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/98"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWebhook.effect.identity.triggerSourceType.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted triggerSourceType.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.triggerSourceType",
+          "to": "triggerSourceType"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/98"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

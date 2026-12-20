@@ -89,6 +89,11 @@
       },
       "response": {
         "name": "zz-p-e2-grp-admin"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e2-grp-admin"
+        }
       }
     },
     {
@@ -154,7 +159,15 @@
           "note": "zz-p-e2-asg-admin"
         }
       },
-      "response": {}
+      "response": {},
+      "readBack": {
+        "body": {
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000003",
+          "hoursPerDay": 2,
+          "note": "zz-p-e2-asg-admin"
+        }
+      }
     },
     {
       "case": "addInvoice.9",
@@ -178,6 +191,15 @@
         "number": "zz-p-e2-admin",
         "issuedDate": "2026-12-01T00:00:00Z",
         "dueDate": "2026-12-31T00:00:00Z"
+      },
+      "readBack": {
+        "body": {
+          "clientId": "000000000000000000000004",
+          "currency": "USD",
+          "number": "zz-p-e2-admin",
+          "issuedDate": "2026-12-01T00:00:00Z",
+          "dueDate": "2026-12-31T00:00:00Z"
+        }
       }
     },
     {
@@ -3706,6 +3728,14 @@
         "hasUnitPrice": true,
         "priceInCents": 999,
         "unit": "mile"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e2-cat-upd",
+          "hasUnitPrice": true,
+          "priceInCents": 999,
+          "unit": "mile"
+        }
       }
     },
     {
@@ -3872,6 +3902,11 @@
       },
       "response": {
         "name": "zz-p-e2-cat-upd2"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e2-cat-upd2"
+        }
       }
     },
     {
@@ -5714,7 +5749,7 @@
       },
       "response": {
         "code": 501,
-        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace [REDACTED], period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
+        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
       }
     },
     {
@@ -5752,7 +5787,7 @@
       },
       "response": {
         "code": 501,
-        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace [REDACTED], period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
+        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
       }
     },
     {
@@ -5790,7 +5825,7 @@
       },
       "response": {
         "code": 501,
-        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace [REDACTED], period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
+        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
       }
     },
     {
@@ -5809,7 +5844,7 @@
       },
       "response": {
         "code": 501,
-        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace [REDACTED], period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
+        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
       }
     },
     {
@@ -5828,7 +5863,7 @@
       },
       "response": {
         "code": 501,
-        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace [REDACTED], period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
+        "message": "Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2019-01-14T00:00:00Z - 2019-01-20T23:59:59Z"
       }
     },
     {
@@ -6919,6 +6954,11 @@
       },
       "response": {
         "name": "zz-p-e2-hol-admin"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e2-hol-admin"
+        }
       }
     },
     {
@@ -7884,6 +7924,12 @@
       "response": {
         "name": "zz-p-e2-sr-upd",
         "isPublic": true
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e2-sr-upd",
+          "isPublic": true
+        }
       }
     },
     {
@@ -7968,6 +8014,11 @@
       },
       "response": {
         "name": "zz-p-e2-sr-upd2"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e2-sr-upd2"
+        }
       }
     },
     {
@@ -8708,6 +8759,11 @@
       },
       "response": {
         "type": "TIMESHEET"
+      },
+      "readBack": {
+        "body": {
+          "type": "TIMESHEET"
+        }
       }
     },
     {
@@ -12069,6 +12125,998 @@
     },
     {
       "case": "deleteTimeOffPolicy.735",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffRequestForUser.736",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-admin"
+        }
+      },
+      "response": {
+        "note": "zz-p-e2-req-admin"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.737",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-team_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.738",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-team_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.739",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-team_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.740",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-team_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.741",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-team_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.742",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-project_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.743",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-project_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.744",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-project_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.745",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-project_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.746",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-project_manager"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.747",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.748",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.749",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.750",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.751",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.752",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member-self"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.753",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member-self"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.754",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member-self"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.755",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member-self"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "createTimeOffRequestForUser.756",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+        "body": {
+          "note": "zz-p-e2-req-member-self"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Requested start or end date are non-working days"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.757",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.758",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.759",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.760",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.761",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.762",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.763",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.764",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.765",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.766",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.767",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.768",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.769",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.770",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.771",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffRequestStatus.772",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+        "body": {
+          "status": "APPROVED",
+          "note": "zz-p-e2-approve"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getAllTimeOffRequestsOnWorkspace.773",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/requests",
+        "body": {
+          "start": "2027-06-01T00:00:00Z",
+          "end": "2027-06-30T23:59:59Z"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getAllTimeOffRequestsOnWorkspace.774",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/requests",
+        "body": {
+          "start": "2027-06-01T00:00:00Z",
+          "end": "2027-06-30T23:59:59Z"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getAllTimeOffRequestsOnWorkspace.775",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/requests",
+        "body": {
+          "start": "2027-06-01T00:00:00Z",
+          "end": "2027-06-30T23:59:59Z"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getAllTimeOffRequestsOnWorkspace.776",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/requests",
+        "body": {
+          "start": "2027-06-01T00:00:00Z",
+          "end": "2027-06-30T23:59:59Z"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteTimeOffPolicy.777",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 400,
+        "message": "Policy must be archived in order to be deleted"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.778",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 400,
+        "message": "Policy must be archived in order to be deleted"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.779",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 400,
+        "message": "Policy must be archived in order to be deleted"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.780",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 400,
+        "message": "Policy must be archived in order to be deleted"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.781",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 400,
+        "message": "Policy must be archived in order to be deleted"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.782",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.783",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.784",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.785",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.786",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.787",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.788",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.789",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.790",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.791",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.792",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.793",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.794",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.795",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.796",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.797",
       "role": "admin",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",

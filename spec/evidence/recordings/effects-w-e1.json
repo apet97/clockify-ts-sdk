@@ -258,6 +258,14 @@
         "address": "A1",
         "note": "N1",
         "email": "user1@example.invalid"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-cput-admin",
+          "address": "A1",
+          "note": "N1",
+          "email": "user1@example.invalid"
+        }
       }
     },
     {
@@ -298,6 +306,15 @@
         "billable": true,
         "color": "#654321",
         "note": "n1"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-pupd-admin",
+          "clientId": "000000000000000000000003",
+          "billable": true,
+          "color": "#654321",
+          "note": "n1"
+        }
       }
     },
     {
@@ -1501,7 +1518,12 @@
           "sourceType": "USER_GROUP"
         }
       },
-      "response": {}
+      "response": {},
+      "readBack": {
+        "body": {
+          "role": "TEAM_MANAGER"
+        }
+      }
     },
     {
       "case": "postWorkspacesWorkspaceIdUserUserIdTimeEntries.87",
@@ -1719,6 +1741,14 @@
         "url": "https://example.com/zz-p-e1-upd-admin",
         "webhookEvent": "PROJECT_UPDATED",
         "triggerSourceType": "WORKSPACE_ID"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-whupd-admin",
+          "url": "https://example.com/zz-p-e1-upd-admin",
+          "webhookEvent": "PROJECT_UPDATED",
+          "triggerSourceType": "WORKSPACE_ID"
+        }
       }
     },
     {
@@ -2095,6 +2125,11 @@
       },
       "response": {
         "name": "zz-p-e1-pupd-clears"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-pupd-clears"
+        }
       }
     },
     {
@@ -2131,6 +2166,11 @@
       },
       "response": {
         "name": "zz-p-e1-cput-clears"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-cput-clears"
+        }
       }
     },
     {
@@ -2171,6 +2211,11 @@
       },
       "response": {
         "name": "zz-p-e1-fromtmplmin-admin"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-fromtmplmin-admin"
+        }
       }
     },
     {
@@ -2291,6 +2336,12 @@
       "response": {
         "name": "zz-p-e1-cput-arch",
         "archived": true
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-cput-arch",
+          "archived": true
+        }
       }
     },
     {
@@ -5640,6 +5691,199 @@
       },
       "response": {
         "description": "zz-p-e1-pete-run2"
+      },
+      "readBack": {
+        "body": {
+          "description": "zz-p-e1-pete-run2"
+        }
+      }
+    },
+    {
+      "case": "updateHoliday.342",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-admin",
+          "occursAnnually": true,
+          "color": "#0000ff"
+        }
+      },
+      "response": {
+        "name": "zz-p-e1-hol-admin",
+        "occursAnnually": true
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-hol-admin",
+          "occursAnnually": true
+        }
+      }
+    },
+    {
+      "case": "updateHoliday.343",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-team_manager",
+          "occursAnnually": true,
+          "color": "#0000ff"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateHoliday.344",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-project_manager",
+          "occursAnnually": true,
+          "color": "#0000ff"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateHoliday.345",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-member",
+          "occursAnnually": true,
+          "color": "#0000ff"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateHoliday.346",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-clears"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "At least one user or user group must be assigned"
+      }
+    },
+    {
+      "case": "updateHoliday.347",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-clears"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "At least one user or user group must be assigned"
+      }
+    },
+    {
+      "case": "updateHoliday.348",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-clears"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "At least one user or user group must be assigned"
+      }
+    },
+    {
+      "case": "updateHoliday.349",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-clears"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "At least one user or user group must be assigned"
+      }
+    },
+    {
+      "case": "updateHoliday.350",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-clears"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "At least one user or user group must be assigned"
+      }
+    },
+    {
+      "case": "updateHoliday.351",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+        "body": {
+          "name": "zz-p-e1-hol-clears2"
+        }
+      },
+      "response": {
+        "name": "zz-p-e1-hol-clears2"
+      },
+      "readBack": {
+        "body": {
+          "name": "zz-p-e1-hol-clears2"
+        }
       }
     }
   ]
