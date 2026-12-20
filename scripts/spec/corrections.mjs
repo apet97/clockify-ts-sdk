@@ -72,6 +72,8 @@ function entryFindings(input,source=INPUTS.corrections) {
 
 const parent=pointer=>formatPointer(parsePointer(pointer).slice(0,-1));
 const last=pointer=>parsePointer(pointer).at(-1);
+// The value at `pointer`, or undefined when the document holds nothing there.
+const peek=(doc,pointer)=>{ try { return get(doc,pointer); } catch { return undefined; } };
 
 // Preconditions of one entry, judged against the document as it stands just
 // before each operation: tested values before a change, identity of every
@@ -114,8 +116,7 @@ function preconditionFindings(entry,doc,source) {
     const insertion=(pointer,value)=>{
         const at=parent(pointer);
         const covering=[...tests].reverse().find(t=>within(at,t.path));
-        let list;
-        try { list=get(doc,at); } catch { list=undefined; }
+        const list=peek(doc,at);
         // A new parameter: every existing one is identified by name and
         // location, and none has the new name in the same location.
         if (!covering && /\/parameters$/.test(at) && Array.isArray(list)) {
@@ -134,12 +135,8 @@ function preconditionFindings(entry,doc,source) {
         if (!covering) {
             fail("untested-insertion","No test of the enclosing value before inserting at "+pointer,
                 "Test the whole value at "+at+" to fix its identity and show the key is absent.",pointer);
-        } else {
-            let value;
-            try { value=get(doc,at); } catch { value=undefined; }
-            if (value!==undefined && !Array.isArray(value) && Object.hasOwn(value,last(pointer))) {
-                fail("not-absent","The key inserted at "+pointer+" already exists","Use replace with a test of the current value.",pointer);
-            }
+        } else if (list!==undefined && !Array.isArray(list) && Object.hasOwn(list,last(pointer))) {
+            fail("not-absent","The key inserted at "+pointer+" already exists","Use replace with a test of the current value.",pointer);
         }
         indexes(pointer,true);
     };
@@ -217,7 +214,7 @@ export function applyCorrections(input,capture,{source=INPUTS.corrections}={}) {
             fail(entry.id,error.rule,error.message,"Fix the pointer syntax.",error.pointer);
             return {findings};
         }
-        const snap=()=>scope.map(p=>{ try { return canonical(get(doc,p)); } catch { return undefined; } }).join("\n");
+        const snap=()=>scope.map(p=>canonical(peek(doc,p))).join("\n");
         const before=snap();
         const {out,failed}=preconditionFindings(entry,doc,source);
         findings.push(...out);
