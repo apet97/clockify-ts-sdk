@@ -99,6 +99,12 @@ async function main() {
             { timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false },
                 budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, resetOption: "MONTHLY", includeExpenses: true } },
             ["timeEstimate", "timeEstimate.resetOption", "timeEstimate.includeNonBillable"], { timeEstimate: "timeEstimate.active" });
+        await omitEach(role, "estimate-nonbillable-true",
+            { op: "updateProjectEstimate", method: "PATCH", template: "/projects/{projectId}/estimate", path: `${pp}/estimate` },
+            projectRead(["timeEstimate", "budgetEstimate"]),
+            { timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: true },
+                budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, resetOption: "MONTHLY", includeExpenses: true } },
+            ["timeEstimate.includeNonBillable"]);
         await omitEach(role, "template",
             { op: "updateProjectTemplate", method: "PATCH", template: "/projects/{projectId}/template", path: `${pp}/template` },
             projectRead(["template"]), { isTemplate: true }, ["isTemplate"], { isTemplate: "template" });

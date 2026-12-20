@@ -1,7 +1,7 @@
 {
  "description": "What an update does to a field its body leaves out, recorded on developer.clockify.me with one admin API key: each case reads the record, sends the update without one field and reads it again. Reads keep only the record under test projected to the tested fields (a list read keeps a one-item array). Every record made was removed and every touched value restored.",
  "environment": "developer",
- "recordedAt": "2026-12-20T21:33:02.353Z",
+ "recordedAt": "2026-12-20T21:52:33.205Z",
  "producer": "scripts/live/clears-probe.mjs",
  "context": {
   "role": "admin",
@@ -52,8 +52,8 @@
      "approvalEnabled": true,
      "approvalPeriod": "WEEKLY",
      "approvalRoles": [
-      "TEAM_MANAGER",
-      "ADMIN"
+      "ADMIN",
+      "TEAM_MANAGER"
      ]
     },
     "screenshotsEnabled": false,
@@ -132,16 +132,16 @@
      "TUESDAY",
      "THURSDAY",
      "FRIDAY",
-     "MONDAY",
-     "WEDNESDAY"
+     "WEDNESDAY",
+     "MONDAY"
     ],
     "isCostRateActive": true,
     "expenseApprovalSettings": {
      "approvalEnabled": true,
      "approvalPeriod": "WEEKLY",
      "approvalRoles": [
-      "TEAM_MANAGER",
-      "ADMIN"
+      "ADMIN",
+      "TEAM_MANAGER"
      ]
     },
     "isProjectPublicByDefault": true
@@ -159,7 +159,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/user-groups",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz"
+     "name": "zz-measure-clears-admin-mxwdsur2"
     }
    },
    "response": {
@@ -180,7 +180,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz"
+     "name": "zz-measure-clears-admin-mxwdsur2"
     }
    ]
   },
@@ -217,7 +217,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz"
+     "name": "zz-measure-clears-admin-mxwdsur2"
     }
    ]
   },
@@ -230,7 +230,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -257,7 +257,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -288,7 +288,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -346,7 +346,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -369,7 +369,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -400,7 +400,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -423,7 +423,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "allowedValues": [
       "zz-a",
       "zz-b"
@@ -457,7 +457,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -480,7 +480,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -511,7 +511,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -534,7 +534,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "description": "zz-description",
      "placeholder": "zz-placeholder",
@@ -566,7 +566,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -589,7 +589,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -620,7 +620,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -643,7 +643,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -677,7 +677,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -700,7 +700,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -731,7 +731,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -754,7 +754,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -788,7 +788,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -811,7 +811,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -842,7 +842,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -865,7 +865,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -899,7 +899,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -922,7 +922,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -953,7 +953,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -976,7 +976,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -1010,7 +1010,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -1033,7 +1033,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -1064,7 +1064,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -1087,7 +1087,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000003",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -1121,7 +1121,7 @@
    },
    "response": [
     {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "type": "DROPDOWN_SINGLE",
      "allowedValues": [
       "zz-a",
@@ -1228,7 +1228,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
     "body": {
-     "weekStart": "SUNDAY",
+     "weekStart": "WEDNESDAY",
      "workCapacity": "PT6H",
      "workingDays": [
       "MONDAY",
@@ -1248,7 +1248,7 @@
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004"
    },
    "response": {
-    "weekStart": "SUNDAY",
+    "weekStart": "WEDNESDAY",
     "workCapacity": "PT6H",
     "workingDays": [
      "MONDAY",
@@ -1294,7 +1294,7 @@
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004"
    },
    "response": {
-    "weekStart": "SUNDAY",
+    "weekStart": "WEDNESDAY",
     "workCapacity": "PT6H",
     "workingDays": [
      "MONDAY",
@@ -1317,7 +1317,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
     "body": {
-     "weekStart": "SUNDAY",
+     "weekStart": "WEDNESDAY",
      "workCapacity": "PT6H",
      "workingDays": [
       "MONDAY",
@@ -1337,7 +1337,7 @@
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004"
    },
    "response": {
-    "weekStart": "SUNDAY",
+    "weekStart": "WEDNESDAY",
     "workCapacity": "PT6H",
     "workingDays": [
      "MONDAY",
@@ -1360,7 +1360,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
     "body": {
-     "weekStart": "SUNDAY",
+     "weekStart": "WEDNESDAY",
      "workingDays": [
       "MONDAY",
       "TUESDAY"
@@ -1383,7 +1383,7 @@
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004"
    },
    "response": {
-    "weekStart": "SUNDAY",
+    "weekStart": "WEDNESDAY",
     "workCapacity": "PT6H",
     "workingDays": [
      "MONDAY",
@@ -1406,7 +1406,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
     "body": {
-     "weekStart": "SUNDAY",
+     "weekStart": "WEDNESDAY",
      "workCapacity": "PT6H",
      "workingDays": [
       "MONDAY",
@@ -1426,7 +1426,7 @@
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004"
    },
    "response": {
-    "weekStart": "SUNDAY",
+    "weekStart": "WEDNESDAY",
     "workCapacity": "PT6H",
     "workingDays": [
      "MONDAY",
@@ -1449,7 +1449,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
     "body": {
-     "weekStart": "SUNDAY",
+     "weekStart": "WEDNESDAY",
      "workCapacity": "PT6H"
     }
    },
@@ -1469,7 +1469,7 @@
     "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004"
    },
    "response": {
-    "weekStart": "SUNDAY",
+    "weekStart": "WEDNESDAY",
     "workCapacity": "PT6H",
     "workingDays": [
      "MONDAY",
@@ -1492,7 +1492,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/projects",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz",
+     "name": "zz-measure-clears-admin-mxwdsur2",
      "isPublic": false,
      "billable": true
     }
@@ -1799,6 +1799,107 @@
    }
   },
   {
+   "case": "estimate-nonbillable-true.restore.timeEstimate.includeNonBillable",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY",
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "estimate-nonbillable-true.before.timeEstimate.includeNonBillable",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate-nonbillable-true.omit.timeEstimate.includeNonBillable",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY"
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   },
+   "entity": {
+    "omitted": "timeEstimate.includeNonBillable"
+   },
+   "readAs": "timeEstimate.includeNonBillable"
+  },
+  {
+   "case": "estimate-nonbillable-true.after.timeEstimate.includeNonBillable",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
    "case": "budget.restore.budgetEstimate",
    "operationId": "updateProjectEstimate",
    "method": "PATCH",
@@ -1838,7 +1939,7 @@
      "type": "MANUAL",
      "resetOption": "MONTHLY",
      "active": false,
-     "includeNonBillable": false
+     "includeNonBillable": true
     },
     "budgetEstimate": {
      "estimate": 100000,
@@ -1886,7 +1987,7 @@
      "type": "MANUAL",
      "resetOption": null,
      "active": false,
-     "includeNonBillable": false
+     "includeNonBillable": true
     },
     "budgetEstimate": {
      "estimate": 100000,
@@ -1937,7 +2038,7 @@
      "type": "MANUAL",
      "resetOption": null,
      "active": false,
-     "includeNonBillable": false
+     "includeNonBillable": true
     },
     "budgetEstimate": {
      "estimate": 100000,
@@ -1991,7 +2092,7 @@
      "type": "MANUAL",
      "resetOption": null,
      "active": false,
-     "includeNonBillable": false
+     "includeNonBillable": true
     },
     "budgetEstimate": {
      "estimate": 100000,
@@ -2042,7 +2143,7 @@
      "type": "MANUAL",
      "resetOption": null,
      "active": false,
-     "includeNonBillable": false
+     "includeNonBillable": true
     },
     "budgetEstimate": {
      "estimate": 100000,
@@ -2096,7 +2197,7 @@
      "type": "MANUAL",
      "resetOption": null,
      "active": false,
-     "includeNonBillable": false
+     "includeNonBillable": true
     },
     "budgetEstimate": {
      "estimate": 100000,
@@ -2506,7 +2607,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz"
+     "name": "zz-measure-clears-admin-mxwdsur2"
     }
    },
    "response": {
@@ -2620,7 +2721,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields",
     "body": {
-     "name": "zz-measure-clears-admin-mxwd3pzz-p",
+     "name": "zz-measure-clears-admin-mxwdsur2-p",
      "type": "TXT",
      "entityType": "TIMEENTRY",
      "status": "INVISIBLE"
@@ -2656,7 +2757,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields",
     "query": {
-     "name": "zz-measure-clears-admin-mxwd3pzz-p"
+     "name": "zz-measure-clears-admin-mxwdsur2-p"
     }
    },
    "response": [
@@ -2699,7 +2800,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields",
     "query": {
-     "name": "zz-measure-clears-admin-mxwd3pzz-p"
+     "name": "zz-measure-clears-admin-mxwdsur2-p"
     }
    },
    "response": [
@@ -2739,7 +2840,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields",
     "query": {
-     "name": "zz-measure-clears-admin-mxwd3pzz-p"
+     "name": "zz-measure-clears-admin-mxwdsur2-p"
     }
    },
    "response": [
@@ -2782,7 +2883,7 @@
    "request": {
     "path": "/workspaces/000000000000000000000001/custom-fields",
     "query": {
-     "name": "zz-measure-clears-admin-mxwd3pzz-p"
+     "name": "zz-measure-clears-admin-mxwdsur2-p"
     }
    },
    "response": [
@@ -2791,6 +2892,89 @@
       {
        "value": "zz-default",
        "status": "INVISIBLE"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case": "projectField-visible.restore.status",
+   "operationId": "updateProjectCustomField",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/custom-fields/000000000000000000000007",
+    "body": {
+     "defaultValue": "zz-default",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "projectField-visible.before.status",
+   "operationId": "listWorkspaceCustomFields",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "query": {
+     "name": "zz-measure-clears-admin-mxwdsur2-p"
+    }
+   },
+   "response": [
+    {
+     "projectDefaultValues": [
+      {
+       "value": "zz-default",
+       "status": "VISIBLE"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case": "projectField-visible.omit.status",
+   "operationId": "updateProjectCustomField",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/custom-fields/000000000000000000000007",
+    "body": {
+     "defaultValue": "zz-default"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "status"
+   },
+   "readAs": "projectDefaultValues[0].status"
+  },
+  {
+   "case": "projectField-visible.after.status",
+   "operationId": "listWorkspaceCustomFields",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "query": {
+     "name": "zz-measure-clears-admin-mxwdsur2-p"
+    }
+   },
+   "response": [
+    {
+     "projectDefaultValues": [
+      {
+       "value": "zz-default",
+       "status": "VISIBLE"
       }
      ]
     }

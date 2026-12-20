@@ -1,7 +1,7 @@
 {
  "description": "An approval-request status update without its state, on a pending request, read before and after, recorded on developer.clockify.me with the owner API key. Reads keep only that request's status (a one-item array).",
  "environment": "developer",
- "recordedAt": "2026-12-20T21:36:04.193Z",
+ "recordedAt": "2026-12-20T21:52:41.786Z",
  "producer": "scripts/live/clears-roles-probe.mjs",
  "context": {
   "role": "owner",
