@@ -116,20 +116,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Assignment hours per day is required."
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             },
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+              "message": "Assignment hours per day is required."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/15",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/75",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/76",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/77",
@@ -188,6 +189,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Project id is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             },
             {
@@ -196,12 +202,13 @@
               "message": "User id is required"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/16",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/80",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/81",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/82",
@@ -260,6 +267,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Project id is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Assignment hours per day is required."
             },
             {
@@ -270,20 +282,16 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Project id is required"
-            },
-            {
-              "status": 400,
-              "code": 501,
               "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/17",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/85",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/86",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/87",
@@ -342,6 +350,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Project id is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Assignment hours per day is required."
             },
             {
@@ -355,12 +368,13 @@
               "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/18",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/90",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/91",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/92",
@@ -419,25 +433,26 @@
             {
               "status": 400,
               "code": 501,
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Project id is required"
             },
             {
               "status": 400,
               "code": 501,
               "message": "Assignment hours per day is required."
-            },
-            {
-              "status": 400,
-              "code": 501,
-              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/19",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/95",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/96",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/97",

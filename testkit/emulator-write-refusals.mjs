@@ -69,7 +69,7 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
     "holidays.create": {
         "status": 400,
         "code": 501,
-        "message": "must not be null"
+        "message": "must not be blank"
     },
     "holidays.update": {
         "status": 400,
@@ -84,7 +84,7 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
     "invoiceItems.import": {
         "status": 400,
         "code": 501,
-        "message": "You entered invalid value for field : [to]. Values that represent [to] can't be null and can't be empty. Please make sure that the [to] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [to] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        "message": "Project filter is required."
     },
     "invoicePayments.create": {
         "status": 400,
@@ -94,12 +94,12 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
     "invoices.create": {
         "status": 400,
         "code": 501,
-        "message": "Client id is required"
+        "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
     },
     "invoices.update": {
         "status": 400,
         "code": 501,
-        "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        "message": "Currency is required"
     },
     "invoices.updateStatus": {
         "status": 400,
@@ -114,12 +114,12 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
     "scheduling.createRecurring": {
         "status": 400,
         "code": 501,
-        "message": "Assignment hours per day is required."
+        "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
     },
     "scheduling.publish": {
         "status": 400,
         "code": 501,
-        "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
     },
     "scheduling.updateRecurring": {
         "status": 400,
@@ -154,7 +154,7 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
     "timeOffPolicies.create": {
         "status": 400,
         "code": 501,
-        "message": "Name is required"
+        "message": "must not be null"
     },
     "timeOffPolicies.update": {
         "status": 400,
@@ -189,7 +189,7 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
     "users.removeRole": {
         "status": 400,
         "code": 501,
-        "message": "Entity id must be present"
+        "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
     },
     "webhooks.create": {
         "status": 400,

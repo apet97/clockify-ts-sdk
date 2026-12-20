@@ -81,11 +81,11 @@ const PROBES={
 export const probeStatements=Object.freeze(Object.fromEntries(Object.entries(PROBES).map(([k,v])=>[k,
     [v+" was answered with this status and code.",v+" was answered with this message."]])));
 
-function cited(corpus,c,purpose) {
+function cited(corpus,c,purpose,many=false) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
     if(c.label!=="observed" || c.conflict || c.evidence.length!==1 || c.evidence[0].kind!=="recording")fail("unsupported measured evidence");
     const rows=c.evidence[0].rows.map(location=>({...corpus.cite(location,purpose),location}));
-    if(rows.some(o=>o.record.pool!=="measured") || new Set(rows.map(o=>o.record)).size!==1)fail("rows from more than one measured recording");
+    if(rows.some(o=>o.record.pool!=="measured") || (!many && new Set(rows.map(o=>o.record)).size!==1))fail("rows from more than one measured recording");
     return {rows,fail};
 }
 
@@ -96,11 +96,12 @@ function scanned(c,rows) {
 }
 
 export function verifyMeasuredOutcome(corpus,op,c) {
-    const {rows,fail}=cited(corpus,c,"outcomes");
-    // Repeated sends of one request that got more than one answer: the claim lists every answer seen and cites every send.
+    // Repeated sends of one request that got more than one answer: the claim lists every answer seen and cites every send,
+    // which may span the area recording and its repeat samples.
     const sampled=c.subject==="message" && Array.isArray(c.value?.oneOf);
+    const {rows,fail}=cited(corpus,c,"outcomes",sampled);
     if(sampled) {
-        const sent=({method,request,role})=>JSON.stringify([method,request?.path,request?.body,role]);
+        const sent=({method,path,request,role})=>JSON.stringify([method,path,request?.body,role]);
         const answers=rows.map(({row})=>JSON.stringify({status:row.status,code:row.response?.code??null,message:row.response?.message??null}));
         const listed=c.value.oneOf.map(a=>JSON.stringify({status:a.status,code:a.code??null,message:a.message??null}));
         if(rows.length<2 || c.value.samples!==rows.length)fail("the sample count disagrees with the cited rows");

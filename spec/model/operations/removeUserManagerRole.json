@@ -116,20 +116,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Entity id must be present"
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
             },
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+              "message": "Entity id must be present"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/50",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/250",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/251",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/252",
@@ -196,12 +197,13 @@
               "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/51",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/255",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/256",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/257",
@@ -260,20 +262,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Entity id must be present"
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
             },
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+              "message": "Entity id must be present"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/52",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/260",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/261",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/262",
@@ -332,20 +335,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Entity id must be present"
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
             },
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+              "message": "Entity id must be present"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/53",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/265",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/266",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/267",
@@ -412,12 +416,13 @@
               "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/54",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/270",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/271",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/272",

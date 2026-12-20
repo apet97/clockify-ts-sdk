@@ -504,6 +504,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Currency is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             },
             {
@@ -514,20 +519,16 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Currency is required"
-            },
-            {
-              "status": 400,
-              "code": 501,
               "message": "Invoice number is required"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/5",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/25",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/26",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/27",
@@ -586,25 +587,26 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Invoice number is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             },
             {
               "status": 400,
               "code": 501,
               "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-            },
-            {
-              "status": 400,
-              "code": 501,
-              "message": "Invoice number is required"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/6",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/30",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/31",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/32",
@@ -671,12 +673,13 @@
               "message": "Currency is required"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/7",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/35",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/36",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/37",
@@ -748,12 +751,13 @@
               "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/8",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/40",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/41",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/42",
@@ -812,25 +816,26 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Invoice number is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             },
             {
               "status": 400,
               "code": 501,
               "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-            },
-            {
-              "status": 400,
-              "code": 501,
-              "message": "Invoice number is required"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/9",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/45",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/46",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/47",

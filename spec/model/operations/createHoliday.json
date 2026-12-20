@@ -451,20 +451,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "must not be blank"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "must not be null"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/0",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/0",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/1",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/2",
@@ -523,20 +524,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "must not be null"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "must not be blank"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/1",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/5",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/6",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/7",
@@ -595,20 +597,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "must not be null"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "must not be blank"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/2",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/10",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/11",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/12",
@@ -667,20 +670,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "must not be null"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "must not be blank"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/3",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/15",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/16",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/17",
@@ -747,12 +751,13 @@
               "message": "must not be blank"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/4",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/20",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/21",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/22",
