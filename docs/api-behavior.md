@@ -164,7 +164,11 @@ types, and no layer resends one.
 
 The SDK retries reads by default. It never sends a write again after an answer, a 429 included: a PUT or DELETE
 opt-in on the client or in its retry policy repeats only an operation with observed evidence
-that a repeat is harmless, and none has it today. A custom list of statuses cannot override this rule.
+that a repeat is harmless. Since the repeat measurements of 2026-12-20 that is the PUT and DELETE operations whose
+`repeatSafe` claim for an API key is observed `safe` (for example tag, client and time entry updates and deletes); a write
+measured `unsafe` (a time-off balance assignment update, an invoice item delete) is never repeated. A repeated write whose
+later attempt fails classifies as `possibly-committed`, because an earlier attempt may have applied it.
+A custom list of statuses cannot override this rule.
 The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
 An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
 The CLI batch command retries only reads after a 429. A write answered 429 or another 4xx is `unknown`; the batch
