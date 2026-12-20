@@ -1,0 +1,76 @@
+{
+    "source": "recorded from a live delivery on 2026-12-20 in the developer workspace, identifiers, names, emails and token replaced",
+    "context": {
+        "environment": "developer",
+        "plan": "ENTERPRISE_YEAR_2021",
+        "delivery": "workspace webhook (API-created, triggerSourceType WORKSPACE_ID)",
+        "trigger": {
+            "role": "member",
+            "tokenType": "apiKey",
+            "method": "DELETE",
+            "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}"
+        },
+        "workspaceSettings": {
+            "onlyAdminsCreateProject": true,
+            "onlyAdminsSeeAllTimeEntries": false,
+            "trackTimeDownToSecond": true,
+            "approvalSettings": {
+                "approvalEnabled": true,
+                "approvalPeriod": "WEEKLY",
+                "approvalRoles": [
+                    "ADMIN",
+                    "TEAM_MANAGER"
+                ]
+            },
+            "timeTrackingMode": "DEFAULT",
+            "weekStart": "MONDAY",
+            "isProjectPublicByDefault": true,
+            "lockTimeEntries": null
+        },
+        "workspaceSettingsNote": "these keys were read before the batch and again after it, unchanged; no full snapshot was kept from before the batch"
+    },
+    "expectedToken": "fixture-token-131313131313131313",
+    "headers": {
+        "Clockify-Signature": "fixture-token-131313131313131313",
+        "Clockify-Webhook-Event-Type": "TIME_OFF_REQUEST_WITHDRAWN",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDEz",
+        "Action-Url": "https://developer.clockify.me/time-off#requests"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a30000001018",
+        "workspaceId": "0123456789abcdef01234567",
+        "policyId": "65f7c3a4b8e8a30000001015",
+        "userId": "65f7c3a4b8e8a30000001006",
+        "requesterUserId": "65f7c3a4b8e8a30000001006",
+        "timeZone": "Etc/UTC",
+        "timeOffPeriod": {
+            "period": {
+                "start": "2027-03-03T00:00:00Z",
+                "end": "2027-03-03T23:59:59Z"
+            },
+            "halfDay": false,
+            "halfDayPeriod": "NOT_DEFINED",
+            "halfDayHours": null
+        },
+        "status": {
+            "statusType": "PENDING",
+            "changedByUserId": null,
+            "changedByUserName": "fixture-member",
+            "changedForUserName": "fixture-member",
+            "changedAt": null,
+            "changedAtTimeZone": null,
+            "note": null
+        },
+        "note": "zz-liverec req3",
+        "createdAt": "2026-12-20T21:22:51.869212417Z",
+        "excludeDays": [],
+        "balanceDiff": 1.0,
+        "negativeBalanceUsed": 0.0,
+        "balanceValueAtRequest": 4.0,
+        "recipientsCount": {},
+        "recipients": [],
+        "updatedAt": null,
+        "updatedBy": null
+    }
+}

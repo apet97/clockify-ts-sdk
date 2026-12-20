@@ -132,16 +132,124 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateTaskOnProject.measured-null.assigneeId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.assigneeId",
+        "statement": "response.assigneeId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.assigneeId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.hourlyRate",
+        "statement": "response.hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/17"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
       {
         "id": "updateTaskOnProject.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-projects.json#rows/40",
+              "spec/evidence/recordings/repeats-projects.json#rows/41",
+              "spec/evidence/recordings/repeats-projects.json#rows/42",
+              "spec/evidence/recordings/repeats-projects.json#rows/43"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

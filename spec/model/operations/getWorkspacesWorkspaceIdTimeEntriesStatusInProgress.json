@@ -75,10 +75,34 @@
       {
         "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 201 was accepted.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/96",
+              "spec/evidence/recordings/reads-paging.json#rows/97",
+              "spec/evidence/recordings/reads-paging.json#rows/98",
+              "spec/evidence/recordings/reads-paging.json#rows/99",
+              "spec/evidence/recordings/reads-paging.json#rows/100",
+              "spec/evidence/recordings/reads-paging.json#rows/101",
+              "spec/evidence/recordings/reads-paging.json#rows/102",
+              "spec/evidence/recordings/reads-paging.json#rows/103"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -99,6 +123,292 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.tagIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].tagIds",
+        "statement": "response[].tagIds was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].tagIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.timeInterval.end",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].timeInterval.end",
+        "statement": "response[].timeInterval.end was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].timeInterval.end",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.timeInterval.duration",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].timeInterval.duration",
+        "statement": "response[].timeInterval.duration was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].timeInterval.duration",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.timeInterval.zonedEnd",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].timeInterval.zonedEnd",
+        "statement": "response[].timeInterval.zonedEnd was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].timeInterval.zonedEnd",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.customFieldValues:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].customFieldValues[].value",
+        "statement": "response[].customFieldValues[].value was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].customFieldValues[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.kioskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].kioskId",
+        "statement": "response[].kioskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].kioskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.approvalStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].approvalStatus",
+        "statement": "response[].approvalStatus was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].approvalStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.detailedApprovalStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].detailedApprovalStatus",
+        "statement": "response[].detailedApprovalStatus was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].detailedApprovalStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].currentApprovalLevel",
+        "statement": "response[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/15"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

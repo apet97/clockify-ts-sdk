@@ -198,10 +198,31 @@
       {
         "id": "updateProjectMemberships.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-projects.json#rows/24",
+              "spec/evidence/recordings/repeats-projects.json#rows/25",
+              "spec/evidence/recordings/repeats-projects.json#rows/26",
+              "spec/evidence/recordings/repeats-projects.json#rows/27"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

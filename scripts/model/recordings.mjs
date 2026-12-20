@@ -60,7 +60,7 @@ export function checkMembership(records,paths) {
 
 function supplement(feature,data) {
     if(feature==="control") return [];
-    if(["units","outcomes","redelivery","clears"].includes(feature)) return measuredUnits(data);
+    if(["units","outcomes","redelivery","clears","paging","nulls","repeats"].includes(feature)) return measuredUnits(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
     }));
@@ -80,12 +80,12 @@ function measuredUnits(data) {
     const {role,plan,tokenType}=data.context??{};
     if(data.environment!=="developer" || !Array.isArray(data.rows) || !["owner","admin","project_manager","team_manager","member"].includes(role) || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs})=>{
+    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
         return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
-            ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{})};
+            ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{})};
     });
 }
 
@@ -161,7 +161,7 @@ export function checkPurpose(record,purpose) {
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
-        if(!["units","outcomes","redelivery","clears"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
+        if(!["units","outcomes","redelivery","clears","paging","nulls","repeats"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");

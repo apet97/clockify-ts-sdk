@@ -16,7 +16,10 @@ export interface ClockifyWebhookCustomFieldValue {
 export interface ClockifyWebhookApprovalOwner {
     userId: string;
     userName: string;
-    timezone: string;
+    /** Recorded name of the owner's time zone. */
+    timeZone?: string | undefined;
+    /** @deprecated Recorded deliveries send `timeZone`. */
+    timezone?: string | undefined;
     startOfWeek: string;
 }
 
@@ -25,7 +28,9 @@ export interface ClockifyWebhookApprovalStatus {
     updatedBy: string;
     updatedByUserName?: string | undefined;
     updatedAt: string;
-    note: string;
+    updatedAtTimeZone?: string | null | undefined;
+    note: string | null;
+    currentApprovalLevel?: number | undefined;
 }
 
 export interface ClockifyWebhookTimeOffStatus {
@@ -134,7 +139,7 @@ export interface WebhookPayloadProject extends WebhookPayloadEmbeddedProject {
     hourlyRate?:
         | {
               amount: number;
-              currency: string;
+              currency?: string | undefined;
           }
         | undefined;
 }
@@ -234,8 +239,8 @@ export interface WebhookPayloadInvoice {
     subject: string;
     note: string;
     clientId: string;
-    clientName: string;
-    clientAddress: string;
+    clientName?: string | undefined;
+    clientAddress?: string | undefined;
     userId: string;
     items: WebhookInvoiceItem[];
 }
@@ -320,12 +325,16 @@ export interface WebhookPayloadTimeOff {
     workspaceId: string;
     policyId: string;
     timeZone: string;
-    halfDay: boolean;
+    /** @deprecated Recorded deliveries send `timeOffPeriod.halfDay`. */
+    halfDay?: boolean | undefined;
     timeOffPeriod: {
         period: {
             start: string;
             end: string;
         };
+        halfDay?: boolean | undefined;
+        halfDayPeriod?: string | undefined;
+        halfDayHours?: number | null | undefined;
     };
     note: string | null;
     status: ClockifyWebhookTimeOffStatus;
@@ -382,16 +391,15 @@ export interface WebhookPayloadExpenseCreatedRestored {
     quantity: number;
     billable: boolean;
     fileId: string;
+    fileUrl?: string | undefined;
     total: number;
     locked?: boolean | undefined;
 }
 
-export interface WebhookPayloadExpenseUpdatedDeleted {
-    workspaceId: string;
-    userId: string;
-    projectId: string;
-    expenseId: string;
-    categoryId: string;
+/** Recorded updates and deletions carry the whole expense, like creations. */
+export interface WebhookPayloadExpenseUpdatedDeleted extends WebhookPayloadExpenseCreatedRestored {
+    /** @deprecated Recorded deliveries send the expense's `id`. */
+    expenseId?: string | undefined;
 }
 
 export interface WebhookEventExpenseCreated extends WebhookPayloadExpenseCreatedRestored {
@@ -410,11 +418,24 @@ export interface WebhookEventExpenseDeleted extends WebhookPayloadExpenseUpdated
     event: "EXPENSE_DELETED";
 }
 
+/** Recorded assignment deliveries carry the whole assignment. */
 export interface WebhookPayloadAssignment {
+    id: string;
     workspaceId: string;
     userId: string;
     projectId: string;
-    assignmentId: string;
+    taskId?: string | null | undefined;
+    period?: { start: string; end: string } | undefined;
+    hoursPerDay?: number | undefined;
+    startTime?: string | null | undefined;
+    note?: string | null | undefined;
+    excludeDays?: string[] | undefined;
+    includeNonWorkingDays?: boolean | undefined;
+    published?: boolean | undefined;
+    billable?: boolean | undefined;
+    publishedBy?: string | null | undefined;
+    /** @deprecated Recorded deliveries send the assignment's `id`. */
+    assignmentId?: string | undefined;
 }
 
 export interface WebhookEventAssignmentCreated extends WebhookPayloadAssignment {
@@ -460,10 +481,10 @@ export interface WebhookPayloadRate {
         userId: string;
         hourlyRate: {
             amount: number;
-        };
+        } | null;
         costRate: {
             amount: number;
-        };
+        } | null;
         targetId: string;
         membershipType: string;
         membershipStatus: string;

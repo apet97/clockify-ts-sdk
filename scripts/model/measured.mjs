@@ -1,6 +1,7 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {contextOf} from "./context.mjs";
 import {observe,outcome,support} from "./outcomes.mjs";
+import {members} from "./observed.mjs";
 
 // Observed claims decided by rows of a measured recording (pool "measured")
 // other than the invoice scales:
@@ -91,6 +92,137 @@ export function verifyRedelivery(corpus,c) {
     if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
     if(!equal(c.value,redeliverySummary(groups)))fail("disagrees with the cited rows");
     if(c.statement!==redeliveryStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// Paging measured by scripts/live/reads-probe.mjs and reads-sweep.mjs: each
+// row keeps the query or body, the Last-Page and Total-Count headers and a
+// summary of the page (row count and first ID). Every property of the claim
+// must be shown by a cited row.
+const SIZE_NAMES=["page-size","pageSize","size","limit"];
+const header=(obs,name)=>obs.row.headers?.[name];
+const sent=(obs,name)=>{
+    const value=obs.row.request?.query?.[name] ?? obs.row.request?.body?.[name];
+    return value===undefined || value===null?undefined:String(value);
+};
+const counted=obs=>obs.row.status===200 && Number.isInteger(obs.row.response?.count);
+
+export function pagingValue(rows) {
+    const value={};
+    const sizeParam=SIZE_NAMES.find(name=>rows.some(o=>sent(o,name)!==undefined));
+    if(!sizeParam)return value;
+    const size=o=>sent(o,sizeParam),page=o=>sent(o,"page");
+    const first=rows.find(o=>o.row.status===200 && page(o)==="1" && size(o)==="1");
+    const second=rows.find(o=>o.row.status===200 && page(o)==="2" && size(o)==="1");
+    const bare=rows.find(o=>counted(o) && page(o)===undefined && size(o)===undefined);
+    if(first) {
+        value.pageParam="page";
+        value.sizeParam=sizeParam;
+    }
+    // Page one of size one starts where the unparameterised page starts and page two does not.
+    const id=o=>o && counted(o)?o.row.response.firstId:null;
+    if(id(first)!==null && id(first)===id(bare) && id(second)!==null && id(second)!==id(first))value.firstPage=1;
+    if(bare && header(bare,"last-page")==="false")value.defaultSize=bare.row.response.count;
+    const sizes=status=>rows.filter(o=>o.row.status===status && page(o)===undefined && /^\d+$/.test(size(o) ?? "")).map(o=>Number(size(o)));
+    const accepted=sizes(200),refused=sizes(400);
+    if(accepted.length)value.largestAccepted=Math.max(...accepted);
+    if(accepted.length && refused.includes(value.largestAccepted+1) && refused.every(n=>n>value.largestAccepted)) {
+        value.serverMax=value.largestAccepted;
+        value.aboveMax="refused";
+        // The answer to the first refused size, verbatim.
+        const answer=rows.find(o=>o.row.status===400 && page(o)===undefined && size(o)===String(value.serverMax+1)).row;
+        if(typeof answer.response?.message==="string" && answer.response.message)value.refusal={status:answer.status,
+            code:Number.isInteger(answer.response.code)?answer.response.code:null,message:answer.response.message};
+    }
+    const past=rows.find(o=>counted(o) && Number(page(o))>1 && o.row.response.count===0 && header(o,"last-page")==="true");
+    const more=rows.find(o=>counted(o) && header(o,"last-page")==="false" && o.row.response.count>0);
+    if(past && more)value.lastPageHeader="Last-Page";
+    return value;
+}
+
+export function pagingStatement(v) {
+    const parts=[];
+    if(v.defaultSize!==undefined)parts.push("a request without page-size returned "+v.defaultSize+" rows");
+    if(v.serverMax!==undefined)parts.push("page-size "+v.serverMax+" was accepted and "+(v.serverMax+1)+" refused"+
+        (v.refusal?" ("+v.refusal.status+", "+JSON.stringify(v.refusal.message)+")":""));
+    else if(v.largestAccepted!==undefined)parts.push("page-size "+v.largestAccepted+" was accepted");
+    if(v.firstPage!==undefined)parts.push("page "+v.firstPage+" is the first page");
+    if(v.lastPageHeader)parts.push("the "+v.lastPageHeader+" header was false on a full page and true on an empty page past the end");
+    return "Measured paging: "+parts.join("; ")+".";
+}
+
+export function verifyMeasuredPaging(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"paging");
+    if(!op || rows.some(o=>o.row.operationId!==op.operationId))fail("row of another operation");
+    const {request,settings,state,...context}=c.context;
+    if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
+    if(!equal(c.value,pagingValue(rows)))fail("disagrees with the cited rows");
+    if(c.statement!==pagingStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// A field measured as null in one cited create, read, list or update answer.
+export function verifyMeasuredNull(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"nulls");
+    if(rows.length!==1)fail("expected one deciding row");
+    const [obs]=rows;
+    if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
+    if(c.subject!=="nullable" || !equal(c.value,{field:c.field,nullable:"yes"}))fail("unsupported measured nullability");
+    if(!equal(contextOf(obs),c.context))fail("unverified context");
+    if(!(obs.row.status>=200 && obs.row.status<300) || !members(obs.row,c.field).includes(null))fail("the cited row has no null at "+c.field);
+    if(c.statement!==c.field+" was null in the measured answer.")fail("inconsistent statement");
+    return scanned(c,rows);
+}
+
+// Repeats (scripts/live/repeat-probe.mjs): the same request sent twice. Rows
+// repeat.<label>.first and .second are the two requests; for a write,
+// .after-first and .after-second read the affected state after each. The
+// repeat is safe when the second left the state as the first left it. A
+// documented read sent as POST needs no state reads: both answers succeed.
+const REPEAT_PARTS=["first","after-first","second","after-second"];
+const answerText=a=>a.status+(Number.isInteger(a.code)?" code "+a.code:"");
+export function repeatStatement(read,value) {
+    const answer=answerText(value.answer);
+    if(read)return "The same read sent twice answered "+answer+" the second time.";
+    return value.repeat==="safe"
+        ?"Sent twice, the second request left the state as the first left it and answered "+answer+"."
+        :"Sent twice, the second request changed the state again and answered "+answer+".";
+}
+
+export function repeatValue(rows,read) {
+    const part=name=>rows.find(o=>o.row.case.endsWith("."+name))?.row;
+    const second=part("second");
+    const answer=outcome(second);
+    if(read)return {repeat:"safe",answer};
+    // Two successful answers naming different new records are two records, whatever the reads show.
+    const first=part("first");
+    const another=second.status<300 && typeof first.response?.id==="string" && typeof second.response?.id==="string" &&
+        first.response.id!==second.response.id;
+    // A record that is gone is gone, whatever words the refusal of the read uses.
+    const state=row=>row.response?.absent===true?{absent:true}:row.response;
+    return {repeat:!another && equal(state(part("after-first")),state(part("after-second")))?"safe":"unsafe",answer};
+}
+
+export function verifyMeasuredRepeat(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"repeats");
+    const effect=op?.claims.effect.find(e=>e.id===op.operationId+".effect");
+    const read=effect?.label==="documented" && effect.value?.kind==="read";
+    const parts=read?["first","second"]:REPEAT_PARTS;
+    if(rows.length!==parts.length)fail("expected "+parts.length+" repeat rows");
+    const label=/^repeat\.(.+)\.first$/.exec(rows[0].row.case)?.[1];
+    if(!label || rows.some((o,i)=>o.row.case!=="repeat."+label+"."+parts[i]))fail("rows are not one repeat in order");
+    if(rows.some((o,i)=>i>0 && o.index<=rows[i-1].index))fail("rows out of recorded order");
+    const [first,second]=[rows[0].row,rows.find(o=>o.row.case.endsWith(".second")).row];
+    if(!op || first.operationId!==op.operationId || second.operationId!==op.operationId)fail("row of another operation");
+    if(!equal(first.request,second.request))fail("the two requests differ");
+    if(first.status<200 || first.status>=300)fail("the first request did not succeed");
+    if(!read) {
+        const reads=rows.filter(o=>o.row.case.includes(".after-"));
+        if(reads.some(o=>o.row.method!=="GET" || !equal(o.row.request,reads[0].row.request)))fail("state reads differ");
+    }
+    if(!equal(contextOf(rows[0]),c.context))fail("unverified context");
+    if(!equal(c.value,repeatValue(rows,read)))fail("disagrees with the cited rows");
+    if(c.statement!==repeatStatement(read,c.value))fail("inconsistent statement");
     return scanned(c,rows);
 }
 
