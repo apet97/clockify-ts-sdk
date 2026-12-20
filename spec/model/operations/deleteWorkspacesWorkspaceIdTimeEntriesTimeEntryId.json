@@ -138,10 +138,32 @@
       {
         "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-entries.json#rows/32",
+              "spec/evidence/recordings/repeats-entries.json#rows/33",
+              "spec/evidence/recordings/repeats-entries.json#rows/34",
+              "spec/evidence/recordings/repeats-entries.json#rows/35"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
       }
     ]
   }

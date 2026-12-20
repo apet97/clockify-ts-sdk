@@ -476,7 +476,10 @@
     },
     "repeatSafe": {
       "type": "object",
-      "properties": {"repeat":{"enum":["safe","unsafe"]}},
+      "properties": {
+        "repeat":{"enum":["safe","unsafe"]},
+        "answer":{"type":"object","properties":{"status":{"type":"integer"},"code":{"type":"integer"}},"required":["status"],"additionalProperties":false}
+      },
       "required": ["repeat"],
       "additionalProperties": false
     },
