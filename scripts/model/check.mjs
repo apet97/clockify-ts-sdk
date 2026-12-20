@@ -13,6 +13,7 @@ import {checkPolicies} from "./policies.mjs";
 import {checkDebts} from "./debts.mjs";
 import {checkRates} from "./rates.mjs";
 import {readRefinements,refinementFindings} from "../spec/refinements.mjs";
+import {checkRoleMatrix} from "./role-matrix.mjs";
 
 export function readModel() {
     const docs=documents(),catalog=routes(docs),ids=catalog.map(route=>route.operationId);
@@ -71,4 +72,9 @@ export function run() {
     const kept=readRefinements().refinements.filter(r=>r.overrides);
     console.log("SDK refinements follow every correction on the wire;",kept.length,"kept override(s) with reason and evidence"+
         (kept.length?": "+kept.map(r=>r.overrides.join("+")+" at "+r.path).join(", "):""));
+    // Every role x setting cell cites a measured row or says unknown; generated files are current.
+    const roles=checkRoleMatrix();
+    if(roles.findings.length)throw new Error("spec/model/roles.json: "+roles.findings.slice(0,10).join("; "));
+    const c=roles.counts;
+    console.log("Role matrix:",c.cited,"of",c.cells,"operation x role cells cited,",c.unknown,"unknown,",c.stateRows,"measured rows");
 }

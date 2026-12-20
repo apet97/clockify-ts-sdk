@@ -63,6 +63,8 @@
     "model:evidence": "node scripts/check-behavior.mjs model:evidence",
     "model:explain": "node scripts/check-behavior.mjs model:explain",
     "model:cite": "node scripts/model/cite.mjs",
+    "model:roles": "node scripts/model/role-matrix.mjs --write",
+    "model:roles:check": "node scripts/model/role-matrix.mjs",
     "model:generate": "node scripts/generate/cli.mjs generate",
     "model:drift": "node scripts/generate/cli.mjs drift",
     "model:single-source": "node scripts/generate/single-source.mjs",
