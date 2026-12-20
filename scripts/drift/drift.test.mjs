@@ -254,3 +254,20 @@ test("empty lists and empty bodies are inconclusive, never a silent pass", () =>
     const failed = compareReply(ops.get("getWorkspaceInfo"), context, { failure: "timeout" });
     assert.deepEqual(failed.map((c) => c.result), ["inconclusive"]);
 });
+
+test("the scheduled workflow feeds the drift env names, fails on any non-zero exit and uploads the report", async () => {
+    const fs = await import("node:fs");
+    const { default: YAML } = await import("yaml");
+    const { DRIFT_ENV } = await import("./targets.mjs");
+    const workflow = YAML.parse(fs.readFileSync(new URL("../../.github/workflows/drift-live.yml", import.meta.url), "utf8"));
+    assert.ok(workflow.on.schedule?.length && "workflow_dispatch" in workflow.on);
+    const steps = workflow.jobs["drift-live"].steps;
+    const probe = steps.find((s) => /npm run drift:live -- --out drift-report/.test(s.run ?? ""));
+    assert.ok(probe, "a step runs drift:live with --out");
+    assert.equal(probe["continue-on-error"], undefined, "drift must fail the job");
+    assert.deepEqual(Object.keys(probe.env).sort(), Object.values(DRIFT_ENV).sort());
+    assert.ok(steps.every((s) => !/\$\{\{\s*secrets\./.test(s.run ?? "")), "no secret is interpolated into a shell line");
+    const upload = steps.find((s) => (s.uses ?? "").startsWith("actions/upload-artifact@"));
+    assert.ok(upload && steps.indexOf(upload) > steps.indexOf(probe) && /!cancelled\(\)/.test(upload.if));
+    assert.equal(upload.with.path, "drift-report/");
+});

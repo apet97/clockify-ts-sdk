@@ -1,0 +1,58 @@
+name: Live drift check
+
+# Weekly probe of the pinned sacrificial workspace against the behaviour model.
+# scripts/drift/run.mjs refuses any workspace outside scripts/drift/targets.mjs
+# before it sends a request, and redacts the key and workspace ID from its report.
+# The CLOCKIFY_WORKSPACE_ID secret must therefore name one of the two pinned workspaces.
+# Exit codes: 0 pass, 1 drift, 2 inconclusive (for example a missing secret), 3 refused.
+# Any non-zero exit fails the job; the report is uploaded either way.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift-live
+  cancel-in-progress: false
+
+jobs:
+  drift-live:
+    name: Probe the pinned workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.13.0"
+          cache: npm
+
+      - name: Generate and build the SDK
+        run: |
+          npm ci
+          make sdk-codegen
+          npm run build -w @apet97/clockify115-sdk
+
+      - name: Live drift probe
+        env:
+          CLOCKIFY_DRIFT_API_KEY: ${{ secrets.CLOCKIFY_API_KEY }}
+          CLOCKIFY_DRIFT_WORKSPACE_ID: ${{ secrets.CLOCKIFY_WORKSPACE_ID }}
+        run: npm run drift:live -- --out drift-report
+
+      - name: Upload drift report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drift-report
+          path: drift-report/
+          if-no-files-found: warn
+          retention-days: 30
