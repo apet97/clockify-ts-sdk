@@ -472,37 +472,37 @@ export async function executeDemoCleanup(
 
     for (const plan of preview.execution.entries) {
         await cleanupEntity("entry", plan.value, deleted, updated, warnings, () =>
-            dispatchedWrite(ctx.client.timeEntries.delete(plan.request)),
+            dispatchedWrite(() => ctx.client.timeEntries.delete(plan.request)),
         );
     }
 
     for (const plan of preview.execution.tasks) {
         await cleanupEntity("task", plan.value, deleted, updated, warnings, async () => {
-            await dispatchedWrite(ctx.client.tasks.update(plan.updateRequest));
+            await dispatchedWrite(() => ctx.client.tasks.update(plan.updateRequest));
             updated.push({ ...ref("task", plan.value), state: "DONE" });
-            await dispatchedWrite(ctx.client.tasks.delete(plan.deleteRequest));
+            await dispatchedWrite(() => ctx.client.tasks.delete(plan.deleteRequest));
         });
     }
 
     for (const plan of preview.execution.tags) {
         await cleanupEntity("tag", plan.value, deleted, updated, warnings, () =>
-            dispatchedWrite(ctx.client.tags.delete(plan.request)),
+            dispatchedWrite(() => ctx.client.tags.delete(plan.request)),
         );
     }
 
     for (const plan of preview.execution.projects) {
         await cleanupEntity("project", plan.value, deleted, updated, warnings, async () => {
-            await dispatchedWrite(ctx.client.projects.update(plan.updateRequest));
+            await dispatchedWrite(() => ctx.client.projects.update(plan.updateRequest));
             updated.push({ ...ref("project", plan.value), state: "archived" });
-            await dispatchedWrite(ctx.client.projects.delete(plan.deleteRequest));
+            await dispatchedWrite(() => ctx.client.projects.delete(plan.deleteRequest));
         });
     }
 
     for (const plan of preview.execution.clients) {
         await cleanupEntity("client", plan.value, deleted, updated, warnings, async () => {
-            await dispatchedWrite(ctx.client.clients.update(plan.updateRequest));
+            await dispatchedWrite(() => ctx.client.clients.update(plan.updateRequest));
             updated.push({ ...ref("client", plan.value), state: "archived" });
-            await dispatchedWrite(ctx.client.clients.delete(plan.deleteRequest));
+            await dispatchedWrite(() => ctx.client.clients.delete(plan.deleteRequest));
         });
     }
     return successResult(

@@ -277,14 +277,14 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.scheduling.createRecurring(preview.createRequest));
+                const created = await dispatchedWrite(() => ctx.client.scheduling.createRecurring(preview.createRequest));
                 const refs = createdRefs("scheduling_assignment", created);
                 const receipt: SuccessOptions = { entity: "scheduling_assignment", changed: { created: refs } };
                 let published: boolean | "unknown" = false;
                 const publish = preview.publishRequest;
                 if (publish) {
                     try {
-                        await dispatchedWrite(ctx.client.scheduling.publish(publish));
+                        await dispatchedWrite(() => ctx.client.scheduling.publish(publish));
                         published = true;
                     } catch (err) {
                         const rejected = classifyWriteOutcome(err) === "definitely-failed";
@@ -406,7 +406,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await dispatchedWrite(ctx.client.scheduling.updateRecurring(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.scheduling.updateRecurring(preview.request));
                 return successResult(
                     "clockify_scheduling_assignments_update",
                     updated,
@@ -452,7 +452,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 } satisfies ClockifyApi.DeleteRecurringSchedulingRequest,
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.scheduling.deleteRecurring(preview.request));
+                await dispatchedWrite(() => ctx.client.scheduling.deleteRecurring(preview.request));
                 return successResult(
                     "clockify_scheduling_assignments_delete",
                     { deleted: true, assignmentId: preview.id },
@@ -502,7 +502,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.scheduling.copy(preview.request));
+                const created = await dispatchedWrite(() => ctx.client.scheduling.copy(preview.request));
                 return successResult(
                     "clockify_scheduling_copy",
                     created,
@@ -557,7 +557,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 return { action: "publish", entity: "scheduling_assignment", request };
             },
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.scheduling.publish(preview.request));
+                await dispatchedWrite(() => ctx.client.scheduling.publish(preview.request));
                 return successResult(
                     "clockify_scheduling_publish",
                     {

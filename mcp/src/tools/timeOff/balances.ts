@@ -138,7 +138,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.balances.update(preview.request));
+                await dispatchedWrite(() => ctx.client.balances.update(preview.request));
                 const { policyId, userIds, value } = preview;
                 return successResult(
                     "clockify_time_off_balances_update",

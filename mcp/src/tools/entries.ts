@@ -125,7 +125,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.tagIds && args.tagIds.length > 0) body.tagIds = args.tagIds;
             if (args.billable !== undefined) body.billable = args.billable;
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
-            const entry = await dispatchedWrite(ctx.client.timeEntries.create(req));
+            const entry = await dispatchedWrite(() => ctx.client.timeEntries.create(req));
             return successResult(
                 "clockify_entries_log",
                 entry,
@@ -156,7 +156,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, timeEntryId: args.timeEntryId },
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.timeEntries.delete(preview.request));
+                await dispatchedWrite(() => ctx.client.timeEntries.delete(preview.request));
                 return successResult(
                     "clockify_entries_delete",
                     { deleted: true, timeEntryId: preview.id },
@@ -263,7 +263,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await dispatchedWrite(ctx.client.timeEntries.update(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.timeEntries.update(preview.request));
                 return successResult(
                     "clockify_entries_update",
                     updated,
@@ -298,7 +298,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 invoiced: args.invoiced ?? true,
             }),
             execute: async (request) => {
-                await dispatchedWrite(ctx.client.timeEntries.markInvoiced(request));
+                await dispatchedWrite(() => ctx.client.timeEntries.markInvoiced(request));
                 return successResult(
                     "clockify_entries_mark_invoiced",
                     { invoiced: request.invoiced, timeEntryIds: request.timeEntryIds },

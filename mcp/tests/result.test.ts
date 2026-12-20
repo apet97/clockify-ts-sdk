@@ -603,7 +603,7 @@ describe("write verification guidance", () => {
             },
         } as unknown as McpServer;
         defineTool(server, name, { title: "Test", description: "Test." }, async () => {
-            await dispatchedWrite(Promise.reject(failure));
+            await dispatchedWrite(() => Promise.reject(failure));
             return successResult(name, {});
         });
         const result = await run!({}, {});
@@ -622,6 +622,20 @@ describe("write verification guidance", () => {
         expect(await hintAfter("clockify_tags_create", unavailable)).toBe(
             "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.",
         );
+    });
+
+    it("sends a write again after Clockify's own 429 and asks for no read-back when it is refused every time", async () => {
+        const own = () => new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests!" }, rawResponse: new Response(null, { headers: { "Retry-After": "0" } }) });
+        let sends = 0;
+        await expect(dispatchedWrite(async () => {
+            if (++sends < 3) throw own();
+            return "done";
+        })).resolves.toBe("done");
+        expect(sends).toBe(3);
+
+        expect(await hintAfter("clockify_tags_create", own())).not.toContain(verify);
+        const proxied = new ClockifyApiError({ statusCode: 429, body: { message: "Rate exceeded" } });
+        expect(await hintAfter("clockify_tags_create", proxied)).toContain(verify);
     });
 
     it("asks for no read-back after a write that never left the SDK", async () => {

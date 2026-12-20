@@ -84,7 +84,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             inputSchema: { name: z.string().min(1) },
         },
         async (args) => {
-            const created = await dispatchedWrite(ctx.client.userGroups.create({
+            const created = await dispatchedWrite(() => ctx.client.userGroups.create({
                 workspaceId: ctx.workspaceId,
                 body: { name: args.name },
             }));
@@ -112,7 +112,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const updated = await dispatchedWrite(ctx.client.userGroups.update({
+            const updated = await dispatchedWrite(() => ctx.client.userGroups.update({
                 workspaceId: ctx.workspaceId,
                 groupId: args.groupId,
                 body: { name: args.name },
@@ -147,7 +147,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, groupId: args.groupId },
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.userGroups.delete(preview.request));
+                await dispatchedWrite(() => ctx.client.userGroups.delete(preview.request));
                 return successResult(
                     "clockify_groups_delete",
                     { deleted: true, groupId: preview.id },
@@ -195,7 +195,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         async (args) => {
             const u = await resolveOneUser(ctx, "clockify_groups_add_member", "add to the group", args.userId);
             if (!u.ok) return u.result;
-            const result = await dispatchedWrite(ctx.client.userGroups.addMembers({
+            const result = await dispatchedWrite(() => ctx.client.userGroups.addMembers({
                 workspaceId: ctx.workspaceId,
                 groupId: args.groupId,
                 userId: u.userId,
@@ -243,7 +243,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.userGroups.removeMember(preview.request));
+                await dispatchedWrite(() => ctx.client.userGroups.removeMember(preview.request));
                 return successResult(
                     "clockify_groups_remove_member",
                     {

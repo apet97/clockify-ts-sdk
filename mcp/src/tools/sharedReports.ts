@@ -155,7 +155,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.sharedReports.create(preview.request));
+                const created = await dispatchedWrite(() => ctx.client.sharedReports.create(preview.request));
                 const id = (entityId(created) ?? "");
                 return successResult(
                     "clockify_shared_reports_create",
@@ -203,7 +203,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 };
             },
             execute: async (preview) => {
-                const updated = await dispatchedWrite(ctx.client.sharedReports.update(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.sharedReports.update(preview.request));
                 return successResult(
                     "clockify_shared_reports_update",
                     updated,
@@ -243,7 +243,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 } satisfies ClockifyApi.DeleteSharedReportsRequest,
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.sharedReports.delete(preview.request));
+                await dispatchedWrite(() => ctx.client.sharedReports.delete(preview.request));
                 return successResult(
                     "clockify_shared_reports_delete",
                     { deleted: true, sharedReportId: preview.id },
