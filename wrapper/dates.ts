@@ -390,7 +390,8 @@ export function localPeriod(
         const date = new Date(`${from}T00:00:00.000Z`);
         date.setUTCMonth(date.getUTCMonth() + 1);
         next = date.toISOString().slice(0, 10);
-    } else if (period !== "day") {
+    } else if ((period as string) !== "day") {
+        // The type rules this out; a JavaScript caller can still pass anything.
         throw new RangeError(`localPeriod: ${JSON.stringify(period)} is not day, week or month`);
     }
     return {

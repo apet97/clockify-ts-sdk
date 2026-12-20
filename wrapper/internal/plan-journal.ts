@@ -79,7 +79,7 @@ function snapshot(value: unknown): JournalRecord {
     return {
         revision, fingerprint, state, ...(entityId !== undefined && { entityId }),
         ...(reservedAt !== undefined && state === "pending" && { reservedAt }),
-        ...(baseline !== undefined && open && { baseline: [...(baseline as string[])] }),
+        ...(baseline !== undefined && open && { baseline: [...baseline] }),
         ...(candidate !== undefined && state === "reconcile" && { candidate }),
     };
 }

@@ -6,12 +6,12 @@ export default [
             sourceType: "module",
             globals: Object.fromEntries([
                 "process", "Buffer", "URL", "URLSearchParams", "Headers", "Request", "Response", "fetch", "crypto",
-                "console", "structuredClone", "TextEncoder", "TextDecoder", "setTimeout", "clearTimeout", "AbortController", "AbortSignal", "DOMException",
+                "console", "structuredClone", "TextEncoder", "TextDecoder", "setTimeout", "clearTimeout", "AbortController", "AbortSignal", "DOMException", "Blob",
             ].map((name) => [name, "readonly"])),
         },
         rules: {
             "no-undef": "error",
-            "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+            "no-unused-vars": ["error", { argsIgnorePattern: "^_", ignoreRestSiblings: true }],
             "no-unreachable": "error",
             "no-dupe-keys": "error",
             "no-dupe-args": "error",
