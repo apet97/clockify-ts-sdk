@@ -1504,6 +1504,489 @@
             ]
           }
         ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/84"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.missing-start.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "start"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/85"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.missing-start.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.missing-start.outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "start"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Can't create time entry with end time only."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/85"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.unknown-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/86"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.unknown-projectId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.unknown-projectId.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/86"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.malformed-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/87"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.malformed-projectId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.malformed-projectId.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/87"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.archived-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/88"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.unknown-taskId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/89"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.unknown-taskId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.unknown-taskId.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Task doesn't belong to Project"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/89"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.archived-taskId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "taskId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/90"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.unknown-tagIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/91"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.unknown-tagIds.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.unknown-tagIds.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/91"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.malformed-tagIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/92"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.malformed-tagIds.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.malformed-tagIds.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/92"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.archived-tagIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/93"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.archived-tagIds.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.archived-tagIds.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "tagIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You can not create entities for archived tag"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/93"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

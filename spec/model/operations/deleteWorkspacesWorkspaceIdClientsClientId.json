@@ -66,6 +66,174 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdClientsClientId.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdClientsClientId.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdClientsClientId.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdClientsClientId.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdClientsClientId.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdClientsClientId.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdClientsClientId.active-delete.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A delete of a record that is not archived was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdClientsClientId.active-delete.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdClientsClientId.active-delete.outcome",
+        "statement": "A delete of a record that is not archived was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "notArchived": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Cannot delete an active client"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/8"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

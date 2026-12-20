@@ -66,6 +66,174 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.duplicate-user-missing.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/120"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.duplicate-user-missing.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.duplicate-user-missing.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/120"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

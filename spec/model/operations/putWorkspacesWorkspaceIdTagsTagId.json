@@ -182,6 +182,174 @@
             ]
           }
         ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTagsTagId.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.duplicate-name.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose name is already taken by another record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.duplicate-name.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTagsTagId.duplicate-name.outcome",
+        "statement": "A write whose name is already taken by another record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag with name 'zz-measure-m-errors-tag-g-mxwdlz7j' already exists"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/14"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

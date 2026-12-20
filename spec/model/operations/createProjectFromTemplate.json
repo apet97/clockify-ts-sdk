@@ -66,6 +66,290 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createProjectFromTemplate.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProjectFromTemplate.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Template project id is required."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.missing-templateProjectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "templateProjectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/24"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.missing-templateProjectId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProjectFromTemplate.missing-templateProjectId.outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "templateProjectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Template project id is required."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/24"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.missing-name.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.missing-name.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProjectFromTemplate.missing-name.outcome",
+        "statement": "A write whose body leaves out or blanks the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingField": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.unknown-templateProjectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "templateProjectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/26"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.unknown-templateProjectId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProjectFromTemplate.unknown-templateProjectId.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "templateProjectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/26"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.malformed-templateProjectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "templateProjectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProjectFromTemplate.malformed-templateProjectId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProjectFromTemplate.malformed-templateProjectId.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "templateProjectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/27"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

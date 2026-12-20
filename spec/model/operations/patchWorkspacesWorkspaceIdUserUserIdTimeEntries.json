@@ -402,6 +402,230 @@
             ]
           }
         ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/111"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.empty-body.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/111"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.no-timer.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "Stopping the timer while none is running was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "noTimer": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 404
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/112"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.no-timer.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.no-timer.outcome",
+        "statement": "Stopping the timer while none is running was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "noTimer": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/112"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/113"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/113"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/114"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "invalid hexadecimal character: [z]"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors.json#rows/114"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
