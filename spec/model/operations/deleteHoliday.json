@@ -388,6 +388,32 @@
             ]
           }
         ]
+      },
+      {
+        "id": "deleteHoliday.measured-null-admin.color",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.color",
+        "statement": "response.color was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.color",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/140"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

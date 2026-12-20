@@ -8752,6 +8752,90 @@
       "feature": "nulls",
       "pool": "measured",
       "calls": 115
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-admin.json",
+      "sha256": "29117b1d4b3bce4179f5500f6f1f8133aba1465aea67fde63a3d17479ddcb5da",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 140
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-member.json",
+      "sha256": "cf65368942d1037657cb20741be3b7b3e721a3f63baf975f0446fd3d020cb420",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 71
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-project-manager.json",
+      "sha256": "c615a1afaa88374e2d63e2440ae20b8aa1da939aa90c5df602fb859c0e8398a1",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 63
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-team-manager.json",
+      "sha256": "713850ac102997ec5770cc03f79685a27e7f42c273a6f82e020a6297e30309b1",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 65
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-admin.json",
+      "sha256": "e36d3aa39a6a48427f5a64537db68b86e19b16d0f55a750988ad4bc0bcb6e4c9",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 138
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-member.json",
+      "sha256": "486ded495ddcf8abe3113e1bf96453aaccd44e023c277d75ee20445cc1b5ebc8",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 222
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-project-manager.json",
+      "sha256": "92712602a4845ea5956c80462798cba88759135ad82c541af2cb504d4d59c844",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 197
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-team-manager.json",
+      "sha256": "4e9cebf407a3f453631b947137a8720fe18580cf6fe593f32f9cb13a98d58667",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 197
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-admin.json",
+      "sha256": "af5bd8d69632269bf9b0d75630abf4ab409a454ee16812efc0059bbb157aac50",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 158
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-member.json",
+      "sha256": "c1b97c958f1ad95c08de7b3a536a0256be9c4e21804afd64f0b6d15be8538aa4",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-project-manager.json",
+      "sha256": "f621e544d2f9d2deb8b19a9a87f46f00776116965cefecd75548ad8d17d3363e",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-team-manager.json",
+      "sha256": "dd226696e8535d853d228698c17883d0a792d2b724e83a4930c31f47e4c141fa",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 45
     }
   ]
 }

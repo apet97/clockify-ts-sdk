@@ -76,6 +76,110 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "delete_1.measured-null-admin.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.measured-null-team-manager.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-team-manager.json#rows/26"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.measured-null-project-manager.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-project-manager.json#rows/29"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.measured-null-member.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-member.json#rows/34"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

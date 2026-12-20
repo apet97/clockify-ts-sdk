@@ -76,6 +76,162 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateRecurringAssignment.measured-null-admin.:item.startTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].startTime",
+        "statement": "response[].startTime was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].startTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateRecurringAssignment.measured-null-admin.:item.recurring.monthlyRecurringType",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].recurring.monthlyRecurringType",
+        "statement": "response[].recurring.monthlyRecurringType was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].recurring.monthlyRecurringType",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateRecurringAssignment.measured-null-admin.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateRecurringAssignment.measured-null-admin.:item.hoursPerDay",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].hoursPerDay",
+        "statement": "response[].hoursPerDay was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].hoursPerDay",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateRecurringAssignment.measured-null-admin.:item.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].note",
+        "statement": "response[].note was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateRecurringAssignment.measured-null-admin.:item.recurring",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].recurring",
+        "statement": "response[].recurring was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].recurring",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/119"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

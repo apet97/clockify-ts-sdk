@@ -76,6 +76,84 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateTimeOffPolicy.measured-null-admin.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticAccrual",
+        "statement": "response.automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/69"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.measured-null-admin.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.projectId",
+        "statement": "response.projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/69"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.measured-null-admin.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticTimeEntryCreation",
+        "statement": "response.automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/69"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

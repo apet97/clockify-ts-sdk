@@ -388,6 +388,32 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateProjectEstimate.measured-null-admin.budgetEstimate.resetOption",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.budgetEstimate.resetOption",
+        "statement": "response.budgetEstimate.resetOption was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.budgetEstimate.resetOption",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/116"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

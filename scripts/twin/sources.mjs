@@ -18,8 +18,9 @@ const measuredFiles = ["spec/evidence/recordings/clears-admin.json", "spec/evide
     ...["owner", "admin", "team-manager", "project-manager", "member"].flatMap(role =>
         ["paging", "nulls"].map(kind => `spec/evidence/recordings/reads-role-${role}-${kind}.json`)),
     ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-writes-${role}.json`),
-    // scripts/live/reads-import.mjs: the raw-reads worker's GET answers, one recording per role.
-    ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-worker-r1-${role}.json`),
+    // scripts/live/reads-import.mjs: the raw-reads worker's GET answers and the raw-effect workers' write answers, one recording per role.
+    ...["worker-r1", "effect-e1", "effect-e2", "effect-e3"].flatMap(batch => ["admin", "team-manager", "project-manager", "member"]
+        .map(role => `spec/evidence/recordings/reads-${batch}-${role}.json`)),
     // scripts/live/repeat-probe.mjs: one recording per batch.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^repeats-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";

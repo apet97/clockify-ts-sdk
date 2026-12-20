@@ -284,6 +284,58 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateProjectTemplate.measured-null-admin.memberships:item.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.memberships[].hourlyRate",
+        "statement": "response.memberships[].hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.memberships[].hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/29"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.measured-null-admin.memberships:item.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.memberships[].costRate",
+        "statement": "response.memberships[].costRate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.memberships[].costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/29"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

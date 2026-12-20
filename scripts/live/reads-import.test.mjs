@@ -19,6 +19,12 @@ test("only developer-host answers import; text is masked and nulls are kept", ()
     const masked = importRow(email, ws);
     assert.deepEqual(masked.request.query, { name: "redacted", "page-size": "50", archived: "false" });
     assert.deepEqual(masked.response, [{ id: "6a0000000000000000000002", email: "redacted" }]);
+    // Effect workers store the body as an object; the route, not the worker's op name, decides the operation.
+    const parsed = row("developer.clockify.me", 201, null);
+    parsed.op = "alias";
+    parsed.response.body = { id: "6a0000000000000000000001", color: null };
+    assert.deepEqual(importRow(parsed, ws).response, { id: "6a0000000000000000000001", color: null });
+    assert.equal(importRow(parsed, ws).operationId, "getWorkspacesWorkspaceIdTagsTagId");
     const hostless = row(undefined, 200, {});
     hostless.request.path = "/api" + hostless.request.path;
     assert.equal(importRow(hostless, ws).path, "/workspaces/{workspaceId}/tags/{tagId}");
