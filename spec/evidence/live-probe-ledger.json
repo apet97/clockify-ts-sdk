@@ -8899,6 +8899,62 @@
       "feature": "repeats",
       "pool": "measured",
       "calls": 6
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-misc.json",
+      "sha256": "d4b766e30bddd13d660f39b38c108d66824f0c9c2b1c41f6230c9c397ebf8c3f",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 48
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-misc.json",
+      "sha256": "5b1f5d95d42cf1f53d5ab3b6e379dd7e14f5755580cdd42b6b3882fcf817b395",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 24
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-misc.json",
+      "sha256": "74c420f8887356be68153b4b3868022e91bbcbc7f786debd0d6d59fbc9644ece",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 24
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-misc.json",
+      "sha256": "92823f77799558fbcf558cfede87ef7d8ad68a16982c15e70114380d8aa1bdab",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 24
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-fixes2.json",
+      "sha256": "0427b50edb1b80bbb9f3c0af4b2ef54dad96173a21ccceb1b3b2da1274cae7d5",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-fixes2.json",
+      "sha256": "e9165afa39cd811f7ede638861ce048f8d78660eb65ed77a0267abd2724084e7",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-fixes2.json",
+      "sha256": "4e4067f7f2ecc374812ce3e01a2540c4f838071cb3808a6e67665dc2a64a4a83",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-fixes2.json",
+      "sha256": "30abf5373e9615af7b52635a9cec3d1f09a4d4160a1cfdd92190c7a22084d5be",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 26
     }
   ]
 }

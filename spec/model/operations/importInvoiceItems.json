@@ -123,10 +123,10 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/repeats-admin-finance.json#rows/46",
-              "spec/evidence/recordings/repeats-admin-finance.json#rows/47",
-              "spec/evidence/recordings/repeats-admin-finance.json#rows/48",
-              "spec/evidence/recordings/repeats-admin-finance.json#rows/49"
+              "spec/evidence/recordings/repeats-admin-fixes2.json#rows/10",
+              "spec/evidence/recordings/repeats-admin-fixes2.json#rows/11",
+              "spec/evidence/recordings/repeats-admin-fixes2.json#rows/12",
+              "spec/evidence/recordings/repeats-admin-fixes2.json#rows/13"
             ]
           }
         ],
