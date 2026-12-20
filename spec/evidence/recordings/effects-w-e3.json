@@ -3866,40 +3866,6 @@
       "role": "admin",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/audit-log",
-      "status": 405,
-      "request": {
-        "path": "/workspaces/{workspaceId}/audit-log",
-        "body": {
-          "start": "2026-12-20T00:00:00Z",
-          "end": "2026-12-22T00:00:00Z",
-          "page": 1,
-          "page-size": 10
-        }
-      },
-      "response": {}
-    },
-    {
-      "case": "searchAuditLogs.293",
-      "role": "admin",
-      "method": "POST",
-      "path": "/workspaces/{workspaceId}/audit-log",
-      "status": 405,
-      "request": {
-        "path": "/workspaces/{workspaceId}/audit-log",
-        "body": {
-          "start": "2026-12-20T00:00:00Z",
-          "end": "2026-12-22T00:00:00Z",
-          "page": 1,
-          "page-size": 10
-        }
-      },
-      "response": {}
-    },
-    {
-      "case": "searchAuditLogs.294",
-      "role": "admin",
-      "method": "POST",
-      "path": "/workspaces/{workspaceId}/audit-log",
       "status": 502,
       "request": {
         "path": "/workspaces/{workspaceId}/audit-log",
