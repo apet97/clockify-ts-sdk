@@ -419,8 +419,9 @@ export function createClockifyEmulator(options = {}, addon) {
         const held = heldReads.has(route.action) ? Object.keys(route.params).filter(key => key !== "workspaceId") : [];
         // What the caller can see: a record created under a read-lag delay is not missing, only not visible yet.
         const missing = held.filter(key => !seed[heldTables[key]].some(row => row.id === route.params[key]));
-        // An unknown task of a known project is measured too ("Task doesn't belong to Project").
-        const absent = held.length > 0 && (addon?.installation(token) || role === "owner") &&
+        // An unknown task of a known project is measured too ("Task doesn't belong to Project"). For the owner's own
+        // reads this only fills in where no recorded decision answers.
+        const absent = held.length > 0 && (addon?.installation(token) || (role === "owner" && http === null)) &&
             (missing.length === held.length || (route.action === "tasks.get" && missing.join() === "taskId"));
         if (absent && held.some(key => removedIds.has(route.params[key]))) {
             return finish(unknown("No recording shows a read of a deleted record."), prediction);
