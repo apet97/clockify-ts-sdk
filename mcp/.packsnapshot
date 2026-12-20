@@ -47,6 +47,8 @@ dist/diagnose.d.ts
 dist/diagnose.js
 dist/direct-invocation.d.ts
 dist/direct-invocation.js
+dist/error-matchers.d.ts
+dist/error-matchers.js
 dist/exact/catalog.d.ts
 dist/exact/catalog.js
 dist/exact/dispatch.d.ts
