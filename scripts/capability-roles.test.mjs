@@ -74,7 +74,8 @@ test("only a confirmed other user establishes the time entry restriction", () =>
             assert.equal(canPerform(action, { ...other, entity: { userId: target, managedUser: true } }).status, "unknown");
             assert.equal(canPerform(action, { ...other, settings: { onlyAdminsCanChangeBillableStatus: true } }).status, "restricted");
             assert.equal(canPerform(action, { ...other, plan: "FREE" }).evidence, "documented");
-            assert.equal(canPerform(action, { ...other, plan: "STANDARD" }).status, "unknown");
+            // A lower plan with the role and the feature answers as measured (capability-plans.json#/roles).
+            assert.equal(canPerform(action, { ...other, plan: "STANDARD" }).status, "restricted");
         }
         for (const role of ["owner", "team_manager"]) {
             assert.equal(canPerform(action, { ...member, role, entity: { subject: "other" } }).status, "unknown");
@@ -108,7 +109,7 @@ test("neither editable grants nor a role outside the rule establish access", () 
         assert.equal(canPerform(action, member).status, "unknown", action);
     }
     for (const options of [{ role: "project_manager" }, { role: "owner" }, { role: undefined },
-        { tokenType: "addonToken" }, { plan: "STANDARD" }, { historical: { profile: "missing", case: "create" } }]) {
+        { tokenType: "addonToken" }, { historical: { profile: "missing", case: "create" } }]) {
         assert.equal(canPerform("tasks.delete", { ...member, ...options }).status, "unknown");
     }
 });

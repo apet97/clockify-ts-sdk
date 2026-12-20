@@ -29,9 +29,9 @@ test("the quota for each plan and token type comes from the generated behaviour 
     assert.deepEqual(fixed.rateLimit, { limit: 2, windowMs: 10 });
 });
 
-test("a plan switch gates documented features, and refuse mode answers instead of abstaining", async () => {
+test("a plan switch gates documented features with the documented refusal, and abstain mode answers 501", async () => {
     const e = createClockifyEmulator({ rateLimit: false });
-    e.configure({ plan: "BASIC" });
+    e.configure({ plan: "BASIC", planGates: "abstain" });
     const abstain = await call(e, "/custom-fields");
     assert.equal(abstain.status, 501);
     assert.match((await abstain.json()).message, /PRO|plan/i);

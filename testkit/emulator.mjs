@@ -275,7 +275,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const credential = addon ? "addonToken" : tokenType;
     const budget = limiter(clock, plan, credential, options.rateLimit);
     const modeledBudget = options.rateLimit === undefined || options.rateLimit === true;
-    const environment = { tokenExpired: false, planGates: "abstain", decisions: "recorded" };
+    const environment = { tokenExpired: false, planGates: "refuse", decisions: "recorded" };
     if (options.decisions !== undefined) environment.decisions = environmentPatch({ decisions: options.decisions }).decisions;
     if (options.planGates !== undefined) environment.planGates = environmentPatch({ planGates: options.planGates }).planGates;
     const faults = faultControls(options.faults);
