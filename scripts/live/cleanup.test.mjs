@@ -17,6 +17,9 @@ function page(items, request) {
     return items.slice((pageNumber - 1) * pageSize, pageNumber * pageSize);
 }
 
+const visibleUnder = (request) => (item) =>
+    typeof request.archived === "boolean" ? item.archived === request.archived : item.archived !== true;
+
 function responseAwarePage(data, lastPage) {
     const pending = Promise.resolve(data);
     pending.withRawResponse = async () => ({
@@ -187,16 +190,28 @@ function makeFakeClient({
         if (name === failDelete) throw new Error("secret SDK failure");
     }
 
+    /** Each endpoint below records its call, then reads or changes the shared state. */
+    const lists = (call, key) => async (request) => {
+        record(call, request);
+        return page(state[key], request);
+    };
+    const listsArchivable = (call, key) => async (request) => {
+        record(call, request);
+        return page(state[key].filter(visibleUnder(request)), request);
+    };
+    const gets = (call, key, idField) => async (request) => {
+        record(call, request);
+        return structuredClone(state[key].find((item) => item.id === request[idField]));
+    };
+    const deletes = (call, key, idField) => async (request) => {
+        record(call, request);
+        state[key] = state[key].filter((item) => item.id !== request[idField]);
+    };
+
     const client = {
         timeEntries: {
-            async listInProgress(request) {
-                record("timeEntries.listInProgress", request);
-                return page(state.runningEntries, request);
-            },
-            async listForUser(request) {
-                record("timeEntries.listForUser", request);
-                return page(state.finishedEntries, request);
-            },
+            listInProgress: lists("timeEntries.listInProgress", "runningEntries"),
+            listForUser: lists("timeEntries.listForUser", "finishedEntries"),
             async markInvoiced(request) {
                 record("timeEntries.markInvoiced", request);
                 if (!request.invoiced && uninvoiceFailuresRemaining > 0) {
@@ -239,12 +254,7 @@ function makeFakeClient({
                 }
                 return page(state.assignments, request);
             },
-            async deleteRecurring(request) {
-                record("scheduling.deleteRecurring", request);
-                state.assignments = state.assignments.filter(
-                    (item) => item.id !== request.assignmentId,
-                );
-            },
+            deleteRecurring: deletes("scheduling.deleteRecurring", "assignments", "assignmentId"),
         },
         timeOff: {
             async list(request) {
@@ -252,12 +262,7 @@ function makeFakeClient({
                 const requests = page(state.timeOffRequests, request);
                 return { count: state.timeOffRequests.length, requests };
             },
-            async withdraw(request) {
-                record("timeOff.withdraw", request);
-                state.timeOffRequests = state.timeOffRequests.filter(
-                    (item) => item.id !== request.requestId,
-                );
-            },
+            withdraw: deletes("timeOff.withdraw", "timeOffRequests", "requestId"),
             async delete(request) {
                 record("timeOff.delete.dead-route", request);
                 throw Object.assign(new Error("dead flat route"), { statusCode: 404 });
@@ -269,20 +274,14 @@ function makeFakeClient({
                 const expenses = page(state.expenses, request);
                 return { expenses: { count: state.expenses.length, expenses } };
             },
-            async delete(request) {
-                record("expenses.delete", request);
-                state.expenses = state.expenses.filter((item) => item.id !== request.expenseId);
-            },
+            delete: deletes("expenses.delete", "expenses", "expenseId"),
         },
         invoices: {
             async list(request) {
                 record("invoices.list", request);
                 return { total: state.invoices.length, invoices: page(state.invoices, request) };
             },
-            async delete(request) {
-                record("invoices.delete", request);
-                state.invoices = state.invoices.filter((item) => item.id !== request.invoiceId);
-            },
+            delete: deletes("invoices.delete", "invoices", "invoiceId"),
         },
         sharedReports: {
             async list(request) {
@@ -292,22 +291,14 @@ function makeFakeClient({
                     reports: page(state.sharedReports, request),
                 };
             },
-            async delete(request) {
-                record("sharedReports.delete", request);
-                state.sharedReports = state.sharedReports.filter(
-                    (item) => item.id !== request.sharedReportId,
-                );
-            },
+            delete: deletes("sharedReports.delete", "sharedReports", "sharedReportId"),
         },
         webhooks: {
             async list(request) {
                 record("webhooks.list", request);
                 return { webhooks: state.webhooks, workspaceWebhookCount: state.webhooks.length };
             },
-            async delete(request) {
-                record("webhooks.delete", request);
-                state.webhooks = state.webhooks.filter((item) => item.id !== request.webhookId);
-            },
+            delete: deletes("webhooks.delete", "webhooks", "webhookId"),
         },
         tasks: {
             async list(request) {
@@ -346,21 +337,8 @@ function makeFakeClient({
             },
         },
         projects: {
-            async list(request) {
-                record("projects.list", request);
-                const visible = state.projects.filter((item) =>
-                    typeof request.archived === "boolean"
-                        ? item.archived === request.archived
-                        : item.archived !== true,
-                );
-                return page(visible, request);
-            },
-            async get(request) {
-                record("projects.get", request);
-                return structuredClone(
-                    state.projects.find((item) => item.id === request.projectId),
-                );
-            },
+            list: listsArchivable("projects.list", "projects"),
+            get: gets("projects.get", "projects", "projectId"),
             async update(request) {
                 record("projects.update", request);
                 const body = request.body ?? request;
@@ -378,50 +356,22 @@ function makeFakeClient({
             },
         },
         clients: {
-            async list(request) {
-                record("clients.list", request);
-                const visible = state.clients.filter((item) =>
-                    typeof request.archived === "boolean"
-                        ? item.archived === request.archived
-                        : item.archived !== true,
-                );
-                return page(visible, request);
-            },
-            async get(request) {
-                record("clients.get", request);
-                return structuredClone(state.clients.find((item) => item.id === request.clientId));
-            },
+            list: listsArchivable("clients.list", "clients"),
+            get: gets("clients.get", "clients", "clientId"),
             async update(request) {
                 record("clients.update", request);
                 const item = state.clients.find((candidate) => candidate.id === request.clientId);
                 if (item) Object.assign(item, request.body ?? request);
                 return structuredClone(item);
             },
-            async delete(request) {
-                record("clients.delete", request);
-                state.clients = state.clients.filter((item) => item.id !== request.clientId);
-            },
+            delete: deletes("clients.delete", "clients", "clientId"),
         },
         tags: {
-            async list(request) {
-                record("tags.list", request);
-                const visible = state.tags.filter((item) =>
-                    typeof request.archived === "boolean"
-                        ? item.archived === request.archived
-                        : item.archived !== true,
-                );
-                return page(visible, request);
-            },
-            async delete(request) {
-                record("tags.delete", request);
-                state.tags = state.tags.filter((item) => item.id !== request.tagId);
-            },
+            list: listsArchivable("tags.list", "tags"),
+            delete: deletes("tags.delete", "tags", "tagId"),
         },
         timeOffPolicies: {
-            async list(request) {
-                record("timeOffPolicies.list", request);
-                return page(state.timeOffPolicies, request);
-            },
+            list: lists("timeOffPolicies.list", "timeOffPolicies"),
             async updateStatus(request) {
                 record("timeOffPolicies.updateStatus", request);
                 const item = state.timeOffPolicies.find(
@@ -429,12 +379,7 @@ function makeFakeClient({
                 );
                 if (item) item.status = request.status;
             },
-            async delete(request) {
-                record("timeOffPolicies.delete", request);
-                state.timeOffPolicies = state.timeOffPolicies.filter(
-                    (item) => item.id !== request.policyId,
-                );
-            },
+            delete: deletes("timeOffPolicies.delete", "timeOffPolicies", "policyId"),
         },
         balanceAssignment: {
             async getBalanceAssignmentsForUserAndPolicy(request) {
@@ -443,21 +388,16 @@ function makeFakeClient({
                     (item) => item.policyId === request.policyId,
                 );
             },
-            async deleteBalanceAssignment(request) {
-                record("balanceAssignment.deleteBalanceAssignment", request);
-                state.balanceAssignments = state.balanceAssignments.filter(
-                    (item) => item.id !== request.balanceAssignmentId,
-                );
-            },
+            deleteBalanceAssignment: deletes(
+                "balanceAssignment.deleteBalanceAssignment",
+                "balanceAssignments",
+                "balanceAssignmentId",
+            ),
         },
         expenseCategories: {
             async list(request) {
                 record("expenseCategories.list", request);
-                const visible = state.expenseCategories.filter((item) =>
-                    typeof request.archived === "boolean"
-                        ? item.archived === request.archived
-                        : item.archived !== true,
-                );
+                const visible = state.expenseCategories.filter(visibleUnder(request));
                 return { categories: page(visible, request), count: visible.length };
             },
             async archive(request) {
@@ -467,44 +407,23 @@ function makeFakeClient({
                 );
                 if (item) item.archived = request.archived;
             },
-            async delete(request) {
-                record("expenseCategories.delete", request);
-                state.expenseCategories = state.expenseCategories.filter(
-                    (item) => item.id !== request.categoryId,
-                );
-            },
+            delete: deletes("expenseCategories.delete", "expenseCategories", "categoryId"),
         },
         userGroups: {
-            async list(request) {
-                record("userGroups.list", request);
-                return page(state.userGroups, request);
-            },
-            async delete(request) {
-                record("userGroups.delete", request);
-                state.userGroups = state.userGroups.filter((item) => item.id !== request.groupId);
-            },
+            list: lists("userGroups.list", "userGroups"),
+            delete: deletes("userGroups.delete", "userGroups", "groupId"),
         },
         holidays: {
-            async list(request) {
-                record("holidays.list", request);
-                return page(state.holidays, request);
-            },
-            async delete(request) {
-                record("holidays.delete", request);
-                state.holidays = state.holidays.filter((item) => item.id !== request.holidayId);
-            },
+            list: lists("holidays.list", "holidays"),
+            delete: deletes("holidays.delete", "holidays", "holidayId"),
         },
         customFields: {
-            async listForWorkspace(request) {
-                record("customFields.listForWorkspace", request);
-                return page(state.customFields, request);
-            },
-            async deleteForWorkspace(request) {
-                record("customFields.deleteForWorkspace", request);
-                state.customFields = state.customFields.filter(
-                    (item) => item.id !== request.customFieldId,
-                );
-            },
+            listForWorkspace: lists("customFields.listForWorkspace", "customFields"),
+            deleteForWorkspace: deletes(
+                "customFields.deleteForWorkspace",
+                "customFields",
+                "customFieldId",
+            ),
         },
     };
 
