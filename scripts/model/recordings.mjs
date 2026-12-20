@@ -60,7 +60,7 @@ export function checkMembership(records,paths) {
 
 function supplement(feature,data) {
     if(feature==="control") return [];
-    if(["units","outcomes","redelivery","lag"].includes(feature)) return measuredUnits(data);
+    if(["units","outcomes","redelivery","lag"].includes(feature)) return measuredUnits(data,feature);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
     }));
@@ -76,9 +76,11 @@ function supplement(feature,data) {
 
 // A measured recording keeps whole requests and projected responses from one
 // API key in the developer workspace. Its rows carry that run's context.
-function measuredUnits(data) {
+// Lag recordings are made with each role's own key; the others with the owner's.
+const measuredRoles={lag:["owner","admin","team_manager","project_manager","member"]};
+function measuredUnits(data,feature) {
     const {role,plan,tokenType}=data.context??{};
-    if(data.environment!=="developer" || !Array.isArray(data.rows) || role!=="owner" || typeof plan!=="string" ||
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || !(measuredRoles[feature]??["owner"]).includes(role) || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
     return data.rows.map(({case:name,method,path,status,request,response,entity,probe})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");

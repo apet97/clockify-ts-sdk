@@ -1,0 +1,6855 @@
+{
+ "description": "Read-after-write visibility, recorded on developer.clockify.me with one project_manager API key (fixtures by the owner). Each write was repeated 10 times; after it answered, each read path was probed at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms until it showed the change. Read rows keep the probed record only. Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:44:10.884Z",
+ "producer": "scripts/live/lag-probe.mjs",
+ "context": {
+  "role": "project_manager",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "sha256:c9972ae75538fa57": {
+    "activeBillableHours": true,
+    "adminOnlyPages": [],
+    "approvalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "auditLogSettings": {
+     "auditEnabled": false,
+     "clientAuditing": false,
+     "clientStartedRecording": null,
+     "expensesAuditing": false,
+     "expensesStartedRecording": null,
+     "projectAuditing": false,
+     "projectStartedRecording": null,
+     "tagAuditing": false,
+     "tagStartedRecording": null,
+     "timeEntryAuditing": false,
+     "timeEntryStartedRecording": null
+    },
+    "automaticLock": null,
+    "breakSettings": {
+     "breaksEnabled": true,
+     "defaultBreakEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "canManagerEditUsersTime": false,
+    "canManagerLaunchKiosk": false,
+    "canSeeTimeSheet": true,
+    "canSeeTracker": true,
+    "companyAddress": "",
+    "currencyFormat": "VALUE_SPACE_CURRENCY",
+    "customLabels": {
+     "projectGroupingLabel": "project",
+     "projectLabel": "project",
+     "taskLabel": "task"
+    },
+    "decimalFormat": false,
+    "defaultBillableProjects": true,
+    "durationFormat": "FULL",
+    "entityCreationPermissions": {
+     "whoCanCreateProjectsAndClients": "ADMINS",
+     "whoCanCreateTags": "EVERYONE",
+     "whoCanCreateTasks": "EVERYONE"
+    },
+    "expenseApprovalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "expensesEnabled": true,
+    "favoriteEntriesEnabled": false,
+    "forceDescription": false,
+    "forceProjects": true,
+    "forceTags": false,
+    "forceTasks": false,
+    "highResolutionScreenshots": false,
+    "invoicingEnabled": true,
+    "isCostRateActive": true,
+    "isProjectPublicByDefault": true,
+    "kioskAuthType": null,
+    "kioskAutologinEnabled": false,
+    "kioskEnabled": false,
+    "kioskPhotoCaptureEnabled": false,
+    "kioskProjectsAndTasksEnabled": false,
+    "locationsEnabled": true,
+    "lockTimeEntries": null,
+    "lockTimeZone": "Europe/Belgrade",
+    "multiFactorEnabled": false,
+    "numberFormat": "PERIOD_COMMA",
+    "onlyAdminsCanChangeBillableStatus": false,
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeAllTimeEntries": false,
+    "onlyAdminsSeeBillableRates": true,
+    "onlyAdminsSeeDashboard": false,
+    "onlyAdminsSeeProjectStatus": false,
+    "onlyAdminsSeePublicProjectsEntries": false,
+    "overtimeCalculationPeriod": "DAILY",
+    "projectFavorites": true,
+    "projectGroupingLabel": "CLIENT",
+    "projectLabel": "project",
+    "projectPickerSpecialFilter": false,
+    "round": {
+     "minutes": "15",
+     "round": "Round to nearest"
+    },
+    "schedulingEnabled": true,
+    "schedulingSettings": {
+     "canSeeBillableAndCostAmount": false,
+     "enabled": true,
+     "everyoneCanSeeAllAssignments": false,
+     "whoCanCreateAssignments": "ADMINS"
+    },
+    "screenshotsEnabled": false,
+    "taskBillableEnabled": false,
+    "taskLabel": "task",
+    "taskRateEnabled": false,
+    "timeApprovalEnabled": true,
+    "timeOff": {
+     "active": true,
+     "regularUserCanSeeOtherUsersTimeOff": false,
+     "showDefaultPoliciesMessageToUsers": []
+    },
+    "timeRoundingInReports": false,
+    "timeTrackingMode": "DEFAULT",
+    "timeViewMode": "TIME_SENSITIVE_VIEW",
+    "trackTimeDownToSecond": true,
+    "weekStart": "MONDAY",
+    "whitelistedForAggregateView": false,
+    "workCapacity": "PT8H",
+    "workingDays": [
+     "FRIDAY",
+     "MONDAY",
+     "THURSDAY",
+     "TUESDAY",
+     "WEDNESDAY"
+    ]
+   }
+  }
+ },
+ "batches": {
+  "entries.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "entries.createForUser": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "entries.duplicate": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "entries.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "entries.bulkUpdate": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "entries.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "entries.deleteMany": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  }
+ },
+ "rows": [
+  {
+   "case": "entries.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-jnlouu",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000024"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000024",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-jnlouu"
+   }
+  },
+  {
+   "case": "entries.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-m76lps",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000025"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000025",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-m76lps"
+   }
+  },
+  {
+   "case": "entries.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-qo9gty",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000026"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000026",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-qo9gty"
+   }
+  },
+  {
+   "case": "entries.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-fmgu4l",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000027"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000027",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-fmgu4l"
+   }
+  },
+  {
+   "case": "entries.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-x1fknp",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000028"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000028",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-x1fknp"
+   }
+  },
+  {
+   "case": "entries.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-ew8p1u",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000029"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000029",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-ew8p1u"
+   }
+  },
+  {
+   "case": "entries.create#2/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000024"
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "description": "zz-measure-lag-1797806237440-entry-jnlouu"
+   },
+   "probe": {
+    "of": 0,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 10121
+   }
+  },
+  {
+   "case": "entries.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-qq28uj",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000030"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000030",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-qq28uj"
+   }
+  },
+  {
+   "case": "entries.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-75wgk7",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000031"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000031",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-75wgk7"
+   }
+  },
+  {
+   "case": "entries.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-1653ws",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000032"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000032",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-1653ws"
+   }
+  },
+  {
+   "case": "entries.create#5/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000027"
+   },
+   "response": {
+    "id": "000000000000000000000027",
+    "description": "zz-measure-lag-1797806237440-entry-fmgu4l"
+   },
+   "probe": {
+    "of": 3,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 7318
+   }
+  },
+  {
+   "case": "entries.create#5/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-fmgu4l",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000027",
+     "description": "zz-measure-lag-1797806237440-entry-fmgu4l"
+    }
+   ],
+   "probe": {
+    "of": 3,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 346,
+    "receivedMs": 7333
+   }
+  },
+  {
+   "case": "entries.create#5/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000027",
+     "description": "zz-measure-lag-1797806237440-entry-fmgu4l"
+    }
+   ],
+   "probe": {
+    "of": 3,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 345,
+    "receivedMs": 8330
+   }
+  },
+  {
+   "case": "entries.create#8/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000030"
+   },
+   "response": {
+    "id": "000000000000000000000030",
+    "description": "zz-measure-lag-1797806237440-entry-qq28uj"
+   },
+   "probe": {
+    "of": 7,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 4484
+   }
+  },
+  {
+   "case": "entries.create#8/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-qq28uj",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000030",
+     "description": "zz-measure-lag-1797806237440-entry-qq28uj"
+    }
+   ],
+   "probe": {
+    "of": 7,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 4486
+   }
+  },
+  {
+   "case": "entries.create#9/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000031"
+   },
+   "response": {
+    "id": "000000000000000000000031",
+    "description": "zz-measure-lag-1797806237440-entry-75wgk7"
+   },
+   "probe": {
+    "of": 8,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 4062
+   }
+  },
+  {
+   "case": "entries.create#8/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000030",
+     "description": "zz-measure-lag-1797806237440-entry-qq28uj"
+    }
+   ],
+   "probe": {
+    "of": 7,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 4491
+   }
+  },
+  {
+   "case": "entries.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-9z30dc",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000033"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000033",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-9z30dc"
+   }
+  },
+  {
+   "case": "entries.create#4/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000028",
+     "description": "zz-measure-lag-1797806237440-entry-x1fknp"
+    }
+   ],
+   "probe": {
+    "of": 4,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 8,
+    "receivedMs": 9525
+   }
+  },
+  {
+   "case": "entries.create#4/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000028"
+   },
+   "response": {
+    "id": "000000000000000000000028",
+    "description": "zz-measure-lag-1797806237440-entry-x1fknp"
+   },
+   "probe": {
+    "of": 4,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 9527
+   }
+  },
+  {
+   "case": "entries.create#4/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-x1fknp",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000028",
+     "description": "zz-measure-lag-1797806237440-entry-x1fknp"
+    }
+   ],
+   "probe": {
+    "of": 4,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 9,
+    "receivedMs": 9528
+   }
+  },
+  {
+   "case": "entries.create#7/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000029"
+   },
+   "response": {
+    "id": "000000000000000000000029",
+    "description": "zz-measure-lag-1797806237440-entry-ew8p1u"
+   },
+   "probe": {
+    "of": 5,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 8627
+   }
+  },
+  {
+   "case": "entries.create#7/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000029",
+     "description": "zz-measure-lag-1797806237440-entry-ew8p1u"
+    }
+   ],
+   "probe": {
+    "of": 5,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1155,
+    "receivedMs": 8628
+   }
+  },
+  {
+   "case": "entries.create#7/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-ew8p1u",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000029",
+     "description": "zz-measure-lag-1797806237440-entry-ew8p1u"
+    }
+   ],
+   "probe": {
+    "of": 5,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1530,
+    "receivedMs": 8630
+   }
+  },
+  {
+   "case": "entries.create#2/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-jnlouu",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000024",
+     "description": "zz-measure-lag-1797806237440-entry-jnlouu"
+    }
+   ],
+   "probe": {
+    "of": 0,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 868,
+    "receivedMs": 17978
+   }
+  },
+  {
+   "case": "entries.create#0/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000025"
+   },
+   "response": {
+    "id": "000000000000000000000025",
+    "description": "zz-measure-lag-1797806237440-entry-m76lps"
+   },
+   "probe": {
+    "of": 1,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 16438
+   }
+  },
+  {
+   "case": "entries.create#9/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000031",
+     "description": "zz-measure-lag-1797806237440-entry-75wgk7"
+    }
+   ],
+   "probe": {
+    "of": 8,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 8872
+   }
+  },
+  {
+   "case": "entries.create#6/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000032"
+   },
+   "response": {
+    "id": "000000000000000000000032",
+    "description": "zz-measure-lag-1797806237440-entry-1653ws"
+   },
+   "probe": {
+    "of": 9,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 7733
+   }
+  },
+  {
+   "case": "entries.create#2/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000024",
+     "description": "zz-measure-lag-1797806237440-entry-jnlouu"
+    }
+   ],
+   "probe": {
+    "of": 0,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 71,
+    "receivedMs": 20909
+   }
+  },
+  {
+   "case": "entries.create#0/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-m76lps",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000025",
+     "description": "zz-measure-lag-1797806237440-entry-m76lps"
+    }
+   ],
+   "probe": {
+    "of": 1,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 446,
+    "receivedMs": 19142
+   }
+  },
+  {
+   "case": "entries.create#3/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000033"
+   },
+   "response": {
+    "id": "000000000000000000000033",
+    "description": "zz-measure-lag-1797806237440-entry-9z30dc"
+   },
+   "probe": {
+    "of": 17,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 4468
+   }
+  },
+  {
+   "case": "entries.create#1/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000026"
+   },
+   "response": {
+    "id": "000000000000000000000026",
+    "description": "zz-measure-lag-1797806237440-entry-qo9gty"
+   },
+   "probe": {
+    "of": 2,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 18165
+   }
+  },
+  {
+   "case": "entries.create#1/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-qo9gty",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000026",
+     "description": "zz-measure-lag-1797806237440-entry-qo9gty"
+    }
+   ],
+   "probe": {
+    "of": 2,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 571,
+    "receivedMs": 18168
+   }
+  },
+  {
+   "case": "entries.create#3/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-9z30dc",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000033",
+     "description": "zz-measure-lag-1797806237440-entry-9z30dc"
+    }
+   ],
+   "probe": {
+    "of": 17,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 4473
+   }
+  },
+  {
+   "case": "entries.create#0/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000025",
+     "description": "zz-measure-lag-1797806237440-entry-m76lps"
+    }
+   ],
+   "probe": {
+    "of": 1,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 375,
+    "receivedMs": 19156
+   }
+  },
+  {
+   "case": "entries.create#1/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000026",
+     "description": "zz-measure-lag-1797806237440-entry-qo9gty"
+    }
+   ],
+   "probe": {
+    "of": 2,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 17,
+    "receivedMs": 18175
+   }
+  },
+  {
+   "case": "entries.create#3/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000033",
+     "description": "zz-measure-lag-1797806237440-entry-9z30dc"
+    }
+   ],
+   "probe": {
+    "of": 17,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 4805
+   }
+  },
+  {
+   "case": "entries.create#6/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000032",
+     "description": "zz-measure-lag-1797806237440-entry-1653ws"
+    }
+   ],
+   "probe": {
+    "of": 9,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 6,
+    "receivedMs": 9404
+   }
+  },
+  {
+   "case": "entries.create#9/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-75wgk7",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000031",
+     "description": "zz-measure-lag-1797806237440-entry-75wgk7"
+    }
+   ],
+   "probe": {
+    "of": 8,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 488,
+    "receivedMs": 10593
+   }
+  },
+  {
+   "case": "entries.create#6/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-1653ws",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000032",
+     "description": "zz-measure-lag-1797806237440-entry-1653ws"
+    }
+   ],
+   "probe": {
+    "of": 9,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 398,
+    "receivedMs": 10477
+   }
+  },
+  {
+   "case": "entries.createForUser#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-3t8mwk",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000034"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000034",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-3t8mwk"
+   }
+  },
+  {
+   "case": "entries.createForUser#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-7bb3bx",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000035"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000035",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-7bb3bx"
+   }
+  },
+  {
+   "case": "entries.createForUser#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-xltcfx",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000036"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000036",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-xltcfx"
+   }
+  },
+  {
+   "case": "entries.createForUser#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-dsxx6i",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000037"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000037",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-dsxx6i"
+   }
+  },
+  {
+   "case": "entries.createForUser#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-0q8stu",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000038"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000038",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-0q8stu"
+   }
+  },
+  {
+   "case": "entries.createForUser#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-uo8snp",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000039"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000039",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-uo8snp"
+   }
+  },
+  {
+   "case": "entries.createForUser#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-6d3fva",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000040"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000040",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-6d3fva"
+   }
+  },
+  {
+   "case": "entries.createForUser#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-r8pd39",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000041"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000041",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-r8pd39"
+   }
+  },
+  {
+   "case": "entries.createForUser#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-t346t8",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000042"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000042",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-t346t8"
+   }
+  },
+  {
+   "case": "entries.createForUser#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-y429qe",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000043"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000043",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-y429qe"
+   }
+  },
+  {
+   "case": "entries.createForUser#2/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000034"
+   },
+   "response": {
+    "id": "000000000000000000000034",
+    "description": "zz-measure-lag-1797806237440-entry-3t8mwk"
+   },
+   "probe": {
+    "of": 40,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3301
+   }
+  },
+  {
+   "case": "entries.createForUser#6/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000035"
+   },
+   "response": {
+    "id": "000000000000000000000035",
+    "description": "zz-measure-lag-1797806237440-entry-7bb3bx"
+   },
+   "probe": {
+    "of": 41,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2885
+   }
+  },
+  {
+   "case": "entries.createForUser#9/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000043"
+   },
+   "response": {
+    "id": "000000000000000000000043",
+    "description": "zz-measure-lag-1797806237440-entry-y429qe"
+   },
+   "probe": {
+    "of": 49,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1444
+   }
+  },
+  {
+   "case": "entries.createForUser#9/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-y429qe",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000043",
+     "description": "zz-measure-lag-1797806237440-entry-y429qe"
+    }
+   ],
+   "probe": {
+    "of": 49,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 2352
+   }
+  },
+  {
+   "case": "entries.createForUser#4/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-t346t8",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000042",
+     "description": "zz-measure-lag-1797806237440-entry-t346t8"
+    }
+   ],
+   "probe": {
+    "of": 48,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 198,
+    "receivedMs": 4878
+   }
+  },
+  {
+   "case": "entries.createForUser#2/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-3t8mwk",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000034",
+     "description": "zz-measure-lag-1797806237440-entry-3t8mwk"
+    }
+   ],
+   "probe": {
+    "of": 40,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 204,
+    "receivedMs": 6481
+   }
+  },
+  {
+   "case": "entries.createForUser#7/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000036"
+   },
+   "response": {
+    "id": "000000000000000000000036",
+    "description": "zz-measure-lag-1797806237440-entry-xltcfx"
+   },
+   "probe": {
+    "of": 42,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 5834
+   }
+  },
+  {
+   "case": "entries.createForUser#9/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000043",
+     "description": "zz-measure-lag-1797806237440-entry-y429qe"
+    }
+   ],
+   "probe": {
+    "of": 49,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 5608
+   }
+  },
+  {
+   "case": "entries.createForUser#4/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000042",
+     "description": "zz-measure-lag-1797806237440-entry-t346t8"
+    }
+   ],
+   "probe": {
+    "of": 48,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 3,
+    "receivedMs": 5968
+   }
+  },
+  {
+   "case": "entries.createForUser#2/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000034",
+     "description": "zz-measure-lag-1797806237440-entry-3t8mwk"
+    }
+   ],
+   "probe": {
+    "of": 40,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 7631
+   }
+  },
+  {
+   "case": "entries.createForUser#6/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000035",
+     "description": "zz-measure-lag-1797806237440-entry-7bb3bx"
+    }
+   ],
+   "probe": {
+    "of": 41,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 7303
+   }
+  },
+  {
+   "case": "entries.createForUser#7/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000036",
+     "description": "zz-measure-lag-1797806237440-entry-xltcfx"
+    }
+   ],
+   "probe": {
+    "of": 42,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 7168
+   }
+  },
+  {
+   "case": "entries.createForUser#7/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-xltcfx",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000036",
+     "description": "zz-measure-lag-1797806237440-entry-xltcfx"
+    }
+   ],
+   "probe": {
+    "of": 42,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 5,
+    "receivedMs": 7168
+   }
+  },
+  {
+   "case": "entries.createForUser#0/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037"
+   },
+   "response": {
+    "id": "000000000000000000000037",
+    "description": "zz-measure-lag-1797806237440-entry-dsxx6i"
+   },
+   "probe": {
+    "of": 43,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 7206
+   }
+  },
+  {
+   "case": "entries.createForUser#0/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-dsxx6i",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000037",
+     "description": "zz-measure-lag-1797806237440-entry-dsxx6i"
+    }
+   ],
+   "probe": {
+    "of": 43,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 248,
+    "receivedMs": 7282
+   }
+  },
+  {
+   "case": "entries.createForUser#0/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000037",
+     "description": "zz-measure-lag-1797806237440-entry-dsxx6i"
+    }
+   ],
+   "probe": {
+    "of": 43,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 244,
+    "receivedMs": 7284
+   }
+  },
+  {
+   "case": "entries.createForUser#1/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-0q8stu",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000038",
+     "description": "zz-measure-lag-1797806237440-entry-0q8stu"
+    }
+   ],
+   "probe": {
+    "of": 44,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 7,
+    "receivedMs": 7114
+   }
+  },
+  {
+   "case": "entries.createForUser#3/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000039",
+     "description": "zz-measure-lag-1797806237440-entry-uo8snp"
+    }
+   ],
+   "probe": {
+    "of": 45,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 3,
+    "receivedMs": 7187
+   }
+  },
+  {
+   "case": "entries.createForUser#3/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-uo8snp",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000039",
+     "description": "zz-measure-lag-1797806237440-entry-uo8snp"
+    }
+   ],
+   "probe": {
+    "of": 45,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 4,
+    "receivedMs": 7189
+   }
+  },
+  {
+   "case": "entries.createForUser#8/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000040"
+   },
+   "response": {
+    "id": "000000000000000000000040",
+    "description": "zz-measure-lag-1797806237440-entry-6d3fva"
+   },
+   "probe": {
+    "of": 46,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 7295
+   }
+  },
+  {
+   "case": "entries.createForUser#1/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000038"
+   },
+   "response": {
+    "id": "000000000000000000000038",
+    "description": "zz-measure-lag-1797806237440-entry-0q8stu"
+   },
+   "probe": {
+    "of": 44,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 7461
+   }
+  },
+  {
+   "case": "entries.createForUser#1/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000038",
+     "description": "zz-measure-lag-1797806237440-entry-0q8stu"
+    }
+   ],
+   "probe": {
+    "of": 44,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 5,
+    "receivedMs": 8128
+   }
+  },
+  {
+   "case": "entries.createForUser#6/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-7bb3bx",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000035",
+     "description": "zz-measure-lag-1797806237440-entry-7bb3bx"
+    }
+   ],
+   "probe": {
+    "of": 41,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 151,
+    "receivedMs": 8880
+   }
+  },
+  {
+   "case": "entries.createForUser#3/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000039"
+   },
+   "response": {
+    "id": "000000000000000000000039",
+    "description": "zz-measure-lag-1797806237440-entry-uo8snp"
+   },
+   "probe": {
+    "of": 45,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 8437
+   }
+  },
+  {
+   "case": "entries.createForUser#8/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-6d3fva",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000040",
+     "description": "zz-measure-lag-1797806237440-entry-6d3fva"
+    }
+   ],
+   "probe": {
+    "of": 46,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 3,
+    "receivedMs": 8949
+   }
+  },
+  {
+   "case": "entries.createForUser#5/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000041"
+   },
+   "response": {
+    "id": "000000000000000000000041",
+    "description": "zz-measure-lag-1797806237440-entry-r8pd39"
+   },
+   "probe": {
+    "of": 47,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 8792
+   }
+  },
+  {
+   "case": "entries.createForUser#5/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-r8pd39",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000041",
+     "description": "zz-measure-lag-1797806237440-entry-r8pd39"
+    }
+   ],
+   "probe": {
+    "of": 47,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 219,
+    "receivedMs": 8844
+   }
+  },
+  {
+   "case": "entries.createForUser#4/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000042"
+   },
+   "response": {
+    "id": "000000000000000000000042",
+    "description": "zz-measure-lag-1797806237440-entry-t346t8"
+   },
+   "probe": {
+    "of": 48,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 8682
+   }
+  },
+  {
+   "case": "entries.createForUser#8/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000040",
+     "description": "zz-measure-lag-1797806237440-entry-6d3fva"
+    }
+   ],
+   "probe": {
+    "of": 46,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 10080
+   }
+  },
+  {
+   "case": "entries.createForUser#5/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000041",
+     "description": "zz-measure-lag-1797806237440-entry-r8pd39"
+    }
+   ],
+   "probe": {
+    "of": 47,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 206,
+    "receivedMs": 9943
+   }
+  },
+  {
+   "case": "entries.duplicate#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000044/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000045"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000045",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-wesbrq"
+   }
+  },
+  {
+   "case": "entries.duplicate#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000046/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000047"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000047",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-kmxczo"
+   }
+  },
+  {
+   "case": "entries.duplicate#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000048/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000049"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000049",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-qe2ma9"
+   }
+  },
+  {
+   "case": "entries.duplicate#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000050/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000051"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000051",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-fxvpgu"
+   }
+  },
+  {
+   "case": "entries.duplicate#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000052/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000053"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000053",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-pdlzyn"
+   }
+  },
+  {
+   "case": "entries.duplicate#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000054/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000055"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000055",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-i9nyi0"
+   }
+  },
+  {
+   "case": "entries.duplicate#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000056/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000057"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000057",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-ocvmti"
+   }
+  },
+  {
+   "case": "entries.duplicate#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000058/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000059"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000059",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-r16vye"
+   }
+  },
+  {
+   "case": "entries.duplicate#0/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000045"
+   },
+   "response": {
+    "id": "000000000000000000000045",
+    "description": "zz-measure-lag-1797806237440-entry-wesbrq"
+   },
+   "probe": {
+    "of": 80,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1608
+   }
+  },
+  {
+   "case": "entries.duplicate#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000060/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000061"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000061",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-s6qwa6"
+   }
+  },
+  {
+   "case": "entries.duplicate#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries/000000000000000000000062/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000063"
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": "000000000000000000000063",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-hkcrds"
+   }
+  },
+  {
+   "case": "entries.duplicate#6/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000047"
+   },
+   "response": {
+    "id": "000000000000000000000047",
+    "description": "zz-measure-lag-1797806237440-entry-kmxczo"
+   },
+   "probe": {
+    "of": 81,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2488
+   }
+  },
+  {
+   "case": "entries.duplicate#0/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-wesbrq",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000045",
+     "description": "zz-measure-lag-1797806237440-entry-wesbrq"
+    }
+   ],
+   "probe": {
+    "of": 80,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 2678
+   }
+  },
+  {
+   "case": "entries.duplicate#1/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000049"
+   },
+   "response": {
+    "id": "000000000000000000000049",
+    "description": "zz-measure-lag-1797806237440-entry-qe2ma9"
+   },
+   "probe": {
+    "of": 82,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2027
+   }
+  },
+  {
+   "case": "entries.duplicate#5/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000051"
+   },
+   "response": {
+    "id": "000000000000000000000051",
+    "description": "zz-measure-lag-1797806237440-entry-fxvpgu"
+   },
+   "probe": {
+    "of": 83,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2022
+   }
+  },
+  {
+   "case": "entries.duplicate#6/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-kmxczo",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000047",
+     "description": "zz-measure-lag-1797806237440-entry-kmxczo"
+    }
+   ],
+   "probe": {
+    "of": 81,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 9,
+    "receivedMs": 2922
+   }
+  },
+  {
+   "case": "entries.duplicate#3/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000053"
+   },
+   "response": {
+    "id": "000000000000000000000053",
+    "description": "zz-measure-lag-1797806237440-entry-pdlzyn"
+   },
+   "probe": {
+    "of": 84,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2004
+   }
+  },
+  {
+   "case": "entries.duplicate#1/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-qe2ma9",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000049",
+     "description": "zz-measure-lag-1797806237440-entry-qe2ma9"
+    }
+   ],
+   "probe": {
+    "of": 82,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 26,
+    "receivedMs": 2444
+   }
+  },
+  {
+   "case": "entries.duplicate#2/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000055"
+   },
+   "response": {
+    "id": "000000000000000000000055",
+    "description": "zz-measure-lag-1797806237440-entry-i9nyi0"
+   },
+   "probe": {
+    "of": 85,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1891
+   }
+  },
+  {
+   "case": "entries.duplicate#5/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-fxvpgu",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000051",
+     "description": "zz-measure-lag-1797806237440-entry-fxvpgu"
+    }
+   ],
+   "probe": {
+    "of": 83,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 6,
+    "receivedMs": 2133
+   }
+  },
+  {
+   "case": "entries.duplicate#7/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000057"
+   },
+   "response": {
+    "id": "000000000000000000000057",
+    "description": "zz-measure-lag-1797806237440-entry-ocvmti"
+   },
+   "probe": {
+    "of": 86,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1858
+   }
+  },
+  {
+   "case": "entries.duplicate#9/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000059"
+   },
+   "response": {
+    "id": "000000000000000000000059",
+    "description": "zz-measure-lag-1797806237440-entry-r16vye"
+   },
+   "probe": {
+    "of": 87,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1674
+   }
+  },
+  {
+   "case": "entries.duplicate#4/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000061"
+   },
+   "response": {
+    "id": "000000000000000000000061",
+    "description": "zz-measure-lag-1797806237440-entry-s6qwa6"
+   },
+   "probe": {
+    "of": 89,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2716
+   }
+  },
+  {
+   "case": "entries.duplicate#0/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000045",
+     "description": "zz-measure-lag-1797806237440-entry-wesbrq"
+    }
+   ],
+   "probe": {
+    "of": 80,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 4335
+   }
+  },
+  {
+   "case": "entries.duplicate#6/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000047",
+     "description": "zz-measure-lag-1797806237440-entry-kmxczo"
+    }
+   ],
+   "probe": {
+    "of": 81,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 4623
+   }
+  },
+  {
+   "case": "entries.duplicate#8/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000063"
+   },
+   "response": {
+    "id": "000000000000000000000063",
+    "description": "zz-measure-lag-1797806237440-entry-hkcrds"
+   },
+   "probe": {
+    "of": 90,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2162
+   }
+  },
+  {
+   "case": "entries.duplicate#4/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-s6qwa6",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000061",
+     "description": "zz-measure-lag-1797806237440-entry-s6qwa6"
+    }
+   ],
+   "probe": {
+    "of": 89,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 3936
+   }
+  },
+  {
+   "case": "entries.duplicate#2/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-i9nyi0",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000055",
+     "description": "zz-measure-lag-1797806237440-entry-i9nyi0"
+    }
+   ],
+   "probe": {
+    "of": 85,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 3,
+    "receivedMs": 4303
+   }
+  },
+  {
+   "case": "entries.duplicate#1/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000049",
+     "description": "zz-measure-lag-1797806237440-entry-qe2ma9"
+    }
+   ],
+   "probe": {
+    "of": 82,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 25,
+    "receivedMs": 4858
+   }
+  },
+  {
+   "case": "entries.duplicate#3/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-pdlzyn",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000053",
+     "description": "zz-measure-lag-1797806237440-entry-pdlzyn"
+    }
+   ],
+   "probe": {
+    "of": 84,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 90,
+    "receivedMs": 4423
+   }
+  },
+  {
+   "case": "entries.duplicate#5/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000051",
+     "description": "zz-measure-lag-1797806237440-entry-fxvpgu"
+    }
+   ],
+   "probe": {
+    "of": 83,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 3,
+    "receivedMs": 4793
+   }
+  },
+  {
+   "case": "entries.duplicate#3/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000053",
+     "description": "zz-measure-lag-1797806237440-entry-pdlzyn"
+    }
+   ],
+   "probe": {
+    "of": 84,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 4799
+   }
+  },
+  {
+   "case": "entries.duplicate#8/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000063",
+     "description": "zz-measure-lag-1797806237440-entry-hkcrds"
+    }
+   ],
+   "probe": {
+    "of": 90,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 3630
+   }
+  },
+  {
+   "case": "entries.duplicate#7/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-ocvmti",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000057",
+     "description": "zz-measure-lag-1797806237440-entry-ocvmti"
+    }
+   ],
+   "probe": {
+    "of": 86,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 13,
+    "receivedMs": 4948
+   }
+  },
+  {
+   "case": "entries.duplicate#2/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000055",
+     "description": "zz-measure-lag-1797806237440-entry-i9nyi0"
+    }
+   ],
+   "probe": {
+    "of": 85,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 5552
+   }
+  },
+  {
+   "case": "entries.duplicate#9/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-r16vye",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000059",
+     "description": "zz-measure-lag-1797806237440-entry-r16vye"
+    }
+   ],
+   "probe": {
+    "of": 87,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 24,
+    "receivedMs": 5241
+   }
+  },
+  {
+   "case": "entries.duplicate#7/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000057",
+     "description": "zz-measure-lag-1797806237440-entry-ocvmti"
+    }
+   ],
+   "probe": {
+    "of": 86,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 6267
+   }
+  },
+  {
+   "case": "entries.duplicate#8/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-hkcrds",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000063",
+     "description": "zz-measure-lag-1797806237440-entry-hkcrds"
+    }
+   ],
+   "probe": {
+    "of": 90,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 5262
+   }
+  },
+  {
+   "case": "entries.duplicate#9/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000059",
+     "description": "zz-measure-lag-1797806237440-entry-r16vye"
+    }
+   ],
+   "probe": {
+    "of": 87,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 6652
+   }
+  },
+  {
+   "case": "entries.duplicate#4/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000061",
+     "description": "zz-measure-lag-1797806237440-entry-s6qwa6"
+    }
+   ],
+   "probe": {
+    "of": 89,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 6881
+   }
+  },
+  {
+   "case": "entries.update#2",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000064",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-hz675x",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000064"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000064",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-hz675x"
+   }
+  },
+  {
+   "case": "entries.update#0",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000065",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-4041h3",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000065"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000065",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-4041h3"
+   }
+  },
+  {
+   "case": "entries.update#5",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000066",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-82xgj3",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000066"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000066",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-82xgj3"
+   }
+  },
+  {
+   "case": "entries.update#9",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000067",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-a62vfe",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000067"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000067",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-a62vfe"
+   }
+  },
+  {
+   "case": "entries.update#6",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000068",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-n9y9fd",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000068"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000068",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-n9y9fd"
+   }
+  },
+  {
+   "case": "entries.update#1",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000069",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-bryw0i",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000069"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000069",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-bryw0i"
+   }
+  },
+  {
+   "case": "entries.update#3",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-lgsbr2",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000070"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000070",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-lgsbr2"
+   }
+  },
+  {
+   "case": "entries.update#4",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-4jl24c",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000071"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000071",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-4jl24c"
+   }
+  },
+  {
+   "case": "entries.update#7",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000072",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-v4yr21",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000072"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000072",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-v4yr21"
+   }
+  },
+  {
+   "case": "entries.update#2/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000064"
+   },
+   "response": {
+    "id": "000000000000000000000064",
+    "description": "zz-measure-lag-1797806237440-entry-hz675x"
+   },
+   "probe": {
+    "of": 120,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1933
+   }
+  },
+  {
+   "case": "entries.update#0/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000065"
+   },
+   "response": {
+    "id": "000000000000000000000065",
+    "description": "zz-measure-lag-1797806237440-entry-4041h3"
+   },
+   "probe": {
+    "of": 121,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1724
+   }
+  },
+  {
+   "case": "entries.update#8",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000073",
+    "body": {
+     "start": "2021-03-03T10:00:00Z",
+     "end": "2021-03-03T11:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-0d33x4",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000073"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000073",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-0d33x4"
+   }
+  },
+  {
+   "case": "entries.update#5/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000066"
+   },
+   "response": {
+    "id": "000000000000000000000066",
+    "description": "zz-measure-lag-1797806237440-entry-82xgj3"
+   },
+   "probe": {
+    "of": 122,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1739
+   }
+  },
+  {
+   "case": "entries.update#9/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000067"
+   },
+   "response": {
+    "id": "000000000000000000000067",
+    "description": "zz-measure-lag-1797806237440-entry-a62vfe"
+   },
+   "probe": {
+    "of": 123,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1454
+   }
+  },
+  {
+   "case": "entries.update#6/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000068"
+   },
+   "response": {
+    "id": "000000000000000000000068",
+    "description": "zz-measure-lag-1797806237440-entry-n9y9fd"
+   },
+   "probe": {
+    "of": 124,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1682
+   }
+  },
+  {
+   "case": "entries.update#2/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-hz675x",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000064",
+     "description": "zz-measure-lag-1797806237440-entry-hz675x"
+    }
+   ],
+   "probe": {
+    "of": 120,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 26,
+    "receivedMs": 2800
+   }
+  },
+  {
+   "case": "entries.update#3/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070"
+   },
+   "response": {
+    "id": "000000000000000000000070",
+    "description": "zz-measure-lag-1797806237440-entry-lgsbr2"
+   },
+   "probe": {
+    "of": 126,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1301
+   }
+  },
+  {
+   "case": "entries.update#9/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-a62vfe",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000067",
+     "description": "zz-measure-lag-1797806237440-entry-a62vfe"
+    }
+   ],
+   "probe": {
+    "of": 123,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 29,
+    "receivedMs": 2049
+   }
+  },
+  {
+   "case": "entries.update#6/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-n9y9fd",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000068",
+     "description": "zz-measure-lag-1797806237440-entry-n9y9fd"
+    }
+   ],
+   "probe": {
+    "of": 124,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 35,
+    "receivedMs": 2311
+   }
+  },
+  {
+   "case": "entries.update#7/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000072"
+   },
+   "response": {
+    "id": "000000000000000000000072",
+    "description": "zz-measure-lag-1797806237440-entry-v4yr21"
+   },
+   "probe": {
+    "of": 128,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1573
+   }
+  },
+  {
+   "case": "entries.update#8/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000073"
+   },
+   "response": {
+    "id": "000000000000000000000073",
+    "description": "zz-measure-lag-1797806237440-entry-0d33x4"
+   },
+   "probe": {
+    "of": 131,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1487
+   }
+  },
+  {
+   "case": "entries.update#2/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000064",
+     "description": "zz-measure-lag-1797806237440-entry-hz675x"
+    }
+   ],
+   "probe": {
+    "of": 120,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 26,
+    "receivedMs": 3540
+   }
+  },
+  {
+   "case": "entries.update#1/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000069"
+   },
+   "response": {
+    "id": "000000000000000000000069",
+    "description": "zz-measure-lag-1797806237440-entry-bryw0i"
+   },
+   "probe": {
+    "of": 125,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2149
+   }
+  },
+  {
+   "case": "entries.update#0/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-4041h3",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000065",
+     "description": "zz-measure-lag-1797806237440-entry-4041h3"
+    }
+   ],
+   "probe": {
+    "of": 121,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 3342
+   }
+  },
+  {
+   "case": "entries.update#1/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-bryw0i",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000069",
+     "description": "zz-measure-lag-1797806237440-entry-bryw0i"
+    }
+   ],
+   "probe": {
+    "of": 125,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 9,
+    "receivedMs": 2164
+   }
+  },
+  {
+   "case": "entries.update#4/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071"
+   },
+   "response": {
+    "id": "000000000000000000000071",
+    "description": "zz-measure-lag-1797806237440-entry-4jl24c"
+   },
+   "probe": {
+    "of": 127,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1875
+   }
+  },
+  {
+   "case": "entries.update#5/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-82xgj3",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000066",
+     "description": "zz-measure-lag-1797806237440-entry-82xgj3"
+    }
+   ],
+   "probe": {
+    "of": 122,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 8,
+    "receivedMs": 2947
+   }
+  },
+  {
+   "case": "entries.update#8/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-0d33x4",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000073",
+     "description": "zz-measure-lag-1797806237440-entry-0d33x4"
+    }
+   ],
+   "probe": {
+    "of": 131,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 2130
+   }
+  },
+  {
+   "case": "entries.update#9/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000067",
+     "description": "zz-measure-lag-1797806237440-entry-a62vfe"
+    }
+   ],
+   "probe": {
+    "of": 123,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 16,
+    "receivedMs": 3286
+   }
+  },
+  {
+   "case": "entries.update#4/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-4jl24c",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000071",
+     "description": "zz-measure-lag-1797806237440-entry-4jl24c"
+    }
+   ],
+   "probe": {
+    "of": 127,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 11,
+    "receivedMs": 2539
+   }
+  },
+  {
+   "case": "entries.update#7/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-v4yr21",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000072",
+     "description": "zz-measure-lag-1797806237440-entry-v4yr21"
+    }
+   ],
+   "probe": {
+    "of": 128,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 61,
+    "receivedMs": 2464
+   }
+  },
+  {
+   "case": "entries.update#1/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000069",
+     "description": "zz-measure-lag-1797806237440-entry-bryw0i"
+    }
+   ],
+   "probe": {
+    "of": 125,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2936
+   }
+  },
+  {
+   "case": "entries.update#5/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000066",
+     "description": "zz-measure-lag-1797806237440-entry-82xgj3"
+    }
+   ],
+   "probe": {
+    "of": 122,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 3814
+   }
+  },
+  {
+   "case": "entries.update#6/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000068",
+     "description": "zz-measure-lag-1797806237440-entry-n9y9fd"
+    }
+   ],
+   "probe": {
+    "of": 124,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3502
+   }
+  },
+  {
+   "case": "entries.update#8/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000073",
+     "description": "zz-measure-lag-1797806237440-entry-0d33x4"
+    }
+   ],
+   "probe": {
+    "of": 131,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 2507
+   }
+  },
+  {
+   "case": "entries.update#0/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000065",
+     "description": "zz-measure-lag-1797806237440-entry-4041h3"
+    }
+   ],
+   "probe": {
+    "of": 121,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 4420
+   }
+  },
+  {
+   "case": "entries.update#3/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000070",
+     "description": "zz-measure-lag-1797806237440-entry-lgsbr2"
+    }
+   ],
+   "probe": {
+    "of": 126,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 3083
+   }
+  },
+  {
+   "case": "entries.update#3/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-lgsbr2",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000070",
+     "description": "zz-measure-lag-1797806237440-entry-lgsbr2"
+    }
+   ],
+   "probe": {
+    "of": 126,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 10,
+    "receivedMs": 3282
+   }
+  },
+  {
+   "case": "entries.update#4/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000071",
+     "description": "zz-measure-lag-1797806237440-entry-4jl24c"
+    }
+   ],
+   "probe": {
+    "of": 127,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3699
+   }
+  },
+  {
+   "case": "entries.update#7/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000072",
+     "description": "zz-measure-lag-1797806237440-entry-v4yr21"
+    }
+   ],
+   "probe": {
+    "of": 128,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 4882
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#1",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000074",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-9ynts6",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000074"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000074",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-9ynts6"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#0",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000075",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-cb5346",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000075"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000075",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-cb5346"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#5",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000076",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-42cmcv",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000076"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000076",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-42cmcv"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#7",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000077",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-nkdfgm",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000077"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000077",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-nkdfgm"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#3",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000078",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-dogu1l",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000078"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000078",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-dogu1l"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#9",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000079",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-e55rce",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000079"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000079",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-e55rce"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#4",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000080",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-prb835",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000080"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000080",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-prb835"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#6",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000081",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-eaa7zz",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000081"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000081",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-eaa7zz"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#8",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000082",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-dfr30f",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000082"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000082",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-dfr30f"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#2",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000083",
+      "start": "2021-03-03T10:00:00Z",
+      "end": "2021-03-03T11:00:00Z",
+      "description": "zz-measure-lag-1797806237440-entry-2yl5fs",
+      "projectId": "000000000000000000000002",
+      "billable": false,
+      "tagIds": []
+     }
+    ]
+   },
+   "response": {
+    "id": "000000000000000000000083"
+   },
+   "probe": {
+    "write": true,
+    "change": "updated",
+    "id": "000000000000000000000083",
+    "field": "description",
+    "value": "zz-measure-lag-1797806237440-entry-2yl5fs"
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#5/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000076"
+   },
+   "response": {
+    "id": "000000000000000000000076",
+    "description": "zz-measure-lag-1797806237440-entry-42cmcv"
+   },
+   "probe": {
+    "of": 162,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1834
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#1/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000074"
+   },
+   "response": {
+    "id": "000000000000000000000074",
+    "description": "zz-measure-lag-1797806237440-entry-9ynts6"
+   },
+   "probe": {
+    "of": 160,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2047
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#0/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000075"
+   },
+   "response": {
+    "id": "000000000000000000000075",
+    "description": "zz-measure-lag-1797806237440-entry-cb5346"
+   },
+   "probe": {
+    "of": 161,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 2066
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#6/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000081"
+   },
+   "response": {
+    "id": "000000000000000000000081",
+    "description": "zz-measure-lag-1797806237440-entry-eaa7zz"
+   },
+   "probe": {
+    "of": 167,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1625
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#7/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000077"
+   },
+   "response": {
+    "id": "000000000000000000000077",
+    "description": "zz-measure-lag-1797806237440-entry-nkdfgm"
+   },
+   "probe": {
+    "of": 163,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1979
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#4/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000080"
+   },
+   "response": {
+    "id": "000000000000000000000080",
+    "description": "zz-measure-lag-1797806237440-entry-prb835"
+   },
+   "probe": {
+    "of": 166,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1663
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#3/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000078"
+   },
+   "response": {
+    "id": "000000000000000000000078",
+    "description": "zz-measure-lag-1797806237440-entry-dogu1l"
+   },
+   "probe": {
+    "of": 164,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1920
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#5/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-42cmcv",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000076",
+     "description": "zz-measure-lag-1797806237440-entry-42cmcv"
+    }
+   ],
+   "probe": {
+    "of": 162,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 2222
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#9/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000079"
+   },
+   "response": {
+    "id": "000000000000000000000079",
+    "description": "zz-measure-lag-1797806237440-entry-e55rce"
+   },
+   "probe": {
+    "of": 165,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1804
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#1/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-9ynts6",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000074",
+     "description": "zz-measure-lag-1797806237440-entry-9ynts6"
+    }
+   ],
+   "probe": {
+    "of": 160,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 2344
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#8/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000082"
+   },
+   "response": {
+    "id": "000000000000000000000082",
+    "description": "zz-measure-lag-1797806237440-entry-dfr30f"
+   },
+   "probe": {
+    "of": 168,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1709
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#0/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-cb5346",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000075",
+     "description": "zz-measure-lag-1797806237440-entry-cb5346"
+    }
+   ],
+   "probe": {
+    "of": 161,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 2393
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#3/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-dogu1l",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000078",
+     "description": "zz-measure-lag-1797806237440-entry-dogu1l"
+    }
+   ],
+   "probe": {
+    "of": 164,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 2163
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#7/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-nkdfgm",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000077",
+     "description": "zz-measure-lag-1797806237440-entry-nkdfgm"
+    }
+   ],
+   "probe": {
+    "of": 163,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 2356
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#2/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000083"
+   },
+   "response": {
+    "id": "000000000000000000000083",
+    "description": "zz-measure-lag-1797806237440-entry-2yl5fs"
+   },
+   "probe": {
+    "of": 169,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1641
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#4/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-prb835",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000080",
+     "description": "zz-measure-lag-1797806237440-entry-prb835"
+    }
+   ],
+   "probe": {
+    "of": 166,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 10,
+    "receivedMs": 2253
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#8/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-dfr30f",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000082",
+     "description": "zz-measure-lag-1797806237440-entry-dfr30f"
+    }
+   ],
+   "probe": {
+    "of": 168,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 6,
+    "receivedMs": 2096
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#9/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-e55rce",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000079",
+     "description": "zz-measure-lag-1797806237440-entry-e55rce"
+    }
+   ],
+   "probe": {
+    "of": 165,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 2346
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#6/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-eaa7zz",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000081",
+     "description": "zz-measure-lag-1797806237440-entry-eaa7zz"
+    }
+   ],
+   "probe": {
+    "of": 167,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 4,
+    "receivedMs": 2471
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#2/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-2yl5fs",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000083",
+     "description": "zz-measure-lag-1797806237440-entry-2yl5fs"
+    }
+   ],
+   "probe": {
+    "of": 169,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 32,
+    "receivedMs": 2084
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#5/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000076",
+     "description": "zz-measure-lag-1797806237440-entry-42cmcv"
+    }
+   ],
+   "probe": {
+    "of": 162,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3486
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#0/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000075",
+     "description": "zz-measure-lag-1797806237440-entry-cb5346"
+    }
+   ],
+   "probe": {
+    "of": 161,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3536
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#1/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000074",
+     "description": "zz-measure-lag-1797806237440-entry-9ynts6"
+    }
+   ],
+   "probe": {
+    "of": 160,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3672
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#3/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000078",
+     "description": "zz-measure-lag-1797806237440-entry-dogu1l"
+    }
+   ],
+   "probe": {
+    "of": 164,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3441
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#7/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000077",
+     "description": "zz-measure-lag-1797806237440-entry-nkdfgm"
+    }
+   ],
+   "probe": {
+    "of": 163,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3554
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#6/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000081",
+     "description": "zz-measure-lag-1797806237440-entry-eaa7zz"
+    }
+   ],
+   "probe": {
+    "of": 167,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3406
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#8/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000082",
+     "description": "zz-measure-lag-1797806237440-entry-dfr30f"
+    }
+   ],
+   "probe": {
+    "of": 168,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3393
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#4/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000080",
+     "description": "zz-measure-lag-1797806237440-entry-prb835"
+    }
+   ],
+   "probe": {
+    "of": 166,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3571
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#2/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000083",
+     "description": "zz-measure-lag-1797806237440-entry-2yl5fs"
+    }
+   ],
+   "probe": {
+    "of": 169,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 3446
+   }
+  },
+  {
+   "case": "entries.bulkUpdate#9/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000079",
+     "description": "zz-measure-lag-1797806237440-entry-e55rce"
+    }
+   ],
+   "probe": {
+    "of": 165,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 3901
+   }
+  },
+  {
+   "case": "entries.delete#1",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000084"
+   },
+   "response": {
+    "id": "000000000000000000000084"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000084",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#7",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000085"
+   },
+   "response": {
+    "id": "000000000000000000000085"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000085",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#2",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000086"
+   },
+   "response": {
+    "id": "000000000000000000000086"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000086",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#5",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000087"
+   },
+   "response": {
+    "id": "000000000000000000000087"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000087",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#3",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000088"
+   },
+   "response": {
+    "id": "000000000000000000000088"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000088",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#6",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000089"
+   },
+   "response": {
+    "id": "000000000000000000000089"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000089",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#4",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000090"
+   },
+   "response": {
+    "id": "000000000000000000000090"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000090",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#8",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000091"
+   },
+   "response": {
+    "id": "000000000000000000000091"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000091",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#1/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000084"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 200,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 485
+   }
+  },
+  {
+   "case": "entries.delete#1/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 200,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 519
+   }
+  },
+  {
+   "case": "entries.delete#9",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000092"
+   },
+   "response": {
+    "id": "000000000000000000000092"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000092",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#0",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000093"
+   },
+   "response": {
+    "id": "000000000000000000000093"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000093",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.delete#7/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000085"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 201,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 576
+   }
+  },
+  {
+   "case": "entries.delete#2/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000086"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 202,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 514
+   }
+  },
+  {
+   "case": "entries.delete#4/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000090"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 206,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 529
+   }
+  },
+  {
+   "case": "entries.delete#3/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000088"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 204,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 650
+   }
+  },
+  {
+   "case": "entries.delete#3/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 204,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 666
+   }
+  },
+  {
+   "case": "entries.delete#4/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 206,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 591
+   }
+  },
+  {
+   "case": "entries.delete#8/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000091"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 207,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 9,
+    "receivedMs": 552
+   }
+  },
+  {
+   "case": "entries.delete#1/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-js6ind",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 200,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 7,
+    "receivedMs": 1084
+   }
+  },
+  {
+   "case": "entries.delete#5/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-277xv1",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 203,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 4,
+    "receivedMs": 1165
+   }
+  },
+  {
+   "case": "entries.delete#2/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-sd1fvk",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 202,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 1185
+   }
+  },
+  {
+   "case": "entries.delete#7/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-au0sfu",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 201,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 30,
+    "receivedMs": 1259
+   }
+  },
+  {
+   "case": "entries.delete#9/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000092"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 210,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 815
+   }
+  },
+  {
+   "case": "entries.delete#2/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 202,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1249
+   }
+  },
+  {
+   "case": "entries.delete#7/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 201,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 27,
+    "receivedMs": 1323
+   }
+  },
+  {
+   "case": "entries.delete#9/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-b959ke",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 210,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 819
+   }
+  },
+  {
+   "case": "entries.delete#5/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000087"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 203,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1249
+   }
+  },
+  {
+   "case": "entries.delete#3/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-o4hnvt",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 204,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 1231
+   }
+  },
+  {
+   "case": "entries.delete#9/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 210,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 827
+   }
+  },
+  {
+   "case": "entries.delete#6/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000089"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 205,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 1236
+   }
+  },
+  {
+   "case": "entries.delete#5/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 203,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 1257
+   }
+  },
+  {
+   "case": "entries.delete#6/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 205,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 3,
+    "receivedMs": 1261
+   }
+  },
+  {
+   "case": "entries.delete#4/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-yes5oi",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 206,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 1158
+   }
+  },
+  {
+   "case": "entries.delete#6/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-wrznu8",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 205,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 5,
+    "receivedMs": 1274
+   }
+  },
+  {
+   "case": "entries.delete#8/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 207,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 11,
+    "receivedMs": 1105
+   }
+  },
+  {
+   "case": "entries.delete#8/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-vcs6o4",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 207,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 19,
+    "receivedMs": 1106
+   }
+  },
+  {
+   "case": "entries.delete#0/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 211,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 879
+   }
+  },
+  {
+   "case": "entries.delete#0/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-p64lwn",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 211,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 4,
+    "receivedMs": 880
+   }
+  },
+  {
+   "case": "entries.delete#0/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000093"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 211,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 880
+   }
+  },
+  {
+   "case": "entries.deleteMany#7",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000094"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000094"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000094",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#6",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000095"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000095"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000095",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#5",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000096"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000096"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000096",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#4",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000097"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000097"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000097",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#2",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000098"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000098"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000098",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#9",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000099"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000099"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000099",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#1",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000100"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000100"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000100",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#0",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000101"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000101"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000101",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#8",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000102"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000102"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000102",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#3",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000103"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000103"
+   },
+   "probe": {
+    "write": true,
+    "change": "deleted",
+    "id": "000000000000000000000103",
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "entries.deleteMany#6/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 241,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 502
+   }
+  },
+  {
+   "case": "entries.deleteMany#5/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 242,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 538
+   }
+  },
+  {
+   "case": "entries.deleteMany#7/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000094"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 240,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 568
+   }
+  },
+  {
+   "case": "entries.deleteMany#5/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000096"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 242,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 588
+   }
+  },
+  {
+   "case": "entries.deleteMany#6/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-km2n1p",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 241,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 638
+   }
+  },
+  {
+   "case": "entries.deleteMany#6/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 241,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 641
+   }
+  },
+  {
+   "case": "entries.deleteMany#7/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 240,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 651
+   }
+  },
+  {
+   "case": "entries.deleteMany#2/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 244,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 533
+   }
+  },
+  {
+   "case": "entries.deleteMany#7/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-fzncly",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 240,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 2,
+    "receivedMs": 687
+   }
+  },
+  {
+   "case": "entries.deleteMany#4/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000097"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 243,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 552
+   }
+  },
+  {
+   "case": "entries.deleteMany#5/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-7eo73j",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 242,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 665
+   }
+  },
+  {
+   "case": "entries.deleteMany#9/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000099"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 245,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 516
+   }
+  },
+  {
+   "case": "entries.deleteMany#4/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-34gpme",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 243,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 584
+   }
+  },
+  {
+   "case": "entries.deleteMany#2/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-eunzeh",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 244,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 610
+   }
+  },
+  {
+   "case": "entries.deleteMany#2/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000098"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 244,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 652
+   }
+  },
+  {
+   "case": "entries.deleteMany#4/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 243,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 656
+   }
+  },
+  {
+   "case": "entries.deleteMany#9/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-9pgyyv",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 245,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 608
+   }
+  },
+  {
+   "case": "entries.deleteMany#1/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-xahoju",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 246,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 556
+   }
+  },
+  {
+   "case": "entries.deleteMany#0/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000101"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 247,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 555
+   }
+  },
+  {
+   "case": "entries.deleteMany#9/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 245,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 612
+   }
+  },
+  {
+   "case": "entries.deleteMany#1/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 246,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 570
+   }
+  },
+  {
+   "case": "entries.deleteMany#1/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000100"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 246,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 587
+   }
+  },
+  {
+   "case": "entries.deleteMany#8/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000102"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 248,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 507
+   }
+  },
+  {
+   "case": "entries.deleteMany#0/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 247,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 595
+   }
+  },
+  {
+   "case": "entries.deleteMany#0/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-u864vm",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 247,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 1,
+    "receivedMs": 596
+   }
+  },
+  {
+   "case": "entries.deleteMany#3/by-id@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000103"
+   },
+   "response": {
+    "code": 501
+   },
+   "probe": {
+    "of": 249,
+    "read": "by-id",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 517
+   }
+  },
+  {
+   "case": "entries.deleteMany#8/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 248,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 535
+   }
+  },
+  {
+   "case": "entries.deleteMany#8/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-lvwn77",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 248,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 536
+   }
+  },
+  {
+   "case": "entries.deleteMany#3/list@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "page-size": "1000"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 249,
+    "read": "list",
+    "atMs": 0,
+    "sentMs": 0,
+    "receivedMs": 546
+   }
+  },
+  {
+   "case": "entries.deleteMany#3/search@0",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "query": {
+     "start": "2021-03-03T00:00:00Z",
+     "end": "2021-03-04T00:00:00Z",
+     "description": "zz-measure-lag-1797806237440-entry-cl6wtd",
+     "page-size": "200"
+    }
+   },
+   "response": [],
+   "probe": {
+    "of": 249,
+    "read": "search",
+    "atMs": 0,
+    "sentMs": 5,
+    "receivedMs": 907
+   }
+  }
+ ],
+ "refusals": []
+}

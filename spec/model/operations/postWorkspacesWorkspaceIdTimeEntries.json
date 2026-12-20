@@ -341,6 +341,190 @@
         ]
       },
       {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.by-id.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-admin.json#rows/0",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/1",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/2",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/3",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/4",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/5",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/6",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/7",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/8",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/9",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/10",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/12",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/14",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/19",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/21",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/25",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/28",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/32",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/35",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.by-id.member",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-member.json#rows/0",
+              "spec/evidence/recordings/lag-entries-member.json#rows/1",
+              "spec/evidence/recordings/lag-entries-member.json#rows/2",
+              "spec/evidence/recordings/lag-entries-member.json#rows/3",
+              "spec/evidence/recordings/lag-entries-member.json#rows/4",
+              "spec/evidence/recordings/lag-entries-member.json#rows/5",
+              "spec/evidence/recordings/lag-entries-member.json#rows/6",
+              "spec/evidence/recordings/lag-entries-member.json#rows/7",
+              "spec/evidence/recordings/lag-entries-member.json#rows/8",
+              "spec/evidence/recordings/lag-entries-member.json#rows/9",
+              "spec/evidence/recordings/lag-entries-member.json#rows/10",
+              "spec/evidence/recordings/lag-entries-member.json#rows/12",
+              "spec/evidence/recordings/lag-entries-member.json#rows/15",
+              "spec/evidence/recordings/lag-entries-member.json#rows/18",
+              "spec/evidence/recordings/lag-entries-member.json#rows/20",
+              "spec/evidence/recordings/lag-entries-member.json#rows/22",
+              "spec/evidence/recordings/lag-entries-member.json#rows/25",
+              "spec/evidence/recordings/lag-entries-member.json#rows/30",
+              "spec/evidence/recordings/lag-entries-member.json#rows/32",
+              "spec/evidence/recordings/lag-entries-member.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.by-id.project_manager",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/0",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/1",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/2",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/3",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/4",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/5",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/6",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/7",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/8",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/9",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/10",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/13",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/15",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/17",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/19",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/21",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/25",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/27",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/30",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.by-id.team_manager",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/0",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/1",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/2",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/3",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/4",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/5",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/6",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/7",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/8",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/9",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/10",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/12",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/14",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/15",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/19",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/22",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/26",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/29",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/33",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
         "id": "postWorkspacesWorkspaceIdTimeEntries.lag.list",
         "family": "lag",
         "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
@@ -387,6 +571,190 @@
         ]
       },
       {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-admin.json#rows/0",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/1",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/2",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/3",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/4",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/5",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/6",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/8",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/9",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/11",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/12",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/15",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/16",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/20",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/23",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/26",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/29",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/31",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/34",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.list.member",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-member.json#rows/0",
+              "spec/evidence/recordings/lag-entries-member.json#rows/1",
+              "spec/evidence/recordings/lag-entries-member.json#rows/2",
+              "spec/evidence/recordings/lag-entries-member.json#rows/3",
+              "spec/evidence/recordings/lag-entries-member.json#rows/4",
+              "spec/evidence/recordings/lag-entries-member.json#rows/5",
+              "spec/evidence/recordings/lag-entries-member.json#rows/6",
+              "spec/evidence/recordings/lag-entries-member.json#rows/7",
+              "spec/evidence/recordings/lag-entries-member.json#rows/8",
+              "spec/evidence/recordings/lag-entries-member.json#rows/11",
+              "spec/evidence/recordings/lag-entries-member.json#rows/12",
+              "spec/evidence/recordings/lag-entries-member.json#rows/13",
+              "spec/evidence/recordings/lag-entries-member.json#rows/21",
+              "spec/evidence/recordings/lag-entries-member.json#rows/24",
+              "spec/evidence/recordings/lag-entries-member.json#rows/27",
+              "spec/evidence/recordings/lag-entries-member.json#rows/29",
+              "spec/evidence/recordings/lag-entries-member.json#rows/33",
+              "spec/evidence/recordings/lag-entries-member.json#rows/34",
+              "spec/evidence/recordings/lag-entries-member.json#rows/37",
+              "spec/evidence/recordings/lag-entries-member.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.list.project_manager",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/0",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/1",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/2",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/3",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/4",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/5",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/7",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/8",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/9",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/12",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/16",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/17",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/18",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/22",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/26",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/28",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/34",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/35",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/36",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.list.team_manager",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/0",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/1",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/2",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/3",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/4",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/5",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/6",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/8",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/9",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/11",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/13",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/14",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/16",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/20",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/23",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/25",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/28",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/32",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/37",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
         "id": "postWorkspacesWorkspaceIdTimeEntries.lag.search",
         "family": "lag",
         "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
@@ -428,6 +796,190 @@
               "spec/evidence/recordings/lag-entries.json#rows/31",
               "spec/evidence/recordings/lag-entries.json#rows/34",
               "spec/evidence/recordings/lag-entries.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-admin.json#rows/0",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/1",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/2",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/3",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/4",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/5",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/6",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/8",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/9",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/12",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/13",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/17",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/18",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/22",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/24",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/27",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/30",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/33",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/36",
+              "spec/evidence/recordings/lag-entries-admin.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.search.member",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-member.json#rows/0",
+              "spec/evidence/recordings/lag-entries-member.json#rows/1",
+              "spec/evidence/recordings/lag-entries-member.json#rows/2",
+              "spec/evidence/recordings/lag-entries-member.json#rows/3",
+              "spec/evidence/recordings/lag-entries-member.json#rows/4",
+              "spec/evidence/recordings/lag-entries-member.json#rows/5",
+              "spec/evidence/recordings/lag-entries-member.json#rows/6",
+              "spec/evidence/recordings/lag-entries-member.json#rows/7",
+              "spec/evidence/recordings/lag-entries-member.json#rows/8",
+              "spec/evidence/recordings/lag-entries-member.json#rows/12",
+              "spec/evidence/recordings/lag-entries-member.json#rows/14",
+              "spec/evidence/recordings/lag-entries-member.json#rows/16",
+              "spec/evidence/recordings/lag-entries-member.json#rows/17",
+              "spec/evidence/recordings/lag-entries-member.json#rows/19",
+              "spec/evidence/recordings/lag-entries-member.json#rows/23",
+              "spec/evidence/recordings/lag-entries-member.json#rows/26",
+              "spec/evidence/recordings/lag-entries-member.json#rows/28",
+              "spec/evidence/recordings/lag-entries-member.json#rows/31",
+              "spec/evidence/recordings/lag-entries-member.json#rows/35",
+              "spec/evidence/recordings/lag-entries-member.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.search.project_manager",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/0",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/1",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/2",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/3",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/4",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/5",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/7",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/8",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/9",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/11",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/14",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/17",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/20",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/23",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/24",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/29",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/32",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/33",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/38",
+              "spec/evidence/recordings/lag-entries-project_manager.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.lag.search.team_manager",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/0",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/1",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/2",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/3",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/4",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/5",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/6",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/8",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/9",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/14",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/17",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/18",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/21",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/24",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/27",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/30",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/31",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/34",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/35",
+              "spec/evidence/recordings/lag-entries-team_manager.json#rows/39"
             ]
           }
         ]

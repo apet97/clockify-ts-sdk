@@ -8404,6 +8404,125 @@
       "calls": 360
     },
     {
+      "cassette": "spec/evidence/recordings/lag-more.json",
+      "sha256": "de412d68c6a937bdf36bc50e3089c88119f45cf63fdc0847db4a696367e59487",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 978
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-core-admin.json",
+      "sha256": "a99836022716651ca9e0f1003896b92b337072185a350d424a8e68664e68027a",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 480
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-entries-admin.json",
+      "sha256": "887321077e4644e6a86999a9694cc6a6ffd0fa37678f2d966612e0c8909d3159",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 280
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-people-admin.json",
+      "sha256": "5479ee53b5377442776f31ba990c1441de37055826de018c7d79a805bbc3c874",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 360
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-more-admin.json",
+      "sha256": "25bc937a1731501f5b7ba93ce21163b8c813d5159336c92b3fa3a290e1b5d6e2",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 862
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-core-team_manager.json",
+      "sha256": "2312c46eee772cbe82afeae0b3653266c37532859988bdb87e7177947a29e74e",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 170
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-entries-team_manager.json",
+      "sha256": "2f80bd6145b644be38a1027d005e760c08458db7ea94b306146c9a19878fff74",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 280
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-people-team_manager.json",
+      "sha256": "b818fad1243c79c55085edfeab36f4d9b50ab720efd21480151741942bfe3e7a",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-more-team_manager.json",
+      "sha256": "c4deed7b01ba920f6c81bd9d0b274d700073c8caf85ad8abf4ca9b25d60e07b5",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 50
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-core-project_manager.json",
+      "sha256": "5381e25aebc3ec8023cccde9b3c62061009542ed688e0a6f0f1185fa36359c03",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 170
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-entries-project_manager.json",
+      "sha256": "d60f0ce597989ec5d00c58742c71b3a06100f6420739ea786813f656829b0398",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 280
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-people-project_manager.json",
+      "sha256": "31a1cd14811e76a8da8aec14f67fc45e751c3185d7d6a0148bfcdb1d036a7d31",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-more-project_manager.json",
+      "sha256": "9bfa35a977eb1467145cee98739bd2498a23f6e6ccd0765cd81bb2d488c6377e",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 50
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-core-member.json",
+      "sha256": "b1432305b6cf6ad509038e0a8e90d75453f6492d16167fe5183483f555627d44",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 170
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-entries-member.json",
+      "sha256": "d5f33ce7680cc910bc74e97539a5a95e50b690b50eae8a424c0d9ad6c3901971",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 280
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-people-member.json",
+      "sha256": "86afcf8f4453d9f7416fc8b9ad36b4d003c7d829522dc65c322a8b7ca7e80668",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/lag-more-member.json",
+      "sha256": "f1d1caa38732daef012fd2e8577381cb224b734ecadc6bcceaef0a6f64ba6c3e",
+      "feature": "lag",
+      "pool": "measured",
+      "calls": 50
+    },
+    {
       "cassette": "spec/evidence/recordings/malformed-ids.json",
       "sha256": "a2fa3ed95d30aaf16f96e6ef269c950fc10652d33ddaa20f6864796e15894243",
       "feature": "outcomes",

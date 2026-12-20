@@ -683,7 +683,14 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdClients.lag.by-id",
+        "postWorkspacesWorkspaceIdTags.lag.by-id",
+        "createProject.lag.by-id",
+        "addTaskOnProject.lag.by-id",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.by-id",
+        "addInvoice.lag.by-id",
+        "addInvoice.lag.list"
       ],
       "reason": "Start the backoff after a missing just-created record."
     },
@@ -702,7 +709,13 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdClients.lag.by-id",
+        "postWorkspacesWorkspaceIdTags.lag.by-id",
+        "createProject.lag.by-id",
+        "addTaskOnProject.lag.by-id",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.by-id",
+        "addInvoice.lag.by-id"
       ],
       "reason": "Bound repeated reads when a new record is missing."
     },
@@ -721,7 +734,9 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.by-id",
+        "postWorkspacesWorkspaceIdUserUserIdTimeEntries.lag.by-id"
       ],
       "reason": "Allow a new entry to become visible."
     },
@@ -734,15 +749,18 @@
           "hash": "c76cfa394a46f568656061c067b3ed350c67d2dd02fa3f24bf40fd0d0b9f809e"
         }
       ],
-      "value": 2000,
+      "value": 1000,
       "unit": "milliseconds",
       "usedBy": [
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "updateProjectUserHourlyRate.lag.by-id",
+        "updateProjectUserCostRate.lag.by-id",
+        "updateProjectMemberships.lag.by-id"
       ],
-      "reason": "Delay rechecking a mismatched rate."
+      "reason": "Delay rechecking a mismatched rate. Measured: project rate and membership writes showed on the first read; the slowest measured visibility of any write was under one second."
     },
     {
       "id": "lag.uncertainCreate",
@@ -780,7 +798,13 @@
         "CSV import"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdClients.lag.search",
+        "postWorkspacesWorkspaceIdTags.lag.search",
+        "createProject.lag.search",
+        "addTaskOnProject.lag.search",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.search",
+        "addInvoice.lag.search"
       ],
       "reason": "Wait before searching for an uncertain create."
     },
@@ -805,7 +829,10 @@
         "CSV import"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "deleteWorkspacesWorkspaceIdClientsClientId.lag.list",
+        "deleteProject.lag.list",
+        "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.lag.list"
       ],
       "reason": "Separate repeated absence checks."
     },
@@ -862,7 +889,10 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "updateProjectUserHourlyRate.lag.by-id",
+        "updateProjectUserCostRate.lag.by-id",
+        "updateProjectMemberships.lag.by-id"
       ],
       "reason": "Pause between reads of a rate holder."
     },

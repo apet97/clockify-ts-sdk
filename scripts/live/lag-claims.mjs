@@ -6,7 +6,7 @@
 // Usage: node scripts/live/lag-claims.mjs spec/evidence/recordings/lag-<group>.json …
 import { readFileSync, writeFileSync } from "node:fs";
 import catalog from "../../spec/surface/operation-parity.json" with { type: "json" };
-import { lagStatement, lagSummary } from "../model/measured.mjs";
+import { lagClaimId, lagStatement, lagSummary } from "../model/measured.mjs";
 
 const routes = new Map(catalog.operations.map((op) => [op.method + " " + op.path, op.operationId]));
 const READS = ["by-id", "list", "search"];
@@ -28,7 +28,7 @@ export function lagClaims(location, recording) {
             }
             if (!claims.has(operationId)) claims.set(operationId, []);
             claims.get(operationId).push({
-                id: `${operationId}.lag.${read}`, family: "lag", statement: lagStatement(value), context, label: "observed", value,
+                id: lagClaimId(operationId, read, context.role), family: "lag", statement: lagStatement(value), context, label: "observed", value,
                 evidence: [{ kind: "recording", rows: cited.map(({ index }) => `${location}#rows/${index}`) }],
             });
         }

@@ -181,6 +181,52 @@
         ]
       },
       {
+        "id": "postWorkspacesWorkspaceIdClients.lag.by-id.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core-admin.json#rows/0",
+              "spec/evidence/recordings/lag-core-admin.json#rows/1",
+              "spec/evidence/recordings/lag-core-admin.json#rows/2",
+              "spec/evidence/recordings/lag-core-admin.json#rows/3",
+              "spec/evidence/recordings/lag-core-admin.json#rows/4",
+              "spec/evidence/recordings/lag-core-admin.json#rows/5",
+              "spec/evidence/recordings/lag-core-admin.json#rows/6",
+              "spec/evidence/recordings/lag-core-admin.json#rows/7",
+              "spec/evidence/recordings/lag-core-admin.json#rows/8",
+              "spec/evidence/recordings/lag-core-admin.json#rows/11",
+              "spec/evidence/recordings/lag-core-admin.json#rows/12",
+              "spec/evidence/recordings/lag-core-admin.json#rows/13",
+              "spec/evidence/recordings/lag-core-admin.json#rows/14",
+              "spec/evidence/recordings/lag-core-admin.json#rows/17",
+              "spec/evidence/recordings/lag-core-admin.json#rows/18",
+              "spec/evidence/recordings/lag-core-admin.json#rows/20",
+              "spec/evidence/recordings/lag-core-admin.json#rows/28",
+              "spec/evidence/recordings/lag-core-admin.json#rows/32",
+              "spec/evidence/recordings/lag-core-admin.json#rows/35",
+              "spec/evidence/recordings/lag-core-admin.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
         "id": "postWorkspacesWorkspaceIdClients.lag.list",
         "family": "lag",
         "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
@@ -227,6 +273,52 @@
         ]
       },
       {
+        "id": "postWorkspacesWorkspaceIdClients.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core-admin.json#rows/0",
+              "spec/evidence/recordings/lag-core-admin.json#rows/1",
+              "spec/evidence/recordings/lag-core-admin.json#rows/2",
+              "spec/evidence/recordings/lag-core-admin.json#rows/3",
+              "spec/evidence/recordings/lag-core-admin.json#rows/4",
+              "spec/evidence/recordings/lag-core-admin.json#rows/5",
+              "spec/evidence/recordings/lag-core-admin.json#rows/10",
+              "spec/evidence/recordings/lag-core-admin.json#rows/11",
+              "spec/evidence/recordings/lag-core-admin.json#rows/12",
+              "spec/evidence/recordings/lag-core-admin.json#rows/13",
+              "spec/evidence/recordings/lag-core-admin.json#rows/14",
+              "spec/evidence/recordings/lag-core-admin.json#rows/15",
+              "spec/evidence/recordings/lag-core-admin.json#rows/21",
+              "spec/evidence/recordings/lag-core-admin.json#rows/22",
+              "spec/evidence/recordings/lag-core-admin.json#rows/24",
+              "spec/evidence/recordings/lag-core-admin.json#rows/29",
+              "spec/evidence/recordings/lag-core-admin.json#rows/30",
+              "spec/evidence/recordings/lag-core-admin.json#rows/33",
+              "spec/evidence/recordings/lag-core-admin.json#rows/34",
+              "spec/evidence/recordings/lag-core-admin.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
         "id": "postWorkspacesWorkspaceIdClients.lag.search",
         "family": "lag",
         "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
@@ -268,6 +360,52 @@
               "spec/evidence/recordings/lag-core.json#rows/32",
               "spec/evidence/recordings/lag-core.json#rows/34",
               "spec/evidence/recordings/lag-core.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-core-admin.json#rows/0",
+              "spec/evidence/recordings/lag-core-admin.json#rows/1",
+              "spec/evidence/recordings/lag-core-admin.json#rows/2",
+              "spec/evidence/recordings/lag-core-admin.json#rows/3",
+              "spec/evidence/recordings/lag-core-admin.json#rows/4",
+              "spec/evidence/recordings/lag-core-admin.json#rows/5",
+              "spec/evidence/recordings/lag-core-admin.json#rows/9",
+              "spec/evidence/recordings/lag-core-admin.json#rows/11",
+              "spec/evidence/recordings/lag-core-admin.json#rows/12",
+              "spec/evidence/recordings/lag-core-admin.json#rows/13",
+              "spec/evidence/recordings/lag-core-admin.json#rows/14",
+              "spec/evidence/recordings/lag-core-admin.json#rows/16",
+              "spec/evidence/recordings/lag-core-admin.json#rows/19",
+              "spec/evidence/recordings/lag-core-admin.json#rows/23",
+              "spec/evidence/recordings/lag-core-admin.json#rows/25",
+              "spec/evidence/recordings/lag-core-admin.json#rows/26",
+              "spec/evidence/recordings/lag-core-admin.json#rows/27",
+              "spec/evidence/recordings/lag-core-admin.json#rows/31",
+              "spec/evidence/recordings/lag-core-admin.json#rows/36",
+              "spec/evidence/recordings/lag-core-admin.json#rows/39"
             ]
           }
         ]

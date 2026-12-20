@@ -275,8 +275,8 @@ export const lag = /* @__PURE__ */ deepFreeze({
     "notFoundRepeats": 4,
     /** Allow a new entry to become visible. Unit: milliseconds. Policy `lag.newEntry`. */
     "newEntry": 1000,
-    /** Delay rechecking a mismatched rate. Unit: milliseconds. Policy `lag.rateRecheck`. */
-    "rateRecheck": 2000,
+    /** Delay rechecking a mismatched rate. Measured: project rate and membership writes showed on the first read; the slowest measured visibility of any write was under one second. Unit: milliseconds. Policy `lag.rateRecheck`. */
+    "rateRecheck": 1000,
     /** Wait before searching for an uncertain create. Unit: milliseconds. Policy `lag.uncertainCreate`. */
     "uncertainCreate": 5000,
     /** Separate repeated absence checks. Unit: milliseconds. Policy `lag.absence`. */

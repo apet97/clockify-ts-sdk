@@ -24,7 +24,7 @@ afterEach(() => {
 
 describe("scaled Clockify waits", () => {
     it("reads the recorded durations and repeat counts from the generated policy", () => {
-        expect([policy.lag.notFoundPause, policy.lag.notFoundRepeats, policy.lag.newEntry, policy.lag.rateRecheck]).toEqual([1000, 4, 1000, 2000]);
+        expect([policy.lag.notFoundPause, policy.lag.notFoundRepeats, policy.lag.newEntry, policy.lag.rateRecheck]).toEqual([1000, 4, 1000, 1000]);
         expect([policy.lag.uncertainCreate, policy.lag.absence, policy.lag.final, policy.lag.deletion])
             .toEqual([5000, 30000, 30000, 10000]);
         expect([policy.lag.rates, policy.lag.rateReads]).toEqual([1000, 5]);

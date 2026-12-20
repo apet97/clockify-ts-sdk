@@ -40,12 +40,280 @@
     ],
     "lag": [
       {
-        "id": "deleteTimeOffPolicy.lag",
+        "id": "deleteTimeOffPolicy.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/748",
+              "spec/evidence/recordings/lag-more.json#rows/749",
+              "spec/evidence/recordings/lag-more.json#rows/750",
+              "spec/evidence/recordings/lag-more.json#rows/751",
+              "spec/evidence/recordings/lag-more.json#rows/752",
+              "spec/evidence/recordings/lag-more.json#rows/753",
+              "spec/evidence/recordings/lag-more.json#rows/754",
+              "spec/evidence/recordings/lag-more.json#rows/755",
+              "spec/evidence/recordings/lag-more.json#rows/756",
+              "spec/evidence/recordings/lag-more.json#rows/757",
+              "spec/evidence/recordings/lag-more.json#rows/758",
+              "spec/evidence/recordings/lag-more.json#rows/761",
+              "spec/evidence/recordings/lag-more.json#rows/764",
+              "spec/evidence/recordings/lag-more.json#rows/766",
+              "spec/evidence/recordings/lag-more.json#rows/769",
+              "spec/evidence/recordings/lag-more.json#rows/770",
+              "spec/evidence/recordings/lag-more.json#rows/773",
+              "spec/evidence/recordings/lag-more.json#rows/777",
+              "spec/evidence/recordings/lag-more.json#rows/779",
+              "spec/evidence/recordings/lag-more.json#rows/785"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffPolicy.lag.by-id.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/742",
+              "spec/evidence/recordings/lag-more-admin.json#rows/743",
+              "spec/evidence/recordings/lag-more-admin.json#rows/744",
+              "spec/evidence/recordings/lag-more-admin.json#rows/745",
+              "spec/evidence/recordings/lag-more-admin.json#rows/746",
+              "spec/evidence/recordings/lag-more-admin.json#rows/747",
+              "spec/evidence/recordings/lag-more-admin.json#rows/748",
+              "spec/evidence/recordings/lag-more-admin.json#rows/749",
+              "spec/evidence/recordings/lag-more-admin.json#rows/750",
+              "spec/evidence/recordings/lag-more-admin.json#rows/751",
+              "spec/evidence/recordings/lag-more-admin.json#rows/753",
+              "spec/evidence/recordings/lag-more-admin.json#rows/755",
+              "spec/evidence/recordings/lag-more-admin.json#rows/758",
+              "spec/evidence/recordings/lag-more-admin.json#rows/760",
+              "spec/evidence/recordings/lag-more-admin.json#rows/765",
+              "spec/evidence/recordings/lag-more-admin.json#rows/767",
+              "spec/evidence/recordings/lag-more-admin.json#rows/770",
+              "spec/evidence/recordings/lag-more-admin.json#rows/771",
+              "spec/evidence/recordings/lag-more-admin.json#rows/778",
+              "spec/evidence/recordings/lag-more-admin.json#rows/781"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffPolicy.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/748",
+              "spec/evidence/recordings/lag-more.json#rows/749",
+              "spec/evidence/recordings/lag-more.json#rows/750",
+              "spec/evidence/recordings/lag-more.json#rows/751",
+              "spec/evidence/recordings/lag-more.json#rows/752",
+              "spec/evidence/recordings/lag-more.json#rows/753",
+              "spec/evidence/recordings/lag-more.json#rows/754",
+              "spec/evidence/recordings/lag-more.json#rows/755",
+              "spec/evidence/recordings/lag-more.json#rows/756",
+              "spec/evidence/recordings/lag-more.json#rows/757",
+              "spec/evidence/recordings/lag-more.json#rows/760",
+              "spec/evidence/recordings/lag-more.json#rows/762",
+              "spec/evidence/recordings/lag-more.json#rows/767",
+              "spec/evidence/recordings/lag-more.json#rows/768",
+              "spec/evidence/recordings/lag-more.json#rows/774",
+              "spec/evidence/recordings/lag-more.json#rows/776",
+              "spec/evidence/recordings/lag-more.json#rows/780",
+              "spec/evidence/recordings/lag-more.json#rows/782",
+              "spec/evidence/recordings/lag-more.json#rows/783",
+              "spec/evidence/recordings/lag-more.json#rows/786"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffPolicy.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/742",
+              "spec/evidence/recordings/lag-more-admin.json#rows/743",
+              "spec/evidence/recordings/lag-more-admin.json#rows/744",
+              "spec/evidence/recordings/lag-more-admin.json#rows/745",
+              "spec/evidence/recordings/lag-more-admin.json#rows/746",
+              "spec/evidence/recordings/lag-more-admin.json#rows/747",
+              "spec/evidence/recordings/lag-more-admin.json#rows/748",
+              "spec/evidence/recordings/lag-more-admin.json#rows/749",
+              "spec/evidence/recordings/lag-more-admin.json#rows/750",
+              "spec/evidence/recordings/lag-more-admin.json#rows/751",
+              "spec/evidence/recordings/lag-more-admin.json#rows/754",
+              "spec/evidence/recordings/lag-more-admin.json#rows/756",
+              "spec/evidence/recordings/lag-more-admin.json#rows/763",
+              "spec/evidence/recordings/lag-more-admin.json#rows/764",
+              "spec/evidence/recordings/lag-more-admin.json#rows/766",
+              "spec/evidence/recordings/lag-more-admin.json#rows/768",
+              "spec/evidence/recordings/lag-more-admin.json#rows/776",
+              "spec/evidence/recordings/lag-more-admin.json#rows/777",
+              "spec/evidence/recordings/lag-more-admin.json#rows/779",
+              "spec/evidence/recordings/lag-more-admin.json#rows/780"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffPolicy.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/748",
+              "spec/evidence/recordings/lag-more.json#rows/749",
+              "spec/evidence/recordings/lag-more.json#rows/750",
+              "spec/evidence/recordings/lag-more.json#rows/751",
+              "spec/evidence/recordings/lag-more.json#rows/752",
+              "spec/evidence/recordings/lag-more.json#rows/753",
+              "spec/evidence/recordings/lag-more.json#rows/754",
+              "spec/evidence/recordings/lag-more.json#rows/755",
+              "spec/evidence/recordings/lag-more.json#rows/756",
+              "spec/evidence/recordings/lag-more.json#rows/757",
+              "spec/evidence/recordings/lag-more.json#rows/759",
+              "spec/evidence/recordings/lag-more.json#rows/763",
+              "spec/evidence/recordings/lag-more.json#rows/765",
+              "spec/evidence/recordings/lag-more.json#rows/771",
+              "spec/evidence/recordings/lag-more.json#rows/772",
+              "spec/evidence/recordings/lag-more.json#rows/775",
+              "spec/evidence/recordings/lag-more.json#rows/778",
+              "spec/evidence/recordings/lag-more.json#rows/781",
+              "spec/evidence/recordings/lag-more.json#rows/784",
+              "spec/evidence/recordings/lag-more.json#rows/787"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffPolicy.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the deleted record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "deleted",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/742",
+              "spec/evidence/recordings/lag-more-admin.json#rows/743",
+              "spec/evidence/recordings/lag-more-admin.json#rows/744",
+              "spec/evidence/recordings/lag-more-admin.json#rows/745",
+              "spec/evidence/recordings/lag-more-admin.json#rows/746",
+              "spec/evidence/recordings/lag-more-admin.json#rows/747",
+              "spec/evidence/recordings/lag-more-admin.json#rows/748",
+              "spec/evidence/recordings/lag-more-admin.json#rows/749",
+              "spec/evidence/recordings/lag-more-admin.json#rows/750",
+              "spec/evidence/recordings/lag-more-admin.json#rows/751",
+              "spec/evidence/recordings/lag-more-admin.json#rows/752",
+              "spec/evidence/recordings/lag-more-admin.json#rows/757",
+              "spec/evidence/recordings/lag-more-admin.json#rows/759",
+              "spec/evidence/recordings/lag-more-admin.json#rows/761",
+              "spec/evidence/recordings/lag-more-admin.json#rows/762",
+              "spec/evidence/recordings/lag-more-admin.json#rows/769",
+              "spec/evidence/recordings/lag-more-admin.json#rows/772",
+              "spec/evidence/recordings/lag-more-admin.json#rows/773",
+              "spec/evidence/recordings/lag-more-admin.json#rows/774",
+              "spec/evidence/recordings/lag-more-admin.json#rows/775"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
