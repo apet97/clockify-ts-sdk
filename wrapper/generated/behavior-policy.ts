@@ -262,9 +262,9 @@ export const retry = /* @__PURE__ */ deepFreeze({
     "composedInner": 0,
     /** Send each reserved plan write once: the inner client makes no retries. No layer resends a write after it was answered, including after a 429 (AM-4); an unclear outcome leaves the item to reconcile. Unit: retries. Policy `retry.plan`. */
     "plan": 0,
-    /** Only a read waits out a 429 and is sent again within the count and wait budgets. A write answered with any 429 has an unknown outcome and stops the batch (AM-4). Unit: enabled. Policy `retry.batchWrite429`. */
+    /** Only a read waits out a 429 and is sent again within the count and wait budgets. A write is sent again only after Clockify's own rate-limit refusal (retry.refusedWrites); a write answered with any other 429 has an unknown outcome and stops the batch (AM-4). Unit: enabled. Policy `retry.batchWrite429`. */
     "batchWrite429": false,
-    /** Any 429, with or without Clockify's message, and any other error reply leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart. Unit: enabled. Policy `retry.planReapply429`. */
+    /** A 429 with another body than Clockify's own, and any other error reply, leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart. Clockify's own rate-limit refusal is sent again within the write deadline (retry.refusedWrites); refused every time, it leaves the item failed, and a later apply sends it. Unit: enabled. Policy `retry.planReapply429`. */
     "planReapply429": false,
     /** Allow nonnegative decimal seconds in Retry-After and round up to a whole millisecond before applying the caller's wait limit. Unit: enabled. Policy `retry.fractionalHint`. */
     "fractionalHint": true,

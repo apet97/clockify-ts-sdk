@@ -19,7 +19,8 @@ async function run(pre: number, creates: number, faults: readonly Fault[]) {
         if (!isCreate) return local.fetch(request);
         const fault = faults[attempt++] ?? "none";
         if (fault === "503-before") return Response.json({ message: "Unavailable", code: 503 }, { status: 503 });
-        if (fault === "429") return Response.json({ message: "Too many requests", code: 429 }, { status: 429 });
+        // A 429 from something in front of Clockify: Clockify's own refusal is resent and covered in plan-recovery.
+        if (fault === "429") return Response.json({ message: "Rate exceeded", code: 429 }, { status: 429 });
         const response = await local.fetch(request);
         if (fault === "lost-after-commit") throw new TypeError("fetch failed");
         return response;

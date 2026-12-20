@@ -694,7 +694,7 @@
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "hash": "52eb9fce66fb0d68c7c275486898f97afc53b0ee1cde1eeaeecdbad3b71ddf66"
+          "hash": "855d84f7e09978d8a382f0a3ad5d3152997d0e98cbee9e787ce2bd5a365024b6"
         }
       ],
       "value": 1000,
@@ -714,7 +714,7 @@
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "hash": "52eb9fce66fb0d68c7c275486898f97afc53b0ee1cde1eeaeecdbad3b71ddf66"
+          "hash": "855d84f7e09978d8a382f0a3ad5d3152997d0e98cbee9e787ce2bd5a365024b6"
         }
       ],
       "value": 10,
@@ -1072,7 +1072,7 @@
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "hash": "9ef64a28b6ea6dd9c17cbb9dfd97aa2d02078620a39980e39fe8eb794c10af94"
+          "hash": "c92c7115cb068b9c2a173d42384050f1038d1472450bfdbd97c140534a3bf125"
         }
       ],
       "value": 60000,
@@ -3646,7 +3646,7 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "Only a read waits out a 429 and is sent again within the count and wait budgets. A write answered with any 429 has an unknown outcome and stops the batch (AM-4).",
+      "reason": "Only a read waits out a 429 and is sent again within the count and wait budgets. A write is sent again only after Clockify's own rate-limit refusal (retry.refusedWrites); a write answered with any other 429 has an unknown outcome and stops the batch (AM-4).",
       "source": [
         {
           "repo": "C",
@@ -3909,12 +3909,12 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "Any 429, with or without Clockify's message, and any other error reply leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart.",
+      "reason": "A 429 with another body than Clockify's own, and any other error reply, leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart. Clockify's own rate-limit refusal is sent again within the write deadline (retry.refusedWrites); refused every time, it leaves the item failed, and a later apply sends it.",
       "source": [
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
-          "hash": "bfcaff0742b0fa7d9294e6abc679ad0a117168d2f8b873b4879e995fa2d52e36"
+          "hash": "76dcc10d23423934d1425b24ccca691aea25fac0b1334d0b07e1b6287fb1559f"
         }
       ]
     },
