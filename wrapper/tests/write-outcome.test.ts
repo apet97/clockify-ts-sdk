@@ -111,7 +111,7 @@ describe("runWrite", () => {
             const write = vi.fn<() => Promise<typeof tag>>()
                 .mockRejectedValueOnce(refusal()).mockRejectedValueOnce(refusal()).mockResolvedValueOnce(tag);
             const beforeResend = vi.fn();
-            const pending = runWrite(write, { beforeResend });
+            const pending = runWrite(write, { beforeResend, random: () => 0 });
             await vi.advanceTimersByTimeAsync(999);
             expect(write).toHaveBeenCalledOnce();
             await vi.advanceTimersByTimeAsync(1);
@@ -127,9 +127,10 @@ describe("runWrite", () => {
 
     it("doubles the pause up to ten times its base, honours Retry-After up to the cap and stops after ten resends", async () => {
         const { refusalPauseMs } = await import("../write-outcome.js");
-        expect([0, 1, 2, 3, 4, 9].map((n) => refusalPauseMs(n))).toEqual([1_000, 2_000, 4_000, 8_000, 10_000, 10_000]);
-        expect(refusalPauseMs(5, 3_000)).toBe(3_000);
-        expect(refusalPauseMs(0, 600_000)).toBe(60_000);
+        const none = () => 0;
+        expect([0, 1, 2, 3, 4, 9].map((n) => refusalPauseMs(n, undefined, none))).toEqual([1_000, 2_000, 4_000, 8_000, 10_000, 10_000]);
+        expect(refusalPauseMs(5, 3_000, none)).toBe(3_000);
+        expect(refusalPauseMs(0, 600_000, none)).toBe(60_000);
         vi.useFakeTimers();
         try {
             const error = new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests!" } });
@@ -145,12 +146,74 @@ describe("runWrite", () => {
         }
     });
 
+    it("adds a jitter of up to half the base pause, drawn from the injected random source", async () => {
+        const { refusalPauseMs } = await import("../write-outcome.js");
+        expect(refusalPauseMs(0, undefined, () => 0.5)).toBe(1_250);
+        expect(refusalPauseMs(0, undefined, () => 0.999)).toBe(1_499);
+        expect(refusalPauseMs(4, undefined, () => 0.5)).toBe(12_500);
+        expect(refusalPauseMs(0, 3_000, () => 0.5)).toBe(3_750);
+        expect(refusalPauseMs(0, 600_000, () => 0.5)).toBe(75_000);
+        // An out-of-range draw is held to 0..1, so the pause never shrinks below its base nor passes 1.5 times it.
+        expect([-1, 7, Number.NaN].map((draw) => refusalPauseMs(1, undefined, () => draw))).toEqual([2_000, 3_000, 2_000]);
+        for (let i = 0; i < 50; i++) {
+            const pause = refusalPauseMs(2);
+            expect(pause).toBeGreaterThanOrEqual(4_000);
+            expect(pause).toBeLessThanOrEqual(6_000);
+        }
+        vi.useFakeTimers();
+        try {
+            const write = vi.fn<() => Promise<typeof tag>>()
+                .mockRejectedValueOnce(new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests!" } }))
+                .mockResolvedValueOnce(tag);
+            const pending = runWrite(write, { random: () => 0.5 });
+            await vi.advanceTimersByTimeAsync(1_249);
+            expect(write).toHaveBeenCalledOnce();
+            await vi.advanceTimersByTimeAsync(1);
+            await expect(pending).resolves.toEqual({ status: "created", value: tag });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("resendRefusedWrite is the same loop for any writer: it resolves, or rejects with the last error", async () => {
+        const { resendRefusedWrite } = await import("../write-outcome.js");
+        vi.useFakeTimers();
+        try {
+            const refusal = new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests" } });
+            const send = vi.fn<() => Promise<string>>().mockRejectedValueOnce(refusal).mockResolvedValueOnce("ok");
+            const beforeResend = vi.fn();
+            const sent = resendRefusedWrite(send, { beforeResend, random: () => 0 });
+            await vi.advanceTimersByTimeAsync(1_000);
+            await expect(sent).resolves.toBe("ok");
+            expect([send.mock.calls.length, beforeResend.mock.calls.length]).toEqual([2, 1]);
+
+            const other = new ClockifyApiError({ statusCode: 429, body: { message: "Rate exceeded" } });
+            const once = vi.fn<() => Promise<string>>().mockRejectedValue(other);
+            await expect(resendRefusedWrite(once)).rejects.toBe(other);
+            expect(once).toHaveBeenCalledOnce();
+
+            // A caller's own refusal test, and a deadline the pause would pass: the refusal stands, unsent again.
+            const own = new Error("own refusal");
+            const custom = vi.fn<() => Promise<string>>().mockRejectedValue(own);
+            const refusalOf = (error: unknown) => error === own ? { retryAfterMs: 5_000 } : undefined;
+            await expect(resendRefusedWrite(custom, { refusal: refusalOf, deadline: Date.now() + 4_000, random: () => 0 })).rejects.toBe(own);
+            expect(custom).toHaveBeenCalledOnce();
+            const bounded = resendRefusedWrite(custom, { refusal: refusalOf, rateLimitRetries: 2, random: () => 0 });
+            const settled = expect(bounded).rejects.toBe(own);
+            await vi.advanceTimersByTimeAsync(10_000);
+            await settled;
+            expect(custom).toHaveBeenCalledTimes(4);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("stops at the fence: what beforeResend throws ends the write without another send", async () => {
         const fenced = new Error("lease lost");
         const write = vi.fn<() => Promise<typeof tag>>()
             .mockRejectedValue(new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests" } }));
         const ac = new AbortController();
-        await expect(runWrite(write, { beforeResend: () => { throw fenced; }, rateLimitRetries: 1, signal: ac.signal, readBack: async () => absent }))
+        await expect(runWrite(write, { beforeResend: () => { throw fenced; }, rateLimitRetries: 1, signal: ac.signal, random: () => 0, readBack: async () => absent }))
             .rejects.toBe(fenced);
         expect(write).toHaveBeenCalledOnce();
         ac.abort();
