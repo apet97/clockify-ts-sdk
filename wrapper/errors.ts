@@ -363,7 +363,7 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "active_resource_delete_blocked";
     }
 
-    // A create or rename whose name another client, tag, task or project holds (spec/evidence/recordings/write-errors.json).
+    // A create or rename whose name another client, tag, task, project, user group or custom field holds (spec/evidence/recordings/write-errors.json).
     if (err.statusCode === 400 && matches(errorsMatchSdkDuplicate, text)) return "name_reserved_after_delete";
 
     if (err.statusCode === 403) {
