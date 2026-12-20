@@ -28,7 +28,7 @@ export interface EmulateAddonOptions<M extends AddonManifest = AddonManifest> ex
      * Use it to serve the add-on, its pages and the emulator from one local origin. Not with region, developer or listen(). */
     readonly serviceOrigin?: string;
     readonly issuer?: string;
-    /** Defaults to one hour. Zero creates expired tokens. */
+    /** Lifetime of every token issued. Defaults to the measured lifetimes: 100 years for the installation token, 30 minutes for a component token. Zero creates expired tokens. */
     readonly tokenTtlSeconds?: number;
 }
 
@@ -41,6 +41,7 @@ export interface AddonSetting {
 export interface ComponentOptions {
     readonly theme?: string;
     readonly language?: string;
+    /** Signed only when given: Clockify's component token carried no timezone claim (measured 2026-12-20). */
     readonly timezone?: string;
     /** Defaults to the emulator's role. The claim is upper case, so the combined role sends TEAM_MANAGER+PROJECT_MANAGER. */
     readonly role?: EmulatorRole;
@@ -64,6 +65,8 @@ export interface WebhookOptions {
 
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     readonly addonId: string;
+    /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. */
+    readonly addonUserId: string;
     readonly publicKeyPem: string;
     /** Use with the emulator fetch, or with HTTP after listen(). */
     readonly jwksUrl: string;
