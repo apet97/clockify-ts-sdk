@@ -60,7 +60,22 @@ export function privateEntryFallback({ action, params }, { body }, { state, user
 /** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
-        invoiceDecision(route, local, settings);
+        invoiceDecision(route, local, settings) ?? kioskStopDecision(route, request, local, settings);
+}
+
+/**
+ * With Kiosk on, a caller stops its own running timer whatever fields the workspace forces, as every recorded
+ * stop in a Kiosk workspace shows: the end must be a whole-second instant after the start, with no lock set.
+ */
+function kioskStopDecision({ action, params }, { body }, { state, userId }, settings) {
+    if (action !== "timeEntries.updateForUser" || params.userId !== userId || settings.kioskEnabled !== true ||
+        settings.lockTimeEntries != null || settings.automaticLock != null) return;
+    if (!body || typeof body !== "object" || Object.keys(body).join() !== "end" || typeof body.end !== "string") return;
+    const running = state.entries.filter(entry => entry.userId === userId && entry.timeInterval?.end == null);
+    const end = Date.parse(body.end);
+    if (running.length !== 1 || !Number.isFinite(end) || end % 1000 ||
+        end <= Date.parse(running[0].timeInterval.start)) return;
+    return { status: 200 };
 }
 
 /**

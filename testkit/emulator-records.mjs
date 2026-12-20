@@ -430,7 +430,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         const end = stamp(body.end);
         const zone = timer.timeInterval.timeZone;
         // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked,
+        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked ?? false,
             timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
         return () => {
             view.write("entries", timer.id, updated);
@@ -455,7 +455,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
-        isLocked: end !== null && entity.locked,
+        isLocked: end !== null && (entity.locked ?? false),
         // An entry's field values name the field and its value; the request's sourceType is not echoed.
         customFieldValues: body.customFields?.map(item => ({ customFieldId: item?.customFieldId, value: item?.value })) ??
             (entity.requiredCustomField === undefined ? [] :

@@ -372,3 +372,16 @@ test("model decisions create a project with rates and group a summary by date", 
     const { groupOne } = await summary.json();
     assert.deepEqual(groupOne.map(group => [group._id, group.duration, group.amount]), [["2026-12-03", 3600, 7200], ["2026-12-01", 1800, 3600]]);
 });
+
+test("with Kiosk on, a caller stops its own timer whatever fields the workspace forces", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model",
+        settings: { kioskEnabled: true, forceProjects: true, forceTasks: true, forceTags: true, forceDescription: true } });
+    e.state.entries.push({ id: "e900000000000000000000aa", userId: e.userId, workspaceId: e.workspaceId, description: "",
+        billable: false, type: "REGULAR", projectId: null, taskId: null, tagIds: [], customFieldValues: [],
+        timeInterval: { start: "2026-12-14T09:00:00Z", end: null, duration: null, timeZone: "UTC" } });
+    const stop = await call(e, "/user/" + e.userId + "/time-entries", "PATCH", { end: "2026-12-14T09:01:00.000Z" });
+    assert.equal(stop.status, 200);
+    const stopped = await stop.json();
+    assert.equal(stopped.isLocked, false);
+    assert.equal(stopped.timeInterval.duration, "PT1M");
+});
