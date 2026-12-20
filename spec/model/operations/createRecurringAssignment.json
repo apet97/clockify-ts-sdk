@@ -96,34 +96,6 @@
         ]
       },
       {
-        "id": "createRecurringAssignment.empty-body.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createRecurringAssignment.empty-body.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/15"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createRecurringAssignment.empty-body-admin.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -141,34 +113,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/16"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createRecurringAssignment.empty-body-admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createRecurringAssignment.empty-body-admin.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Project id is required"
         },
         "evidence": [
           {
@@ -208,34 +152,6 @@
         ]
       },
       {
-        "id": "createRecurringAssignment.empty-body-project_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createRecurringAssignment.empty-body-project_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Project id is required"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/17"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createRecurringAssignment.empty-body-team_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -264,34 +180,6 @@
         ]
       },
       {
-        "id": "createRecurringAssignment.empty-body-team_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createRecurringAssignment.empty-body-team_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Project id is required"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/18"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createRecurringAssignment.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -309,34 +197,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/19"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createRecurringAssignment.empty-body-member.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createRecurringAssignment.empty-body-member.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
         },
         "evidence": [
           {

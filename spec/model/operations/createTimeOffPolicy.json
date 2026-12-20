@@ -291,34 +291,6 @@
         ]
       },
       {
-        "id": "createTimeOffPolicy.empty-body.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createTimeOffPolicy.empty-body.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be null"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-timeoff.json#rows/0"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createTimeOffPolicy.empty-body-admin.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -336,34 +308,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-timeoff.json#rows/1"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createTimeOffPolicy.empty-body-admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createTimeOffPolicy.empty-body-admin.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be null"
         },
         "evidence": [
           {
@@ -403,34 +347,6 @@
         ]
       },
       {
-        "id": "createTimeOffPolicy.empty-body-project_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createTimeOffPolicy.empty-body-project_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be null"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-timeoff.json#rows/2"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createTimeOffPolicy.empty-body-team_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -459,34 +375,6 @@
         ]
       },
       {
-        "id": "createTimeOffPolicy.empty-body-team_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createTimeOffPolicy.empty-body-team_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be null"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-timeoff.json#rows/3"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createTimeOffPolicy.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -504,34 +392,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-timeoff.json#rows/4"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createTimeOffPolicy.empty-body-member.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createTimeOffPolicy.empty-body-member.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be null"
         },
         "evidence": [
           {

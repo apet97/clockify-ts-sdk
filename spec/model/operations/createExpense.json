@@ -370,34 +370,6 @@
         ]
       },
       {
-        "id": "createExpense.empty-body.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createExpense.empty-body.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "User ID is required"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-expenses.json#rows/1"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createExpense.omitted-field-amount.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -1141,34 +1113,6 @@
         ]
       },
       {
-        "id": "createExpense.empty-body-admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createExpense.empty-body-admin.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/0"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createExpense.empty-body-project_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -1186,34 +1130,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/1"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createExpense.empty-body-project_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createExpense.empty-body-project_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Amount is required"
         },
         "evidence": [
           {
@@ -1253,34 +1169,6 @@
         ]
       },
       {
-        "id": "createExpense.empty-body-team_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createExpense.empty-body-team_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/2"
-            ]
-          }
-        ]
-      },
-      {
         "id": "createExpense.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -1298,34 +1186,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/3"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createExpense.empty-body-member.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createExpense.empty-body-member.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "User ID is required"
         },
         "evidence": [
           {

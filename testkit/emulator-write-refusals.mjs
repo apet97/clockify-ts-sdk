@@ -36,11 +36,6 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "code": 501,
         "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
     },
-    "balanceAssignment.createBalanceAssignment": {
-        "status": 400,
-        "code": 501,
-        "message": "must not be empty"
-    },
     "balances.update": {
         "status": 400,
         "code": 501,
@@ -66,20 +61,20 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "code": 501,
         "message": "Category name is required"
     },
-    "invoiceItems.create": {
+    "holidays.update": {
         "status": 400,
         "code": 501,
-        "message": "Description is required."
+        "message": "must not be null"
+    },
+    "invoiceItems.import": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [timeEntryGroupType]. This field can't be empty and can't be null. Make sure that every value representing: [timeEntryGroupType] must be from the following set: SINGLE_ITEM, GROUPED, DETAILED."
     },
     "invoicePayments.create": {
         "status": 400,
         "code": 501,
         "message": "You entered invalid value for field : [paymentDate]. Values that represent [paymentDate] can't be null and can't be empty. Please make sure that the [paymentDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [paymentDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-    },
-    "invoices.create": {
-        "status": 400,
-        "code": 501,
-        "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
     },
     "invoices.updateStatus": {
         "status": 400,
@@ -90,16 +85,6 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "status": 400,
         "code": 501,
         "message": "must not be null"
-    },
-    "scheduling.publish": {
-        "status": 400,
-        "code": 501,
-        "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-    },
-    "scheduling.updateRecurring": {
-        "status": 400,
-        "code": 501,
-        "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
     },
     "sharedReports.create": {
         "status": 400,
@@ -126,16 +111,6 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "code": 501,
         "message": "must not be null"
     },
-    "timeOffPolicies.create": {
-        "status": 400,
-        "code": 501,
-        "message": "must not be null"
-    },
-    "timeOffPolicies.update": {
-        "status": 400,
-        "code": 501,
-        "message": "Name is required"
-    },
     "timeOffPolicies.updateStatus": {
         "status": 400,
         "code": 400,
@@ -155,16 +130,6 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         "status": 400,
         "code": 501,
         "message": "User group name is required"
-    },
-    "users.giveRole": {
-        "status": 400,
-        "code": 501,
-        "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
-    },
-    "webhooks.create": {
-        "status": 400,
-        "code": 501,
-        "message": "must not be blank"
     },
     "workspaces.addLimitedUsersWithInfo": {
         "status": 400,

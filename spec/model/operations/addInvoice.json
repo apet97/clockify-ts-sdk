@@ -347,34 +347,6 @@
         ]
       },
       {
-        "id": "addInvoice.empty-body.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "addInvoice.empty-body.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-invoices.json#rows/0"
-            ]
-          }
-        ]
-      },
-      {
         "id": "addInvoice.empty-body-admin.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -392,34 +364,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-invoices.json#rows/1"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "addInvoice.empty-body-admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "addInvoice.empty-body-admin.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
         },
         "evidence": [
           {
@@ -459,34 +403,6 @@
         ]
       },
       {
-        "id": "addInvoice.empty-body-project_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "addInvoice.empty-body-project_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Invoice number is required"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-invoices.json#rows/2"
-            ]
-          }
-        ]
-      },
-      {
         "id": "addInvoice.empty-body-team_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -515,34 +431,6 @@
         ]
       },
       {
-        "id": "addInvoice.empty-body-team_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "addInvoice.empty-body-team_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Invoice number is required"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-invoices.json#rows/3"
-            ]
-          }
-        ]
-      },
-      {
         "id": "addInvoice.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -560,34 +448,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-invoices.json#rows/4"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "addInvoice.empty-body-member.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "addInvoice.empty-body-member.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Client id is required"
         },
         "evidence": [
           {

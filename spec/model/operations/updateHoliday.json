@@ -431,34 +431,6 @@
         ]
       },
       {
-        "id": "updateHoliday.empty-body-admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "updateHoliday.empty-body-admin.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be blank"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/6"
-            ]
-          }
-        ]
-      },
-      {
         "id": "updateHoliday.empty-body-project_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -476,34 +448,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/7"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateHoliday.empty-body-project_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "updateHoliday.empty-body-project_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be blank"
         },
         "evidence": [
           {
@@ -543,34 +487,6 @@
         ]
       },
       {
-        "id": "updateHoliday.empty-body-team_manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "updateHoliday.empty-body-team_manager.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be blank"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/8"
-            ]
-          }
-        ]
-      },
-      {
         "id": "updateHoliday.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -588,34 +504,6 @@
         "value": {
           "status": 400,
           "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-calendar.json#rows/9"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateHoliday.empty-body-member.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "updateHoliday.empty-body-member.outcome",
-        "statement": "A write whose body is an empty JSON object was answered with this message.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "probe": "empty-body"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "must not be blank"
         },
         "evidence": [
           {
