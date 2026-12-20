@@ -1,0 +1,216 @@
+{
+ "description": "An approval-request status update without its state, on a pending request, read before and after, recorded on developer.clockify.me with the owner API key. Reads keep only that request's status (a one-item array).",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:36:04.193Z",
+ "producer": "scripts/live/clears-roles-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "featureSubscriptionType": "ENTERPRISE_YEAR_2021",
+   "hourlyRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "workspaceSettings": {
+    "timeRoundingInReports": false,
+    "onlyAdminsSeeBillableRates": true,
+    "activeBillableHours": true,
+    "onlyAdminsCanChangeBillableStatus": false,
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsSeeDashboard": false,
+    "defaultBillableProjects": true,
+    "lockTimeEntries": null,
+    "lockTimeZone": "Europe/Belgrade",
+    "round": {
+     "round": "Round to nearest",
+     "minutes": "15"
+    },
+    "projectFavorites": true,
+    "canSeeTimeSheet": true,
+    "canSeeTracker": true,
+    "projectPickerSpecialFilter": false,
+    "forceProjects": true,
+    "forceTasks": false,
+    "forceTags": false,
+    "forceDescription": false,
+    "onlyAdminsSeeAllTimeEntries": false,
+    "onlyAdminsSeePublicProjectsEntries": false,
+    "onlyAdminsSeeProjectStatus": false,
+    "trackTimeDownToSecond": true,
+    "projectGroupingLabel": "CLIENT",
+    "adminOnlyPages": [],
+    "automaticLock": null,
+    "onlyAdminsCreateTag": false,
+    "timeApprovalEnabled": true,
+    "approvalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "TEAM_MANAGER",
+      "ADMIN"
+     ]
+    },
+    "screenshotsEnabled": false,
+    "highResolutionScreenshots": false,
+    "locationsEnabled": true,
+    "onlyAdminsCreateTask": false,
+    "timeTrackingMode": "DEFAULT",
+    "taskBillableEnabled": false,
+    "taskRateEnabled": false,
+    "invoicingEnabled": true,
+    "expensesEnabled": true,
+    "schedulingEnabled": true,
+    "companyAddress": "",
+    "canManagerEditUsersTime": false,
+    "timeOff": {
+     "active": true,
+     "regularUserCanSeeOtherUsersTimeOff": false,
+     "showDefaultPoliciesMessageToUsers": []
+    },
+    "auditLogSettings": {
+     "timeEntryStartedRecording": null,
+     "projectStartedRecording": null,
+     "clientStartedRecording": null,
+     "tagStartedRecording": null,
+     "expensesStartedRecording": null,
+     "auditEnabled": false,
+     "timeEntryAuditing": false,
+     "projectAuditing": false,
+     "clientAuditing": false,
+     "tagAuditing": false,
+     "expensesAuditing": false
+    },
+    "schedulingSettings": {
+     "enabled": true,
+     "everyoneCanSeeAllAssignments": false,
+     "whoCanCreateAssignments": "ADMINS",
+     "canSeeBillableAndCostAmount": false
+    },
+    "kioskEnabled": false,
+    "kioskAuthType": null,
+    "kioskProjectsAndTasksEnabled": false,
+    "kioskAutologinEnabled": false,
+    "canManagerLaunchKiosk": false,
+    "kioskPhotoCaptureEnabled": false,
+    "multiFactorEnabled": false,
+    "numberFormat": "PERIOD_COMMA",
+    "currencyFormat": "VALUE_SPACE_CURRENCY",
+    "favoriteEntriesEnabled": false,
+    "breakSettings": {
+     "breaksEnabled": true,
+     "defaultBreakEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "weekStart": "MONDAY",
+    "timeViewMode": "TIME_SENSITIVE_VIEW",
+    "whitelistedForAggregateView": false,
+    "workCapacity": "PT8H",
+    "overtimeCalculationPeriod": "DAILY",
+    "decimalFormat": false,
+    "durationFormat": "FULL",
+    "entityCreationPermissions": {
+     "whoCanCreateTasks": "EVERYONE",
+     "whoCanCreateProjectsAndClients": "ADMINS",
+     "whoCanCreateTags": "EVERYONE"
+    },
+    "projectLabel": "project",
+    "taskLabel": "task",
+    "customLabels": {
+     "projectGroupingLabel": "project",
+     "projectLabel": "project",
+     "taskLabel": "task"
+    },
+    "workingDays": [
+     "TUESDAY",
+     "THURSDAY",
+     "FRIDAY",
+     "MONDAY",
+     "WEDNESDAY"
+    ],
+    "isCostRateActive": true,
+    "expenseApprovalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "TEAM_MANAGER",
+      "ADMIN"
+     ]
+    },
+    "isProjectPublicByDefault": true
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "approval.before.state",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "status": "PENDING",
+     "page-size": "50"
+    }
+   },
+   "response": [
+    {
+     "status": {
+      "state": "PENDING",
+      "note": ""
+     }
+    }
+   ]
+  },
+  {
+   "case": "approval.omit.state",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000005",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "omitted": "state"
+   },
+   "readAs": "status.state"
+  },
+  {
+   "case": "approval.after.state",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "status": "PENDING",
+     "page-size": "50"
+    }
+   },
+   "response": [
+    {
+     "status": {
+      "state": "PENDING",
+      "note": ""
+     }
+    }
+   ]
+  }
+ ]
+}
