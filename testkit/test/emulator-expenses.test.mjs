@@ -103,15 +103,17 @@ test("unsupported expense bodies, references and dates stay unknown without cons
     const post = body => local.fetch(base, { method: "POST", body });
     const duplicate = form(fields);
     duplicate.append("userId", fields.userId);
-    const file = form(fields);
-    file.append("file", new globalThis.Blob(["bytes"]), "example.png");
+    const empty = form(fields);
+    empty.append("file", new globalThis.Blob([]), "example.png");
+    const text = form(fields);
+    text.append("file", "example.png");
     const redacted = { ...fields };
     delete redacted.notes;
     assert.equal(predictClockifyRequest({ method: "POST", path: base, body: redacted }, {
         workspaceId: local.workspaceId, role: local.role, userId: local.userId,
         settings: local.settings, recordedSettings: local.recordedSettings, seed: local.state,
     }).http, null);
-    for (const body of [duplicate, file, form(redacted), JSON.stringify(fields), form({ ...fields, notes: "" }),
+    for (const body of [duplicate, empty, text, form(redacted), JSON.stringify(fields), form({ ...fields, notes: "" }),
         form({ ...fields, notes: "x".repeat(3001) }), form({ ...fields, amount: "1.5" }),
         form({ ...fields, billable: true }), form({ ...fields, categoryId: "missing" }),
         form({ ...fields, userId: "missing" }), form({ ...fields, date: "2026-02-30T00:00:00Z" }),
@@ -160,7 +162,8 @@ test("edits require a notes change on the exact unlocked expense and no other fi
     for (const patch of [{ locked: true }, { fileId: "file" }, { projectId: "project" },
         { approvalStatus: "APPROVED" }, { invoiced: true }, { quantity: 2 }, { billable: true }]) {
         local.state.expenses[0] = { ...item, ...patch };
-        assert.equal((await local.fetch(path)).status, 501);
+        // A receipt is visible to a read; it still blocks edits and deletes.
+        assert.equal((await local.fetch(path)).status, patch.fileId ? 200 : 501);
         assert.equal((await edit(local, path, changed)).status, 501);
         assert.equal((await local.fetch(path, { method: "DELETE" })).status, 501);
         assert.deepEqual(local.state.expenses, [{ ...item, ...patch }]);
@@ -227,4 +230,22 @@ test("a receipt denial binds the file to the expense without simulating a succes
     assert.equal((await local.fetch(receipt)).status, 501);
     assert.equal((await local.fetch(path, { method: "DELETE" })).status, 501);
     assert.equal(local.state.expenses[0].fileId, fileId);
+});
+
+test("a receipt uploaded with an expense gets its own file ID and downloads as the uploaded bytes", async () => {
+    const local = createClockifyEmulator({ rateLimit: false });
+    const body = form(input(local));
+    body.append("file", new globalThis.Blob(["receipt bytes"], { type: "image/png" }), "receipt.png");
+    const response = await local.fetch(route(local), { method: "POST", body });
+    assert.equal(response.status, 201);
+    const item = await response.json();
+    assert.equal(typeof item.fileId, "string");
+    assert.notEqual(item.fileId, item.id);
+    const path = route(local) + "/" + item.id;
+    assert.equal((await local.fetch(path)).status, 200);
+    const download = await local.fetch(path + "/files/" + item.fileId);
+    assert.equal(download.status, 200);
+    assert.equal(download.headers.get("Content-Type"), "image/png");
+    assert.equal(await download.text(), "receipt bytes");
+    assert.equal((await local.fetch(path + "/files/" + "b".repeat(24))).status, 501);
 });

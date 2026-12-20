@@ -37,13 +37,26 @@ export function modelDecision(action, { role, plan, facts = {} }) {
 
 const has = value => value !== undefined && value !== null && value !== "";
 
+/** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
+export function settledDecision(route, request, local, settings) {
+    return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local);
+}
+
+/** An administrator's holiday that names no user, no group and not everyone is refused, as recorded. */
+function holidayDecision({ action }, { body }, { role }) {
+    if (action !== "holidays.create" || !administers(role) || !body || typeof body !== "object") return;
+    const empty = target => target === undefined || (Array.isArray(target?.ids) && target.ids.length === 0);
+    return body.everyoneIncludingNew === false && empty(body.users) && empty(body.userGroups) ?
+        { status: 400, code: 501 } : undefined;
+}
+
 /**
  * A new entry the caller records for themselves, with a usable project, task and tags. The model's outcome claims
  * carry no workspace settings, so its required-project, task, tag and description claims from different settings
  * overlap. Recorded writes settle them: a timer start never needs those fields, and a manual entry is refused
  * with 400 when a forced one is missing. Anything else is left to the model.
  */
-export function entryDecision({ action, params }, { body }, { state, userId }, settings) {
+function entryDecision({ action, params }, { body }, { state, userId }, settings) {
     if (!["timeEntries.create", "timeEntries.createForUser"].includes(action) || !body || typeof body !== "object") return;
     if (action === "timeEntries.createForUser" && params.userId !== userId) return;
     if (body.type !== undefined && body.type !== "REGULAR") return;

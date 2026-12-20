@@ -82,6 +82,9 @@ export function calendarFacts(action, params, request, ctx) {
     return control(action, params, request, ctx)?.facts;
 }
 
+// Holidays renamed since creation. Deleting one replies with only its ID and name, as recorded.
+const renamed = new WeakSet();
+
 export function calendarRequest(action, params, request, ctx) {
     const c = control(action, params, request, { ...ctx, seed: ctx.state });
     if (!c || c.none) return;
@@ -98,10 +101,12 @@ export function calendarRequest(action, params, request, ctx) {
         }
         if (verb === "delete") {
             rows.splice(rows.indexOf(current), 1);
+            if (holiday && renamed.has(current)) return { id: current.id, name: current.name };
             return holiday ? { ...current, automaticTimeEntryCreation: { enabled: false }, users: null, userGroups: null } : null;
         }
         if (verb === "updateStatus") current.archived = true;
         else current.name = request.body.name;
+        if (holiday) renamed.add(current);
         return current;
     };
 }

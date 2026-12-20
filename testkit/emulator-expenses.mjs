@@ -22,8 +22,10 @@ export async function expenseForm(bytes, contentType) {
     const data = await new Response(bytes, { headers: { "content-type": contentType } }).formData();
     const fields = Object.create(null);
     for (const [key, value] of data) {
-        if (typeof value !== "string" || Object.hasOwn(fields, key)) return;
-        fields[key] = value;
+        if (Object.hasOwn(fields, key)) return;
+        // A receipt arrives as one file part named "file"; every other part is text.
+        if (key === "file" ? typeof value === "string" || value.size === 0 : typeof value !== "string") return;
+        fields[key] = key === "file" ? { type: value.type, bytes: new Uint8Array(await value.arrayBuffer()) } : value;
     }
     if (fields.amount !== "1" || fields.billable !== "false" || !validNotes(fields.notes)) return;
     return { ...fields, amount: 1, billable: false };
@@ -41,16 +43,18 @@ export function expenseInput(verb, body, redacted = false) {
     const fields = ["amount", "billable", "categoryId", "userId", "date"];
     if (verb === "update") fields.push("changeFields");
     if (!redacted) fields.push("notes");
-    return body != null && fields.every(key => Object.hasOwn(body, key)) && only(body, fields) &&
+    return body != null && fields.every(key => Object.hasOwn(body, key)) &&
+        only(body, verb === "create" ? [...fields, "file"] : fields) && (body.file === undefined || body.file?.bytes instanceof Uint8Array) &&
         body.amount === 1 && body.billable === false && date(body.date) && nonempty(body.categoryId) &&
         nonempty(body.userId) && (redacted || validNotes(body.notes)) &&
         (verb !== "update" || body.changeFields === "NOTES");
 }
 
-function simpleTarget(item) {
+// A read also shows an expense with a receipt; no recording edits or deletes one.
+function simpleTarget(item, verb) {
     return only(item, ["id", "workspaceId", "userId", "categoryId", "date", "notes", "quantity", "billable",
         "projectId", "taskId", "fileId", "locked"]) && date(item.date) && item.quantity === 1 &&
-        item.fileId === null && (item.notes === undefined || validNotes(item.notes));
+        (item.fileId === null || (verb === "get" && nonempty(item.fileId))) && (item.notes === undefined || validNotes(item.notes));
 }
 
 export function expenseFacts(verb, params, request, { seed, settings, role }, redacted = false) {
@@ -81,7 +85,7 @@ export function expenseFacts(verb, params, request, { seed, settings, role }, re
             }
             return;
         }
-        if (!simpleTarget(target)) return;
+        if (!simpleTarget(target, verb)) return;
         facts.locked = false;
     }
     if (!noUnitPrice(one(seed.expenseCategories, target.categoryId), params.workspaceId)) return;
@@ -93,15 +97,21 @@ export function expenseFacts(verb, params, request, { seed, settings, role }, re
 export function expense({ verb, params, body }, { state, workspaceId, nextId }) {
     const rows = state.expenses;
     if (verb === "create") return () => {
-        const { userId, categoryId, date, notes, amount, billable } = body;
+        const { userId, categoryId, date, notes, amount, billable, file } = body;
         const item = { id: nextId(), workspaceId, userId, categoryId, date, notes, quantity: amount, billable,
-            projectId: null, taskId: null, fileId: null, locked: false };
+            projectId: null, taskId: null, fileId: file ? nextId() : null, locked: false };
+        if (file) (state.receipts ??= new Map()).set(item.fileId, file);
         rows.push(item);
         return item;
     };
     const index = rows.findIndex(item => item.id === params.expenseId);
     if (index < 0) return;
     if (verb === "get") return rows[index];
+    // A receipt download returns the uploaded file itself.
+    if (verb === "downloadReceipt") {
+        const receipt = rows[index].fileId === params.fileId ? state.receipts?.get(params.fileId) : undefined;
+        return receipt && new Blob([receipt.bytes], { type: receipt.type || "application/octet-stream" });
+    }
     if (verb === "update") return () => {
         rows[index] = { ...rows[index], notes: body.notes };
         return rows[index];
