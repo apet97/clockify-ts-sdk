@@ -12,7 +12,7 @@ import type { ClockifyApiClient } from "../src/index.js";
 import { assertNever } from "./assert-never.js";
 import { entryContext, type WorkspaceContext } from "./intent-guard.js";
 import { isRecord } from "./is-record.js";
-import { changeDiff, validateChange, type ChangeDiff } from "./plan-diff.js";
+import { changeDiff, freshnessView, validateChange, type ChangeDiff } from "./plan-diff.js";
 import { planDigest, snapshotJson } from "./plan-digest.js";
 import {
     finishMutation, inspectMutation, offerCandidate, reserveMutation, resolveMutation, type JournalRecord, type PlanJournal,
@@ -98,15 +98,12 @@ async function validatePlan(ws: Workspace, context: WorkspaceContext, plan: Work
     }
 }
 
-function reviewedDiff({ kind, request, before, changed }: PlannedChange): ChangeDiff {
-    return { kind, request, before, changed };
-}
-
 async function confirmFresh(
     client: ClockifyApiClient, workspaceId: string, item: PlannedChange,
 ): Promise<ChangeDiff> {
     const current = await changeDiff(client, workspaceId, item.change);
-    if (await planDigest(current) !== await planDigest(reviewedDiff(item))) {
+    // Compare only what the client controls: server-computed fields change with our own earlier writes.
+    if (await planDigest(freshnessView({ ...current, change: item.change })) !== await planDigest(freshnessView(item))) {
         throw new MutationPlanError("stale", "The source or proposed mutation changed. Review a new plan.", item.change.key);
     }
     return current;

@@ -175,6 +175,27 @@ export function previousPlanValues(item: ChangeDiff & { change: WorkspaceChange 
     return resources[resource].update.previous(item.before, item.changed);
 }
 
+/**
+ * The part of a diff that decides whether a reviewed plan is still current. A record's fields that
+ * its update cannot write (duration and other server aggregates, timestamps, hydrated names) are
+ * computed by Clockify and change as a side effect of other writes, including earlier steps of the
+ * same plan, so only the writable projection of the prior record is compared. A real edit of a
+ * writable field still changes this view, and the request built from it.
+ */
+export function freshnessView(item: ChangeDiff & { change: WorkspaceChange }): ChangeDiff {
+    const { kind, request, before, changed } = item;
+    if (!before) return { kind, request, before, changed };
+    const resource = resources[item.change.action.split(".")[0] as keyof Resources];
+    let writable: Json;
+    try {
+        writable = { id: before.id, ...resource.update.body(before) };
+    } catch {
+        // A record the update helper cannot project is compared whole.
+        writable = before;
+    }
+    return { kind, request, before: writable, changed };
+}
+
 /** Prepare one request using local validation and, for an update or deletion, a single scoped read. */
 export async function changeDiff(client: ClockifyApiClient, workspaceId: string, change: WorkspaceChange): Promise<ChangeDiff> {
     identifier(workspaceId, "workspaceId");
