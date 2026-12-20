@@ -36,6 +36,474 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.name",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting name was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/6",
+              "spec/evidence/recordings/clears-owner.json#rows/7",
+              "spec/evidence/recordings/clears-owner.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.type",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting type left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "type"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/10",
+              "spec/evidence/recordings/clears-owner.json#rows/11",
+              "spec/evidence/recordings/clears-owner.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "field": "type",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.allowedValues",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting allowedValues was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "allowedValues"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/14",
+              "spec/evidence/recordings/clears-owner.json#rows/15",
+              "spec/evidence/recordings/clears-owner.json#rows/16"
+            ]
+          }
+        ],
+        "value": {
+          "field": "allowedValues",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.description",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting description cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "description"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/18",
+              "spec/evidence/recordings/clears-owner.json#rows/19",
+              "spec/evidence/recordings/clears-owner.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "field": "description",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.placeholder",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting placeholder cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "placeholder"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/22",
+              "spec/evidence/recordings/clears-owner.json#rows/23",
+              "spec/evidence/recordings/clears-owner.json#rows/24"
+            ]
+          }
+        ],
+        "value": {
+          "field": "placeholder",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.onlyAdminCanEdit",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting onlyAdminCanEdit reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "onlyAdminCanEdit"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/26",
+              "spec/evidence/recordings/clears-owner.json#rows/27",
+              "spec/evidence/recordings/clears-owner.json#rows/28"
+            ]
+          }
+        ],
+        "value": {
+          "field": "onlyAdminCanEdit",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.status",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting status reset it to \"INACTIVE\".",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "status"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/30",
+              "spec/evidence/recordings/clears-owner.json#rows/31",
+              "spec/evidence/recordings/clears-owner.json#rows/32"
+            ]
+          }
+        ],
+        "value": {
+          "field": "status",
+          "onOmit": "reset",
+          "to": "INACTIVE"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.workspaceDefaultValue",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting workspaceDefaultValue cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "workspaceDefaultValue"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/34",
+              "spec/evidence/recordings/clears-owner.json#rows/35",
+              "spec/evidence/recordings/clears-owner.json#rows/36"
+            ]
+          }
+        ],
+        "value": {
+          "field": "workspaceDefaultValue",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.name.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting name was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/6",
+              "spec/evidence/recordings/clears-admin.json#rows/7",
+              "spec/evidence/recordings/clears-admin.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.type.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting type left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "type"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/10",
+              "spec/evidence/recordings/clears-admin.json#rows/11",
+              "spec/evidence/recordings/clears-admin.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "field": "type",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.allowedValues.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting allowedValues was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "allowedValues"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/14",
+              "spec/evidence/recordings/clears-admin.json#rows/15",
+              "spec/evidence/recordings/clears-admin.json#rows/16"
+            ]
+          }
+        ],
+        "value": {
+          "field": "allowedValues",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.description.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting description cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "description"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/18",
+              "spec/evidence/recordings/clears-admin.json#rows/19",
+              "spec/evidence/recordings/clears-admin.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "field": "description",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.placeholder.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting placeholder cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "placeholder"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/22",
+              "spec/evidence/recordings/clears-admin.json#rows/23",
+              "spec/evidence/recordings/clears-admin.json#rows/24"
+            ]
+          }
+        ],
+        "value": {
+          "field": "placeholder",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.onlyAdminCanEdit.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting onlyAdminCanEdit reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "onlyAdminCanEdit"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/26",
+              "spec/evidence/recordings/clears-admin.json#rows/27",
+              "spec/evidence/recordings/clears-admin.json#rows/28"
+            ]
+          }
+        ],
+        "value": {
+          "field": "onlyAdminCanEdit",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.status.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting status reset it to \"INACTIVE\".",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "status"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/30",
+              "spec/evidence/recordings/clears-admin.json#rows/31",
+              "spec/evidence/recordings/clears-admin.json#rows/32"
+            ]
+          }
+        ],
+        "value": {
+          "field": "status",
+          "onOmit": "reset",
+          "to": "INACTIVE"
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.omit.workspaceDefaultValue.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting workspaceDefaultValue cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "workspaceDefaultValue"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/34",
+              "spec/evidence/recordings/clears-admin.json#rows/35",
+              "spec/evidence/recordings/clears-admin.json#rows/36"
+            ]
+          }
+        ],
+        "value": {
+          "field": "workspaceDefaultValue",
+          "onOmit": "cleared"
+        }
       }
     ],
     "lag": [
@@ -66,6 +534,62 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateWorkspaceCustomField.input-name-length-251.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-251"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/106"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWorkspaceCustomField.input-name-length-251.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateWorkspaceCustomField.input-name-length-251.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-251"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Custom field name has to be between 2 and 250 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/106"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -82,10 +606,60 @@
       {
         "id": "updateWorkspaceCustomField.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-projects.json#rows/60",
+              "spec/evidence/recordings/repeats-projects.json#rows/61",
+              "spec/evidence/recordings/repeats-projects.json#rows/62",
+              "spec/evidence/recordings/repeats-projects.json#rows/63"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "updateWorkspaceCustomField.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/36",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/37",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/38",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/39"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

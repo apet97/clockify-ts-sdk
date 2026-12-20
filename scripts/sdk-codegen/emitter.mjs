@@ -360,7 +360,9 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         if (cause instanceof ClockifyApiError) throw cause;
         if (isBlockedRedirectError(cause) || cause instanceof ResponseTooLargeError) throw cause;
         if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);
-        throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
+        const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
+        if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        throw error;
     }
 }
 
@@ -635,6 +637,7 @@ const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");
+const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 
 function latch(target: unknown, key: symbol, value: unknown): void {
     if (typeof target !== "object" || target === null) return;
@@ -737,6 +740,8 @@ async function executeRequest<T>(
             });
         } catch (cause) {
             if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;
+            // A repeated write whose later attempt never connected may still have been applied by an earlier one.
+            if (!read && attempt > 0) latch(cause, AMBIGUOUS_WRITE, true);
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
             assertNotAborted(template.signal);
             if (!repeatable || !canRetry()) throw cause;

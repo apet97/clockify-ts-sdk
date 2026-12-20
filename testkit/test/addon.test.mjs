@@ -62,10 +62,13 @@ function claims(local, token) {
 
 function checkCredential(local, token) {
     const value = claims(local, token);
-    assert.equal(value.user, local.userId);
+    // A component token names the viewer; the installation token names the add-on's own user.
+    assert.equal(value.user, value.workspaceRole ? local.userId : local.addonUserId);
+    assert.notEqual(local.addonUserId, local.userId);
     for (const service of services) assert.ok(URL.canParse(value[service]));
-    assert.equal(value.backendUrl, local.backendUrl);
-    assert.equal(value.reportsUrl, local.reportsUrl);
+    const signed = url => local.backendUrl.startsWith("https://developer.clockify.me/") ? url.replace(/\/v1$/, "") : url;
+    assert.equal(value.backendUrl, signed(local.backendUrl));
+    assert.equal(value.reportsUrl, signed(local.reportsUrl));
     assert.equal(value.ptoUrl, local.ptoUrl);
     return value;
 }
@@ -77,7 +80,7 @@ test("each lifecycle signature is RS256, has no service claims and rejects a cha
     const settings = [{ id: "rate", name: "Rate", value: 0 }];
     const ids = { workspaceId: local.workspaceId, addonId: local.addonId };
     const original = local.authToken;
-    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl, addonUserId: local.userId },
+    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl, addonUserId: local.addonUserId },
         { status: "INACTIVE" }, { settings }, { asUser: local.userId }];
     const signatures = new Set();
     for (const [index, { type, path }] of lifecycle.entries()) {
@@ -201,7 +204,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
     const origin = new URL(manifest.baseUrl).origin;
     const body = { page: 2, items: ["one"] };
     const preferences = { theme: "DARK", language: "DE", timezone: "Europe/Belgrade" };
-    const defaults = { theme: "DEFAULT", language: "EN", timezone: "UTC", workspaceRole: "ADMIN" };
+    const defaults = { theme: "DEFAULT", language: "EN", timezone: undefined, workspaceRole: "ADMIN" };
     await local.sendFromComponent("/actions/save", { method: "POST", body, role: "member", ...preferences });
     await local.sendFromComponent("actions/save", { method: "POST" });
     await local.sendFromComponent("/views/current");
@@ -224,6 +227,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
         tokens.add(token);
     }
     assert.equal(tokens.size, 3);
+    assert.equal(Object.hasOwn(fromBase64(requests[2].headers.get("x-addon-token").split(".")[1]), "timezone"), false);
 });
 
 test("a viewer role applies to one token and invalid component requests fail before dispatch", async () => {
@@ -258,13 +262,14 @@ test("a viewer can be another roster member, and a stranger is refused before di
 
 test("global, regional and developer credentials select the documented service paths", async () => {
     const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
-        [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];
-    for (const [options, host, reportsUrl] of cases) {
+        [{ region: "use2" }, "use2"], [{ developer: true }, "developer", undefined, ""]];
+    for (const [options, host, reportsUrl, version = "/v1"] of cases) {
         const { local } = capture(options);
         const api = "https://" + host + ".clockify.me";
         const credential = checkCredential(local, local.authToken);
-        assert.equal(credential.backendUrl, api + "/api/v1");
-        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report/v1");
+        // developer.clockify.me signs its service URLs without /v1 (spec/evidence/recordings/addon-token.json).
+        assert.equal(credential.backendUrl, api + "/api" + version);
+        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report" + version);
         assert.equal((await call(local, "")).status, 200);
     }
 });
@@ -515,7 +520,13 @@ test("a project write fans out only to the registered paths and each path has it
     for (const [index, request] of requests.slice(1).entries()) {
         assert.equal(request.headers.get("clockify-signature"), webhooks[index].authToken);
         assert.equal(new URL(request.url).pathname, webhooks[index].path);
-        assert.deepEqual(await request.json(), project);
+        // The delivery keeps every field of the reply and adds the ones recorded on live NEW_PROJECT deliveries.
+        const { memberships, ...delivered } = await request.json();
+        const { memberships: replied, ...reply } = project;
+        assert.deepEqual({ ...delivered, ...reply }, delivered);
+        assert.deepEqual(memberships.map(row => row.userId), replied.map(row => row.userId));
+        assert.equal(delivered.timeEstimate.type, "AUTO");
+        assert.deepEqual(memberships[0].membershipTypeOrDefault, "PROJECT");
     }
     await assert.rejects(local.sendWebhook("NEW_PROJECT", project), /path/);
     await local.sendWebhook("NEW_PROJECT", project, { path: "/two" });
@@ -981,7 +992,7 @@ test("expense, assignment and invoice events use the stored record even for empt
     const path = "/expenses/" + created.id;
     const [updated] = await commit(path, expense("PUT", "Train"), "EXPENSE_UPDATED");
     const [deleted] = await commit(path, { method: "DELETE" }, "EXPENSE_DELETED");
-    assert.equal(deleted.expenseId, created.id);
+    assert.equal(deleted.id, created.id);
     assert.equal(deleted.notes, "Train");
     assert.deepEqual(deleted, updated);
 
@@ -990,7 +1001,7 @@ test("expense, assignment and invoice events use the stored record even for empt
     const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z", note: project.name };
     const [draft] = await commit(base, write({ ...period, userId: local.userId, projectId: project.id,
         recurringAssignment: { repeat: false, weeks: 1 }, hoursPerDay: 1 }), "ASSIGNMENT_CREATED");
-    const target = base + "/" + draft.assignmentId;
+    const target = base + "/" + draft.id;
     const [saved] = await commit(target, write({ ...period, seriesUpdateOption: "THIS_ONE", hoursPerDay: 2 }, "PATCH"), "ASSIGNMENT_UPDATED");
     const [removed] = await commit(target + "?seriesUpdateOption=THIS_ONE", { method: "DELETE" }, "ASSIGNMENT_DELETED");
     assert.deepEqual(removed, saved);
@@ -1000,6 +1011,9 @@ test("expense, assignment and invoice events use the stored record even for empt
         issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z" };
     const [invoice] = await commit("/invoices", write(input), "NEW_INVOICE");
     assert.equal(invoice.number, input.number);
+    // Recorded live: invoice deliveries name no workspace and no client name.
+    assert.equal(Object.hasOwn(invoice, "workspaceId"), false);
+    assert.equal(Object.hasOwn(invoice, "clientName"), false);
     await commit("/invoices/" + invoice.id, write({ ...input, note: "Local review" }, "PUT"), "INVOICE_UPDATED");
 });
 
@@ -1034,6 +1048,86 @@ test("each automatic named record and user delivery decodes as the event on its 
     assert.equal(user.id, id);
 });
 
+test("app-only changes and time-off writes deliver decodable payloads in the recorded shapes", async () => {
+    const events = ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED", "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_UPDATED",
+        "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_STARTED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN",
+        "BALANCE_UPDATED", "USERS_INVITED_TO_WORKSPACE", "USER_JOINED_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE",
+        "USER_ACTIVATED_ON_WORKSPACE", "USER_EMAIL_CHANGED", "USER_DELETED_FROM_WORKSPACE", "LIMITED_USERS_ADDED_TO_WORKSPACE",
+        "TIME_ENTRY_SPLIT", "TIME_ENTRY_RESTORED", "TIME_ENTRY_DELETED"];
+    const local = emulateAddon({ manifest: { key, webhooks: events.map(event => ({ event, path: "/" })) },
+        rateLimit: false, decisions: "model", handler: async request => {
+            seen.push([request.headers.get("clockify-webhook-event-type"), await request.json()]);
+            return new Response(null, { status: 200 });
+        } });
+    const seen = [];
+    const rest = async (path, init) => {
+        const response = await local.fetch(root(local) + path, init);
+        assert.ok(response.ok, path + " returned " + response.status);
+        return response.status === 204 ? null : response.json();
+    };
+    try {
+        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
+        const { record: approval } = await local.act("approvals.submit");
+        await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
+        const policy = await rest("/time-off/policies", write({ name: "Leave", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
+        const leave = period => rest("/time-off/policies/" + policy.id + "/requests", write({ timeOffPeriod: { period } }));
+        const approved = await leave({ start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" });
+        await local.act("timeOff.update", { requestId: approved.id, note: "Trip" });
+        await local.act("timeOff.changeTimeOffRequestStatus", { requestId: approved.id, status: "APPROVED" });
+        await local.act("timeOff.start", { requestId: approved.id });
+        const rejected = await leave({ start: "2027-01-04T00:00:00Z", end: "2027-01-04T00:00:00Z" });
+        await local.act("timeOff.changeTimeOffRequestStatus", { requestId: rejected.id, status: "REJECTED" });
+        const withdrawn = await leave({ start: "2027-01-05T00:00:00Z", end: "2027-01-05T00:00:00Z" });
+        await rest("/time-off/policies/" + policy.id + "/requests/" + withdrawn.id, { method: "DELETE" });
+        await rest("/time-off/balance/policy/" + policy.id, write({ userIds: [local.userId], value: 3, note: "Carry-over" }, "PATCH"));
+        const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
+        await local.act("workspaces.joinUser", { userId: invited.id });
+        await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "INACTIVE" });
+        await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "ACTIVE" });
+        await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
+        await local.act("workspaces.removeMember", { userId: invited.id });
+        await local.act("workspaces.addLimitedUsers", { names: ["Kiosk"] });
+        const { record: halves } = await local.act("timeEntries.split", { timeEntryId: entry.id });
+        assert.deepEqual(halves.map(row => row.timeInterval.duration), ["PT30M", "PT30M"]);
+        await rest("/time-entries/" + entry.id, { method: "DELETE" });
+        await local.act("timeEntries.restore", { timeEntryId: entry.id });
+        assert.ok(local.state.entries.some(row => row.id === entry.id));
+        await assert.rejects(local.act("timeEntries.restore", { timeEntryId: entry.id }), /Unknown deleted record/);
+        await assert.rejects(local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "DONE" }), /Supply a state/);
+        assert.deepEqual(seen.map(([event]) => event), ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED",
+            "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_UPDATED", "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_STARTED",
+            "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_WITHDRAWN", "BALANCE_UPDATED",
+            "USERS_INVITED_TO_WORKSPACE", "USER_JOINED_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE", "USER_ACTIVATED_ON_WORKSPACE",
+            "USER_EMAIL_CHANGED", "USER_DELETED_FROM_WORKSPACE", "LIMITED_USERS_ADDED_TO_WORKSPACE", "TIME_ENTRY_SPLIT",
+            "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED"]);
+        for (const [event, payload] of seen) {
+            const named = Object.hasOwn(payload, "workspaceId") ? { workspaceId: local.workspaceId } : {};
+            assert.ok(decodeWebhookPayload(event, payload, named).ok, event + " " + JSON.stringify(payload));
+        }
+        const byEvent = Object.fromEntries(seen);
+        // Field for field against the live deliveries recorded for the same events.
+        for (const event of ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED", "TIME_OFF_REQUESTED",
+            "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN", "BALANCE_UPDATED",
+            "USER_ACTIVATED_ON_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE"]) {
+            const file = event.toLowerCase().replaceAll("_", "-") + ".json";
+            const { payload: live } = JSON.parse(readFileSync(new URL("../../spec/evidence/webhook-deliveries/" + file, import.meta.url)));
+            const keys = value => Object.keys(value).sort();
+            assert.deepEqual(keys(byEvent[event]), keys(live), event);
+            for (const nested of ["status", "owner", "creator", "timeOffPeriod"]) {
+                if (live[nested]) assert.deepEqual(keys(byEvent[event][nested]), keys(live[nested]), event + "." + nested);
+            }
+        }
+        assert.equal(Object.hasOwn(byEvent.USER_DEACTIVATED_ON_WORKSPACE, "workspaceId"), false);
+        assert.match(byEvent.BALANCE_UPDATED.value, /^\+3d$/);
+        assert.equal(byEvent.USER_EMAIL_CHANGED.oldEmail, "new@example.com");
+        assert.equal(byEvent.TIME_OFF_REQUEST_APPROVED.status.changedByUserId, local.userId);
+        assert.deepEqual(byEvent.USERS_INVITED_TO_WORKSPACE.invitedUserEmails, ["new@example.com"]);
+        await assert.rejects(local.act("tags.create"), /Choose a change/);
+    } finally {
+        await local.close();
+    }
+});
+
 test("currency and time zone switches change the workspace, the caller profile and the viewer token", async () => {
     const local = emulateAddon({ manifest, currency: "EUR", timeZone: "Europe/Belgrade" });
     try {
@@ -1048,7 +1142,9 @@ test("currency and time zone switches change the workspace, the caller profile a
             return new Response(null, { status: 204 });
         } });
         await spy.sendComponent();
-        assert.equal(fromBase64(viewer.split(".")[1]).timezone, "Asia/Tokyo");
+        // Measured: a component token carries no timezone claim; the zone lives in the user's settings.
+        assert.equal(Object.hasOwn(fromBase64(viewer.split(".")[1]), "timezone"), false);
+        assert.equal(spy.state.users.find(user => user.id === spy.userId).settings.timeZone, "Asia/Tokyo");
         await spy.close();
     } finally {
         await local.close();

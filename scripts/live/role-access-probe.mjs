@@ -8,21 +8,24 @@ const SERVER_ERROR_RETRY_MS = 5_000;
 const RESENT_METHODS = new Set(["GET", "HEAD"]);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const API = "https://api.clockify.me/api/v1";
-const REPORTS = "https://reports.api.clockify.me/v1";
+let API = "https://api.clockify.me/api/v1";
+let REPORTS = "https://reports.api.clockify.me/v1";
+/** The developer workspace answers on developer.clockify.me, the role-test workspace on the production hosts. */
+export const DEVELOPER_HOSTS = Object.freeze({ api: "https://developer.clockify.me/api/v1", reports: "https://developer.clockify.me/report/v1" });
 const W = "/workspaces/{workspaceId}";
 export const FIXTURE_PREFIX = "zz-roleprobe";
 
-export const ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
+export const ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager", "admin"]);
 /** The manager account is a project manager; the team manager is an account of its own, team manager of all users. */
 export const ROLE_KEYS = Object.freeze({
     owner: "CLOCKIFY_OWNER_API_KEY",
     member: "CLOCKIFY_MEMBER_API_KEY",
     project_manager: "CLOCKIFY_MANAGER_API_KEY",
     team_manager: "CLOCKIFY_TEAM_MANAGER_API_KEY",
+    admin: "CLOCKIFY_ADMIN_API_KEY",
 });
-const ACCOUNT = Object.freeze({ owner: "owner", member: "member", project_manager: "manager", team_manager: "team_manager" });
-const OTHER = Object.freeze({ owner: "member", member: "manager", project_manager: "member", team_manager: "member" });
+const ACCOUNT = Object.freeze({ owner: "owner", member: "member", project_manager: "manager", team_manager: "team_manager", admin: "admin" });
+const OTHER = Object.freeze({ owner: "member", member: "manager", project_manager: "member", team_manager: "member", admin: "member" });
 
 /**
  * A profile is a state of the workspace settings. The switches are set in the web app before the run; the probe only
@@ -126,6 +129,9 @@ export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, bud
         }
     }
     async function request(url, init, meta) {
+        // A shared settings lock (CLOCKIFY_SETTINGS_LOCK) pauses writes while another run changes workspace settings.
+        const lock = process.env.CLOCKIFY_SETTINGS_LOCK;
+        while (lock && (init?.method ?? "GET") !== "GET" && fs.existsSync(lock)) await sleep(1000);
         let response = await attempt(url, init, meta);
         if (!retryServerError || !RESENT_METHODS.has(init?.method ?? "GET")) {
             if (response === null) throw new ProbeStop("network_error");
@@ -1373,8 +1379,8 @@ export function groupsOf(profile) {
 }
 
 const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
-const OWN_WEEK = { owner: "2024-01-21", member: "2024-01-07", manager: "2024-01-14", team_manager: "2024-01-28" };
-const FIXTURE_WEEK = { owner: "2024-02-18", member: "2024-02-04", manager: "2024-02-11", team_manager: "2024-02-25" };
+const OWN_WEEK = { owner: "2024-01-21", member: "2024-01-07", manager: "2024-01-14", team_manager: "2024-01-28", admin: "2024-03-10" };
+const FIXTURE_WEEK = { owner: "2024-02-18", member: "2024-02-04", manager: "2024-02-11", team_manager: "2024-02-25", admin: "2024-03-17" };
 const weekOf = (sunday, weekStart) => at(sunday, Math.max(0, WEEK_DAYS.indexOf(weekStart)), 0).slice(0, 10);
 
 const readPin = (name) => JSON.parse(fs.readFileSync(path.join(root, "spec/evidence", name), "utf8"));
@@ -1384,17 +1390,18 @@ const readPin = (name) => JSON.parse(fs.readFileSync(path.join(root, "spec/evide
  * format of the evidence sandbox's pin. Any other workspace stops the run here, before the first request, whatever the
  * ACK and the keys say; rolePin is for tests.
  */
-export function readEnvironment(env, { rolePin = readPin("role-test-workspace-fingerprint.json") } = {}) {
+export function readEnvironment(env, { rolePin = readPin("role-test-workspace-fingerprint.json"), developerPin = readPin("developer-workspace-fingerprint.json") } = {}) {
     const workspaceId = (env.CLOCKIFY_ROLES_WORKSPACE_ID ?? "").trim();
     if (!/^[0-9a-f]{24}$/.test(workspaceId)) throw new ProbeStop("workspace_id_missing");
     const digest = createHash("sha256").update(workspaceId).digest("hex");
-    if (JSON.stringify(readPin("live-sandbox-fingerprint.json")).includes(digest)) throw new ProbeStop("this_is_the_live_evidence_sandbox");
-    if (rolePin?.algorithm !== "sha256" || !/^[0-9a-f]{64}$/.test(rolePin?.workspaceIdSha256 ?? "") || rolePin.workspaceIdSha256 !== digest) throw new ProbeStop("not_the_pinned_role_test_workspace");
+    const developer = developerPin?.algorithm === "sha256" && developerPin.workspaceIdSha256 === digest;
+    if (!developer && JSON.stringify(readPin("live-sandbox-fingerprint.json")).includes(digest)) throw new ProbeStop("this_is_the_live_evidence_sandbox");
+    if (!developer && (rolePin?.algorithm !== "sha256" || !/^[0-9a-f]{64}$/.test(rolePin?.workspaceIdSha256 ?? "") || rolePin.workspaceIdSha256 !== digest)) throw new ProbeStop("not_the_pinned_role_test_workspace");
     if (env.CLOCKIFY_ROLE_PROBE_ACK !== "1") throw new ProbeStop("set_CLOCKIFY_ROLE_PROBE_ACK_to_1");
     const keys = {};
     for (const [role, name] of Object.entries(ROLE_KEYS)) keys[ACCOUNT[role]] = (env[name] ?? "").trim();
     if (!keys.owner) throw new ProbeStop("owner_key_missing");
-    return { workspaceId, keys };
+    return { workspaceId, keys, developer };
 }
 
 const GLOBAL_ROUTE = /^\/(user|workspaces|shared-reports\/\{id\})$/;
@@ -1435,7 +1442,8 @@ async function setup({ call, workspaceId, state }) {
     const workspaces = need(await call("GET", "/workspaces", { as: "owner" }), "workspaces");
     const workspace = workspaces.find((row) => row.id === workspaceId);
     if (!workspace) throw new ProbeStop("workspace_not_found");
-    state.plan = workspace.featureSubscriptionType ?? null;
+    // The model's plan vocabulary: ENTERPRISE_YEAR_2021 is ENTERPRISE.
+    state.plan = workspace.featureSubscriptionType?.split("_")[0] ?? null;
     state.weekStart = workspace.workspaceSettings?.weekStart ?? "MONDAY";
     state.approvalPeriod = workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY";
     const tagName = FIXTURE_PREFIX + " " + state.run;
@@ -1466,7 +1474,7 @@ async function setup({ call, workspaceId, state }) {
         "policy",
     ).id;
     save();
-    for (const account of ["member", "manager", "team_manager", "owner"].filter((name) => state.users[name])) {
+    for (const account of ["member", "manager", "team_manager", "admin", "owner"].filter((name) => state.users[name])) {
         const week = weekOf(FIXTURE_WEEK[account], state.weekStart);
         fx.entries[account] = need(
             await call("POST", W + "/user/" + state.users[account] + "/time-entries", {
@@ -1751,7 +1759,8 @@ async function main() {
     }
     const stateFile = option(args, "state");
     if (!stateFile) throw new ProbeStop("state_file_missing", "\n" + USAGE);
-    const { workspaceId, keys } = readEnvironment(process.env);
+    const { workspaceId, keys, developer } = readEnvironment(process.env);
+    if (developer) ({ api: API, reports: REPORTS } = DEVELOPER_HOSTS);
     const state = openState(stateFile);
     const role = option(args, "role") ?? "owner";
     const profile = option(args, "profile") ?? "a";
@@ -1767,7 +1776,7 @@ async function main() {
             if (state.fixtures?.policy) throw new ProbeStop("fixtures_exist");
             state.run = Math.random().toString(36).slice(2, 7);
             state.users = {};
-            for (const account of ["owner", "member", "manager", "team_manager"].filter((name) => keys[name])) {
+            for (const account of ["owner", "member", "manager", "team_manager", "admin"].filter((name) => keys[name])) {
                 const who = need(await call("GET", "/user", { as: account }), "user");
                 if (who.activeWorkspace !== workspaceId) throw new ProbeStop("wrong_active_workspace", account);
                 state.users[account] = who.id;

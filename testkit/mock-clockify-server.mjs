@@ -1190,6 +1190,11 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
             if (rest.length === 1 && method === "POST") {
                 const body = await readBody(req);
+                // A second create with a taken name and no client on either is refused (spec/evidence/recordings/repeats-projects.json).
+                // The answer under a client was not recorded and is left unmodelled.
+                if (!body.clientId && state.projects.some((item) => item.name === body.name && !item.clientId)) {
+                    return refuse(400, { message: body.name + " project for client  already exists.", code: 501 }, "project.create", "repeat_name");
+                }
                 return answer("project.create", () => {
                     const { isPublic, ...fields } = body;
                     const projectId = nextId();
@@ -1304,6 +1309,8 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
             if (method === "POST") {
                 const body = await readBody(req);
+                // A second create with a taken name is refused (spec/evidence/recordings/repeats-core.json).
+                if (state.tags.some((item) => item.name === body.name)) return refuse(400, { message: "Tag with name '" + body.name + "' already exists", code: 501 }, "tag.create", "repeat_name");
                 return answer("tag.create", () => {
                     const record = { id: nextId(), name: body.name ?? "Mock Tag", workspaceId, archived: false };
                     state.tags.push(record);
@@ -1322,6 +1329,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
             if (method === "POST") {
                 const body = await readBody(req);
+                if (state.clients.some((item) => item.name === body.name)) return refuse(400, { message: "Client with name '" + body.name + "' already exists", code: 501 }, "client.create", "repeat_name");
                 return answer("client.create", () => {
                     const record = { ...state.clients[0], ...body, id: nextId(), archived: false };
                     state.clients.push(record);
@@ -2025,6 +2033,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         if (resource === "user-groups" && method !== "GET") {
             const body = method === "DELETE" ? {} : await readBody(req);
             if (rest.length === 1 && method === "POST") {
+                if (state.groups.some((item) => item.name === body.name)) return refuse(400, { message: "User group with name '" + body.name + "' already exists", code: 501 }, "group.create", "repeat_name");
                 return answer("group.create", () => {
                     const record = { id: nextId(), name: body.name ?? "Mock Group", workspaceId, userIds: [] };
                     state.groups.push(record);

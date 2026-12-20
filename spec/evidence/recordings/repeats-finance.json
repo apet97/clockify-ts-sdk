@@ -1,0 +1,1735 @@
+{
+ "description": "The same write sent twice on developer.clockify.me with one owner API key (batch finance). Rows repeat.<label>.first and .second are identical requests; .after-first and .after-second read the affected state after each (a count of marked records or a hash of the record). Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:54:01.282Z",
+ "producer": "scripts/live/repeat-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "unchanged": true,
+   "lockSeen": false,
+   "before": {
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "currencies": [
+     {
+      "code": "USD",
+      "id": "000000000000000000000002",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "workspaceSettings": {
+     "activeBillableHours": true,
+     "adminOnlyPages": [],
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "auditLogSettings": {
+      "auditEnabled": false,
+      "clientAuditing": false,
+      "clientStartedRecording": null,
+      "expensesAuditing": false,
+      "expensesStartedRecording": null,
+      "projectAuditing": false,
+      "projectStartedRecording": null,
+      "tagAuditing": false,
+      "tagStartedRecording": null,
+      "timeEntryAuditing": false,
+      "timeEntryStartedRecording": null
+     },
+     "automaticLock": null,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "canManagerEditUsersTime": false,
+     "canManagerLaunchKiosk": false,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "companyAddress": "",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "decimalFormat": false,
+     "defaultBillableProjects": true,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE",
+      "whoCanCreateTasks": "EVERYONE"
+     },
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "expensesEnabled": true,
+     "favoriteEntriesEnabled": false,
+     "forceDescription": false,
+     "forceProjects": true,
+     "forceTags": false,
+     "forceTasks": false,
+     "highResolutionScreenshots": false,
+     "invoicingEnabled": true,
+     "isCostRateActive": true,
+     "isProjectPublicByDefault": true,
+     "kioskAuthType": null,
+     "kioskAutologinEnabled": false,
+     "kioskEnabled": false,
+     "kioskPhotoCaptureEnabled": false,
+     "kioskProjectsAndTasksEnabled": false,
+     "locationsEnabled": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeeBillableRates": true,
+     "onlyAdminsSeeDashboard": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "overtimeCalculationPeriod": "DAILY",
+     "projectFavorites": true,
+     "projectGroupingLabel": "CLIENT",
+     "projectLabel": "project",
+     "projectPickerSpecialFilter": false,
+     "round": {
+      "minutes": "15",
+      "round": "Round to nearest"
+     },
+     "schedulingEnabled": true,
+     "schedulingSettings": {
+      "canSeeBillableAndCostAmount": false,
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS"
+     },
+     "screenshotsEnabled": false,
+     "taskBillableEnabled": false,
+     "taskLabel": "task",
+     "taskRateEnabled": false,
+     "timeApprovalEnabled": true,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "timeRoundingInReports": false,
+     "timeTrackingMode": "DEFAULT",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "trackTimeDownToSecond": true,
+     "weekStart": "MONDAY",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ]
+    }
+   },
+   "after": {
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "currencies": [
+     {
+      "code": "USD",
+      "id": "000000000000000000000002",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "workspaceSettings": {
+     "activeBillableHours": true,
+     "adminOnlyPages": [],
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "auditLogSettings": {
+      "auditEnabled": false,
+      "clientAuditing": false,
+      "clientStartedRecording": null,
+      "expensesAuditing": false,
+      "expensesStartedRecording": null,
+      "projectAuditing": false,
+      "projectStartedRecording": null,
+      "tagAuditing": false,
+      "tagStartedRecording": null,
+      "timeEntryAuditing": false,
+      "timeEntryStartedRecording": null
+     },
+     "automaticLock": null,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "canManagerEditUsersTime": false,
+     "canManagerLaunchKiosk": false,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "companyAddress": "",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "decimalFormat": false,
+     "defaultBillableProjects": true,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE",
+      "whoCanCreateTasks": "EVERYONE"
+     },
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "expensesEnabled": true,
+     "favoriteEntriesEnabled": false,
+     "forceDescription": false,
+     "forceProjects": true,
+     "forceTags": false,
+     "forceTasks": false,
+     "highResolutionScreenshots": false,
+     "invoicingEnabled": true,
+     "isCostRateActive": true,
+     "isProjectPublicByDefault": true,
+     "kioskAuthType": null,
+     "kioskAutologinEnabled": false,
+     "kioskEnabled": false,
+     "kioskPhotoCaptureEnabled": false,
+     "kioskProjectsAndTasksEnabled": false,
+     "locationsEnabled": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeeBillableRates": true,
+     "onlyAdminsSeeDashboard": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "overtimeCalculationPeriod": "DAILY",
+     "projectFavorites": true,
+     "projectGroupingLabel": "CLIENT",
+     "projectLabel": "project",
+     "projectPickerSpecialFilter": false,
+     "round": {
+      "minutes": "15",
+      "round": "Round to nearest"
+     },
+     "schedulingEnabled": true,
+     "schedulingSettings": {
+      "canSeeBillableAndCostAmount": false,
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS"
+     },
+     "screenshotsEnabled": false,
+     "taskBillableEnabled": false,
+     "taskLabel": "task",
+     "taskRateEnabled": false,
+     "timeApprovalEnabled": true,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "timeRoundingInReports": false,
+     "timeTrackingMode": "DEFAULT",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "trackTimeDownToSecond": true,
+     "weekStart": "MONDAY",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ]
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "repeat.category.create.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-category",
+     "hasUnitPrice": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "repeat.category.create.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-category",
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.category.create.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-category",
+     "hasUnitPrice": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Category with name 'zz-measure-m-repeat-finance-mxwdushk-category' already exists"
+   }
+  },
+  {
+   "case": "repeat.category.create.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-category",
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.category.update.first",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-category-b",
+     "hasUnitPrice": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "repeat.category.update.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "hash": "33d84c54aa8b1002"
+   }
+  },
+  {
+   "case": "repeat.category.update.second",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-category-b",
+     "hasUnitPrice": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "repeat.category.update.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "hash": "33d84c54aa8b1002"
+   }
+  },
+  {
+   "case": "setup.project",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-project",
+     "isPublic": false,
+     "billable": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "repeat.expense.create.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "form": {
+     "amount": "12.5",
+     "categoryId": "000000000000000000000002",
+     "date": "2019-05-02T00:00:00Z",
+     "userId": "000000000000000000000004",
+     "projectId": "000000000000000000000003",
+     "notes": "zz-measure-m-repeat-finance-mxwdushk",
+     "file": "{file}"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "repeat.expense.create.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000004",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 0
+   }
+  },
+  {
+   "case": "repeat.expense.create.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "form": {
+     "amount": "12.5",
+     "categoryId": "000000000000000000000002",
+     "date": "2019-05-02T00:00:00Z",
+     "userId": "000000000000000000000004",
+     "projectId": "000000000000000000000003",
+     "notes": "zz-measure-m-repeat-finance-mxwdushk",
+     "file": "{file}"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "repeat.expense.create.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000004",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 0
+   }
+  },
+  {
+   "case": "repeat.expense.update.first",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005",
+    "form": {
+     "amount": "15",
+     "categoryId": "000000000000000000000002",
+     "date": "2019-05-02T00:00:00Z",
+     "userId": "000000000000000000000004",
+     "projectId": "000000000000000000000003",
+     "notes": "zz-measure-m-repeat-finance-mxwdushk",
+     "changeFields": "AMOUNT",
+     "file": "{file}"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "repeat.expense.update.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005"
+   },
+   "response": {
+    "hash": "3780f41c474760aa"
+   }
+  },
+  {
+   "case": "repeat.expense.update.second",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005",
+    "form": {
+     "amount": "15",
+     "categoryId": "000000000000000000000002",
+     "date": "2019-05-02T00:00:00Z",
+     "userId": "000000000000000000000004",
+     "projectId": "000000000000000000000003",
+     "notes": "zz-measure-m-repeat-finance-mxwdushk",
+     "changeFields": "AMOUNT",
+     "file": "{file}"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "repeat.expense.update.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005"
+   },
+   "response": {
+    "hash": "3780f41c474760aa"
+   }
+  },
+  {
+   "case": "repeat.expense.delete.first",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005"
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.expense.delete.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005"
+   },
+   "response": {
+    "absent": true,
+    "code": 501,
+    "message": "Expense doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "repeat.expense.delete.second",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000005' not found"
+   }
+  },
+  {
+   "case": "repeat.expense.delete.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005"
+   },
+   "response": {
+    "absent": true,
+    "code": 501,
+    "message": "Expense doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "repeat.category.archive.first",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002/status",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "repeat.category.archive.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "hash": "02f0033a1afb0e99"
+   }
+  },
+  {
+   "case": "repeat.category.archive.second",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002/status",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "repeat.category.archive.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "hash": "02f0033a1afb0e99"
+   }
+  },
+  {
+   "case": "repeat.category.delete.first",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002"
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.category.delete.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "hash": "4f53cda18c2baa0c"
+   }
+  },
+  {
+   "case": "repeat.category.delete.second",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "repeat.category.delete.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "200",
+     "archived": ""
+    }
+   },
+   "response": {
+    "hash": "4f53cda18c2baa0c"
+   }
+  },
+  {
+   "case": "setup.client",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-client"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "repeat.invoice.create.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "t-finance-mxwdushk-1",
+     "issuedDate": "2026-12-01T00:00:00Z",
+     "dueDate": "2026-12-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.create.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.invoice.create.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "t-finance-mxwdushk-1",
+     "issuedDate": "2026-12-01T00:00:00Z",
+     "dueDate": "2026-12-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000009"
+   }
+  },
+  {
+   "case": "repeat.invoice.create.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 2
+   }
+  },
+  {
+   "case": "repeat.invoice.update.first",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008",
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "t-finance-mxwdushk-1",
+     "issuedDate": "2026-12-01T00:00:00Z",
+     "dueDate": "2026-12-31T00:00:00Z",
+     "taxPercent": 10,
+     "tax2Percent": 0,
+     "discountPercent": 0,
+     "note": "zz-measure-m-repeat-finance-mxwdushk",
+     "subject": "zz-measure-m-repeat-finance-mxwdushk"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.update.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "5399877b35c49d6c"
+   }
+  },
+  {
+   "case": "repeat.invoice.update.second",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008",
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "t-finance-mxwdushk-1",
+     "issuedDate": "2026-12-01T00:00:00Z",
+     "dueDate": "2026-12-31T00:00:00Z",
+     "taxPercent": 10,
+     "tax2Percent": 0,
+     "discountPercent": 0,
+     "note": "zz-measure-m-repeat-finance-mxwdushk",
+     "subject": "zz-measure-m-repeat-finance-mxwdushk"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.update.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "5399877b35c49d6c"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-add.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/items",
+    "body": {
+     "applyTaxes": "NONE",
+     "description": "zz-measure-m-repeat-finance-mxwdushk",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 1000
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-add.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "b7ea09acefb1fb57"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-add.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/items",
+    "body": {
+     "applyTaxes": "NONE",
+     "description": "zz-measure-m-repeat-finance-mxwdushk",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 1000
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-add.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "51327ac47721def7"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-delete.first",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/items/1"
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-delete.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "b7ea09acefb1fb57"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-delete.second",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/items/1"
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.item-delete.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "5399877b35c49d6c"
+   }
+  },
+  {
+   "case": "repeat.invoice.import.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/items/import",
+    "body": {
+     "from": "2019-04-01T00:00:00Z",
+     "to": "2019-04-30T23:59:59Z",
+     "importExpenses": false,
+     "projectFilter": {
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "contains": "CONTAINS",
+      "status": "ALL"
+     },
+     "timeEntryGroupType": "SINGLE_ITEM"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.import.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "5399877b35c49d6c"
+   }
+  },
+  {
+   "case": "repeat.invoice.import.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/items/import",
+    "body": {
+     "from": "2019-04-01T00:00:00Z",
+     "to": "2019-04-30T23:59:59Z",
+     "importExpenses": false,
+     "projectFilter": {
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "contains": "CONTAINS",
+      "status": "ALL"
+     },
+     "timeEntryGroupType": "SINGLE_ITEM"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.import.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "5399877b35c49d6c"
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-add.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments",
+    "body": {
+     "amount": 100,
+     "note": "zz-measure-m-repeat-finance-mxwdushk",
+     "paymentDate": "2026-12-02T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-add.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments",
+    "query": {
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-add.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments",
+    "body": {
+     "amount": 100,
+     "note": "zz-measure-m-repeat-finance-mxwdushk",
+     "paymentDate": "2026-12-02T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-add.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments",
+    "query": {
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 2
+   }
+  },
+  {
+   "case": "setup.payments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments",
+    "query": {
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 2,
+    "ids": [
+     "000000000000000000000010",
+     "000000000000000000000011"
+    ]
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-delete.first",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments/000000000000000000000010"
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-delete.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments",
+    "query": {
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-delete.second",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments/000000000000000000000010"
+   },
+   "response": {
+    "code": 501,
+    "message": "Payment id 000000000000000000000010 related to invoice id 000000000000000000000008 not found"
+   }
+  },
+  {
+   "case": "repeat.invoice.payment-delete.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/payments",
+    "query": {
+     "page-size": "50"
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.invoice.status.first",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/status",
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.invoice.status.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "e31bb6e0c620da1c"
+   }
+  },
+  {
+   "case": "repeat.invoice.status.second",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/status",
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.invoice.status.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "hash": "e31bb6e0c620da1c"
+   }
+  },
+  {
+   "case": "repeat.invoice.duplicate.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000012"
+   }
+  },
+  {
+   "case": "repeat.invoice.duplicate.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 3
+   }
+  },
+  {
+   "case": "repeat.invoice.duplicate.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "repeat.invoice.duplicate.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 4
+   }
+  },
+  {
+   "case": "repeat.invoice.filter.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "clients": {
+      "ids": [
+       "000000000000000000000007"
+      ],
+      "contains": "CONTAINS"
+     },
+     "page": 1,
+     "pageSize": 50
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, ARCHIVED, ALL."
+   }
+  },
+  {
+   "case": "repeat.invoice.filter.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "clients": {
+      "ids": [
+       "000000000000000000000007"
+      ],
+      "contains": "CONTAINS"
+     },
+     "page": 1,
+     "pageSize": 50
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, ARCHIVED, ALL."
+   }
+  },
+  {
+   "case": "repeat.invoice.delete.first",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.invoice.delete.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "absent": true,
+    "code": 501,
+    "message": "Invoice doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "repeat.invoice.delete.second",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "code": 501,
+    "message": "Invoice doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "repeat.invoice.delete.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "absent": true,
+    "code": 501,
+    "message": "Invoice doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "setup.invoice-settings",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings"
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.invoice.settings-same.first",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "body": {
+     "labels": {
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "totalAmount": "TOTAL AMOUNT DUE",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "defaults": {
+      "tax": 0,
+      "tax2": 0,
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "defaultImportExpenseItemTypeId": "000000000000000000000014",
+      "defaultImportTimeItemTypeId": "000000000000000000000015",
+      "companyId": "000000000000000000000016",
+      "itemTypeId": "000000000000000000000015"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     }
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.invoice.settings-same.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings"
+   },
+   "response": {
+    "hash": "22323a446932dc0e"
+   }
+  },
+  {
+   "case": "repeat.invoice.settings-same.second",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "body": {
+     "labels": {
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "totalAmount": "TOTAL AMOUNT DUE",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "defaults": {
+      "tax": 0,
+      "tax2": 0,
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "defaultImportExpenseItemTypeId": "000000000000000000000014",
+      "defaultImportTimeItemTypeId": "000000000000000000000015",
+      "companyId": "000000000000000000000016",
+      "itemTypeId": "000000000000000000000015"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     }
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.invoice.settings-same.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings"
+   },
+   "response": {
+    "hash": "22323a446932dc0e"
+   }
+  },
+  {
+   "case": "cleanup.invoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000008"
+   },
+   "response": {
+    "code": 501,
+    "message": "Invoice doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-repeat-finance-mxwdushk-client",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "cleanup.expense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000006"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000005' not found"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003"
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "cleanup.category-archive",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002/status",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000002"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   }
+  }
+ ]
+}

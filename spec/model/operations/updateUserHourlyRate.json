@@ -36,6 +36,64 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateUserHourlyRate.omit.amount",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/120",
+              "spec/evidence/recordings/clears-owner.json#rows/121",
+              "spec/evidence/recordings/clears-owner.json#rows/122"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].hourlyRate.amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateUserHourlyRate.omit.amount.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting amount was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/120",
+              "spec/evidence/recordings/clears-admin.json#rows/121",
+              "spec/evidence/recordings/clears-admin.json#rows/122"
+            ]
+          }
+        ],
+        "value": {
+          "field": "memberships[0].hourlyRate.amount",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [
@@ -82,10 +140,31 @@
       {
         "id": "updateUserHourlyRate.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-misc2.json#rows/8",
+              "spec/evidence/recordings/repeats-misc2.json#rows/9",
+              "spec/evidence/recordings/repeats-misc2.json#rows/10",
+              "spec/evidence/recordings/repeats-misc2.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

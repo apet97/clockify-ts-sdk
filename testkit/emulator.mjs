@@ -2,15 +2,18 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
+import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
-import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
+import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
+import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
+import { reportRefusal } from "./emulator-reports.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
 
@@ -292,7 +295,8 @@ export function createClockifyEmulator(options = {}, addon) {
     if (options.totalVisibility !== undefined && (!totals.length || options.visibilityDelayMs?.timeEntries !== undefined)) {
         throw new TypeError("Total visibility needs upper-bound, completed samples and no explicit timeEntries delay.");
     }
-    const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
+    // Without a recorded replay or explicit delays, reads follow the measured default lag.
+    const view = replica(clock, state, options.visibilityDelayMs ?? (measured ? {} : measuredVisibilityMs), samples, totals);
     // A change journal of record writes, read by the entity change lists.
     const journal = [];
     journal.since = clock.now();
@@ -305,6 +309,8 @@ export function createClockifyEmulator(options = {}, addon) {
     };
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
+    // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
+    addon?.connect?.(hooks.committed);
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal,
         addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
@@ -430,6 +436,24 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedReplace = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             replaceRefusal(route, request.body, seed);
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
+        const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
+            request.body?.[rule.field] !== rule.equals);
+        // Owner-stated, not measured: the refusal stands, its status and text are unknown (rule.refusal).
+        if (planField) {
+            return finish(budget.allow() ? json(400, { code: 400, message: `unknown: Clockify's refusal text is not recorded. ${planField.field} must be ${JSON.stringify(planField.equals)} on the ${planField.plan} plan (${planField.claim}, ${planField.label}).` },
+                { "X-Clockify-Emulator-Evidence": planField.label }, "synthetic") : quota(), prediction);
+        }
+        // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
+        const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
+            method !== "GET" && inputRefusal(route.action, request.body, state, route.params);
+        if (limited) return finish(budget.allow() ? json(limited.status, limited.body, {}, "observed") : quota(), prediction);
+        if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
+        const refusedReport = (prediction.http === null || prediction.http < 400) && route.action.startsWith("reports.") &&
+            reportRefusal(route.action, request.body, role, settings);
+        if (refusedReport) {
+            const { status, code, message } = refusedReport;
+            return finish(budget.allow() ? json(status, { code, message }, {}, "observed") : quota(), prediction);
+        }
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
@@ -462,6 +486,13 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (http === null && status === "restricted" && prediction.requiredPlan && environment.planGates === "refuse") {
             return finish(json(403, planGateBody, { "X-Clockify-Emulator-Plan": prediction.requiredPlan }, "synthetic"), prediction);
+        }
+        // Above the measured largest page-size, the list's recorded refusal, verbatim.
+        const paging = PAGING.operations[route.action];
+        const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
+        if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
+            const { status: refused, code: refusedCode, message } = paging.refusal;
+            return finish(json(refused, { code: refusedCode, message }, {}, "observed"), prediction);
         }
         if (http === null && !absent) return finish(unknown(reason), prediction);
         const headers = {};

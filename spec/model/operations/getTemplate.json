@@ -90,6 +90,32 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getTemplate.measured-null.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/32"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

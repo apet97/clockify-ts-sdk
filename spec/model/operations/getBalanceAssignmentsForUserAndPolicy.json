@@ -90,6 +90,32 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getBalanceAssignmentsForUserAndPolicy.measured-null.:item.dateRange",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].dateRange",
+        "statement": "response[].dateRange was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].dateRange",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/27"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

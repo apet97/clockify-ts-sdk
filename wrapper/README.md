@@ -752,7 +752,11 @@ or any 429 ends the write. Adding a status to `retryableStatusCodes` does not
 change that. `retryMutationMethods`, and `PUT` or `DELETE` in
 `retryPolicy.retryableMethods`, allow a repeat only for an operation whose
 behaviour-model evidence shows that a repeat is harmless for the caller's token
-type. No operation has that evidence, so the option repeats nothing. A raw
+type: an observed `safe` repeatSafe claim, measured by sending the write twice in
+the developer workspace. Operations measured `unsafe` (a time entry, expense or
+invoice create, `invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`)
+are never repeated. If a repeated attempt fails, `classifyWriteOutcome` reads
+the call as `possibly-committed`. A raw
 `client.fetch` write is never repeated. After a 429 on a write, read the record
 back before you send it again.
 
@@ -772,8 +776,8 @@ whose `statusCode` keeps the 2xx. Both classify as `possibly-committed`. The SDK
 never reads ahead a body that it returns as a stream, from `client.fetch()` or a
 binary operation. A cut there is the caller's own read error.
 
-Both retry layers take the same opt-in for PUT and DELETE. It changes nothing
-today, because no operation has harmless-repeat evidence:
+Both retry layers take the same opt-in for PUT and DELETE. It applies only to
+operations with observed harmless-repeat evidence:
 
 - For generated methods, `retryMutationMethods: true` on the client or on one request.
 - For `composedFetch`, `"PUT"` or `"DELETE"` in `retryPolicy.retryableMethods`.
@@ -1490,8 +1494,13 @@ After verifying the delivery, use `decodeWebhookPayload(event, payload, { worksp
 from `@apet97/clockify115-sdk/webhook-codecs`. The optional workspace check requires a
 matching top-level `workspaceId`. On success the decoder returns the original payload
 and its evidence level. A failure reports `invalid-payload`, `event-mismatch` or
-`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. Two shapes
-have recorded deliveries, three have constructed examples and 46 remain unverified.
+`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. 40 shapes
+have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/`) and
+11 remain unverified. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
+`INVOICE_UPDATED`, `USER_ACTIVATED_ON_WORKSPACE`, `USER_DEACTIVATED_ON_WORKSPACE`) carry no
+top-level `workspaceId`. With the `workspaceId` option the decoder accepts a missing field for
+those four and for `USER_JOINED_WORKSPACE`, `USER_DELETED_FROM_WORKSPACE`, `USER_EMAIL_CHANGED` and
+`USER_UPDATED`, which share the user payload (inferred, not recorded), and still refuses a different one.
 
 Clockify sends a webhook's 32-character signing secret in the
 `Clockify-Signature` header and the event name in

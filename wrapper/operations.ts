@@ -1,5 +1,6 @@
 import { ADDON_SCOPE_CASSETTE } from "./addon-scope-cassette.js";
 import type { AddonScope } from "./addon-scopes.js";
+import { inputLimitProblems } from "./input-limits.js";
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyService } from "./internal/routing.js";
 import { OPERATION_ROWS, type OPERATION_NAMES } from "./operations-data.js";
@@ -273,7 +274,7 @@ export function operationInputProblems(operation: Operation, input: OperationInp
         workspaceId === undefined
             ? ["workspaceId is missing"]
             : [...problemsIn({ type: "string" }, workspaceId, "workspaceId"), ...segmentProblems(workspaceId, "workspaceId")];
-    return [
+    const problems = [
         ...(operation.path.includes("{workspaceId}") ? workspace : []),
         ...partProblems(operation, "path", path),
         ...Object.entries(path).flatMap(([name, value]) => segmentProblems(value, `path.${name}`)),
@@ -284,6 +285,8 @@ export function operationInputProblems(operation: Operation, input: OperationInp
             .map(([name]) => `query.${name} must be well-formed Unicode`),
         ...partProblems(operation, "body", body),
     ];
+    // Clockify answers one refused value at a time; its measured answer is added when the schema finds nothing.
+    return problems.length > 0 ? problems : inputLimitProblems(operation.name, body);
 }
 
 export function callOperation<Name extends OperationName>(

@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome, PartialOperationError } from "../errors.js";
@@ -10,11 +10,14 @@ import {
     expenseChangeFields,
     holidayUpdate,
     invoiceUpdate,
+    projectEstimateBody,
+    projectMembershipsBody,
     projectUpdate,
     tagUpdate,
     taskUpdate,
     timeEntryUpdate,
     timeOffPolicyUpdate,
+    FreePlanProjectError,
     UnsafeUpdateError,
     webhookTriggerSource,
     webhookUpdate,
@@ -218,13 +221,15 @@ const ENTITIES: readonly Entity[] = [
             workspaceDefaultValue: fc.oneof(text, flag, money, fc.constant(null), fc.array(text, { maxLength: 2 })),
         }),
         patch: partial({ name, allowedValues: fc.array(text), required: flag, description: text }),
+        // Measured omissions (spec/evidence/recordings/clears-owner.json): description, placeholder and
+        // workspaceDefaultValue clear to null, onlyAdminCanEdit resets to false and status to INACTIVE.
         replace: (body) => ({
             allowedValues: [],
-            description: "",
-            placeholder: "",
+            description: null,
+            placeholder: null,
             onlyAdminCanEdit: false,
             required: false,
-            status: "VISIBLE",
+            status: "INACTIVE",
             workspaceDefaultValue: null,
             ...body,
         }),
@@ -1168,5 +1173,107 @@ describe("expenseChangeFields", () => {
                 amount: 1, date: "d", projectId: "p", taskId: "t", categoryId: "c", notes: "n", billable: true, file: "f", userId: "u",
             }),
         ).toEqual(["AMOUNT", "DATE", "PROJECT", "TASK", "CATEGORY", "NOTES", "BILLABLE", "FILE", "USER"]);
+    });
+});
+
+describe("project estimate body", () => {
+    const project = {
+        timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false },
+        budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, resetOption: null, includeExpenses: true },
+    };
+
+    it("carries the stored resetOption and include flags the PATCH would clear or reset", () => {
+        expect(projectEstimateBody(project, { timeEstimate: { estimate: "PT20H" } })).toEqual({
+            timeEstimate: { estimate: "PT20H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false },
+            budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, includeExpenses: true },
+        });
+    });
+
+    it("keeps the other estimate, which leaving it out would turn off", () => {
+        const body = projectEstimateBody(project, { budgetEstimate: { estimate: 5000 } });
+        expect(body.timeEstimate).toEqual(project.timeEstimate);
+        expect(body.budgetEstimate).toEqual({ estimate: 5000, type: "MANUAL", active: false, includeExpenses: true });
+    });
+
+    it("turns the other estimate off when the patch turns one on", () => {
+        const body = projectEstimateBody(project, { budgetEstimate: { active: true } });
+        expect(body.budgetEstimate).toMatchObject({ active: true, includeExpenses: true });
+        expect(body.timeEstimate).toMatchObject({ active: false, resetOption: "MONTHLY" });
+    });
+
+    it("sends only the patch for a project without estimates", () => {
+        expect(projectEstimateBody({ timeEstimate: null, budgetEstimate: null }, { timeEstimate: { estimate: "PT1H", active: true } }))
+            .toEqual({ timeEstimate: { estimate: "PT1H", active: true } });
+    });
+});
+
+describe("project memberships body", () => {
+    const project = {
+        memberships: [
+            { userId: "a", hourlyRate: { amount: 7700, currency: "USD" }, costRate: { amount: 3300, currency: "USD" } },
+            { userId: "b", hourlyRate: null, costRate: null },
+        ],
+    };
+
+    it("carries the stored rates a membership without them would clear", () => {
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "a" }, { userId: "b" }] })).toEqual({
+            memberships: [{ userId: "a", hourlyRate: { amount: 7700 }, costRate: { amount: 3300 } }, { userId: "b" }],
+        });
+    });
+
+    it("sends a given rate as given and leaves new members as sent", () => {
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "a", hourlyRate: { amount: 1 } }, { userId: "c" }] })).toEqual({
+            memberships: [{ userId: "a", hourlyRate: { amount: 1 }, costRate: { amount: 3300 } }, { userId: "c" }],
+        });
+    });
+});
+
+describe("fields a replace-style PUT resets when omitted (spec/evidence/recordings/omit-defaults.json)", () => {
+    // Measured on the developer workspace: each field below changed when an update left it out.
+    const cases: [string, Entity["update"], Json, string[]][] = [
+        ["project", projectUpdate, { billable: true, public: false, archived: false }, ["billable"]],
+        ["tag", tagUpdate, { name: "t", archived: true }, ["archived"]],
+        ["client", clientUpdate, { name: "c", email: "e", address: "a", note: "n", archived: true }, ["email", "address", "note", "archived"]],
+        ["task", taskUpdate, { name: "t", assigneeIds: ["a"], billable: true, status: "ACTIVE" }, ["assigneeIds"]],
+        ["time entry", timeEntryUpdate, {
+            description: "d", billable: true, projectId: "p", taskId: "k", tagIds: ["g"],
+            timeInterval: { start: "2026-01-01T09:00:00Z", end: "2026-01-01T10:00:00Z" },
+        }, ["description", "taskId", "tagIds", "end"]],
+    ];
+    it.each(cases)("%s update bodies carry every field that resets", (_entity, update, current, fields) => {
+        const body = update.body(current, {}) as Json;
+        for (const field of fields) expect(body[field], field).toBeDefined();
+    });
+});
+
+describe("Free-plan project updates (owner-stated, updateProject.free-plan-public)", () => {
+    const project = { billable: false, public: false, archived: false };
+    it("sends isPublic: true on FREE when the caller did not set it, also when the project reads as private", () => {
+        expect(projectUpdate.body(project, { archived: true }, { plan: "FREE" })).toMatchObject({ archived: true, isPublic: true });
+        expect(projectUpdate.body(project, { isPublic: true }, { plan: "FREE_2024" })).toMatchObject({ isPublic: true });
+    });
+    it("refuses an explicit private project on FREE and sends nothing", async () => {
+        expect(() => projectUpdate.body(project, { isPublic: false }, { plan: "FREE" })).toThrow(FreePlanProjectError);
+        const update = vi.fn();
+        const client = { projects: { get: async () => ({ ...project, public: true }), update } } as unknown as Parameters<typeof projectUpdate.apply>[0];
+        await expect(projectUpdate.apply(client, { workspaceId: "w", projectId: "p" }, { isPublic: false }, { plan: "FREE" }))
+            .rejects.toMatchObject({ name: "FreePlanProjectError", claim: "updateProject.free-plan-public" });
+        expect(update).not.toHaveBeenCalled();
+    });
+    it("leaves isPublic as read on other plans", () => {
+        expect(projectUpdate.body(project, { archived: true }, { plan: "ENTERPRISE_YEAR_2021" })).toMatchObject({ isPublic: false });
+        expect(projectUpdate.body(project, { archived: true })).toMatchObject({ isPublic: false });
+    });
+    it("apply sends the plan-adjusted body and keeps the plan out of the request options", async () => {
+        const sent: { body: Json; options: unknown }[] = [];
+        const client = {
+            projects: {
+                get: async () => project,
+                update: async ({ body }: { body: Json }, options: unknown) => { sent.push({ body, options }); return { ...project, public: true }; },
+            },
+        } as unknown as Parameters<typeof projectUpdate.apply>[0];
+        await projectUpdate.apply(client, { workspaceId: "w", projectId: "p" }, { archived: true }, { plan: "FREE" });
+        expect(sent[0]?.body).toMatchObject({ isPublic: true, archived: true });
+        expect(sent[0]?.options).toEqual({});
     });
 });

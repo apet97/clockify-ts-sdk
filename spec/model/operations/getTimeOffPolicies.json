@@ -66,10 +66,43 @@
       {
         "id": "getTimeOffPolicies.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/64",
+              "spec/evidence/recordings/reads-paging.json#rows/65",
+              "spec/evidence/recordings/reads-paging.json#rows/66",
+              "spec/evidence/recordings/reads-paging.json#rows/67",
+              "spec/evidence/recordings/reads-paging.json#rows/68",
+              "spec/evidence/recordings/reads-paging.json#rows/69",
+              "spec/evidence/recordings/reads-paging.json#rows/70",
+              "spec/evidence/recordings/reads-paging.json#rows/71"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -80,6 +113,286 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.owner.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/64"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.owner.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getTimeOffPolicies.setting-timeOff-active-false.owner.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/64"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getTimeOffPolicies.setting-timeOff-active-false.admin.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getTimeOffPolicies.setting-timeOff-active-false.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/69"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getTimeOffPolicies.setting-timeOff-active-false.project-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/69"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/71"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.setting-timeOff-active-false.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getTimeOffPolicies.setting-timeOff-active-false.team-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeOff.active": false
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/71"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -90,6 +403,188 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null.:item.negativeBalance",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].negativeBalance",
+        "statement": "response[].negativeBalance was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].negativeBalance",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null.:item.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticAccrual",
+        "statement": "response[].automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null.:item.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation",
+        "statement": "response[].automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null.:item.automaticTimeEntryCreation.defaultEntities.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation.defaultEntities.projectId",
+        "statement": "response[].automaticTimeEntryCreation.defaultEntities.projectId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation.defaultEntities.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null.:item.automaticTimeEntryCreation.defaultEntities.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation.defaultEntities.taskId",
+        "statement": "response[].automaticTimeEntryCreation.defaultEntities.taskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation.defaultEntities.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null.:item.icon",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].icon",
+        "statement": "response[].icon was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].icon",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
 import { MissingCredentialsError } from "../src/client.js";
+import { createWorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 import { PACKAGE_VERSION } from "../src/generated/version.js";
 
 import { connectEach } from "./harness.js";
@@ -425,6 +426,22 @@ describe("@apet97/clockify115-mcp", () => {
                 archived: true,
             },
         });
+    });
+
+    it("clockify_projects_update sends isPublic: true on a Free workspace (updateProject.free-plan-public)", async () => {
+        let captured: { body?: Record<string, unknown> } | null = null;
+        const ctx = fakeContext({
+            projectsGet: async () => ({ id: "p1", name: "Proj", billable: true, public: false }),
+            projectsUpdate: async (req) => {
+                captured = req as { body?: Record<string, unknown> };
+                return { id: "p1", name: "Proj", archived: true };
+            },
+        });
+        ctx.workspaceAccess = createWorkspaceAccessMemo(async () => ({ id: "ws-1", featureSubscriptionType: "FREE", workspaceSettings: {} }));
+        const client = await connect(ctx);
+        const res = await client.callTool({ name: "clockify_projects_update", arguments: { projectId: "p1", archived: true } });
+        expect(res.isError).toBeFalsy();
+        expect(captured!.body).toMatchObject({ archived: true, isPublic: true });
     });
 
     it("clockify_projects_update forwards every updatable field into the replace-PUT body", async () => {

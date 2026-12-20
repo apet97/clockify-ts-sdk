@@ -7,7 +7,8 @@ import {checkFilter,filterScan} from "./filters.mjs";
 import {rateCheck} from "./rate-scan.mjs";
 import {constrained,verifyFact} from "./observed.mjs";
 import {verifyScale} from "./scales.mjs";
-import {verifyMeasuredClears,verifyMeasuredOutcome,verifyRedelivery} from "./measured.mjs";
+import {verifyLag,verifyMeasuredClears,verifyMeasuredOmission,verifyMeasuredDefaultClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredPaging,verifyMeasuredRepeat,verifyRedelivery,writeState} from "./measured.mjs";
+import {verifyReportFact,REPORT_RECORDING} from "./report-facts.mjs";
 
 function observed(model,transitions,op,claim) {
     const {corpus,resources,ops}=model;
@@ -30,10 +31,13 @@ function observed(model,transitions,op,claim) {
 
 // Only the typed value is tested against the recording. Keep its sentence
 // equally narrow, including whether a rate was checked on an independent read.
-function description({family,subject,value:v}) {
+function description({family,subject,value:v,context}) {
     if(family==="clears") {
-        const result={kept:"left it unchanged",cleared:"cleared it",reset:"reset it to "+JSON.stringify(v.to)};
-        return "In the recorded update, omitting "+v.field+" "+result[v.onOmit]+".";
+        // A measured omission may leave out a parent object and read one field of it.
+        const omitted=context?.state?.omitted ?? v.field;
+        const it=omitted===v.field?"it":v.field;
+        const result={kept:"left "+it+" unchanged",cleared:"cleared "+it,reset:"reset "+it+" to "+JSON.stringify(v.to),refused:"was refused"};
+        return "In the recorded update, omitting "+omitted+" "+result[v.onOmit]+".";
     }
     if(v.rule==="filter") {
         const match=v.match==="contains"?"containing":"exactly matching";
@@ -51,10 +55,23 @@ function description({family,subject,value:v}) {
 
 export function verifyAuthored(model,transitions,op,c) {
     const {docs}=model;
+    if(c.label==="observed" && c.evidence[0]?.rows?.[0]?.startsWith(REPORT_RECORDING+"#"))return verifyReportFact(model.corpus,c);
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
-    if(c.label==="observed" && c.family==="clears" && typeof c.context.state?.omitted==="string")return verifyMeasuredClears(model.corpus,op,c);
-    if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string"))return verifyMeasuredOutcome(model.corpus,op,c);
+    // omissions-* recordings: a read, the update without the field and a read (scripts/live/update-omission-probe.mjs).
+    if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/omissions-"))return verifyMeasuredOmission(model.corpus,op,c);
+    if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/")) {
+        // omit-defaults recordings are outcome rows; clears-* recordings are their own feature.
+        const verify=c.evidence[0].rows[0].startsWith("spec/evidence/recordings/omit-defaults")?verifyMeasuredDefaultClears:verifyMeasuredClears;
+        const checked=verify(model.corpus,op,c);
+        if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
+        return checked;
+    }
+    if(c.label==="observed" && c.family==="lag")return verifyLag(model.corpus,op,c);
+    if(c.label==="observed" && c.family==="pageSize")return verifyMeasuredPaging(model.corpus,op,c);
+    if(c.label==="observed" && c.family==="nullability" && c.id.includes(".measured-null."))return verifyMeasuredNull(model.corpus,op,c);
+    if(c.label==="observed" && c.family==="repeatSafe")return verifyMeasuredRepeat(model.corpus,op,c,model);
+    if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string" || c.context.settings!==undefined || typeof c.context.state?.input==="string" || (c.context.state && writeState(c.context.state))))return verifyMeasuredOutcome(model.corpus,op,c);
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
         if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
@@ -78,7 +95,9 @@ export function verifyAuthored(model,transitions,op,c) {
             if(!equal(effect,c))throw new Error("Unverified documented purpose "+c.id);
         }
     } else if(c.label==="owner-stated") {
-        if(op || c.family!=="effect" || c.value?.rule!=="redelivery-window")throw new Error("Unsupported owner statement "+c.id);
+        const window=!op && c.family==="effect" && c.value?.rule==="redelivery-window";
+        const planField=op?.operationId==="updateProject" && c.family==="effect" && c.value?.rule==="plan-requires-field";
+        if(!window && !planField)throw new Error("Unsupported owner statement "+c.id);
     } else if(c.label==="inferred") {
         // All recording-backed inferences were matched by exact derivation.
         // Remaining inferences must be the consequences of documented reads.

@@ -6,6 +6,10 @@ const report={kind:"report",source:"docs/api-behavior.md#write-outcomes",date:"2
     detail:"A production Trial API-key probe on 2026-11-19 reported 429 and no entries found after 15 seconds; it was not registered. "+
         "On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 from 400 concurrent marked creates "+
         "(about 63 a second, all stored) or 600 concurrent reads (213 in one second). No add-on observation."};
+const addonReport={kind:"report",source:"docs/api-behavior.md#write-outcomes",date:"2026-12-20",
+    detail:"On 2026-12-20 one add-on installation token in the developer workspace (ENTERPRISE) drew no 429: reads in one-second "+
+        "stages up to 300 (at most 193 answered in one second), two bursts of 300 reads and 450 marked tag creates (150 dispatched "+
+        "in 764 ms) were all answered 2xx and every create was stored (spec/evidence/recordings/addon-token.json). No add-on 429 observed."};
 const parts={
     status:"The HTTP status for exceeding the limit",
     cause:"The reason for the response",
@@ -51,7 +55,7 @@ export function rateClaims(docs) {
             ...(subject==="status"?{}:{of:prefix+"status"})};
         if(tokenType==="addon" && subject==="cause")documented(claim,{cause:"rate-limited"},addon[0]);
         else if(tokenType==="addon" && subject==="message")documented(claim,{template:addon[2]},addon[0]);
-        else claims.push({...claim,label:"unknown",evidence:[{...report}],wanted:subject==="applied"?
+        else claims.push({...claim,label:"unknown",evidence:[{...(tokenType==="addon"?addonReport:report)}],wanted:subject==="applied"?
             "An unprovoked 429 on a marked write, followed by a complete list in the same recording.":
             "Record this part of an unprovoked rate-limit response using this token type."});
     }

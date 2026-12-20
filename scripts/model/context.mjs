@@ -21,6 +21,7 @@ export function contextOf({row,record}) {
         if(context.environment && context.environment!=="production")throw new Error("Recording environment disagrees with pool");
         context.environment="production";
     }
+    if(row.setting && Object.keys(row.setting).length)context.settings=row.setting;
     if(row.entity && Object.keys(row.entity).length)context.state=row.entity;
     if(record.feature==="scopes")context.state={mode:row.mode};
     return context;

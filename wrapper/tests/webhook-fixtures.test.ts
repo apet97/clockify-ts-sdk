@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { decodeWebhookPayload } from "../webhook-codecs.js";
+import { decodeWebhookPayload, WEBHOOK_PAYLOAD_EVIDENCE } from "../webhook-codecs.js";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName } from "../webhook-events.js";
 import { constructEvent, createWebhookReceiver, WebhookSignatureMismatchError } from "../webhooks.js";
 
@@ -33,12 +33,8 @@ describe("webhook fixtures", () => {
     it.each(fixtures)("$file decodes the original payload with its recorded provenance", (fixture) => {
         const name = fixture.headers["Clockify-Webhook-Event-Type"];
         const result = decodeWebhookPayload(name, fixture.payload);
-        expect(result).toEqual({
-            ok: true,
-            event: name,
-            payload: fixture.payload,
-            evidence: fixture.source.startsWith("recorded") ? "recorded" : "constructed",
-        });
+        expect(result).toEqual({ ok: true, event: name, payload: fixture.payload, evidence: WEBHOOK_PAYLOAD_EVIDENCE[name] });
+        if (fixture.source.startsWith("recorded")) expect(WEBHOOK_PAYLOAD_EVIDENCE[name]).toBe("recorded");
         if (result.ok) expect(result.payload).toBe(fixture.payload);
     });
 

@@ -27,14 +27,19 @@ type NestedPatch<Body extends object, Nested extends keyof Body> = Omit<UpdatePa
     [Key in Nested]?: DeepPatch<Body[Key]> | undefined;
 };
 
+/** The workspace plan, from the workspace's `featureSubscriptionType` or an installation token's claims. */
+export interface UpdateBodyOptions {
+    plan?: string | undefined;
+}
+
 export interface EntityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>> {
-    readonly body: (current: unknown, patch?: Patch) => Body;
+    readonly body: (current: unknown, patch?: Patch, options?: UpdateBodyOptions) => Body;
     readonly changed: (current: unknown, patch: Patch) => string[];
     readonly apply: (
         client: ClockifyApiClient,
         ref: Ref,
         patch: Patch,
-        options?: ClockifyRequestOptions,
+        options?: ClockifyRequestOptions & UpdateBodyOptions,
     ) => Promise<AppliedUpdate<Entity>>;
 }
 
@@ -50,6 +55,20 @@ export class UnsafeUpdateError extends Error {
     }
 }
 brandErrorClass(UnsafeUpdateError, "UnsafeUpdateError");
+
+/**
+ * A project update asked for a private project on the Free plan. Owner-stated, not measured
+ * (updateProject.free-plan-public): Free has no private projects and refuses a project PUT without
+ * isPublic: true; the status and text of that refusal are unknown. Nothing was sent.
+ */
+export class FreePlanProjectError extends Error {
+    readonly claim = "updateProject.free-plan-public";
+    constructor() {
+        super("Cannot make a project private on the Free plan: a project update there must send isPublic: true (updateProject.free-plan-public, owner-stated). Nothing was sent.");
+        this.name = "FreePlanProjectError";
+    }
+}
+brandErrorClass(FreePlanProjectError, "FreePlanProjectError");
 
 interface Field {
     readonly from?: string;
@@ -207,7 +226,7 @@ interface Access<Ref, Body, Entity> {
         body: Body,
         options?: ClockifyRequestOptions,
     ) => PromiseLike<Entity>;
-    finish?: (body: Body, current: unknown, patch: Partial<Body>) => Body;
+    finish?: (body: Body, current: unknown, patch: Partial<Body>, options: UpdateBodyOptions) => Body;
 }
 
 function entityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>>(
@@ -218,8 +237,8 @@ function entityUpdate<Ref, Body extends object, Entity, Patch extends object = U
     /** Project only the requested fields to their writable names, without response metadata. */
     previous(current: unknown, keys: readonly string[]): Json;
 } {
-    const body = (current: unknown, patch: object = {}) =>
-        finish(merge(entity, fields, current, patch) as Body, current, patch);
+    const body = (current: unknown, patch: object = {}, options: UpdateBodyOptions = {}) =>
+        finish(merge(entity, fields, current, patch) as Body, current, patch, options);
     const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, patch);
     return {
         body,
@@ -231,11 +250,13 @@ function entityUpdate<Ref, Body extends object, Entity, Patch extends object = U
             }));
         },
         async apply(client, ref, patch, options) {
-            const current = await read(client, ref, options);
+            const { plan, ...rest } = options ?? {};
+            const request = options && Object.hasOwn(options, "plan") ? rest : options;
+            const current = await read(client, ref, request);
             if (current === undefined) throw new Error(`The ${entity} was not found.`);
             const keys = changed(current, patch);
             if (keys.length === 0) return { entity: current, changed: keys };
-            return { entity: await write(client, ref, body(current, patch), options), changed: keys };
+            return { entity: await write(client, ref, body(current, patch, { plan }), request), changed: keys };
         },
     };
 }
@@ -308,6 +329,13 @@ export const projectUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.projects.get(ref, options),
         write: (client, ref, body, options) => client.projects.update({ ...ref, body }, options),
+        // Owner-stated (updateProject.free-plan-public): Free has no private projects, and a project PUT there
+        // must send isPublic: true. ENTERPRISE_YEAR_2021-style subscription names are matched by their prefix.
+        finish: (body, _current, patch, { plan }) => {
+            if (plan?.split("_")[0] !== "FREE") return body;
+            if (patch.isPublic === false) throw new FreePlanProjectError();
+            return { ...body, isPublic: true };
+        },
     },
 );
 
@@ -690,4 +718,65 @@ export function expenseChangeFields(
     return (Object.keys(EXPENSE_CHANGE_FIELDS) as Array<keyof typeof EXPENSE_CHANGE_FIELDS>)
         .filter((key) => fields[key] !== undefined)
         .map((key) => EXPENSE_CHANGE_FIELDS[key]);
+}
+
+export type ProjectEstimateBody = ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest>;
+type EstimateKey = "timeEstimate" | "budgetEstimate";
+const ESTIMATE_FIELDS: Readonly<Record<EstimateKey, readonly string[]>> = {
+    timeEstimate: ["estimate", "type", "active", "resetOption", "includeNonBillable"],
+    budgetEstimate: ["estimate", "type", "active", "resetOption", "includeExpenses"],
+};
+
+/**
+ * The body for `projects.updateEstimate` that changes only what `patch` names. Measured
+ * (spec/evidence/recordings/clears-owner.json): leaving an estimate out of the PATCH turns it off, leaving out
+ * its resetOption clears it, and leaving out budgetEstimate.includeExpenses resets it to false. So each estimate
+ * the project holds is carried whole, the patch is merged over it, and when the patch turns one estimate on the
+ * other is sent off, because Clockify allows only one active estimate.
+ */
+export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody): ProjectEstimateBody {
+    const body: Json = {};
+    const patched = new Set<EstimateKey>();
+    for (const key of ["timeEstimate", "budgetEstimate"] as const) {
+        const stored = isRecord(current) && isRecord(current[key]) ? current[key] : undefined;
+        const carried = Object.fromEntries(
+            ESTIMATE_FIELDS[key].flatMap((field) => {
+                const value = stored?.[field];
+                return value === undefined || value === null ? [] : [[field, value]];
+            }),
+        );
+        const given = patch[key];
+        if (given !== undefined && given !== null) {
+            patched.add(key);
+            body[key] = { ...carried, ...Object.fromEntries(definedEntries(given)) };
+        } else if (Object.keys(carried).length > 0) body[key] = carried;
+    }
+    const active = (key: EstimateKey): boolean => isRecord(body[key]) && body[key].active === true;
+    for (const [on, off] of [["timeEstimate", "budgetEstimate"], ["budgetEstimate", "timeEstimate"]] as const) {
+        if (patched.has(on) && !patched.has(off) && active(on) && active(off)) body[off] = { ...(body[off] as Json), active: false };
+    }
+    return body as ProjectEstimateBody;
+}
+
+export type ProjectMembershipsBody = ClockifyRequestBody<ClockifyApi.UpdateMembershipsProjectsRequest>;
+
+/**
+ * The body for `projects.updateMemberships` with each listed member's stored project rates carried. Measured
+ * (spec/evidence/recordings/clears-owner.json): a membership sent without hourlyRate or costRate has that project
+ * rate cleared. A rate the caller gives, including in a membership the project does not hold yet, is sent as given.
+ */
+export function projectMembershipsBody(current: unknown, body: ProjectMembershipsBody): ProjectMembershipsBody {
+    const held = isRecord(current) && Array.isArray(current.memberships) ? current.memberships.filter(isRecord) : [];
+    const rateOf = (userId: string, key: "hourlyRate" | "costRate"): ClockifyApi.RateRequest | undefined => {
+        const rate = held.find((membership) => membership.userId === userId)?.[key];
+        return isRecord(rate) && isInteger(rate.amount) ? { amount: rate.amount as number } : undefined;
+    };
+    return {
+        ...body,
+        memberships: body.memberships.map((membership) => {
+            const hourlyRate = membership.hourlyRate ?? rateOf(membership.userId, "hourlyRate");
+            const costRate = membership.costRate ?? rateOf(membership.userId, "costRate");
+            return { ...membership, ...(hourlyRate && { hourlyRate }), ...(costRate && { costRate }) };
+        }),
+    };
 }

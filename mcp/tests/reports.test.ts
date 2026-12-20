@@ -210,11 +210,12 @@ describe("reports tools", () => {
     });
 
     it.each([
-        ["clockify_reports_detailed", "detailedFilter", "detailed"],
-        ["clockify_reports_attendance", "attendanceFilter", "attendance"],
+        // Clockify refuses detailed pageSize 1001 and attendance pageSize 202 (spec/evidence/recordings/reports.json).
+        ["clockify_reports_detailed", "detailedFilter", "detailed", 1_001],
+        ["clockify_reports_attendance", "attendanceFilter", "attendance", 202],
     ] as const)(
         "%s rejects an oversized page before the SDK call",
-        async (name, filter, captureKey) => {
+        async (name, filter, captureKey, pageSize) => {
             const captured: Record<string, unknown> = {};
             const client = await connect(reportsContext(captured));
             const res = await client.callTool({
@@ -222,7 +223,7 @@ describe("reports tools", () => {
                 arguments: {
                     dateRangeStart: "2026-06-01T00:00:00Z",
                     dateRangeEnd: "2026-06-30T23:59:59Z",
-                    [filter]: { page: 1, pageSize: 1_001 },
+                    [filter]: { page: 1, pageSize },
                 },
             });
 

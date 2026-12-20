@@ -16,9 +16,11 @@ function twinModule(bundle) {
     for(const {operation} of bundle.operations) {
         const claim=operation.claims.pageSize.find(c=>c.label!=="unknown" && !c.conflict && c.value && !("applicable" in c.value));
         if(!claim)continue;
-        const {firstPage,largestAccepted,serverMax}=claim.value;
+        const {firstPage,largestAccepted,serverMax,defaultSize,aboveMax,lastPageHeader,refusal}=claim.value;
         operations[operation.action]={claim:claim.id,label:claim.label,
-            ...(firstPage!==undefined?{firstPage}:{}),...(serverMax??largestAccepted)!==undefined?{maxPageSize:serverMax??largestAccepted}:{}};
+            ...(firstPage!==undefined?{firstPage}:{}),...(serverMax??largestAccepted)!==undefined?{maxPageSize:serverMax??largestAccepted}:{},
+            ...(defaultSize!==undefined?{defaultSize}:{}),...(aboveMax?{aboveMax}:{}),...(lastPageHeader?{lastPageHeader}:{}),
+            ...(refusal?{refusal}:{}),...(claim.value.sizeParam?{sizeParam:claim.value.sizeParam}:{})};
     }
     const paging={default:{firstPage:need("paging.start"),maxPageSize:need("paging.cap"),label:"unknown",
         policies:["paging.start","paging.cap"]},operations};
@@ -61,6 +63,16 @@ function twinModule(bundle) {
     if(!window || window.label==="unknown" || window.value?.rule!=="redelivery-window" || !Number.isSafeInteger(window.value.windowHours)) {
         throw new Error("twin needs the redelivery window claim delivery.redelivery-window");
     }
+    // Owner-stated plan requirements on an operation's body, such as isPublic: true for a Free-plan project update.
+    const planFields=[];
+    for(const {operation} of bundle.operations) {
+        for(const c of operation.claims.effect) {
+            if(c.label==="unknown" || c.value?.rule!=="plan-requires-field")continue;
+            planFields.push({action:operation.action,plan:c.value.plan,field:c.value.field,equals:c.value.equals,
+                refusal:c.value.refusal,claim:c.id,label:c.label});
+        }
+    }
+    planFields.sort((a,b)=>a.claim<b.claim?-1:1);
     const redelivery={windowMs:window.value.windowHours*3_600_000,afterWindow:window.value.afterWindow,
         frequency:window.value.frequency,claim:window.id,label:window.label};
     return HEADER+"\nconst deep = (value) => {\n    if (value && typeof value === \"object\") for (const item of Object.values(Object.freeze(value))) deep(item);\n    return value;\n};\n\n"+
@@ -69,6 +81,7 @@ function twinModule(bundle) {
         "export const MATCHERS = deep("+JSON.stringify(matchers,null,4)+");\n\n"+
         "export const RATES = deep("+JSON.stringify(rates,null,4)+");\n\n"+
         "export const REDELIVERY = deep("+JSON.stringify(redelivery,null,4)+");\n\n"+
+        "export const PLAN_FIELDS = deep("+JSON.stringify(planFields,null,4)+");\n\n"+
         "// [role, plan, entity facts, status, code]\n"+
         "export const OUTCOMES = deep({\n"+Object.keys(outcomes).sort().map(a=>"    "+JSON.stringify(a)+": [\n"+
             outcomes[a].map(r=>"        "+JSON.stringify(r)).join(",\n")+"\n    ]").join(",\n")+"\n});\n";

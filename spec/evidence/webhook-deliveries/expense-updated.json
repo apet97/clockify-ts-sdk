@@ -1,0 +1,55 @@
+{
+    "source": "recorded from a live delivery on 2026-12-20 in the developer workspace, identifiers, names, emails and token replaced",
+    "context": {
+        "environment": "developer",
+        "plan": "ENTERPRISE_YEAR_2021",
+        "delivery": "workspace webhook (API-created, triggerSourceType WORKSPACE_ID)",
+        "trigger": {
+            "role": "member",
+            "tokenType": "apiKey",
+            "method": "PUT",
+            "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+        },
+        "workspaceSettings": {
+            "onlyAdminsCreateProject": true,
+            "onlyAdminsSeeAllTimeEntries": false,
+            "trackTimeDownToSecond": true,
+            "approvalSettings": {
+                "approvalEnabled": true,
+                "approvalPeriod": "WEEKLY",
+                "approvalRoles": [
+                    "ADMIN",
+                    "TEAM_MANAGER"
+                ]
+            },
+            "timeTrackingMode": "DEFAULT",
+            "weekStart": "MONDAY",
+            "isProjectPublicByDefault": true,
+            "lockTimeEntries": null
+        },
+        "workspaceSettingsNote": "these keys were read before the batch and again after it, unchanged; no full snapshot was kept from before the batch"
+    },
+    "expectedToken": "fixture-token-1c1c1c1c1c1c1c1c1c",
+    "headers": {
+        "Clockify-Signature": "fixture-token-1c1c1c1c1c1c1c1c1c",
+        "Clockify-Webhook-Event-Type": "EXPENSE_UPDATED",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDFj",
+        "Action-Url": "https://developer.clockify.me/expenses"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a3000000101d",
+        "workspaceId": "0123456789abcdef01234567",
+        "userId": "65f7c3a4b8e8a30000001006",
+        "date": "2025-03-05T00:00:00Z",
+        "projectId": "65f7c3a4b8e8a30000001003",
+        "taskId": null,
+        "categoryId": "65f7c3a4b8e8a3000000101e",
+        "notes": "zz-liverec",
+        "quantity": 1.0,
+        "billable": true,
+        "fileId": "",
+        "fileUrl": "",
+        "total": 1350.0
+    }
+}

@@ -1,6 +1,6 @@
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveGroupRefs, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
-import { projectUpdate } from "@apet97/clockify115-sdk/updates";
+import { projectEstimateBody, projectMembershipsBody, projectUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -8,6 +8,7 @@ import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } fro
 import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
+import { workspacePlan } from "../workspace-diagnostics.js";
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { listGroupRefs, userRefHelpers } from "./user-refs.js";
@@ -269,15 +270,16 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                     resolvedUserGroups = defined({ ...args.userGroups, ids: groupIds });
                 }
 
+                const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: args.projectId });
+                // A membership sent without a rate has that project rate cleared: carry each stored rate.
                 const request = {
                     workspaceId: ctx.workspaceId,
                     projectId: args.projectId,
-                    memberships: resolvedMemberships,
+                    memberships: projectMembershipsBody(current, { memberships: resolvedMemberships }).memberships,
                     ...(resolvedUserGroups !== undefined
                         ? { userGroups: resolvedUserGroups }
                         : {}),
                 } satisfies ClockifyApi.UpdateMembershipsProjectsRequest;
-                const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: args.projectId });
                 return { action: "update_memberships", entity: "project", request, baseline: membersOf(current) };
             },
             execute: async (preview) => {
@@ -336,7 +338,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             const req: ClockifyApi.UpdateProjectsRequest = {
                 workspaceId: ctx.workspaceId,
                 projectId,
-                body: projectUpdate.body(current, patch),
+                body: projectUpdate.body(current, patch, { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
             };
             const updated = await dispatchedWrite(ctx.client.projects.update(req));
             return successResult(
@@ -372,7 +374,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 }
                 const archiveRequest: ClockifyApi.UpdateProjectsRequest = {
                     ...deleteRequest,
-                    ...projectUpdate.body(current, { name: current.name, archived: true }),
+                    ...projectUpdate.body(current, { name: current.name, archived: true },
+                        { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
                 };
                 return {
                     action: "delete",
@@ -561,11 +564,12 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 }
                 const projectId = await resolveProjectId(ctx, args.projectId);
                 const { active, budgetEstimate, timeEstimate } = args;
-                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = defined({
-                    budgetEstimate: budgetEstimate === undefined ? undefined : { estimate: budgetEstimate, active },
-                    timeEstimate: timeEstimate === undefined ? undefined : { estimate: timeEstimate, active },
-                });
                 const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId });
+                // A PATCH turns off an estimate it leaves out and clears settings it leaves out: carry the stored ones.
+                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = projectEstimateBody(current, defined({
+                    budgetEstimate: budgetEstimate === undefined ? undefined : defined({ estimate: budgetEstimate, active }),
+                    timeEstimate: timeEstimate === undefined ? undefined : defined({ estimate: timeEstimate, active }),
+                }));
                 return {
                     action: "update",
                     entity: "project_estimate",

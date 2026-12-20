@@ -16,6 +16,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
 import { timeOff } from "./emulator-timeoff.mjs";
 import { directory } from "./emulator-directory.mjs";
+import { PAGING } from "./emulator-behavior.generated.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -193,8 +194,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         (body.archived !== undefined && typeof body.archived !== "boolean") ||
         (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
         (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status))) return;
+    // A create whose name an existing record holds in another case is accepted (input-limits.json); an update's is unmeasured.
     if (state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
-        row.name?.toLowerCase() === body.name.toLowerCase())) return;
+        (current ? row.name?.toLowerCase() === body.name.toLowerCase() : row.name === body.name))) return;
     let visibility = body.isPublic;
     if (projects && visibility === undefined) {
         visibility = current ? false : measuredProjectVisibility(source, ctx.workspace.workspaceSettings.isProjectPublicByDefault);
@@ -209,6 +211,8 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         record.userGroupIds ??= [];
         record.hourlyRate ??= null;
         record.costRate ??= null;
+        // Measured (reads-nulls.json): a task without an assignee answers assigneeId null.
+        record.assigneeId ??= null;
     } else if (table === "groups") {
         record.workspaceId = workspaceId;
         record.userIds = [];
@@ -240,9 +244,14 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             if (writes && typeof body.color === "string") record.color = body.color;
             if (writes && body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
+            // Measured (reads-nulls.json): a new project answers these unset estimates as null.
+
         } else if (table === "clients" && !current) {
             const currency = ctx.workspace.currencies?.find(row => row.isDefault);
             if (currency?.id) record.currencyId = currency.id;
+            // Measured (reads-nulls.json): omitted contact fields and ccEmails come back null.
+            for (const key of ["email", "address", "note"]) record[key] = body[key] ?? null;
+            record.ccEmails = body.ccEmails ?? null;
         }
     }
     return () => {
@@ -250,7 +259,11 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects) record.duration = projectDuration(record.id, state.entries);
         view.write(table, record.id, record);
         if (table === "tags" && verb === "create") hooks.newTag(record);
-        return verb === "create" ? coded(present(record)) : present(record);
+        if (verb !== "create") return present(record);
+        const reply = coded(present(record));
+        // Measured (reads-nulls.json): a new project answers its unset estimates as null.
+        return projects && reply ? { timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
+            budgetEstimate: null, estimateReset: null, ...reply } : reply;
     };
 }
 
@@ -481,9 +494,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const { state, hooks, workspace } = ctx;
     if (verb === "get" && ["projects", "tasks", "timeEntries", "clients", "tags"].includes(table) &&
         Object.keys(query).length) return;
-    function page(rows, zeroBased = false, at = query, limit = maxPageSize) {
+    // A measured list keeps its own default and largest page size.
+    const measured = PAGING.operations[action];
+    function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
         const offset = Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
-        const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? defaultPageSize));
+        const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
         if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
         if (pageFault === "skip-page") return [];
         const start = (pageFault === "repeat-page" ? offset - 1 : offset) * size;
