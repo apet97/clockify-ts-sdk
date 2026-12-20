@@ -334,11 +334,6 @@ function audienceMatches(value: unknown, resource: string): boolean {
     );
 }
 
-function requireNonEmptyString(value: unknown): string {
-    if (typeof value !== "string" || !value.trim()) throw invalidToken();
-    return value;
-}
-
 function requireClientId(claims: Record<string, unknown>): string {
     const clientId = claims.client_id;
     const authorizedParty = claims.azp;
@@ -349,7 +344,9 @@ function requireClientId(claims: Record<string, unknown>): string {
     ) {
         throw invalidToken();
     }
-    return requireNonEmptyString(clientId ?? authorizedParty);
+    const identifier = clientId ?? authorizedParty;
+    if (typeof identifier !== "string" || !identifier.trim()) throw invalidToken();
+    return identifier;
 }
 
 function requireAlgorithms(values: readonly string[]): string[] {

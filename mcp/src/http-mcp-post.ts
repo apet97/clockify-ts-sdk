@@ -46,10 +46,10 @@ const REQUEST_AUTH_STATE = Symbol("clockifyMcpRequestAuthState");
 const REQUEST_RESOLVER = Symbol("clockifyMcpContextResolver");
 const REQUEST_TOOL_GROUPS = Symbol("clockifyMcpRequestToolGroups");
 
-type ContextResolutionState =
-    | { readonly kind: "pending" }
-    | { readonly kind: "resolved" }
-    | { readonly kind: "failed"; readonly reason: "not_provisioned" | "unavailable" };
+/** Only a failed resolution is ever read back; a pending or resolved request carries no reason. */
+interface ContextResolutionState {
+    readonly reason?: "not_provisioned" | "unavailable";
+}
 
 interface RequestAuthInfo extends AuthInfo {
     [REQUEST_RESOLVER]: AuthenticatedContextResolver;
@@ -103,11 +103,6 @@ interface CreateMcpPostPipelineOptions {
     observeTool(requestId: string, outcome: ToolOutcome): void;
 }
 
-interface McpPostRequestState {
-    readonly requestId: string;
-    readonly auth: McpPostAuthOutcome;
-}
-
 export function createMcpPostPipeline(
     options: CreateMcpPostPipelineOptions,
 ): McpPostPipeline {
@@ -121,7 +116,7 @@ export function createMcpPostPipeline(
         }
         try {
             const context = await authInfo[REQUEST_RESOLVER](authInfo);
-            authInfo[REQUEST_AUTH_STATE] = { kind: "resolved" };
+            authInfo[REQUEST_AUTH_STATE] = {};
             const requestId = ingressRequestIdFromAuth(authInfo);
             const { selection: groups, fromHeader } = authInfo[REQUEST_TOOL_GROUPS];
             return buildServer(context, {
@@ -135,11 +130,7 @@ export function createMcpPostPipeline(
             });
         } catch (error) {
             authInfo[REQUEST_AUTH_STATE] = {
-                kind: "failed",
-                reason:
-                    error instanceof PrincipalNotProvisionedError
-                        ? "not_provisioned"
-                        : "unavailable",
+                reason: error instanceof PrincipalNotProvisionedError ? "not_provisioned" : "unavailable",
             };
             throw error;
         }
@@ -180,21 +171,18 @@ export function createMcpPostPipeline(
 
     return {
         async handle(request, requestId, readiness, ingressBodyLimit): Promise<McpPostOutcome> {
-            const state: McpPostRequestState = {
-                requestId,
-                auth: request.headers.has("authorization") ? "rejected" : "missing",
-            };
+            const unauthenticated: McpPostAuthOutcome = request.headers.has("authorization") ? "rejected" : "missing";
             try {
                 const admission = await options.strategy.prepare(request);
                 if ("response" in admission) return admission;
                 if (activeRequests >= maxConcurrentRequests) {
-                    return failedOutcome(state, serviceOverloaded(), "overloaded");
+                    return failedOutcome(unauthenticated, serviceOverloaded(), "overloaded");
                 }
                 activeRequests += 1;
                 try {
                     return await httpCredentialSource.run(options.strategy.credentialSource, serveAdmittedMcpPost,
                         request,
-                        state,
+                        requestId,
                         readiness,
                         admission.authenticate,
                         Math.min(bodyLimit, requireBodyLimit(ingressBodyLimit)),
@@ -207,7 +195,7 @@ export function createMcpPostPipeline(
                 }
             } catch {
                 return failedOutcome(
-                    state,
+                    unauthenticated,
                     jsonResponse(500, { error: "internal_server_error" }),
                     "internal_error",
                 );
@@ -225,7 +213,7 @@ type Dispatch = (
 
 async function serveAdmittedMcpPost(
     request: Request,
-    initialState: McpPostRequestState,
+    requestId: string,
     readiness: () => Promise<boolean>,
     authenticate: AuthAdmission["authenticate"],
     bodyLimit: number,
@@ -234,23 +222,15 @@ async function serveAdmittedMcpPost(
 ): Promise<McpPostOutcome> {
     const authResult = await authenticate();
     if (authResult instanceof Response) {
-        const rejectedState: McpPostRequestState = {
-            requestId: initialState.requestId,
-            auth: authResult.status >= 500 ? "unavailable" : "rejected",
-        };
         return failedOutcome(
-            rejectedState,
+            authResult.status >= 500 ? "unavailable" : "rejected",
             authResult,
             authResult.status >= 500 ? "auth_unavailable" : "auth_rejected",
         );
     }
-    const authenticatedState: McpPostRequestState = {
-        requestId: initialState.requestId,
-        auth: "accepted",
-    };
     if (!(await readiness())) {
         return failedOutcome(
-            authenticatedState,
+            "accepted",
             jsonResponse(503, { error: "service_unavailable" }),
             "not_ready",
         );
@@ -260,7 +240,7 @@ async function serveAdmittedMcpPost(
     const extraGroups = headerValue === null ? undefined : parseToolCategories(headerValue);
     if (headerValue !== null && extraGroups === undefined) {
         return failedOutcome(
-            authenticatedState,
+            "accepted",
             jsonResponse(400, { error: "invalid_tool_categories" }),
             "invalid_request",
         );
@@ -270,48 +250,42 @@ async function serveAdmittedMcpPost(
 
     const bodyOutcome = await readJsonBody(request, bodyLimit);
     if ("failure" in bodyOutcome) {
-        return failedOutcome(authenticatedState, bodyOutcome.response, bodyOutcome.failure);
+        return failedOutcome("accepted", bodyOutcome.response, bodyOutcome.failure);
     }
 
     const forwarded = new Request(request.url, {
         method: "POST",
-        headers: headersForMcpHandler(request.headers, authenticatedState.requestId),
+        headers: headersForMcpHandler(request.headers, requestId),
         body: copyArrayBuffer(bodyOutcome.body),
         signal: request.signal,
     });
     const requestAuthInfo: RequestAuthInfo = {
-        ...withIngressRequestId(authResult.info, authenticatedState.requestId),
+        ...withIngressRequestId(authResult.info, requestId),
         [REQUEST_RESOLVER]: authResult.resolveContext,
-        [REQUEST_AUTH_STATE]: { kind: "pending" },
+        [REQUEST_AUTH_STATE]: {},
         [REQUEST_TOOL_GROUPS]: { selection, fromHeader: headerValue !== null },
     };
     const response = await dispatch(forwarded, requestAuthInfo, bodyOutcome.parsedBody, authResult.protectResponse !== undefined);
-    const resolution: ContextResolutionState = requestAuthInfo[REQUEST_AUTH_STATE];
-    if (resolution.kind === "failed") {
-        switch (resolution.reason) {
-            case "not_provisioned":
-                return failedOutcome(
-                    authenticatedState,
-                    jsonResponse(403, { error: "principal_not_provisioned" }),
-                    "principal_not_provisioned",
-                );
-            case "unavailable":
-                return failedOutcome(
-                    authenticatedState,
-                    jsonResponse(503, { error: "service_unavailable" }),
-                    "context_unavailable",
-                );
-        }
+    const { reason } = requestAuthInfo[REQUEST_AUTH_STATE];
+    if (reason === "not_provisioned") {
+        return failedOutcome(
+            "accepted",
+            jsonResponse(403, { error: "principal_not_provisioned" }),
+            "principal_not_provisioned",
+        );
     }
-    return { response: authResult.protectResponse ? await authResult.protectResponse(response) : response, auth: authenticatedState.auth };
+    if (reason === "unavailable") {
+        return failedOutcome("accepted", jsonResponse(503, { error: "service_unavailable" }), "context_unavailable");
+    }
+    return { response: authResult.protectResponse ? await authResult.protectResponse(response) : response, auth: "accepted" };
 }
 
 function failedOutcome(
-    state: McpPostRequestState,
+    auth: McpPostAuthOutcome,
     response: Response,
     failure: McpPostFailure,
 ): McpPostOutcome {
-    return { response, auth: state.auth, failure };
+    return { response, auth, failure };
 }
 
 type JsonBodyOutcome =

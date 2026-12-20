@@ -1,7 +1,13 @@
 import { canPerform, capabilityActions, type Action } from "@apet97/clockify115-sdk/capabilities";
 import type { WorkspaceAccess } from "@apet97/clockify115-sdk/workspace-access";
 
-import { accessFacts, ROLE_SETTINGS, switchOn } from "./workspace-diagnostics.js";
+import {
+    accessFacts,
+    ROLE_SETTINGS,
+    ROLES_PAGE as SETTINGS,
+    switchOn,
+    WHO,
+} from "./workspace-diagnostics.js";
 
 const aliases: Record<string, Action> = {
     audit_log_search: "auditLogReport.search",
@@ -35,8 +41,6 @@ const operations = new Map(capabilityActions.map(action => [
 ]));
 for (const [name, action] of Object.entries(aliases)) operations.set("clockify_" + name, action);
 
-const SETTINGS = "Workspace settings > Roles & permissions";
-const WHO = "Ask a workspace owner or admin";
 const STATUS = "clockify_status lists the SDK checks for this workspace.";
 export const FORBIDDEN_HINT = "Clockify refused this request (HTTP 403). Check your role and workspace. " + STATUS;
 

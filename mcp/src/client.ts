@@ -12,6 +12,7 @@ import {
 import { readCompleteRecord } from "@apet97/clockify115-sdk/iter";
 
 import { createCalendarMemo, type CalendarContext } from "./calendar.js";
+import { REQUEST_ID } from "./http-context.js";
 import {
     ConfirmationTokenStore,
     type ConfirmationStore,
@@ -28,8 +29,6 @@ export {
     CLOCKIFY_REGIONAL_PREFIXES as REGIONAL_PREFIXES,
     CLOCKIFY_REGIONS as KNOWN_REGIONS,
 } from "@apet97/clockify115-sdk/create-client";
-
-const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 
 export function buildRoutingOptions(
     region: string | undefined,

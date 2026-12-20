@@ -12,9 +12,9 @@ export type WorkspaceAccessMemo = ((options?: { fresh?: boolean }) => Promise<Wo
     lastGood?: () => Promise<WorkspaceAccess | undefined> | undefined;
 };
 
-const ROLES_PAGE = "Workspace settings > Roles & permissions";
+export const ROLES_PAGE = "Workspace settings > Roles & permissions";
 const TIME_TRACKING_PAGE = "Workspace settings > Time tracking";
-const WHO = "Ask a workspace owner or admin";
+export const WHO = "Ask a workspace owner or admin";
 
 /** Web-app switches, by the names the web app shows. */
 export const ROLE_SETTINGS = {
@@ -30,7 +30,7 @@ export const ROLE_SETTINGS = {
     assignmentsVisibility: { name: "View everyone’s assignments", where: ROLES_PAGE },
 } as const;
 
-type RoleSetting = (typeof ROLE_SETTINGS)[keyof typeof ROLE_SETTINGS];
+export type RoleSetting = (typeof ROLE_SETTINGS)[keyof typeof ROLE_SETTINGS];
 
 export const switchOn = (setting: RoleSetting): string =>
     `${WHO} to turn on "${setting.name}" for your role (${setting.where})`;

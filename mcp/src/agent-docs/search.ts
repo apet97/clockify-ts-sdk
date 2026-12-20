@@ -195,14 +195,10 @@ export function searchAgentDocs(query: string, maxResults = DEFAULT_MAX_RESULTS)
         documents.push({ key: chunk.id, name: "", text });
     }
     const ranked = rankDocuments(documents, query).slice(0, maxResults);
-    const results: AgentDocSearchResult[] = [];
-    for (const item of ranked) {
+    return ranked.flatMap((item) => {
         const chunk = chunksById.get(item.key);
-        if (chunk !== undefined) {
-            results.push({ chunk, score: item.score, excerpt: chunk.text });
-        }
-    }
-    return results;
+        return chunk === undefined ? [] : [{ chunk, score: item.score, excerpt: chunk.text }];
+    });
 }
 
 export function occurrences(haystack: string, needle: string): number {

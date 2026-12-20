@@ -9,7 +9,7 @@ import {
 
 import { cancelStreamWithoutWaiting } from "./bounded-stream.js";
 import { apiKeyStrategy, oauthStrategy, type ApiKeyOptions } from "./http-auth.js";
-import type { AuthenticatedContextResolver } from "./http-context.js";
+import { REQUEST_ID, type AuthenticatedContextResolver } from "./http-context.js";
 import {
     createMcpPostPipeline,
     type McpPostAuthOutcome,
@@ -32,7 +32,6 @@ export {
 const DEFAULT_READINESS_CACHE_MS = 1_000;
 const READINESS_TIMEOUT_MS = 5_000;
 const MAX_READINESS_CACHE_MS = 60_000;
-const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 type AuthOutcome = "not_applicable" | McpPostAuthOutcome;
 
 export interface HttpRequestLog {

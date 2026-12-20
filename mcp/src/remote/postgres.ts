@@ -173,34 +173,14 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
                 `unsupported PostgreSQL environment settings: ${unownedSettings.join(", ")}`,
             );
         }
-        const passFile = env.PGPASSFILE?.trim();
-        if (Object.prototype.hasOwnProperty.call(env, "PGPASSFILE") && !passFile) {
-            throw new Error("PGPASSFILE must name a mode-0600 password file");
-        }
-        const caFile = env.CLOCKIFY_MCP_DATABASE_CA_FILE?.trim();
-        if (
-            Object.prototype.hasOwnProperty.call(env, "CLOCKIFY_MCP_DATABASE_CA_FILE") &&
-            !caFile
-        ) {
-            throw new Error("CLOCKIFY_MCP_DATABASE_CA_FILE must name a mode-0600 CA file");
-        }
+        const passFile = namedFile(env, "PGPASSFILE", "a mode-0600 password file");
+        const caFile = namedFile(env, "CLOCKIFY_MCP_DATABASE_CA_FILE", "a mode-0600 CA file");
         const ca = caFile
             ? (await readMode600File(caFile, "PostgreSQL CA", MAX_CA_FILE_BYTES)).toString(
                   "utf8",
               )
             : undefined;
-        const urlFile = env.CLOCKIFY_MCP_DATABASE_URL_FILE?.trim();
-        if (
-            Object.prototype.hasOwnProperty.call(
-                env,
-                "CLOCKIFY_MCP_DATABASE_URL_FILE",
-            ) &&
-            !urlFile
-        ) {
-            throw new Error(
-                "CLOCKIFY_MCP_DATABASE_URL_FILE must name a mode-0600 URL file",
-            );
-        }
+        const urlFile = namedFile(env, "CLOCKIFY_MCP_DATABASE_URL_FILE", "a mode-0600 URL file");
         if (urlFile) {
             if ([...ALLOWED_PG_ENVIRONMENT].some((name) => Object.hasOwn(env, name))) {
                 throw new Error(
@@ -259,6 +239,15 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
         } catch {
         }
     }
+}
+
+/** The trimmed file name `name` holds, or undefined when it is unset. Set but blank is an error. */
+function namedFile(env: NodeJS.ProcessEnv, name: string, what: string): string | undefined {
+    const value = env[name]?.trim();
+    if (Object.prototype.hasOwnProperty.call(env, name) && !value) {
+        throw new Error(`${name} must name ${what}`);
+    }
+    return value;
 }
 
 function poolPressure(pool: Pool): PostgresPoolPressure | undefined {

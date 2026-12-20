@@ -118,91 +118,52 @@ function pagedViewHasLaterPage(model: ReportsAppModelV1): boolean {
 function pruneOptional(view: ReportsAppView): number | undefined {
     switch (view.kind) {
         case "summary":
-            return clearLastClientName(view.rows);
+            return pruneLast(view.rows, (row) => clearField(row, "clientName", null));
         case "detailed":
-            for (let index = view.rows.length - 1; index >= 0; index -= 1) {
-                const row = view.rows[index];
-                if (!row) continue;
+            return pruneLast(view.rows, (row) => {
                 const tag = row.tags.pop();
-                if (tag !== undefined) return elementBytes(tag);
-                if (row.description !== "") {
-                    const bytes = jsonBytes(row.description);
-                    row.description = "";
-                    return bytes;
-                }
-                if (row.user.email !== "") {
-                    const bytes = jsonBytes(row.user.email);
-                    row.user.email = "";
-                    return bytes;
-                }
-            }
-            return undefined;
-        case "weekly": {
-            const clientName = clearLastClientName(view.rows);
-            if (clientName !== undefined) return clientName;
-            for (let index = view.usersWithoutTime.length - 1; index >= 0; index -= 1) {
-                const user = view.usersWithoutTime[index];
-                if (user?.email) {
-                    const bytes = jsonBytes(user.email);
-                    user.email = "";
-                    return bytes;
-                }
-            }
-            return undefined;
-        }
+                return tag === undefined
+                    ? clearField(row, "description", "") ?? clearField(row.user, "email", "")
+                    : elementBytes(tag);
+            });
+        case "weekly":
+            return (
+                pruneLast(view.rows, (row) => clearField(row, "clientName", null)) ??
+                pruneLast(view.usersWithoutTime, (user) => clearField(user, "email", ""))
+            );
         case "attendance":
-            for (let index = view.rows.length - 1; index >= 0; index -= 1) {
-                const row = view.rows[index];
-                if (!row) continue;
-                if (row.endTime !== null) {
-                    const bytes = jsonBytes(row.endTime);
-                    row.endTime = null;
-                    return bytes;
-                }
-                if (row.startTime !== null) {
-                    const bytes = jsonBytes(row.startTime);
-                    row.startTime = null;
-                    return bytes;
-                }
-                if (row.date !== null) {
-                    const bytes = jsonBytes(row.date);
-                    row.date = null;
-                    return bytes;
-                }
-            }
-            return undefined;
+            return pruneLast(
+                view.rows,
+                (row) =>
+                    clearField(row, "endTime", null) ??
+                    clearField(row, "startTime", null) ??
+                    clearField(row, "date", null),
+            );
         case "expense":
-            for (let index = view.rows.length - 1; index >= 0; index -= 1) {
-                const row = view.rows[index];
-                if (!row) continue;
-                if (row.receiptFileName !== null) {
-                    const bytes = jsonBytes(row.receiptFileName);
-                    row.receiptFileName = null;
-                    return bytes;
-                }
-                if (row.notes !== "") {
-                    const bytes = jsonBytes(row.notes);
-                    row.notes = "";
-                    return bytes;
-                }
-                if (row.categoryUnit !== null) {
-                    const bytes = jsonBytes(row.categoryUnit);
-                    row.categoryUnit = null;
-                    return bytes;
-                }
-            }
-            return undefined;
+            return pruneLast(
+                view.rows,
+                (row) =>
+                    clearField(row, "receiptFileName", null) ??
+                    clearField(row, "notes", "") ??
+                    clearField(row, "categoryUnit", null),
+            );
     }
 }
 
-function clearLastClientName(rows: Array<{ clientName: string | null }>): number | undefined {
+/** Resets one field to its empty value, reporting the JSON bytes that frees. */
+function clearField<T, K extends keyof T>(row: T, key: K, empty: T[K]): number | undefined {
+    if (row[key] === empty) return undefined;
+    const bytes = jsonBytes(row[key]);
+    row[key] = empty;
+    return bytes;
+}
+
+/** Prunes the last row that still has something to give, newest row first. */
+function pruneLast<T>(rows: readonly T[], prune: (row: T) => number | undefined): number | undefined {
     for (let index = rows.length - 1; index >= 0; index -= 1) {
         const row = rows[index];
-        if (row && row.clientName !== null) {
-            const bytes = jsonBytes(row.clientName);
-            row.clientName = null;
-            return bytes;
-        }
+        const bytes = row === undefined ? undefined : prune(row);
+        if (bytes !== undefined) return bytes;
     }
     return undefined;
 }

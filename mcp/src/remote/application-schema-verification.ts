@@ -185,11 +185,7 @@ function assertApplicationColumns(rows: readonly ApplicationColumn[]): void {
 }
 
 function assertApplicationConstraints(rows: readonly ApplicationConstraint[]): void {
-    const expectedSignatures: string[] = [];
-    for (const constraint of APPLICATION_CONSTRAINTS) {
-        expectedSignatures.push(constraintSignature(constraint));
-    }
-    const expected = countedInventory(expectedSignatures);
+    const expected = countedInventory(APPLICATION_CONSTRAINTS.map(constraintSignature));
 
     const actualSignatures: string[] = [];
     for (const constraint of rows) {
@@ -240,7 +236,7 @@ function assertApplicationConstraints(rows: readonly ApplicationConstraint[]): v
         );
     }
     const actual = countedInventory(actualSignatures);
-    assertExactCounts("constraint", expected, actual);
+    assertExactInventory("constraint", expected, actual);
 }
 
 function assertCriticalIndexes(rows: readonly ApplicationIndex[]): void {
@@ -338,36 +334,19 @@ function countedInventory(values: readonly string[]): Map<string, number> {
     return counts;
 }
 
-function assertExactInventory(
+function assertExactInventory<T>(
     kind: string,
-    expected: ReadonlyMap<string, string>,
-    actual: ReadonlyMap<string, string>,
+    expected: ReadonlyMap<string, T>,
+    actual: ReadonlyMap<string, T>,
 ): void {
-    for (const [key, signature] of expected) {
-        if (actual.get(key) !== signature) {
+    for (const [key, value] of expected) {
+        if (actual.get(key) !== value) {
             throw malformedApplicationSchema(`${kind} ${key} is missing or malformed`);
         }
     }
     for (const key of actual.keys()) {
         if (!expected.has(key)) {
             throw malformedApplicationSchema(`${kind} ${key} is unexpected`);
-        }
-    }
-}
-
-function assertExactCounts(
-    kind: string,
-    expected: ReadonlyMap<string, number>,
-    actual: ReadonlyMap<string, number>,
-): void {
-    for (const [signature, count] of expected) {
-        if (actual.get(signature) !== count) {
-            throw malformedApplicationSchema(`${kind} ${signature} is missing or malformed`);
-        }
-    }
-    for (const signature of actual.keys()) {
-        if (!expected.has(signature)) {
-            throw malformedApplicationSchema(`${kind} ${signature} is unexpected`);
         }
     }
 }

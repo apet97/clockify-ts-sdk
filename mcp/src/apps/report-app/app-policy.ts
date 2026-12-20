@@ -236,20 +236,12 @@ export function boundedReportArguments(
 ): Record<string, unknown> {
     const args = structuredClone(input);
     switch (name) {
-        case "clockify_reports_detailed": {
-            const filter = record(args.detailedFilter);
-            args.detailedFilter = {
-                ...filter,
-                ...canonicalReportsAppPaging(filter.page, filter.pageSize),
-            };
-            break;
-        }
+        case "clockify_reports_detailed":
         case "clockify_reports_attendance": {
-            const filter = record(args.attendanceFilter);
-            args.attendanceFilter = {
-                ...filter,
-                ...canonicalReportsAppPaging(filter.page, filter.pageSize),
-            };
+            const key =
+                name === "clockify_reports_detailed" ? "detailedFilter" : "attendanceFilter";
+            const filter = record(args[key]);
+            args[key] = { ...filter, ...canonicalReportsAppPaging(filter.page, filter.pageSize) };
             break;
         }
         case "clockify_reports_expense":
