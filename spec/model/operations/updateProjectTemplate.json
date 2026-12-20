@@ -36,6 +36,66 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectTemplate.omit.isTemplate",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting isTemplate reset template to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "isTemplate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-owner.json#rows/83",
+              "spec/evidence/recordings/clears-owner.json#rows/84",
+              "spec/evidence/recordings/clears-owner.json#rows/85"
+            ]
+          }
+        ],
+        "value": {
+          "field": "template",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateProjectTemplate.omit.isTemplate.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting isTemplate reset template to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "isTemplate"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-admin.json#rows/83",
+              "spec/evidence/recordings/clears-admin.json#rows/84",
+              "spec/evidence/recordings/clears-admin.json#rows/85"
+            ]
+          }
+        ],
+        "value": {
+          "field": "template",
+          "onOmit": "reset",
+          "to": false
+        }
       }
     ],
     "lag": [

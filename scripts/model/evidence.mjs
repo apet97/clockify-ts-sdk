@@ -7,7 +7,7 @@ import {checkFilter,filterScan} from "./filters.mjs";
 import {rateCheck} from "./rate-scan.mjs";
 import {constrained,verifyFact} from "./observed.mjs";
 import {verifyScale} from "./scales.mjs";
-import {verifyMeasuredOutcome,verifyMeasuredRepeat,verifyRedelivery,verifyMeasuredPaging,verifyMeasuredNull} from "./measured.mjs";
+import {verifyMeasuredClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredPaging,verifyMeasuredRepeat,verifyRedelivery} from "./measured.mjs";
 
 function observed(model,transitions,op,claim) {
     const {corpus,resources,ops}=model;
@@ -30,10 +30,13 @@ function observed(model,transitions,op,claim) {
 
 // Only the typed value is tested against the recording. Keep its sentence
 // equally narrow, including whether a rate was checked on an independent read.
-function description({family,subject,value:v}) {
+function description({family,subject,value:v,context}) {
     if(family==="clears") {
-        const result={kept:"left it unchanged",cleared:"cleared it",reset:"reset it to "+JSON.stringify(v.to)};
-        return "In the recorded update, omitting "+v.field+" "+result[v.onOmit]+".";
+        // A measured omission may leave out a parent object and read one field of it.
+        const omitted=context?.state?.omitted ?? v.field;
+        const it=omitted===v.field?"it":v.field;
+        const result={kept:"left "+it+" unchanged",cleared:"cleared "+it,reset:"reset "+it+" to "+JSON.stringify(v.to),refused:"was refused"};
+        return "In the recorded update, omitting "+omitted+" "+result[v.onOmit]+".";
     }
     if(v.rule==="filter") {
         const match=v.match==="contains"?"containing":"exactly matching";
@@ -53,6 +56,11 @@ export function verifyAuthored(model,transitions,op,c) {
     const {docs}=model;
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
+    if(c.label==="observed" && c.family==="clears" && typeof c.context.state?.omitted==="string") {
+        const checked=verifyMeasuredClears(model.corpus,op,c);
+        if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
+        return checked;
+    }
     if(c.label==="observed" && c.family==="pageSize")return verifyMeasuredPaging(model.corpus,op,c);
     if(c.label==="observed" && c.family==="nullability" && c.id.includes(".measured-null."))return verifyMeasuredNull(model.corpus,op,c);
     if(c.label==="observed" && c.family==="repeatSafe")return verifyMeasuredRepeat(model.corpus,op,c,model);

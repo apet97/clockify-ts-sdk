@@ -8453,34 +8453,6 @@
       "calls": 0
     },
     {
-      "cassette": "spec/evidence/recordings/clears-admin.json",
-      "sha256": "f69f2e76e865e2ed896ac14f21601f90bc815e0b0c4423cbb59e1a84dadc8c31",
-      "feature": "clears",
-      "pool": "measured",
-      "calls": 135
-    },
-    {
-      "cassette": "spec/evidence/recordings/clears-approvals.json",
-      "sha256": "a9c7e4f417078f40fe2e7e05f54a9594b063bf440909e022f86428906620d9a2",
-      "feature": "clears",
-      "pool": "measured",
-      "calls": 3
-    },
-    {
-      "cassette": "spec/evidence/recordings/clears-owner.json",
-      "sha256": "a20d23cc8c0f2357479a1d5f8d1e1538223f98594ae44596c85626b465e0b3f1",
-      "feature": "clears",
-      "pool": "measured",
-      "calls": 135
-    },
-    {
-      "cassette": "spec/evidence/recordings/clears-project-manager.json",
-      "sha256": "ed654533b9e967f4329514ea8d25ab82bdd12d7e14979648e83856ba36508bcb",
-      "feature": "clears",
-      "pool": "measured",
-      "calls": 18
-    },
-    {
       "cassette": "spec/evidence/recordings/reads-paging.json",
       "sha256": "26629f094eaa1be8e57c71a3bd0a1765db20bd15de385a4f3f58e0f025835414",
       "feature": "paging",
@@ -8619,6 +8591,62 @@
       "feature": "repeats",
       "pool": "measured",
       "calls": 12
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-admin.json",
+      "sha256": "f69f2e76e865e2ed896ac14f21601f90bc815e0b0c4423cbb59e1a84dadc8c31",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 135
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-approvals.json",
+      "sha256": "a9c7e4f417078f40fe2e7e05f54a9594b063bf440909e022f86428906620d9a2",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 3
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-memberships-set.json",
+      "sha256": "ad5a5b1f95443e9edd2373ee3b50884a1f85e0c79bfc0af0a2eaec3499038934",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 7
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-owner.json",
+      "sha256": "a20d23cc8c0f2357479a1d5f8d1e1538223f98594ae44596c85626b465e0b3f1",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 135
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-project-manager.json",
+      "sha256": "ed654533b9e967f4329514ea8d25ab82bdd12d7e14979648e83856ba36508bcb",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 18
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-roles-member.json",
+      "sha256": "5f9c292bc7359d04658f13922a8e5f4edc4681bc7b89f27e3ac0d0d3bed2a9e3",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 16
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-roles-project-manager.json",
+      "sha256": "c0002457fe11a11d105c90da7e1c1708c7dffaef3be60a9c10c3b5f87fc19a50",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 16
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-roles-team-manager.json",
+      "sha256": "96d663ba3b41ed9fe2ab38fb053ae57335ff0ea8bf9f40597432e0081c500205",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 16
     }
   ]
 }

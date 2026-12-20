@@ -10,7 +10,9 @@ const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 // Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats); the twin does not replay them.
 const measuredFiles = ["spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
-    "spec/evidence/recordings/clears-owner.json", "spec/evidence/recordings/clears-project-manager.json",
+    "spec/evidence/recordings/clears-memberships-set.json", "spec/evidence/recordings/clears-owner.json",
+    "spec/evidence/recordings/clears-project-manager.json", "spec/evidence/recordings/clears-roles-member.json",
+    "spec/evidence/recordings/clears-roles-project-manager.json", "spec/evidence/recordings/clears-roles-team-manager.json",
     "spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",

@@ -20,10 +20,15 @@ const ROLES = ["owner", "admin"];
 // Another agent changes workspace settings one at a time and holds this lock while it does.
 const SETTINGS_LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 
-/** The workspace settings and rates an answer can depend on, without identifiers. */
+// Clockify returns set-valued settings (working days, approval roles) in varying order: sort lists of text.
+const canonical = (value) => Array.isArray(value)
+    ? (value.every((item) => typeof item === "string") ? [...value].sort() : value.map(canonical))
+    : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, canonical(v)])) : value;
+
+/** The workspace settings and rates an answer can depend on, without identifiers, with set-valued lists sorted. */
 export function settingsSnapshot(workspace) {
-    return { featureSubscriptionType: workspace?.featureSubscriptionType ?? null, hourlyRate: workspace?.hourlyRate ?? null,
-        costRate: workspace?.costRate ?? null, workspaceSettings: workspace?.workspaceSettings ?? null };
+    return canonical({ featureSubscriptionType: workspace?.featureSubscriptionType ?? null, hourlyRate: workspace?.hourlyRate ?? null,
+        costRate: workspace?.costRate ?? null, workspaceSettings: workspace?.workspaceSettings ?? null });
 }
 
 export const pick = (value, keys) =>
