@@ -72,45 +72,18 @@ test("docs-counts accepts the current derived active claims", async () => {
     assert.equal(result.code, 0, result.stderr);
 });
 
-test("docs-counts rejects a stale README operation count", async () => {
-    const result = await withFixture(async (fixtureRoot) => {
-        const file = path.join(fixtureRoot, "docs/README.md");
-        const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "All 175 operations", "All 174 operations"));
+for (const [name, relativePath, from, to] of [
+    ["a stale README operation count", "docs/README.md", "All 175 operations", "All 174 operations"],
+    ["a stale README tool count", "README.md", "167 MCP tools", "146 MCP tools"],
+    ["a stale mcp/README tool count", "mcp/README.md", "167 tools:", "146 tools:"],
+    ["a stale wrapper/README operation count", "wrapper/README.md", "all 175 operations", "all 174 operations"],
+]) {
+    test(`docs-counts rejects ${name}`, async () => {
+        const result = await withFixture(async (fixtureRoot) => {
+            const file = path.join(fixtureRoot, relativePath);
+            await writeFile(file, stale(await readFile(file, "utf8"), from, to));
+        });
+        assert.equal(result.code, 1);
+        assert.match(result.stderr, /derived current claim/);
     });
-    assert.equal(result.code, 1);
-    assert.match(result.stderr, /derived current claim/);
-});
-
-test("docs-counts rejects a stale README tool count", async () => {
-    const result = await withFixture(async (fixtureRoot) => {
-        const file = path.join(fixtureRoot, "README.md");
-        const text = await readFile(file, "utf8");
-        await writeFile(
-            file,
-            stale(text, "167 MCP tools", "146 MCP tools"),
-        );
-    });
-    assert.equal(result.code, 1);
-    assert.match(result.stderr, /derived current claim/);
-});
-
-test("docs-counts rejects a stale mcp/README tool count", async () => {
-    const result = await withFixture(async (fixtureRoot) => {
-        const file = path.join(fixtureRoot, "mcp/README.md");
-        const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "167 tools:", "146 tools:"));
-    });
-    assert.equal(result.code, 1);
-    assert.match(result.stderr, /derived current claim/);
-});
-
-test("docs-counts rejects a stale wrapper/README operation count", async () => {
-    const result = await withFixture(async (fixtureRoot) => {
-        const file = path.join(fixtureRoot, "wrapper/README.md");
-        const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "all 175 operations", "all 174 operations"));
-    });
-    assert.equal(result.code, 1);
-    assert.match(result.stderr, /derived current claim/);
-});
+}

@@ -1,7 +1,7 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
-import { resolveEntityRef, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
+import { resolveEntityRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -20,7 +20,7 @@ import {
 
 import { collectPagedList } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
-import { userRefHelpers } from "./user-refs.js";
+import { resolveOneUser } from "./user-refs.js";
 
 const PUBLICATION_SCAN_PAGES = policy.paging.toolPublish;
 const PUBLISH_NOTICE = "Publishing this window includes all other drafts for the same user.";
@@ -88,7 +88,6 @@ async function readPublication(
 }
 
 export function registerSchedulingTools(server: McpServer, ctx: Context): void {
-    const { listUsers, meUserId } = userRefHelpers(ctx);
     const listProjects = async (): Promise<
         Array<{ id: string; name: string; archived?: boolean }>
     > => {
@@ -228,17 +227,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const u = await resolveUserRef(
-                    { id: args.userId },
-                    { verb: "schedule", meUserId: await meUserId(args.userId), listUsers, trustIds: false },
-                );
-                if (!u.ok)
-                    return clarifyResult(
-                        "clockify_scheduling_assignments_create",
-                        "userId",
-                        "user",
-                        u.clarify,
-                    );
+                const u = await resolveOneUser(ctx, "clockify_scheduling_assignments_create", "schedule", args.userId);
+                if (!u.ok) return u.result;
                 const p = await resolveEntityRef(
                     { id: args.projectId },
                     { noun: "project", verb: "schedule against", list: listProjects },
@@ -322,8 +312,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                             }];
                         }
                     }
-                }
-                if (publish) {
                     receipt.warnings = [...(receipt.warnings ?? []), { code: "publish_scope", message: PUBLISH_NOTICE }];
                 }
                 return successResult("clockify_scheduling_assignments_create", created, {
@@ -496,23 +484,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const user = await resolveUserRef(
-                    { id: args.userId },
-                    {
-                        verb: "copy a schedule to",
-                        meUserId: await meUserId(args.userId),
-                        listUsers,
-                        trustIds: false,
-                    },
-                );
-                if (!user.ok) {
-                    return clarifyResult(
-                        "clockify_scheduling_copy",
-                        "userId",
-                        "user",
-                        user.clarify,
-                    );
-                }
+                const user = await resolveOneUser(ctx, "clockify_scheduling_copy", "copy a schedule to", args.userId);
+                if (!user.ok) return user.result;
                 const request = {
                     workspaceId: ctx.workspaceId,
                     assignmentId: args.assignmentId,
@@ -636,8 +609,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 {
                     workspaceId: ctx.workspaceId,
                     count: items.length,
-                    page: page ?? 1,
-                    pageSize: pageSize ?? DEFAULT_PAGE_SIZE,
+                    page,
+                    pageSize,
                 },
                 { entity: "scheduling" },
             );

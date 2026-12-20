@@ -12,6 +12,7 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const NOW = new Date("2026-07-22T00:00:00Z");
+const EMPTY_REGISTER = { schemaVersion: 1, purpose: "x", exceptions: [] };
 
 function report(vulnerabilities) {
     return {
@@ -64,7 +65,7 @@ function exceptionRegister(overrides = {}) {
 }
 
 test("clean report with empty register passes", () => {
-    const { failures } = evaluateAudit(report({}), { schemaVersion: 1, purpose: "x", exceptions: [] }, NOW);
+    const { failures } = evaluateAudit(report({}), EMPTY_REGISTER, NOW);
     assert.deepEqual(failures, []);
 });
 
@@ -76,11 +77,7 @@ test("chained dependents do not need their own exception", () => {
 });
 
 test("unexcepted advisory fails closed", () => {
-    const { failures } = evaluateAudit(
-        honoAdvisoryReport(),
-        { schemaVersion: 1, purpose: "x", exceptions: [] },
-        NOW,
-    );
+    const { failures } = evaluateAudit(honoAdvisoryReport(), EMPTY_REGISTER, NOW);
     assert.equal(failures.length, 1);
     assert.match(failures[0], /unexcepted advisory GHSA-frvp-7c67-39w9/);
 });
@@ -111,7 +108,7 @@ test("advisory without a GHSA id fails closed", () => {
     const malformed = report({
         thing: { name: "thing", severity: "low", via: [{ name: "thing", title: "t", url: "https://example.com/x" }] },
     });
-    const { failures } = evaluateAudit(malformed, { schemaVersion: 1, purpose: "x", exceptions: [] }, NOW);
+    const { failures } = evaluateAudit(malformed, EMPTY_REGISTER, NOW);
     assert.equal(failures.length, 1);
     assert.match(failures[0], /without a GHSA id/);
 });
@@ -172,7 +169,7 @@ test("a valid advisory report with npm's normal exit 1 reaches advisory evaluati
 test("a parseable npm error envelope fails closed", () => {
     const result = evaluateAuditCommand(
         commandResult({ error: { code: "E404", summary: "Not Found" } }, { status: 1 }),
-        { schemaVersion: 1, purpose: "x", exceptions: [] },
+        EMPTY_REGISTER,
         NOW,
     );
     assert.ok(result.failures.some((failure) => /error envelope/.test(failure)));
@@ -186,22 +183,14 @@ test("missing audit fields fail closed", () => {
         { auditReportVersion: 2, vulnerabilities: {} },
         { auditReportVersion: 99, vulnerabilities: {}, metadata: { vulnerabilities: {} } },
     ]) {
-        const result = evaluateAuditCommand(
-            commandResult(fixture),
-            { schemaVersion: 1, purpose: "x", exceptions: [] },
-            NOW,
-        );
+        const result = evaluateAuditCommand(commandResult(fixture), EMPTY_REGISTER, NOW);
         assert.ok(result.failures.length > 0, JSON.stringify(fixture));
     }
 });
 
 test("empty and invalid stdout fail closed", () => {
     for (const stdout of ["", "not json"]) {
-        const result = evaluateAuditCommand(
-            commandResult({}, { stdout }),
-            { schemaVersion: 1, purpose: "x", exceptions: [] },
-            NOW,
-        );
+        const result = evaluateAuditCommand(commandResult({}, { stdout }), EMPTY_REGISTER, NOW);
         assert.ok(result.failures.length > 0, JSON.stringify({ stdout }));
     }
 });
@@ -209,7 +198,7 @@ test("empty and invalid stdout fail closed", () => {
 test("spawn errors and signals fail closed with bounded diagnostics", () => {
     const spawnFailure = evaluateAuditCommand(
         commandResult({}, { status: null, error: new Error("spawn failed with token=secret") }),
-        { schemaVersion: 1, purpose: "x", exceptions: [] },
+        EMPTY_REGISTER,
         NOW,
     );
     assert.ok(spawnFailure.failures.some((failure) => /failed to start/.test(failure)));
@@ -217,27 +206,19 @@ test("spawn errors and signals fail closed with bounded diagnostics", () => {
 
     const signaled = evaluateAuditCommand(
         commandResult({}, { status: null, signal: "SIGTERM" }),
-        { schemaVersion: 1, purpose: "x", exceptions: [] },
+        EMPTY_REGISTER,
         NOW,
     );
     assert.ok(signaled.failures.some((failure) => /terminated by SIGTERM/.test(failure)));
 });
 
 test("unsupported command statuses fail closed", () => {
-    const result = evaluateAuditCommand(
-        commandResult(report({}), { status: 2 }),
-        { schemaVersion: 1, purpose: "x", exceptions: [] },
-        NOW,
-    );
+    const result = evaluateAuditCommand(commandResult(report({}), { status: 2 }), EMPTY_REGISTER, NOW);
     assert.ok(result.failures.some((failure) => /unsupported status 2/.test(failure)));
 });
 
 test("command and report status contradictions fail closed", () => {
-    const clean = evaluateAuditCommand(
-        commandResult(report({}), { status: 1 }),
-        { schemaVersion: 1, purpose: "x", exceptions: [] },
-        NOW,
-    );
+    const clean = evaluateAuditCommand(commandResult(report({}), { status: 1 }), EMPTY_REGISTER, NOW);
     assert.ok(clean.failures.some((failure) => /exited 1 but the report contains no advisories/.test(failure)));
 
     const advisory = evaluateAuditCommand(

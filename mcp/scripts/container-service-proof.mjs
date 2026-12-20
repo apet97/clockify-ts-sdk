@@ -20,6 +20,7 @@ import {
 } from "./container-service-proof-image.mjs";
 import { createProofProcessRunner } from "./container-service-proof-process.mjs";
 import {
+    containerRunning,
     mappedPort,
     proveReplicaRuntime,
     proveStartupFailureSignalRace,
@@ -59,12 +60,9 @@ if (process.argv.includes("--compose-config-only")) {
 
 const proofId = `${process.pid}-${randomBytes(5).toString("hex")}`;
 const label = `io.apet97.clockify115.container-service-proof=${proofId}`;
-const names = {
-    image: `clockify115-mcp-container-proof:${proofId}`,
-    canaryImage: `clockify115-mcp-context-canary:${proofId}`,
+const containers = {
     help: `clockify-mcp-proof-help-${proofId}`,
     adminHelp: `clockify-mcp-proof-admin-help-${proofId}`,
-    network: `clockify-mcp-proof-${proofId}`,
     postgres: `clockify-mcp-proof-postgres-${proofId}`,
     oauth: `clockify-mcp-proof-oauth-${proofId}`,
     service: `clockify-mcp-proof-service-${proofId}`,
@@ -78,30 +76,20 @@ const names = {
     credentialLock: `clockify-mcp-proof-credential-lock-${proofId}`,
     queryWaiter: `clockify-mcp-proof-query-waiter-${proofId}`,
     fingerprint: `clockify-mcp-proof-fingerprint-${proofId}`,
+};
+const names = {
+    image: `clockify115-mcp-container-proof:${proofId}`,
+    canaryImage: `clockify115-mcp-context-canary:${proofId}`,
+    network: `clockify-mcp-proof-${proofId}`,
     secrets: `clockify-mcp-proof-secrets-${proofId}`,
     data: `clockify-mcp-proof-data-${proofId}`,
+    ...containers,
 };
 const database = {
     name: `clockify_mcp_${proofId.replaceAll("-", "_")}`,
     user: "clockify_mcp_proof",
 };
-const ownedContainerNames = new Set([
-    names.postgres,
-    names.oauth,
-    names.service,
-    names.serviceB,
-    names.seed,
-    names.provision,
-    names.oauthProbe,
-    names.imageVerify,
-    names.migrationLock,
-    names.raceService,
-    names.credentialLock,
-    names.queryWaiter,
-    names.fingerprint,
-    names.help,
-    names.adminHelp,
-]);
+const ownedContainerNames = new Set(Object.values(containers));
 let phase = "bootstrap";
 let temporaryDirectory;
 let postgresPresentBefore;
@@ -401,30 +389,16 @@ async function proveContainerService() {
         (await run("docker", ["exec", names.service, "node", "-p", "process.getuid()"])).trim(),
     );
     assert(Number.isSafeInteger(runtimeUid) && runtimeUid > 0, "service is running as root");
-    const readOnlyRoot = (
-        await run("docker", [
-            "inspect",
-            "--format",
-            "{{.HostConfig.ReadonlyRootfs}}",
-            names.service,
-        ])
-    ).trim();
+    const inspectService = async (format) =>
+        (await run("docker", ["inspect", "--format", format, names.service])).trim();
+    const readOnlyRoot = await inspectService("{{.HostConfig.ReadonlyRootfs}}");
     assert(readOnlyRoot === "true", "service root filesystem is writable");
-    const securityOptions = JSON.parse(
-        await run("docker", [
-            "inspect",
-            "--format",
-            "{{json .HostConfig.SecurityOpt}}",
-            names.service,
-        ]),
-    );
+    const securityOptions = JSON.parse(await inspectService("{{json .HostConfig.SecurityOpt}}"));
     assert(
         Array.isArray(securityOptions) && securityOptions.includes("no-new-privileges:true"),
         "service does not enforce no-new-privileges",
     );
-    const droppedCapabilities = JSON.parse(
-        await run("docker", ["inspect", "--format", "{{json .HostConfig.CapDrop}}", names.service]),
-    );
+    const droppedCapabilities = JSON.parse(await inspectService("{{json .HostConfig.CapDrop}}"));
     assert(
         Array.isArray(droppedCapabilities) && droppedCapabilities.includes("ALL"),
         "service does not drop Linux capabilities",
@@ -643,7 +617,7 @@ async function waitForOAuth(platform) {
         if (result.signal === "SIGKILL") {
             throw new Error("OAuth readiness probe timed out");
         }
-        if (!(await containerRunning(names.oauth))) {
+        if (!(await containerRunning(run, names.oauth))) {
             throw new Error("OAuth fixture exited before readiness");
         }
         await delay(READINESS_POLL_MS);
@@ -668,14 +642,6 @@ async function imageExists(image) {
     throw new Error("Docker image presence check failed");
 }
 
-async function containerRunning(container) {
-    const result = await run("docker", ["inspect", "--format", "{{.State.Running}}", container], {
-        allowFailure: true,
-        timeoutMs: 5_000,
-    });
-    return result.code === 0 && result.stdout.trim() === "true";
-}
-
 async function cleanup() {
     processRunner.beginCleanup();
     phase = failure ? `${phase}-cleanup` : "cleanup";
@@ -688,15 +654,12 @@ async function cleanup() {
             return undefined;
         }
     };
+    const removeQuietly = (args, timeoutMs) =>
+        attempt(() => run("docker", args, { allowFailure: true, timeoutMs }));
 
     try {
         for (const container of ownedContainerNames) {
-            await attempt(() =>
-                run("docker", ["container", "rm", "--force", container], {
-                    allowFailure: true,
-                    timeoutMs: 30_000,
-                }),
-            );
+            await removeQuietly(["container", "rm", "--force", container], 30_000);
         }
         const labeledContainers = await attempt(() =>
             run("docker", ["container", "ls", "--all", "--quiet", "--filter", `label=${label}`], {
@@ -705,57 +668,22 @@ async function cleanup() {
         );
         if (typeof labeledContainers === "string") {
             for (const containerId of labeledContainers.trim().split(/\s+/u).filter(Boolean)) {
-                await attempt(() =>
-                    run("docker", ["container", "rm", "--force", containerId], {
-                        allowFailure: true,
-                        timeoutMs: 30_000,
-                    }),
-                );
+                await removeQuietly(["container", "rm", "--force", containerId], 30_000);
             }
         }
         for (const volume of [names.data, names.secrets]) {
-            await attempt(() =>
-                run("docker", ["volume", "rm", "--force", volume], {
-                    allowFailure: true,
-                    timeoutMs: 30_000,
-                }),
-            );
+            await removeQuietly(["volume", "rm", "--force", volume], 30_000);
         }
-        await attempt(() =>
-            run("docker", ["network", "rm", names.network], {
-                allowFailure: true,
-                timeoutMs: 30_000,
-            }),
-        );
-        await attempt(() =>
-            run("docker", ["image", "rm", "--force", names.image], {
-                allowFailure: true,
-                timeoutMs: 2 * 60_000,
-            }),
-        );
+        await removeQuietly(["network", "rm", names.network], 30_000);
+        await removeQuietly(["image", "rm", "--force", names.image], 2 * 60_000);
         for (const image of [candidateImageId, names.canaryImage, canaryImageId].filter(Boolean)) {
-            await attempt(() =>
-                run("docker", ["image", "rm", "--force", image], {
-                    allowFailure: true,
-                    timeoutMs: 2 * 60_000,
-                }),
-            );
+            await removeQuietly(["image", "rm", "--force", image], 2 * 60_000);
         }
         if (postgresPresentBefore === false) {
-            await attempt(() =>
-                run("docker", ["image", "rm", POSTGRES_IMAGE], {
-                    allowFailure: true,
-                    timeoutMs: 2 * 60_000,
-                }),
-            );
+            await removeQuietly(["image", "rm", POSTGRES_IMAGE], 2 * 60_000);
         }
         if (nodePresentBefore === false) {
-            await attempt(() =>
-                run("docker", ["image", "rm", NODE_IMAGE], {
-                    allowFailure: true,
-                    timeoutMs: 2 * 60_000,
-                }),
-            );
+            await removeQuietly(["image", "rm", NODE_IMAGE], 2 * 60_000);
         }
         await attempt(assertNoOwnedDockerResources);
         if (postgresPresentBefore === false) {

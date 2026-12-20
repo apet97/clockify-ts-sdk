@@ -3,28 +3,23 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const latest = (dir) => `${JSON.parse(fs.readFileSync(path.join(repoRoot, dir, "package.json"), "utf8")).name}@latest`;
 
-export const PACKAGES = [
-    {
-        id: "sdk",
-        registrySpec: latest("wrapper"),
-        candidateRoot: path.join(repoRoot, "wrapper"),
-        extractorModule: "./extract-sdk-surface.mjs",
-        extractorExport: "extractSdkSurface",
-    },
-    {
-        id: "cli",
-        registrySpec: latest("cli"),
-        candidateRoot: path.join(repoRoot, "cli"),
-        extractorModule: "./extract-cli-surface.mjs",
-        extractorExport: "extractCliSurface",
-    },
-    {
-        id: "mcp",
-        registrySpec: latest("mcp"),
-        candidateRoot: path.join(repoRoot, "mcp"),
-        extractorModule: "./extract-mcp-surface.mjs",
-        extractorExport: "extractMcpSurface",
-    },
-];
+/** id -> the workspace directory it is built from, and the dist entry that proves it is built. */
+const SOURCES = {
+    sdk: { dir: "wrapper", distMarker: "dist/esm/index.js", extractorExport: "extractSdkSurface" },
+    cli: { dir: "cli", distMarker: "dist/index.js", extractorExport: "extractCliSurface" },
+    mcp: { dir: "mcp", distMarker: "dist/server.js", extractorExport: "extractMcpSurface" },
+};
+
+export const PACKAGES = Object.entries(SOURCES).map(([id, { dir, distMarker, extractorExport }]) => {
+    const { name } = JSON.parse(fs.readFileSync(path.join(repoRoot, dir, "package.json"), "utf8"));
+    return {
+        id,
+        name,
+        registrySpec: `${name}@latest`,
+        candidateRoot: path.join(repoRoot, dir),
+        distMarker,
+        extractorModule: `./extract-${id}-surface.mjs`,
+        extractorExport,
+    };
+});

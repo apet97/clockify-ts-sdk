@@ -17,6 +17,13 @@ const summary = () => ({ creates: 0, reads: 0, misses: 0, firstReceiptMinMs: nul
 const valid = (value) => {
     if (!value) throw new Error("invalid visibility experiment");
 };
+// One tally of a mode's two reads, shared by both experiments.
+const tally = (count, atDispatch, atReceipt) => {
+    count.compared++;
+    if (atDispatch) count.atDispatch++;
+    if (atReceipt) count.atReceipt++;
+    if (atDispatch || atReceipt) count.compatible++;
+};
 
 function simulation(model, options, measured, actorMode) {
     const api = model.createClockifyEmulator({ ...options, rateLimit: false,
@@ -139,11 +146,7 @@ export function recordVisibility(report, details) {
         for (const mode of modes) {
             const { dispatched, received } = trial[mode];
             if (dispatched === undefined || received === undefined) continue;
-            const count = group[mode];
-            count.compared++;
-            if (dispatched === trial.visible) count.atDispatch++;
-            if (received === trial.visible) count.atReceipt++;
-            if (dispatched === trial.visible || received === trial.visible) count.compatible++;
+            tally(group[mode], dispatched === trial.visible, received === trial.visible);
         }
     }
 }
@@ -218,11 +221,7 @@ export function recordTotalVisibility(report, details) {
         } else group.stale++;
         for (const mode of modes) {
             const { dispatched, received } = trial[mode];
-            const count = group[mode];
-            count.compared++;
-            if (dispatched) count.atDispatch++;
-            if (received) count.atReceipt++;
-            if (dispatched || received) count.compatible++;
+            tally(group[mode], dispatched, received);
         }
     }
 }

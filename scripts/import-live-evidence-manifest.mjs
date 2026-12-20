@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,12 +13,14 @@ import {
     canonicalJsonBytes,
     hashArtifactTree,
     hashRelativeFiles,
+    sha256Hex,
     validateApprovalReceipt,
     validateCampaignReceipt,
     writeFileAtomic,
 } from "./live/live-evidence-attestation.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const refused = (...messages) => ({ ok: false, errors: messages, changed: false });
 
 export function importLiveEvidenceManifest({
     sourceBytes,
@@ -39,15 +40,9 @@ export function importLiveEvidenceManifest({
 }) {
     const errors = [];
 
-    if (!Buffer.isBuffer(sourceBytes)) {
-        return { ok: false, errors: ["sourceBytes must be a Buffer"], changed: false };
-    }
+    if (!Buffer.isBuffer(sourceBytes)) return refused("sourceBytes must be a Buffer");
     if (typeof expectedSha256 !== "string" || !/^[0-9a-f]{64}$/.test(expectedSha256)) {
-        return {
-            ok: false,
-            errors: ["expectedSha256 must be a 64-character lowercase hex SHA-256 digest"],
-            changed: false,
-        };
+        return refused("expectedSha256 must be a 64-character lowercase hex SHA-256 digest");
     }
     if (!Buffer.isBuffer(campaignReceiptBytes)) {
         errors.push("campaignReceiptBytes must be a Buffer");
@@ -73,78 +68,44 @@ export function importLiveEvidenceManifest({
     try {
         importLock = fs.openSync(importLockPath, "wx", 0o600);
     } catch (error) {
-        return {
-            ok: false,
-            errors: [
-                error?.code === "EEXIST"
-                    ? "live-evidence import lock is already held"
-                    : "live-evidence import lock could not be acquired",
-            ],
-            changed: false,
-        };
+        return refused(error?.code === "EEXIST"
+            ? "live-evidence import lock is already held"
+            : "live-evidence import lock could not be acquired");
     }
 
     try {
         if (!fs.existsSync(targetPath)) {
-            return {
-                ok: false,
-                errors: ["target manifest is required for compare-and-swap import"],
-                changed: false,
-            };
+            return refused("target manifest is required for compare-and-swap import");
         }
-        const suppliedArtifactSha256 = createHash("sha256").update(sourceBytes).digest("hex");
+        const suppliedArtifactSha256 = sha256Hex(sourceBytes);
         if (suppliedArtifactSha256 !== expectedSha256) {
-            return {
-                ok: false,
-                errors: [
-                    `artifact hash mismatch: expected ${expectedSha256}, got ${suppliedArtifactSha256}`,
-                ],
-                changed: false,
-            };
+            return refused(`artifact hash mismatch: expected ${expectedSha256}, got ${suppliedArtifactSha256}`);
         }
-        const suppliedCampaignReceiptSha256 = createHash("sha256")
-            .update(campaignReceiptBytes)
-            .digest("hex");
+        const suppliedCampaignReceiptSha256 = sha256Hex(campaignReceiptBytes);
         if (suppliedCampaignReceiptSha256 !== expectedCampaignReceiptSha256) {
-            return {
-                ok: false,
-                errors: [
-                    `campaign receipt hash mismatch: expected ${expectedCampaignReceiptSha256}, got ${suppliedCampaignReceiptSha256}`,
-                ],
-                changed: false,
-            };
+            return refused(
+                `campaign receipt hash mismatch: expected ${expectedCampaignReceiptSha256}, got ${suppliedCampaignReceiptSha256}`,
+            );
         }
 
         let manifest;
         try {
             manifest = JSON.parse(sourceBytes.toString("utf8"));
         } catch (error) {
-            return {
-                ok: false,
-                errors: [`artifact is not valid JSON: ${error.message}`],
-                changed: false,
-            };
+            return refused(`artifact is not valid JSON: ${error.message}`);
         }
 
         let campaignReceipt;
         try {
             campaignReceipt = JSON.parse(campaignReceiptBytes.toString("utf8"));
         } catch (error) {
-            return {
-                ok: false,
-                errors: [`campaign receipt is not valid JSON: ${error.message}`],
-                changed: false,
-            };
+            return refused(`campaign receipt is not valid JSON: ${error.message}`);
         }
 
         const canonicalManifestBytes = canonicalJsonBytes(manifest);
         const canonicalCampaignReceiptBytes = canonicalJsonBytes(campaignReceipt);
-        const canonicalManifestSha256 = createHash("sha256")
-            .update(canonicalManifestBytes)
-            .digest("hex");
-        const canonicalCampaignReceiptSha256 = createHash("sha256")
-            .update(canonicalCampaignReceiptBytes)
-            .digest("hex");
+        const canonicalManifestSha256 = sha256Hex(canonicalManifestBytes);
+        const canonicalCampaignReceiptSha256 = sha256Hex(canonicalCampaignReceiptBytes);
 
         errors.push(...validateLiveEvidenceManifest(manifest, { sourceLock, operationInventory }));
         errors.push(
@@ -174,16 +135,10 @@ export function importLiveEvidenceManifest({
         const previousReceiptBytes = fs.existsSync(campaignReceiptTargetPath)
             ? fs.readFileSync(campaignReceiptTargetPath)
             : null;
-        const previousManifestSha256 = createHash("sha256").update(previousBytes).digest("hex");
+        const previousManifestSha256 = sha256Hex(previousBytes);
         const manifestChanged = !previousBytes.equals(canonicalManifestBytes);
         if (manifestChanged && previousManifestSha256 !== campaignReceipt.previousManifestSha256) {
-            return {
-                ok: false,
-                errors: [
-                    "target manifest changed after the campaign; compare-and-swap refused the import",
-                ],
-                changed: false,
-            };
+            return refused("target manifest changed after the campaign; compare-and-swap refused the import");
         }
         const receiptChanged =
             previousReceiptBytes === null ||
@@ -191,13 +146,7 @@ export function importLiveEvidenceManifest({
         const changed = manifestChanged || receiptChanged;
 
         if (!fs.readFileSync(targetPath).equals(previousBytes)) {
-            return {
-                ok: false,
-                errors: [
-                    "target manifest changed during import; compare-and-swap refused the write",
-                ],
-                changed: false,
-            };
+            return refused("target manifest changed during import; compare-and-swap refused the write");
         }
         if (receiptChanged)
             writeFileAtomic(campaignReceiptTargetPath, canonicalCampaignReceiptBytes);
@@ -215,22 +164,16 @@ export function importLiveEvidenceManifest({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const args = process.argv.slice(2);
-    const sourceIndex = args.indexOf("--source");
-    const shaIndex = args.indexOf("--sha256");
-    const campaignIndex = args.indexOf("--campaign-receipt");
-    const campaignShaIndex = args.indexOf("--campaign-sha256");
-    const approvalIndex = args.indexOf("--approval");
-    if ([sourceIndex, shaIndex, campaignIndex, campaignShaIndex, approvalIndex].includes(-1)) {
+    const indexes = ["--source", "--sha256", "--campaign-receipt", "--campaign-sha256", "--approval"]
+        .map((flag) => args.indexOf(flag));
+    if (indexes.includes(-1)) {
         console.error(
             "usage: import-live-evidence-manifest.mjs --source <path> --sha256 <64-hex> --campaign-receipt <path> --campaign-sha256 <64-hex> --approval <path>",
         );
         process.exit(2);
     }
-    const sourcePath = args[sourceIndex + 1];
-    const expectedSha256 = args[shaIndex + 1];
-    const campaignReceiptPath = args[campaignIndex + 1];
-    const expectedCampaignReceiptSha256 = args[campaignShaIndex + 1];
-    const approvalPath = args[approvalIndex + 1];
+    const [sourcePath, expectedSha256, campaignReceiptPath, expectedCampaignReceiptSha256, approvalPath] =
+        indexes.map((index) => args[index + 1]);
 
     for (const [flag, candidatePath] of [
         ["--source", sourcePath],

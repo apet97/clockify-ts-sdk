@@ -225,9 +225,8 @@ export function overrideFindings({overrides,refinements,correctionIds}) {
             if (seen.has(key)) continue;
             seen.add(key);
             const problems=justificationProblems(r);
-            const missing=[o.correction];
             out.push("Refinement #"+i+" ("+r.op+" "+r.path+") overrides "+why+" but "+
-                (problems.length?problems.join(", "):"does not name "+missing.join(", ")+" in `overrides`"));
+                (problems.length?problems.join(", "):"does not name "+o.correction+" in `overrides`"));
         }
     }
     refinements.forEach((r,i)=>{

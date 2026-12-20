@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual as equal } from "node:util";
 
 import { managerWrites } from "./capability-management.mjs";
-import { invalidSettings, isEqualOrStricter, isStricter, SETTING_MONOTONICITY } from "./capability-monotonicity.mjs";
-import { canonical, creationColumns, creationSwitches, explainedLocks, mirroredSettings, settingValues } from "./capability-settings.mjs";
+import { invalidSettings, isEqualOrStricter, isStricter, mirroredSettings, SETTING_MONOTONICITY } from "./capability-monotonicity.mjs";
+import { canonical, creationColumns, creationSwitches, explainedLocks, settingValues } from "./capability-settings.mjs";
 import { matchesSpotControl, spotEntry } from "./capability-spot-evidence.mjs";
 
 export const DISABLED_MODULE = "disabled-module";

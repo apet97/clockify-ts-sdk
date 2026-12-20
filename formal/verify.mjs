@@ -1166,8 +1166,7 @@ const ANCHORS = [
         "label: `tag:${name}`,\n            classifyFailure: tagWrite.classify,\n            required: false,", "tagWrite.sending();",
         "const outcome = await runComposition(steps);",
         "leftBehindNote(outcome.status.rollbackWarnings)",
-        "if (outcome.warnings.length > 0) {",
-        "changed,\n                warnings: outcome.warnings,\n                next,",
+        "changed,\n            warnings: outcome.warnings,\n            next: packageNext(projectId, taskId, tagIds),",
         'classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),',
     ]),
     a("mcp/src/remote/confirmations.ts", "consume: one autocommit DELETE ... RETURNING keyed by owner (ConsumeDelete)", [

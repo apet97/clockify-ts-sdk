@@ -15,27 +15,13 @@ const args = new Set(process.argv.slice(2));
 function linkNodeModules(packageDir) {
     fs.symlinkSync(path.join(repoRoot, "node_modules"), path.join(packageDir, "node_modules"), "dir");
 }
-const DIST_MARKERS = {
-    sdk: "dist/esm/index.js",
-    cli: "dist/index.js",
-    mcp: "dist/server.js",
-};
-const BUILD_COMMANDS = {
-    sdk: ["run", "build", "-w", "@apet97/clockify115-sdk"],
-    cli: ["run", "build", "-w", "@apet97/clockify115-cli"],
-    mcp: ["run", "build", "-w", "@apet97/clockify115-mcp"],
-};
 
 function ensureBuilt(pkg) {
-    const marker = `${pkg.candidateRoot}/${DIST_MARKERS[pkg.id]}`;
-    if (fs.existsSync(marker)) return;
-    const result = spawnSync("npm", BUILD_COMMANDS[pkg.id], {
-        cwd: repoRoot,
-        encoding: "utf8",
-        stdio: "inherit",
-    });
+    if (fs.existsSync(path.join(pkg.candidateRoot, pkg.distMarker))) return;
+    const build = ["run", "build", "-w", pkg.name];
+    const result = spawnSync("npm", build, { cwd: repoRoot, encoding: "utf8", stdio: "inherit" });
     if (result.status !== 0) {
-        throw new Error(`published-surface-diff: failed to build ${pkg.id} candidate (npm ${BUILD_COMMANDS[pkg.id].join(" ")}).`);
+        throw new Error(`published-surface-diff: failed to build ${pkg.id} candidate (npm ${build.join(" ")}).`);
     }
 }
 

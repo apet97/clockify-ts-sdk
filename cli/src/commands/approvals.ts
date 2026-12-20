@@ -2,10 +2,9 @@ import { typedApprovalRequest, type ClockifyApi, type ClockifyRequestBody } from
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { requireRfc3339Timestamp, resolveContext } from "./helpers.js";
+import { printWrote, requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -68,23 +67,20 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
                 client.approvals.submitWithType(typedApprovalRequest({ workspaceId, type, body })),
             );
             const data = approvalReceiptData(created);
-            printReceipt(
-                {
-                    ok: true,
-                    action: "approvals.submit-with-type",
-                    entity: "approval_request",
-                    ids: { approvalRequestId: data.id },
-                    data,
-                    changed: { created: [{ type: "approval_request", id: data.id }] },
-                    next: [
-                        {
-                            command: "clk115 api GET /workspaces/{workspaceId}/approval-requests --json",
-                            reason: "Review the submitted request.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "approvals.submit-with-type",
+                entity: "approval_request",
+                verb: "created",
+                ids: { approvalRequestId: data.id },
+                data,
+                ref: { id: data.id },
+                next: [
+                    {
+                        command: "clk115 api GET /workspaces/{workspaceId}/approval-requests --json",
+                        reason: "Review the submitted request.",
+                    },
+                ],
+            });
         });
 
     leafCommand(approvals, "submit-for-user-with-type", "write")
@@ -117,22 +113,19 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
                 body,
             }));
             const data = approvalReceiptData(created);
-            printReceipt(
-                {
-                    ok: true,
-                    action: "approvals.submit-for-user-with-type",
-                    entity: "approval_request",
-                    ids: { approvalRequestId: data.id, userId: opts.user },
-                    data,
-                    changed: { created: [{ type: "approval_request", id: data.id }] },
-                    next: [
-                        {
-                            command: "clk115 api GET /workspaces/{workspaceId}/approval-requests --json",
-                            reason: "Review the submitted request.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "approvals.submit-for-user-with-type",
+                entity: "approval_request",
+                verb: "created",
+                ids: { approvalRequestId: data.id, userId: opts.user },
+                data,
+                ref: { id: data.id },
+                next: [
+                    {
+                        command: "clk115 api GET /workspaces/{workspaceId}/approval-requests --json",
+                        reason: "Review the submitted request.",
+                    },
+                ],
+            });
         });
 };

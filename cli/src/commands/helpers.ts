@@ -12,7 +12,7 @@ import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { printWarning, type OutputOptions } from "../output.js";
-import { followUpSelectors, printReceipt, rememberFollowUp } from "../receipt.js";
+import { followUpSelectors, printReceipt, rememberFollowUp, type CliReceipt } from "../receipt.js";
 import { readStdin } from "../stdin.js";
 
 import type { Services } from "./types.js";
@@ -229,6 +229,22 @@ export async function requireCurrentUserId(client: ClockifyClient, hint?: string
         );
     }
     return userId;
+}
+
+/** The receipt of a create or update command. `ref` names the entity that changed, which is always of type `entity`. */
+export function printWrote(
+    output: OutputOptions,
+    receipt: Pick<CliReceipt, "action" | "entity" | "ids" | "data"> & {
+        verb: "created" | "updated";
+        ref: { id: string; name?: string };
+        next: NonNullable<CliReceipt["next"]>;
+    },
+): void {
+    const { action, entity, verb, ids, data, ref, next } = receipt;
+    printReceipt(
+        { ok: true, action, entity, ids, data, changed: { [verb]: [{ type: entity, ...ref }] }, next },
+        output,
+    );
 }
 
 /** The receipt of a delete command. `list` is the command that shows what is left. */

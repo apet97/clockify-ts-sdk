@@ -2,6 +2,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { chmod, chown, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:https";
+import { setTimeout as delay } from "node:timers/promises";
 
 const FORCE_CLOSE_AFTER_MS = 2_000;
 const LOCK_QUEUE_POLL_MS = 25;
@@ -45,7 +46,9 @@ try {
 
 async function seedSecrets() {
     actionPhase = "seed-read";
-    const document = JSON.parse(await readStdin(MAX_STDIN_BYTES));
+    const document = JSON.parse(
+        await readBounded(process.stdin, MAX_STDIN_BYTES, "proof input exceeds its limit"),
+    );
     if (!isRecord(document) || !Array.isArray(document.files)) {
         throw new Error("invalid seed document");
     }
@@ -144,7 +147,9 @@ async function handleOAuthRequest(request, response, fixture, expectedAuthorizat
             writeJson(response, 401, { error: "invalid_client" });
             return;
         }
-        const body = new URLSearchParams(await readRequest(request));
+        const body = new URLSearchParams(
+            await readBounded(request, MAX_REQUEST_BYTES, "request is too large"),
+        );
         const active = equalStrings(body.get("token") ?? "", fixture.opaqueToken);
         process.stdout.write(
             `${JSON.stringify({
@@ -352,33 +357,17 @@ async function waitForTerminationSignal() {
     });
 }
 
-function delay(milliseconds) {
-    return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
 function sha256Json(value) {
     return createHash("sha256").update(JSON.stringify(value), "utf8").digest("hex");
 }
 
-async function readStdin(limit) {
+async function readBounded(source, limit, message) {
     const chunks = [];
     let bytes = 0;
-    for await (const chunk of process.stdin) {
+    for await (const chunk of source) {
         const value = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         bytes += value.byteLength;
-        if (bytes > limit) throw new Error("proof input exceeds its limit");
-        chunks.push(value);
-    }
-    return Buffer.concat(chunks, bytes).toString("utf8");
-}
-
-async function readRequest(request) {
-    const chunks = [];
-    let bytes = 0;
-    for await (const chunk of request) {
-        const value = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-        bytes += value.byteLength;
-        if (bytes > MAX_REQUEST_BYTES) throw new Error("request is too large");
+        if (bytes > limit) throw new Error(message);
         chunks.push(value);
     }
     return Buffer.concat(chunks, bytes).toString("utf8");

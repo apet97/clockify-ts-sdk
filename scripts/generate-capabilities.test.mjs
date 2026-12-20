@@ -23,6 +23,12 @@ const capture = (cassette, rows, settings = { base }) => ({
     cassette, run: { feature: "capabilities", rows, settings },
 });
 const compile = (...captures) => compileCapabilities({ operations, matrix, captures });
+const elevation = (name) => "evidence/cassettes/elevation/capabilities-" + name + ".json";
+/** A recorded capture, under the cassette path the compiler reads it by. */
+const recorded = (name) => {
+    const cassette = elevation(name);
+    return { cassette, run: read(cassette) };
+};
 
 test("the compiler rejects a timer dispatch measured before the run opened", () => {
     const fixture = capture("timer-control", [{
@@ -64,8 +70,7 @@ test("held-out labels and validation features independently prevent training", (
 });
 
 test("caller-specific permissions need the same role and unchanged owner settings on both sides", () => {
-    const cassette = "evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214031244350.json";
-    const sample = { cassette, run: read(cassette) };
+    const sample = recorded("sweep-member-projects-off-20261214031244350");
     const data = compile(sample);
     const member = (d) => d.rows.filter(([action, role]) => role === "member" && action === "clients.get");
     const replay = (change) => {
@@ -89,10 +94,7 @@ test("caller-specific permissions need the same role and unchanged owner setting
 });
 
 test("a named billable POST refusal needs the paired save, empty check and two independent successes", () => {
-    const sample = (name) => {
-        const cassette = "evidence/cassettes/elevation/capabilities-sweep-" + name + ".json";
-        return { cassette, run: read(cassette) };
-    };
+    const sample = (name) => recorded("sweep-" + name);
     const enabled = sample("reference-billable-20261214003704051");
     const disabled = sample("member-billable-off-20261214032900249");
     function restricted(...examples) {
@@ -115,10 +117,7 @@ test("a named billable POST refusal needs the paired save, empty check and two i
 });
 
 test("billable validation refusals require unchanged readbacks and independent successful controls", () => {
-    const sample = (label) => {
-        const cassette = "evidence/cassettes/elevation/capabilities-billable-" + label + ".json";
-        return { cassette, run: read(cassette) };
-    };
+    const sample = (label) => recorded("billable-" + label);
     const baseline = sample("everyone-20261213080916569");
     const managers = sample("managers-20261213081736751");
     const admins = sample("admins-only-20261213081922076");
@@ -141,8 +140,7 @@ test("billable validation refusals require unchanged readbacks and independent s
 });
 
 test("billable creates and reversals require the same verified entry and independent controls", () => {
-    const cassette = "evidence/cassettes/elevation/capabilities-billable-from-true-20261213091252300.json";
-    const run = read(cassette);
+    const { cassette, run } = recorded("billable-from-true-20261213091252300");
     const member = (value) => compile({ cassette, run: value }).rows.filter((row) => row[1] === "member")
         .map(([action, , , entity]) => [action, entity.billable, entity.changesBillable]);
     const created = ["timeEntries.create", true, undefined];
@@ -386,7 +384,7 @@ test("timer stops require a named field refusal, a running timer and the verifie
 });
 
 test("an ambiguous field reference on a running timer needs both matching stop and cleanup controls", () => {
-    const load = (name) => ({ cassette: name, run: read("evidence/cassettes/elevation/capabilities-entry-field-measure-" + name + ".json") });
+    const load = (name) => ({ cassette: name, run: read(elevation("entry-field-measure-" + name)) });
     const required = load("stop-20261213073428615"), optional = load("optional-stop-20261213073818206");
     const outcomes = (...data) => compile(...data).rows.filter(([a, role]) =>
         a === "timeEntries.updateForUser" && role === "member").map((r) => r[4]).sort();
@@ -421,8 +419,7 @@ test("a change-history observation covers only its single requested document typ
 });
 
 test("legacy task edits require the prior state of that exact task on that exact project", () => {
-    const cassette = "evidence/cassettes/elevation/capabilities-measure-20261213022107426.json";
-    const run = read(cassette);
+    const { cassette, run } = recorded("measure-20261213022107426");
     const created = run.rows.find((r) => r.case === "setup" && r.operationId === "addTaskOnProject");
     const edit = run.rows.find((r) => r.case === "probe" && r.operationId === "updateTaskOnProject");
     const build = (...rows) => compile(capture(cassette, rows, run.settings)).rows;
@@ -495,7 +492,7 @@ test("classifies an active-task refusal only with a matching successful complete
 });
 
 test("the generic entry field errors need optional and independent supplied-value controls for the same fixture", () => {
-    const load = (name) => ({ cassette: name, run: read("evidence/cassettes/elevation/capabilities-entry-field-measure-" + name + ".json") });
+    const load = (name) => ({ cassette: name, run: read(elevation("entry-field-measure-" + name)) });
     const required = load("20261213070151779"), optional = load("optional-20261213070511368");
     const match = (...data) => compile(...data).rows.filter(([a, role, , e]) =>
         a === "timeEntries.createForUser" && role === "member" && e.requiredCustomField === true);
@@ -513,7 +510,7 @@ test("the generic entry field errors need optional and independent supplied-valu
 });
 
 test("an entry refusal needs both successful controls and the confirmed task on its actual project", () => {
-    const load = (name) => ({ cassette: name, run: read("evidence/cassettes/elevation/capabilities-entities-" + name + ".json") });
+    const load = (name) => ({ cassette: name, run: read(elevation("entities-" + name)) });
     const a = load("public-entries-20261213055206598"), b = load("private-entries-20261213055548751");
     const target = (result) => result.rows.find(([action, role, , e]) => action === "timeEntries.create" &&
         role === "member" && e.taskStatus === "DONE" && e.visibility === "private" && e.archived === false);
@@ -534,8 +531,7 @@ test("an entry refusal needs both successful controls and the confirmed task on 
 });
 
 test("a manager's target requires the same confirmed assignment before and after each write", () => {
-    const cassette = "evidence/cassettes/elevation/capabilities-sweep-reference-managed-20261214020604807.json";
-    const run = read(cassette);
+    const { cassette, run } = recorded("sweep-reference-managed-20261214020604807");
     const decisions = (capture) => compile({ cassette, run: capture }).rows.filter((r) =>
         r[1] === "team_manager" && r[3].managedUser !== undefined);
     const rows = decisions(run);
@@ -563,7 +559,7 @@ test("a manager's target requires the same confirmed assignment before and after
 });
 
 test("a combined caller in the team manager's seat keeps the same managed target proof", () => {
-    const run = read("evidence/cassettes/elevation/capabilities-sweep-reference-managed-20261214020604807.json");
+    const { run } = recorded("sweep-reference-managed-20261214020604807");
     const index = run.rows.findIndex((r) => r.entity?.managedUser === true && r.role === "team_manager" &&
         r.request.path.endsWith("/time-entries") && r.method === "POST");
     assert.equal(managedTarget(run, index, "timeEntries.createForUser"), true);
@@ -575,8 +571,7 @@ test("a combined caller in the team manager's seat keeps the same managed target
 });
 
 test("an unassigned member needs complete roster, relationship and fixture receipts", () => {
-    const cassette = "evidence/cassettes/elevation/capabilities-sweep-reference-unmanaged-20261214021942758.json";
-    const run = read(cassette);
+    const { cassette, run } = recorded("sweep-reference-unmanaged-20261214021942758");
     const decisions = (capture) => compile({ cassette, run: capture }).rows.filter((r) =>
         r[1] === "team_manager" && r[3].managedUser === false);
     const rows = decisions(run);
@@ -609,8 +604,7 @@ test("an unassigned member needs complete roster, relationship and fixture recei
 
 test("a generic cost error requires the same successful query and both local seeded controls", () => {
     function report(label) {
-        const cassette = "evidence/cassettes/elevation/capabilities-sweep-" + label + ".json";
-        const run = read(cassette);
+        const { cassette, run } = recorded("sweep-" + label);
         run.rows = run.rows.filter((row) => row.case !== "probe" || row.response?.timeInterval ||
             (row.operationId === "generateSummaryReport" && row.role === "owner" &&
                 row.entity.subject === "self" && !row.entity.project && row.entity.measure !== "PROFIT"));
@@ -656,8 +650,7 @@ test("report authorization is specific to the requested monetary measure and tar
 });
 
 function omitVariant(label, select, changes) {
-    const cassette = "evidence/cassettes/elevation/capabilities-" + label + ".json";
-    const run = read(cassette);
+    const { cassette, run } = recorded(label);
     const index = run.rows.findIndex((r) => r.case === "probe" && select(r));
     const provided = (value) => compile({ cassette, run: value }).rows.some((r) => r[6] === index);
     assert.ok(index >= 0 && provided(run), "missing source " + label);
@@ -733,7 +726,7 @@ test("a successful response cannot establish access to an empty report or a diff
     }
 });
 
-const sweep = (label, settings, rows) => capture("spec/evidence/cassettes/elevation/capabilities-sweep-" + label + ".json", rows, { base: settings });
+const sweep = (label, settings, rows) => capture("spec/" + elevation("sweep-" + label), rows, { base: settings });
 const wire = (name) => operations.find(({ sdk }) => sdk === "client." + name);
 const probe = (name, role, extra) => {
     const { operationId, method, path } = wire(name);

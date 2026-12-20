@@ -27,6 +27,14 @@ function pairKey([resource, method]) {
     return `${resource}.${method}`;
 }
 
+function* operations(document) {
+    for (const pathItem of Object.values(document.paths ?? {})) {
+        for (const [method, operation] of Object.entries(pathItem ?? {})) {
+            if (HTTP_METHODS.has(method) && operation?.operationId) yield operation;
+        }
+    }
+}
+
 function extractKnownPaginatedMethods() {
     const source = readText("wrapper/iter.ts");
     const block = source.match(
@@ -49,46 +57,35 @@ function buildOperationNameIndex(document) {
         ]),
     );
     const index = new Map();
-    for (const pathItem of Object.values(document.paths ?? {})) {
-        for (const [method, operation] of Object.entries(pathItem ?? {})) {
-            if (!HTTP_METHODS.has(method) || !operation?.operationId) continue;
-            const { operationId } = operation;
-            const group = operation["x-fern-sdk-group-name"];
-            const sdkMethod = operation["x-fern-sdk-method-name"];
-            index.set(operationId, group && sdkMethod ? [group, sdkMethod] : fallback.get(operationId));
-        }
+    for (const operation of operations(document)) {
+        const { operationId } = operation;
+        const group = operation["x-fern-sdk-group-name"];
+        const sdkMethod = operation["x-fern-sdk-method-name"];
+        index.set(operationId, group && sdkMethod ? [group, sdkMethod] : fallback.get(operationId));
     }
     return index;
 }
 
 function findPageStampedOperations(document) {
     const found = [];
-    for (const pathItem of Object.values(document.paths ?? {})) {
-        for (const [method, operation] of Object.entries(pathItem ?? {})) {
-            if (!HTTP_METHODS.has(method) || !operation?.operationId) continue;
-            const paramNames = new Set((operation.parameters ?? []).map((param) => param?.name));
-            const bodySchema = deref(
-                operation.requestBody?.content?.["application/json"]?.schema,
-                document,
-            );
-            const bodyProps = new Set(Object.keys(bodySchema?.properties ?? {}));
-            if (paramNames.has("page") || paramNames.has("page-size") || bodyProps.has("page") || bodyProps.has("page-size")) {
-                found.push(operation.operationId);
-            }
+    for (const operation of operations(document)) {
+        const paramNames = new Set((operation.parameters ?? []).map((param) => param?.name));
+        const bodySchema = deref(
+            operation.requestBody?.content?.["application/json"]?.schema,
+            document,
+        );
+        const bodyProps = new Set(Object.keys(bodySchema?.properties ?? {}));
+        if (paramNames.has("page") || paramNames.has("page-size") || bodyProps.has("page") || bodyProps.has("page-size")) {
+            found.push(operation.operationId);
         }
     }
     return found;
 }
 
 function findLastPageHeaderOperations(document) {
-    const found = [];
-    for (const pathItem of Object.values(document.paths ?? {})) {
-        for (const [method, operation] of Object.entries(pathItem ?? {})) {
-            if (!HTTP_METHODS.has(method) || !operation?.operationId) continue;
-            if (operation["x-clockify-last-page-header"]) found.push(operation.operationId);
-        }
-    }
-    return found;
+    return [...operations(document)]
+        .filter((operation) => operation["x-clockify-last-page-header"])
+        .map((operation) => operation.operationId);
 }
 
 export function reconcilePaginationCoverage() {

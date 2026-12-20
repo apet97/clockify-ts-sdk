@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
-import { assertRejects } from "./proof-support.mjs";
-
 export async function proveRuntimeRole(options) {
     const role = `clockify_mcp_runtime_proof_${randomBytes(6).toString("hex")}`;
     let session;
@@ -68,14 +66,14 @@ export async function proveRuntimeRole(options) {
         const wrongWorkspace = await confirmations.issue(scope, {
             exact: "wrong-workspace-preview",
         });
-        await assertRejects(
+        await assert.rejects(
             () => confirmations.consume(wrongWorkspace.confirmToken, {
                 ...scope,
                 workspaceId: "000000000000000000000000",
             }),
             "wrong workspace was accepted",
         );
-        await assertRejects(
+        await assert.rejects(
             () => confirmations.consume(wrongWorkspace.confirmToken, scope),
             "wrong workspace did not burn the owner token",
         );
@@ -85,11 +83,11 @@ export async function proveRuntimeRole(options) {
             consumed?.exact === "runtime-grant-preview",
             "runtime role cannot consume its confirmation",
         );
-        await assertRejects(
+        await assert.rejects(
             () => runtime.query("CREATE TABLE runtime_role_must_not_create (id integer)"),
             "runtime role unexpectedly has DDL authority",
         );
-        await assertRejects(
+        await assert.rejects(
             () => runtime.query("UPDATE mcp_credentials SET revision = revision"),
             "runtime role unexpectedly has credential administration authority",
         );

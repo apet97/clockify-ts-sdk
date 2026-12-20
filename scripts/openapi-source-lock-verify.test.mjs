@@ -19,41 +19,33 @@ const LOCK = Object.freeze({
     approvedAt: "2026-07-26T00:00:00Z",
 });
 
-function okResponse(body) {
-    return {
-        ok: true,
-        status: 200,
-        redirected: false,
-        arrayBuffer: async () => Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) : body,
-        json: async () => body,
-    };
+const bodyBytes = (body) =>
+    Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) : body;
+
+function okResponse(body, redirected = false) {
+    return { ok: true, status: 200, redirected, arrayBuffer: async () => bodyBytes(body), json: async () => body };
 }
 
 function notOkResponse(status) {
     return { ok: false, status, redirected: false, arrayBuffer: async () => new ArrayBuffer(0), json: async () => ({}) };
 }
 
-function redirectedResponse(body) {
-    return {
-        ok: true,
-        status: 200,
-        redirected: true,
-        arrayBuffer: async () => Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) : body,
-        json: async () => body,
-    };
-}
+const redirectedResponse = (body) => okResponse(body, true);
 
-function makeHappyPathFetcher() {
+// Each reply is the response for that URL, or an Error the fetch rejects with.
+function fetcherFor({ commit, source, composer } = {}) {
     return async (url) => {
-        if (url.includes("api.github.com")) return okResponse({ sha: LOCK.commit });
-        if (url.endsWith(LOCK.sourcePath)) return okResponse(SOURCE_BYTES);
-        if (url.endsWith(LOCK.composerPath)) return okResponse(COMPOSER_BYTES);
-        throw new Error(`unexpected fetch url in test: ${url}`);
+        const reply = url.includes("api.github.com") ? commit ?? okResponse({ sha: LOCK.commit })
+            : url.endsWith(LOCK.sourcePath) ? source ?? okResponse(SOURCE_BYTES)
+                : url.endsWith(LOCK.composerPath) ? composer ?? okResponse(COMPOSER_BYTES)
+                    : new Error(`unexpected fetch url in test: ${url}`);
+        if (reply instanceof Error) throw reply;
+        return reply;
     };
 }
 
 test("verifies a well-formed lock end to end (happy path)", async () => {
-    const result = await verifyOpenApiSourceLock(LOCK, { fetchImpl: makeHappyPathFetcher() });
+    const result = await verifyOpenApiSourceLock(LOCK, { fetchImpl: fetcherFor() });
     assert.deepEqual(result.errors, []);
     assert.equal(result.ok, true);
     assert.ok(result.checks.every((check) => check.ok === true));
@@ -70,12 +62,7 @@ test("rejects a malformed lock before ever fetching", async () => {
 });
 
 test("rejects when the source fetch returns different bytes than locked", async () => {
-    const fetcher = async (url) => {
-        if (url.includes("api.github.com")) return okResponse({ sha: LOCK.commit });
-        if (url.endsWith(LOCK.sourcePath)) return okResponse(Buffer.from("totally different content\n"));
-        if (url.endsWith(LOCK.composerPath)) return okResponse(COMPOSER_BYTES);
-        throw new Error(`unexpected fetch url in test: ${url}`);
-    };
+    const fetcher = fetcherFor({ source: okResponse(Buffer.from("totally different content\n")) });
     const result = await verifyOpenApiSourceLock(LOCK, { fetchImpl: fetcher });
     assert.equal(result.ok, false);
     assert.ok(
@@ -85,12 +72,7 @@ test("rejects when the source fetch returns different bytes than locked", async 
 });
 
 test("rejects a redirected repository/path fetch", async () => {
-    const fetcher = async (url) => {
-        if (url.includes("api.github.com")) return okResponse({ sha: LOCK.commit });
-        if (url.endsWith(LOCK.sourcePath)) return redirectedResponse(SOURCE_BYTES);
-        if (url.endsWith(LOCK.composerPath)) return okResponse(COMPOSER_BYTES);
-        throw new Error(`unexpected fetch url in test: ${url}`);
-    };
+    const fetcher = fetcherFor({ source: redirectedResponse(SOURCE_BYTES) });
     const result = await verifyOpenApiSourceLock(LOCK, { fetchImpl: fetcher });
     assert.equal(result.ok, false);
     assert.ok(
@@ -100,12 +82,7 @@ test("rejects a redirected repository/path fetch", async () => {
 });
 
 test("rejects an unavailable (404) commit", async () => {
-    const fetcher = async (url) => {
-        if (url.includes("api.github.com")) return notOkResponse(404);
-        if (url.endsWith(LOCK.sourcePath)) return okResponse(SOURCE_BYTES);
-        if (url.endsWith(LOCK.composerPath)) return okResponse(COMPOSER_BYTES);
-        throw new Error(`unexpected fetch url in test: ${url}`);
-    };
+    const fetcher = fetcherFor({ commit: notOkResponse(404) });
     const result = await verifyOpenApiSourceLock(LOCK, { fetchImpl: fetcher });
     assert.equal(result.ok, false);
     assert.ok(
@@ -115,12 +92,7 @@ test("rejects an unavailable (404) commit", async () => {
 });
 
 test("rejects a wrong composer hash", async () => {
-    const fetcher = async (url) => {
-        if (url.includes("api.github.com")) return okResponse({ sha: LOCK.commit });
-        if (url.endsWith(LOCK.sourcePath)) return okResponse(SOURCE_BYTES);
-        if (url.endsWith(LOCK.composerPath)) return okResponse(Buffer.from("a different composer script\n"));
-        throw new Error(`unexpected fetch url in test: ${url}`);
-    };
+    const fetcher = fetcherFor({ composer: okResponse(Buffer.from("a different composer script\n")) });
     const result = await verifyOpenApiSourceLock(LOCK, { fetchImpl: fetcher });
     assert.equal(result.ok, false);
     assert.ok(
@@ -130,12 +102,7 @@ test("rejects a wrong composer hash", async () => {
 });
 
 test("rejects a network fetch failure with an explicit, non-thrown error", async () => {
-    const fetcher = async (url) => {
-        if (url.includes("api.github.com")) return okResponse({ sha: LOCK.commit });
-        if (url.endsWith(LOCK.sourcePath)) throw new Error("simulated network failure");
-        if (url.endsWith(LOCK.composerPath)) return okResponse(COMPOSER_BYTES);
-        throw new Error(`unexpected fetch url in test: ${url}`);
-    };
+    const fetcher = fetcherFor({ source: new Error("simulated network failure") });
     const result = await verifyOpenApiSourceLock(LOCK, { fetchImpl: fetcher });
     assert.equal(result.ok, false);
     assert.ok(
@@ -147,12 +114,7 @@ test("rejects a network fetch failure with an explicit, non-thrown error", async
 test("verifies the composerVersion (declarative, non-hash) pin form without hash comparison", async () => {
     const versionLock = { ...LOCK, composerVersion: "1.4.0" };
     delete versionLock.composerSha256;
-    const fetcher = async (url) => {
-        if (url.includes("api.github.com")) return okResponse({ sha: versionLock.commit });
-        if (url.endsWith(versionLock.sourcePath)) return okResponse(SOURCE_BYTES);
-        if (url.endsWith(versionLock.composerPath)) return okResponse(Buffer.from("any bytes at all\n"));
-        throw new Error(`unexpected fetch url in test: ${url}`);
-    };
+    const fetcher = fetcherFor({ composer: okResponse(Buffer.from("any bytes at all\n")) });
     const result = await verifyOpenApiSourceLock(versionLock, { fetchImpl: fetcher });
     assert.deepEqual(result.errors, []);
     assert.equal(result.ok, true);

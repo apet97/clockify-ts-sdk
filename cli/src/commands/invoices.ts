@@ -2,7 +2,6 @@ import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-
 import type { Command } from "commander";
 
 import { printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
@@ -11,6 +10,7 @@ import {
     PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
+    printWrote,
     promoteDateBoundary,
     resolveContext,
     TIME_VIEW_MODE_HELP,
@@ -34,23 +34,20 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 "page-size": clampPageSize(opts.limit),
             });
             const items = response.invoices ?? [];
-            const rows = items.map((raw) => {
-                const inv: Partial<ClockifyApi.InvoiceInfoV1> = raw;
-                return {
-                    id: inv.id ?? "",
-                    number: inv.number ?? "",
-                    client: inv.clientName ?? inv.clientId ?? "",
-                    currency: inv.currency ?? "",
-                    ...(output.mode === "table" ? { amount: inv.amount ?? "—" } : {
-                        amount: inv.amount ?? 0,
-                        totalMinor: inv.amount ?? null,
-                        amountSource: inv.amount == null ? "unavailable" : "total",
-                    }),
-                    status: inv.status ?? "",
-                    issued: inv.issuedDate ?? "",
-                    due: inv.dueDate ?? "",
-                };
-            });
+            const rows = items.map(({ id, number, clientName, clientId, currency, amount, status, issuedDate, dueDate }: Partial<ClockifyApi.InvoiceInfoV1>) => ({
+                id: id ?? "",
+                number: number ?? "",
+                client: clientName ?? clientId ?? "",
+                currency: currency ?? "",
+                ...(output.mode === "table" ? { amount: amount ?? "—" } : {
+                    amount: amount ?? 0,
+                    totalMinor: amount ?? null,
+                    amountSource: amount == null ? "unavailable" : "total",
+                }),
+                status: status ?? "",
+                issued: issuedDate ?? "",
+                due: dueDate ?? "",
+            }));
             printRecords(rows, output);
         });
 
@@ -73,8 +70,8 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 clientId: opts.client,
                 number: opts.number,
                 currency: opts.currency,
-                issuedDate: normaliseInvoiceDate(opts.issued, "issued"),
-                dueDate: normaliseInvoiceDate(opts.due, "due"),
+                issuedDate: promoteDateBoundary(opts.issued, "issued", "start"),
+                dueDate: promoteDateBoundary(opts.due, "due", "start"),
             };
             if (opts.timeViewMode !== undefined) body.timeViewMode = parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
@@ -93,26 +90,19 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 currency: created.currency ?? "",
                 amount: created.amount ?? 0,
             };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "invoices.create",
-                    entity: "invoice",
-                    ids: { invoiceId: data.id },
-                    data,
-                    changed: { created: [{ type: "invoice", id: data.id, name: data.number }] },
-                    next: [
-                        {
-                            command: "clk115 invoices list --json",
-                            reason: "Verify the invoice draft appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "invoices.create",
+                entity: "invoice",
+                verb: "created",
+                ids: { invoiceId: data.id },
+                data,
+                ref: { id: data.id, name: data.number },
+                next: [
+                    {
+                        command: "clk115 invoices list --json",
+                        reason: "Verify the invoice draft appears.",
+                    },
+                ],
+            });
         });
 };
-
-function normaliseInvoiceDate(value: string, label: string): string {
-    return promoteDateBoundary(value, label, "start");
-}

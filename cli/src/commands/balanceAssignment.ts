@@ -9,6 +9,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 import {
     parseSignedFloatArg,
     printDeleted,
+    printWrote,
     requireCalendarDate,
     resolveContext,
     splitList,
@@ -142,23 +143,20 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 balanceAssignmentId: opts.id,
                 body,
             }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "timeoff.balance-assignment.update",
-                    entity: "balance_assignment",
-                    ids: { balanceAssignmentId: opts.id, userId: opts.user, policyId: opts.policy },
-                    data: { id: opts.id, balanceChange: opts.change },
-                    changed: { updated: [{ type: "balance_assignment", id: opts.id }] },
-                    next: [
-                        {
-                            command: `clk115 timeoff balance-assignment list --user ${opts.user} --policy ${opts.policy} --json`,
-                            reason: "Read back the resulting balance.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "timeoff.balance-assignment.update",
+                entity: "balance_assignment",
+                verb: "updated",
+                ids: { balanceAssignmentId: opts.id, userId: opts.user, policyId: opts.policy },
+                data: { id: opts.id, balanceChange: opts.change },
+                ref: { id: opts.id },
+                next: [
+                    {
+                        command: `clk115 timeoff balance-assignment list --user ${opts.user} --policy ${opts.policy} --json`,
+                        reason: "Read back the resulting balance.",
+                    },
+                ],
+            });
         });
 
     leafCommand(group, "delete", "destructive")

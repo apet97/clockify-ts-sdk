@@ -3,12 +3,6 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { defaultDist, stdio, rpc, initialize, measure } from "./benchmark-transport.mjs";
 
-export async function selectionTasks() {
-    return JSON.parse(
-        await readFile(new URL("../tests/fixtures/tool-selection-tasks.json", import.meta.url)),
-    );
-}
-
 export async function evaluateSelection(splits, verbose = false, dist = defaultDist) {
     const { loadContext } = await import(new URL("client.js", dist));
     const { buildServer, registeredToolsFor } = await import(new URL("server.js", dist));
@@ -22,7 +16,9 @@ export async function evaluateSelection(splits, verbose = false, dist = defaultD
     try {
         await initialize(call, transport, "2025-11-25");
         const result = {};
-        const tasks = await selectionTasks();
+        const tasks = JSON.parse(
+            await readFile(new URL("../tests/fixtures/tool-selection-tasks.json", import.meta.url)),
+        );
         for (const split of splits) {
             const samples = [];
             for (const { task, expected, cohort } of tasks.filter((row) => row.split === split)) {

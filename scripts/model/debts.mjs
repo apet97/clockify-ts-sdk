@@ -5,7 +5,7 @@ export const debts=identifiers("debt",`
     description-on-read missing-task receipt-404 profile-404 timeoff-policy-404 amounts empty-cost empty-profit
     tied-names running-other-role deleted-entries non-project-rates entry-webhook page-size plan-context start-optionality
 `);
-export const dataQuestions=identifiers("data",`
+const dataQuestions=identifiers("data",`
     amount-units entry-rate-null report-shapes currency-scalar earned-time range-bounds entry-rounding currency-count
     range-crossing multi-tag rounding-ties running-report currency-format mixed-rates zero-rate feature-off
     historical-client rounding-modes lag entry-flags feed-consumption

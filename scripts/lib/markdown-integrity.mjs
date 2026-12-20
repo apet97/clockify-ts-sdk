@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import GithubSlugger from "github-slugger";
 import MarkdownIt from "markdown-it";
 
-export const MARKDOWN_INTEGRITY_SCHEMA_VERSION = 1;
-export const GENERATED_API_PATH = "docs/api";
+const MARKDOWN_INTEGRITY_SCHEMA_VERSION = 1;
+const GENERATED_API_PATH = "docs/api";
 const MODULE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const markdown = new MarkdownIt({ html: true });
@@ -73,25 +73,20 @@ function lineOf(token) {
     return (token.map?.[0] ?? 0) + 1;
 }
 
-function parseDocument(relativePath, text) {
+function parseDocument(text) {
     const tokens = markdown.parse(text, {});
     const headings = [];
     const links = [];
     const sectionReferences = [];
     const slugger = new GithubSlugger();
-    const baseSlugs = new GithubSlugger();
 
     for (let index = 0; index < tokens.length; index += 1) {
         const token = tokens[index];
         if (token.type === "heading_open") {
             const inline = tokens[index + 1];
             const textValue = inline?.type === "inline" ? plainInlineText(inline) : "";
-            const slug = slugger.slug(textValue);
-            const baseSlug = baseSlugs.slug(textValue);
             headings.push({
-                text: textValue,
-                slug,
-                baseSlug,
+                slug: slugger.slug(textValue),
                 section: headingSectionNumber(textValue),
                 line: lineOf(inline?.type === "inline" ? inline : token),
             });
@@ -127,7 +122,7 @@ function parseDocument(relativePath, text) {
         }
     }
 
-    return { relativePath, text, headings, links, sectionReferences };
+    return { headings, links, sectionReferences };
 }
 
 function getTrackedClaudeSkillPaths(root) {
@@ -258,26 +253,14 @@ function resolveLink({ root, source, link, getDocument }) {
     const href = link.href.trim();
     if (href.length === 0) return [];
     if (isExternalDestination(href)) return [];
+    const issue = (kind, message, target) =>
+        [finding({ kind, relativePath: source, line: link.line, ref: href, target, message })];
     if (href.startsWith("/")) {
-        return [finding({
-            kind: "absolute-path",
-            relativePath: source,
-            line: link.line,
-            ref: href,
-            message: "absolute repository/site paths are not allowed; use a relative Markdown link",
-        })];
+        return issue("absolute-path", "absolute repository/site paths are not allowed; use a relative Markdown link");
     }
 
     const destination = splitDestination(href);
-    if (destination.error) {
-        return [finding({
-            kind: "invalid-destination",
-            relativePath: source,
-            line: link.line,
-            ref: href,
-            message: destination.error,
-        })];
-    }
+    if (destination.error) return issue("invalid-destination", destination.error);
 
     const sourceAbsolute = path.join(root, source);
     const candidate = destination.path
@@ -285,92 +268,43 @@ function resolveLink({ root, source, link, getDocument }) {
         : sourceAbsolute;
     const relativeTarget = normalizeRelativePath(path.relative(root, candidate));
     if (!isWithinRoot(root, candidate)) {
-        return [finding({
-            kind: "repository-escape",
-            relativePath: source,
-            line: link.line,
-            ref: href,
-            target: relativeTarget,
-            message: "relative link escapes the repository root",
-        })];
+        return issue("repository-escape", "relative link escapes the repository root", relativeTarget);
     }
     if (isGeneratedApiTarget(relativeTarget)) return [];
 
     const inspected = inspectExactPath(root, candidate);
     if (inspected.wrongCase) {
-        return [finding({
-            kind: "path-case",
-            relativePath: source,
-            line: link.line,
-            ref: href,
-            target: relativeTarget,
-            message: `path case does not match repository entry ${inspected.wrongCase}`,
-        })];
+        return issue("path-case", `path case does not match repository entry ${inspected.wrongCase}`, relativeTarget);
     }
     if (inspected.symlinkEscape) {
-        return [finding({
-            kind: "symlink-escape",
-            relativePath: source,
-            line: link.line,
-            ref: href,
-            target: relativeTarget,
-            message: `symlink resolves outside the repository: ${inspected.symlinkEscape}`,
-        })];
+        return issue("symlink-escape", `symlink resolves outside the repository: ${inspected.symlinkEscape}`, relativeTarget);
     }
     if (inspected.danglingSymlink) {
-        return [finding({
-            kind: "dangling-symlink",
-            relativePath: source,
-            line: link.line,
-            ref: href,
-            target: relativeTarget,
-            message: "link target contains a dangling symlink",
-        })];
+        return issue("dangling-symlink", "link target contains a dangling symlink", relativeTarget);
     }
     if (!inspected.exists) {
-        return [finding({
-            kind: "broken-link",
-            relativePath: source,
-            line: link.line,
-            ref: href,
-            target: relativeTarget,
-            message: "link target does not exist",
-        })];
+        return issue("broken-link", "link target does not exist", relativeTarget);
     }
 
-    if (destination.fragment && isMarkdownPath(relativeTarget)) {
-        const targetDocument = getDocument(relativeTarget);
-        if (!documentHasFragment(targetDocument, destination.fragment)) {
-            return [finding({
-                kind: "broken-fragment",
-                relativePath: source,
-                line: link.line,
-                ref: href,
-                target: relativeTarget,
-                message: `fragment ${destination.fragment} does not resolve in ${relativeTarget}`,
-            })];
-        }
+    if (destination.fragment && isMarkdownPath(relativeTarget) &&
+        !documentHasFragment(getDocument(relativeTarget), destination.fragment)) {
+        return issue("broken-fragment", `fragment ${destination.fragment} does not resolve in ${relativeTarget}`, relativeTarget);
     }
     return [];
 }
 
-export function scanMarkdownRepository({ root, files, committedClaudePaths } = {}) {
+export function scanMarkdownRepository({ root, committedClaudePaths } = {}) {
     const resolvedRoot = path.resolve(root ?? MODULE_ROOT);
     if (!fs.statSync(resolvedRoot).isDirectory()) throw new Error(`root is not a directory: ${resolvedRoot}`);
 
-    const availableFiles = collectMarkdownFiles(resolvedRoot, { committedClaudePaths });
-    const selectedFiles = files
-        ? files.map((file) => normalizeRelativePath(file)).filter((file) => file.endsWith(".md"))
-        : availableFiles;
+    const selectedFiles = collectMarkdownFiles(resolvedRoot, { committedClaudePaths });
     const documents = new Map();
     const getDocument = (relativePath) => {
         const normalized = normalizeRelativePath(relativePath);
-        if (documents.has(normalized)) return documents.get(normalized);
-        const absolute = path.join(resolvedRoot, normalized);
-        const text = fs.readFileSync(absolute, "utf8");
-        const document = parseDocument(normalized, text);
-        documents.set(normalized, document);
-        return document;
+        if (!documents.has(normalized)) {
+            documents.set(normalized, parseDocument(fs.readFileSync(path.join(resolvedRoot, normalized), "utf8")));
+        }
+        return documents.get(normalized);
     };
 
     const findings = [];
@@ -378,7 +312,7 @@ export function scanMarkdownRepository({ root, files, committedClaudePaths } = {
     let fragmentsChecked = 0;
     let sectionReferencesChecked = 0;
 
-    for (const relativePath of selectedFiles.sort()) {
+    for (const relativePath of selectedFiles) {
         const document = getDocument(relativePath);
         const sectionNumbers = new Set(document.headings.map((heading) => heading.section).filter(Boolean));
         for (const sectionReference of document.sectionReferences) {
@@ -412,9 +346,5 @@ export function scanMarkdownRepository({ root, files, committedClaudePaths } = {
         fragmentsChecked,
         sectionReferencesChecked,
         findings,
-        documents,
-        availableFiles,
     };
 }
-
-export { collectMarkdownFiles, isGeneratedApiTarget, parseDocument, resolveLink };

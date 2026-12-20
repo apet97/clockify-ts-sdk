@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-
-import { assertRejects } from "./proof-support.mjs";
 
 const MIN_LOCK_WAIT_MS = 4_500;
 const MAX_LOCK_WAIT_MS = 8_000;
@@ -21,7 +20,7 @@ export async function proveMigrations({
 
     setPhase("migrations-preexisting-schema");
     await database.query("CREATE TABLE mcp_principals (id text PRIMARY KEY)");
-    await assertRejects(
+    await assert.rejects(
         () => migrateDatabase(database),
         "preexisting partial schema was accepted",
     );
@@ -61,7 +60,7 @@ export async function proveMigrations({
         "ALTER TABLE mcp_schema_migrations DROP CONSTRAINT mcp_schema_migrations_pkey",
     );
     try {
-        await assertRejects(
+        await assert.rejects(
             () => migrateDatabase(database),
             "malformed migration history schema was accepted",
         );
@@ -76,7 +75,7 @@ export async function proveMigrations({
         "ALTER TABLE mcp_credentials DROP CONSTRAINT mcp_credentials_principal_id_fkey",
     );
     try {
-        await assertRejects(
+        await assert.rejects(
             () => verifyDatabaseMigrations(database),
             "missing credential-principal foreign key was accepted",
         );
@@ -89,7 +88,7 @@ export async function proveMigrations({
     setPhase("migrations-critical-index");
     await database.query("DROP INDEX mcp_confirmations_expires_at_idx");
     try {
-        await assertRejects(
+        await assert.rejects(
             () => verifyDatabaseMigrations(database),
             "missing confirmation-expiry index was accepted",
         );
@@ -103,7 +102,7 @@ export async function proveMigrations({
     await database.query(
         "UPDATE mcp_schema_migrations SET checksum = repeat('0', 64) WHERE version = '001_remote.sql'",
     );
-    await assertRejects(() => migrateDatabase(database), "migration tamper was accepted");
+    await assert.rejects(() => migrateDatabase(database), "migration tamper was accepted");
     await database.query(
         "UPDATE mcp_schema_migrations SET checksum = $1 WHERE version = '001_remote.sql'",
         [migration.checksum],
@@ -113,7 +112,7 @@ export async function proveMigrations({
     await database.query(
         "INSERT INTO mcp_schema_migrations (version, checksum) VALUES ('999_future.sql', repeat('f', 64))",
     );
-    await assertRejects(
+    await assert.rejects(
         () => migrateDatabase(database),
         "migration history absent from the package was accepted",
     );
@@ -145,7 +144,7 @@ export async function proveMigrations({
     await waitForMigrationSleep(database, assertNotInterrupted);
     const older = migrateDatabase(database, directoryUrl(oldDirectory));
     await newer;
-    await assertRejects(
+    await assert.rejects(
         () => older,
         "older migration inventory started after a newer migration",
     );
@@ -162,7 +161,7 @@ export async function proveMigrations({
         );
         blocked = true;
         const started = Date.now();
-        await assertRejects(
+        await assert.rejects(
             () => migrateDatabase(database),
             "migration lock contention was not bounded",
         );
@@ -310,7 +309,7 @@ async function waitForMigrationSleep(database, assertNotInterrupted) {
                 AND query LIKE '%pg_sleep(0.5)%'`,
         );
         if (active.rows[0]?.count !== "0") return;
-        await new Promise((resolve) => setTimeout(resolve, MIGRATION_SLEEP_POLL_MS));
+        await delay(MIGRATION_SLEEP_POLL_MS);
     }
     throw new Error("newer migration did not acquire the advisory lock");
 }

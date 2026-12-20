@@ -41,9 +41,10 @@ function result(status, stdout = "", stderr = "", overrides = {}) {
     return { status, signal: null, error: undefined, stdout, stderr, ...overrides };
 }
 
-function receiptFixture({ published = false, smoked = false } = {}) {
+function receiptFixture(t, { published = false, smoked = false } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "clockify-release-boundaries-test-"));
     const filePath = path.join(root, "receipt.json");
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     initializeStateFile(filePath, metadata(), { clock: () => FIXED_TIME });
     updateStateFile(filePath, "set-artifact", { path: "/tmp/package.tgz", integrity: LOCAL }, { clock: () => FIXED_TIME });
     if (published) {
@@ -58,6 +59,16 @@ function receiptFixture({ published = false, smoked = false } = {}) {
     return { root, filePath };
 }
 
+function publishArgs(filePath) {
+    return {
+        filePath,
+        packageName: metadata().packageName,
+        version: metadata().version,
+        tarball: "/tmp/package.tgz",
+        localIntegrity: LOCAL,
+    };
+}
+
 function queuedRunner(outcomes, calls) {
     return (args) => {
         calls.push(args);
@@ -65,10 +76,6 @@ function queuedRunner(outcomes, calls) {
         assert.ok(outcome, `unexpected command ${JSON.stringify(args)}`);
         return outcome;
     };
-}
-
-function cleanup(fixture) {
-    fs.rmSync(fixture.root, { recursive: true, force: true });
 }
 
 test("registry integrity classification distinguishes match, empty, 404, network, and mismatch", () => {
@@ -80,50 +87,30 @@ test("registry integrity classification distinguishes match, empty, 404, network
     assert.equal(classifyRegistryIntegrity(result(0, "not-integrity")).kind, "malformed");
 });
 
-test("an existing matching package records exact remote integrity without publishing", () => {
-    const fixture = receiptFixture();
+test("an existing matching package records exact remote integrity without publishing", (t) => {
+    const fixture = receiptFixture(t);
     const calls = [];
-    try {
-        const state = publishRelease(
-            {
-                filePath: fixture.filePath,
-                packageName: metadata().packageName,
-                version: metadata().version,
-                tarball: "/tmp/package.tgz",
-                localIntegrity: LOCAL,
-            },
-            { run: queuedRunner([result(0, LOCAL)], calls), clock: () => FIXED_TIME },
-        );
-        assert.equal(state.publication.mode, "already_present_matching");
-        assert.equal(state.publication.remoteIntegrity, LOCAL);
-        assert.equal(calls.length, 1);
-    } finally {
-        cleanup(fixture);
-    }
+    const state = publishRelease(
+        publishArgs(fixture.filePath),
+        { run: queuedRunner([result(0, LOCAL)], calls), clock: () => FIXED_TIME },
+    );
+    assert.equal(state.publication.mode, "already_present_matching");
+    assert.equal(state.publication.remoteIntegrity, LOCAL);
+    assert.equal(calls.length, 1);
 });
 
-test("empty successful registry output fails closed without synthesizing local integrity", () => {
-    const fixture = receiptFixture();
-    try {
-        assert.throws(
-            () => publishRelease(
-                {
-                    filePath: fixture.filePath,
-                    packageName: metadata().packageName,
-                    version: metadata().version,
-                    tarball: "/tmp/package.tgz",
-                    localIntegrity: LOCAL,
-                },
-                { run: queuedRunner([result(0, "")], []), clock: () => FIXED_TIME },
-            ),
-            (error) => error instanceof ReleaseBoundaryError && error.code === "registry_integrity_invalid",
-        );
-        const state = readState(fixture.filePath);
-        assert.equal(state.publication.mode, "failed");
-        assert.equal(state.publication.remoteIntegrity, "");
-    } finally {
-        cleanup(fixture);
-    }
+test("empty successful registry output fails closed without synthesizing local integrity", (t) => {
+    const fixture = receiptFixture(t);
+    assert.throws(
+        () => publishRelease(
+            publishArgs(fixture.filePath),
+            { run: queuedRunner([result(0, "")], []), clock: () => FIXED_TIME },
+        ),
+        (error) => error instanceof ReleaseBoundaryError && error.code === "registry_integrity_invalid",
+    );
+    const state = readState(fixture.filePath);
+    assert.equal(state.publication.mode, "failed");
+    assert.equal(state.publication.remoteIntegrity, "");
 });
 
 test("diagnostics keep the end of npm's output, where the registry error is", () => {
@@ -133,225 +120,155 @@ test("diagnostics keep the end of npm's output, where the registry error is", ()
     assert.match(stderr, /npm error code E403 npm error token=\[redacted\]$/);
 });
 
-test("a registry network error fails closed before publication", () => {
-    const fixture = receiptFixture();
-    try {
-        assert.throws(
-            () => publishRelease(
-                {
-                    filePath: fixture.filePath,
-                    packageName: metadata().packageName,
-                    version: metadata().version,
-                    tarball: "/tmp/package.tgz",
-                    localIntegrity: LOCAL,
-                },
-                { run: queuedRunner([result(1, "", "ECONNRESET")], []), clock: () => FIXED_TIME },
-            ),
-            (error) => error instanceof ReleaseBoundaryError && error.code === "registry_query_failed",
-        );
-        assert.equal(readState(fixture.filePath).publication.mode, "failed");
-    } finally {
-        cleanup(fixture);
-    }
+test("a registry network error fails closed before publication", (t) => {
+    const fixture = receiptFixture(t);
+    assert.throws(
+        () => publishRelease(
+            publishArgs(fixture.filePath),
+            { run: queuedRunner([result(1, "", "ECONNRESET")], []), clock: () => FIXED_TIME },
+        ),
+        (error) => error instanceof ReleaseBoundaryError && error.code === "registry_query_failed",
+    );
+    assert.equal(readState(fixture.filePath).publication.mode, "failed");
 });
 
-test("publish success is recorded before delayed registry propagation and then verified", () => {
-    const fixture = receiptFixture();
+test("publish success is recorded before delayed registry propagation and then verified", (t) => {
+    const fixture = receiptFixture(t);
     const calls = [];
     const sleeps = [];
-    try {
-        const state = publishRelease(
-            {
-                filePath: fixture.filePath,
-                packageName: metadata().packageName,
-                version: metadata().version,
-                tarball: "/tmp/package.tgz",
-                localIntegrity: LOCAL,
-            },
+    const state = publishRelease(
+        publishArgs(fixture.filePath),
+        {
+            run: queuedRunner(
+                [
+                    result(1, "", "E404 Not Found"),
+                    result(0, "published"),
+                    result(1, "", "E404 Not Found"),
+                    result(0, LOCAL),
+                ],
+                calls,
+            ),
+            sleep: (milliseconds) => sleeps.push(milliseconds),
+            clock: () => FIXED_TIME,
+        },
+    );
+    assert.equal(state.publication.mode, "published_now");
+    assert.equal(state.publication.remoteIntegrity, LOCAL);
+    assert.equal(calls[1][0], "publish");
+    assert.deepEqual(sleeps, [2_000]);
+});
+
+test("a version that appears on the registry after several minutes counts as published", (t) => {
+    const fixture = receiptFixture(t);
+    const calls = [];
+    const sleeps = [];
+    const pendingPolls = Array.from({ length: 25 }, () => result(1, "", "E404 Not Found"));
+    const state = publishRelease(
+        publishArgs(fixture.filePath),
+        {
+            run: queuedRunner([result(1, "", "E404 Not Found"), result(0, "published"), ...pendingPolls, result(0, LOCAL)], calls),
+            sleep: (milliseconds) => sleeps.push(milliseconds),
+            clock: () => FIXED_TIME,
+        },
+    );
+    assert.equal(state.publication.mode, "published_now");
+    assert.equal(state.publication.remoteIntegrity, LOCAL);
+    assert.equal(calls.filter((args) => args[0] === "publish").length, 1);
+    const waitedMs = sleeps.reduce((total, milliseconds) => total + milliseconds, 0);
+    assert.ok(waitedMs >= 5 * 60_000, `expected more than five minutes of polling, waited ${waitedMs}ms`);
+    assert.ok(Math.max(...sleeps) <= 15_000, `expected each wait capped at 15s, got ${Math.max(...sleeps)}ms`);
+});
+
+test("the default propagation backoff actually waits between attempts", (t) => {
+    const fixture = receiptFixture(t);
+    const startedAt = process.hrtime.bigint();
+    publishRelease(
+        publishArgs(fixture.filePath),
+        {
+            run: queuedRunner([
+                result(1, "", "E404 Not Found"),
+                result(0, "published"),
+                result(1, "", "E404 Not Found"),
+                result(0, LOCAL),
+            ], []),
+            clock: () => FIXED_TIME,
+            maxAttempts: 2,
+            delayMs: 40,
+        },
+    );
+    const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    assert.ok(elapsedMs >= 35, `expected the backoff to block, waited ${elapsedMs}ms`);
+});
+
+test("publish success plus propagation timeout preserves pending publication evidence", (t) => {
+    const fixture = receiptFixture(t);
+    const calls = [];
+    assert.throws(
+        () => publishRelease(
+            publishArgs(fixture.filePath),
             {
                 run: queuedRunner(
                     [
                         result(1, "", "E404 Not Found"),
                         result(0, "published"),
                         result(1, "", "E404 Not Found"),
-                        result(0, LOCAL),
+                        result(1, "", "E404 Not Found"),
+                        result(1, "", "E404 Not Found"),
                     ],
                     calls,
                 ),
-                sleep: (milliseconds) => sleeps.push(milliseconds),
+                maxAttempts: 3,
+                sleep: () => {},
                 clock: () => FIXED_TIME,
             },
-        );
-        assert.equal(state.publication.mode, "published_now");
-        assert.equal(state.publication.remoteIntegrity, LOCAL);
-        assert.equal(calls[1][0], "publish");
-        assert.deepEqual(sleeps, [2_000]);
-    } finally {
-        cleanup(fixture);
-    }
+        ),
+        (error) => error instanceof ReleaseBoundaryError && error.code === "registry_propagation_timeout",
+    );
+    const state = readState(fixture.filePath);
+    assert.equal(state.publication.mode, "published_pending_registry");
+    assert.equal(state.finalStatus, "failed");
+    assert.equal(calls.filter((args) => args[0] === "publish").length, 1);
 });
 
-test("a version that appears on the registry after several minutes counts as published", () => {
-    const fixture = receiptFixture();
-    const calls = [];
-    const sleeps = [];
-    const pendingPolls = Array.from({ length: 25 }, () => result(1, "", "E404 Not Found"));
-    try {
-        const state = publishRelease(
+test("a post-publish poll that returns a DIFFERENT integrity is terminal, not published_now (REL-3 pin)", (t) => {
+    const fixture = receiptFixture(t);
+    assert.throws(
+        () => publishRelease(
+            publishArgs(fixture.filePath),
             {
-                filePath: fixture.filePath,
-                packageName: metadata().packageName,
-                version: metadata().version,
-                tarball: "/tmp/package.tgz",
-                localIntegrity: LOCAL,
-            },
-            {
-                run: queuedRunner([result(1, "", "E404 Not Found"), result(0, "published"), ...pendingPolls, result(0, LOCAL)], calls),
-                sleep: (milliseconds) => sleeps.push(milliseconds),
+                run: queuedRunner(
+                    [
+                        result(1, "", "E404 Not Found"),
+                        result(0, "published"),
+                        result(0, REMOTE),
+                    ],
+                    [],
+                ),
+                sleep: () => {},
                 clock: () => FIXED_TIME,
             },
-        );
-        assert.equal(state.publication.mode, "published_now");
-        assert.equal(state.publication.remoteIntegrity, LOCAL);
-        assert.equal(calls.filter((args) => args[0] === "publish").length, 1);
-        const waitedMs = sleeps.reduce((total, milliseconds) => total + milliseconds, 0);
-        assert.ok(waitedMs >= 5 * 60_000, `expected more than five minutes of polling, waited ${waitedMs}ms`);
-        assert.ok(Math.max(...sleeps) <= 15_000, `expected each wait capped at 15s, got ${Math.max(...sleeps)}ms`);
-    } finally {
-        cleanup(fixture);
-    }
+        ),
+        (error) => error instanceof ReleaseStateError && error.code === "integrity_mismatch",
+    );
+    const state = readState(fixture.filePath);
+    assert.equal(state.publication.mode, "mismatch");
+    assert.equal(state.publication.remoteIntegrity, REMOTE);
+    assert.equal(state.finalStatus, "integrity_mismatch");
 });
 
-test("the default propagation backoff actually waits between attempts", () => {
-    const fixture = receiptFixture();
-    try {
-        const startedAt = process.hrtime.bigint();
-        publishRelease(
-            {
-                filePath: fixture.filePath,
-                packageName: metadata().packageName,
-                version: metadata().version,
-                tarball: "/tmp/package.tgz",
-                localIntegrity: LOCAL,
-            },
-            {
-                run: queuedRunner([
-                    result(1, "", "E404 Not Found"),
-                    result(0, "published"),
-                    result(1, "", "E404 Not Found"),
-                    result(0, LOCAL),
-                ], []),
-                clock: () => FIXED_TIME,
-                maxAttempts: 2,
-                delayMs: 40,
-            },
-        );
-        const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
-        assert.ok(elapsedMs >= 35, `expected the backoff to block, waited ${elapsedMs}ms`);
-    } finally {
-        cleanup(fixture);
-    }
-});
-
-test("publish success plus propagation timeout preserves pending publication evidence", () => {
-    const fixture = receiptFixture();
-    const calls = [];
-    try {
-        assert.throws(
-            () => publishRelease(
-                {
-                    filePath: fixture.filePath,
-                    packageName: metadata().packageName,
-                    version: metadata().version,
-                    tarball: "/tmp/package.tgz",
-                    localIntegrity: LOCAL,
-                },
-                {
-                    run: queuedRunner(
-                        [
-                            result(1, "", "E404 Not Found"),
-                            result(0, "published"),
-                            result(1, "", "E404 Not Found"),
-                            result(1, "", "E404 Not Found"),
-                            result(1, "", "E404 Not Found"),
-                        ],
-                        calls,
-                    ),
-                    maxAttempts: 3,
-                    sleep: () => {},
-                    clock: () => FIXED_TIME,
-                },
-            ),
-            (error) => error instanceof ReleaseBoundaryError && error.code === "registry_propagation_timeout",
-        );
-        const state = readState(fixture.filePath);
-        assert.equal(state.publication.mode, "published_pending_registry");
-        assert.equal(state.finalStatus, "failed");
-        assert.equal(calls.filter((args) => args[0] === "publish").length, 1);
-    } finally {
-        cleanup(fixture);
-    }
-});
-
-test("a post-publish poll that returns a DIFFERENT integrity is terminal, not published_now (REL-3 pin)", () => {
-    const fixture = receiptFixture();
-    try {
-        assert.throws(
-            () => publishRelease(
-                {
-                    filePath: fixture.filePath,
-                    packageName: metadata().packageName,
-                    version: metadata().version,
-                    tarball: "/tmp/package.tgz",
-                    localIntegrity: LOCAL,
-                },
-                {
-                    run: queuedRunner(
-                        [
-                            result(1, "", "E404 Not Found"),
-                            result(0, "published"),
-                            result(0, REMOTE),
-                        ],
-                        [],
-                    ),
-                    sleep: () => {},
-                    clock: () => FIXED_TIME,
-                },
-            ),
-            (error) => error instanceof ReleaseStateError && error.code === "integrity_mismatch",
-        );
-        const state = readState(fixture.filePath);
-        assert.equal(state.publication.mode, "mismatch");
-        assert.equal(state.publication.remoteIntegrity, REMOTE);
-        assert.equal(state.finalStatus, "integrity_mismatch");
-    } finally {
-        cleanup(fixture);
-    }
-});
-
-test("remote integrity mismatch is recorded as a terminal mismatch", () => {
-    const fixture = receiptFixture();
-    try {
-        assert.throws(
-            () => publishRelease(
-                {
-                    filePath: fixture.filePath,
-                    packageName: metadata().packageName,
-                    version: metadata().version,
-                    tarball: "/tmp/package.tgz",
-                    localIntegrity: LOCAL,
-                },
-                { run: queuedRunner([result(0, REMOTE)], []), clock: () => FIXED_TIME },
-            ),
-            (error) => error instanceof ReleaseStateError && error.code === "integrity_mismatch",
-        );
-        const state = readState(fixture.filePath);
-        assert.equal(state.publication.mode, "mismatch");
-        assert.equal(state.publication.remoteIntegrity, REMOTE);
-        assert.equal(state.finalStatus, "integrity_mismatch");
-    } finally {
-        cleanup(fixture);
-    }
+test("remote integrity mismatch is recorded as a terminal mismatch", (t) => {
+    const fixture = receiptFixture(t);
+    assert.throws(
+        () => publishRelease(
+            publishArgs(fixture.filePath),
+            { run: queuedRunner([result(0, REMOTE)], []), clock: () => FIXED_TIME },
+        ),
+        (error) => error instanceof ReleaseStateError && error.code === "integrity_mismatch",
+    );
+    const state = readState(fixture.filePath);
+    assert.equal(state.publication.mode, "mismatch");
+    assert.equal(state.publication.remoteIntegrity, REMOTE);
+    assert.equal(state.finalStatus, "integrity_mismatch");
 });
 
 test("attestation classification distinguishes present, absent, and malformed responses", () => {
@@ -363,40 +280,32 @@ test("attestation classification distinguishes present, absent, and malformed re
     assert.equal(classifyAttestation(result(1, "", "EAI_AGAIN")).kind, "query_error");
 });
 
-test("missing attestation after smoke fails and persists a failed receipt", () => {
-    const fixture = receiptFixture({ published: true, smoked: true });
-    try {
-        assert.throws(
-            () => verifyAttestation(
-                { filePath: fixture.filePath, packageName: metadata().packageName, version: metadata().version },
-                { run: () => result(0, "null"), clock: () => FIXED_TIME },
-            ),
-            (error) => error instanceof ReleaseStateError && error.code === "attestation_missing",
-        );
-        const state = readState(fixture.filePath);
-        assert.equal(state.verification.attestation, "absent");
-        assert.equal(state.finalStatus, "failed");
-    } finally {
-        cleanup(fixture);
-    }
+test("missing attestation after smoke fails and persists a failed receipt", (t) => {
+    const fixture = receiptFixture(t, { published: true, smoked: true });
+    assert.throws(
+        () => verifyAttestation(
+            { filePath: fixture.filePath, packageName: metadata().packageName, version: metadata().version },
+            { run: () => result(0, "null"), clock: () => FIXED_TIME },
+        ),
+        (error) => error instanceof ReleaseStateError && error.code === "attestation_missing",
+    );
+    const state = readState(fixture.filePath);
+    assert.equal(state.verification.attestation, "absent");
+    assert.equal(state.finalStatus, "failed");
 });
 
-test("corrupt attestation output fails without claiming absence", () => {
-    const fixture = receiptFixture({ published: true });
-    try {
-        assert.throws(
-            () => verifyAttestation(
-                { filePath: fixture.filePath, packageName: metadata().packageName, version: metadata().version },
-                { run: () => result(0, "not-json"), clock: () => FIXED_TIME },
-            ),
-            (error) => error instanceof ReleaseBoundaryError && error.code === "attestation_malformed",
-        );
-        const state = readState(fixture.filePath);
-        assert.equal(state.verification.attestation, "not_checked");
-        assert.equal(state.finalStatus, "failed");
-    } finally {
-        cleanup(fixture);
-    }
+test("corrupt attestation output fails without claiming absence", (t) => {
+    const fixture = receiptFixture(t, { published: true });
+    assert.throws(
+        () => verifyAttestation(
+            { filePath: fixture.filePath, packageName: metadata().packageName, version: metadata().version },
+            { run: () => result(0, "not-json"), clock: () => FIXED_TIME },
+        ),
+        (error) => error instanceof ReleaseBoundaryError && error.code === "attestation_malformed",
+    );
+    const state = readState(fixture.filePath);
+    assert.equal(state.verification.attestation, "not_checked");
+    assert.equal(state.finalStatus, "failed");
 });
 
 const OIDC_ENV = {

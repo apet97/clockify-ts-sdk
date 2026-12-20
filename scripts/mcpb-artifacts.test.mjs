@@ -246,29 +246,34 @@ test("allows documentation that only names npm environment variables", () => {
     );
 });
 
-test("validates SPDX identity and package version", () => {
-    const valid = {
-        spdxVersion: "SPDX-2.3",
-        SPDXID: "SPDXRef-DOCUMENT",
-        name: "clockify115-mcp@0.6.0",
-        documentNamespace:
-            "http://spdx.org/spdxdocs/clockify115-mcp-0.6.0-11111111-1111-4111-8111-111111111111",
-        creationInfo: {
-            created: "2026-07-12T00:00:00.000Z",
-            creators: ["Tool: npm/cli-11.12.1"],
+const VALID_SPDX = {
+    spdxVersion: "SPDX-2.3",
+    SPDXID: "SPDXRef-DOCUMENT",
+    name: "clockify115-mcp@0.6.0",
+    documentNamespace:
+        "http://spdx.org/spdxdocs/clockify115-mcp-0.6.0-11111111-1111-4111-8111-111111111111",
+    creationInfo: {
+        created: "2026-07-12T00:00:00.000Z",
+        creators: ["Tool: npm/cli-11.12.1"],
+    },
+    dataLicense: "CC0-1.0",
+    packages: [
+        {
+            SPDXID: "SPDXRef-Package-clockify115-mcp",
+            name: "clockify115-mcp",
+            versionInfo: "0.6.0",
         },
-        dataLicense: "CC0-1.0",
-        packages: [
-            {
-                SPDXID: "SPDXRef-Package-clockify115-mcp",
-                name: "clockify115-mcp",
-                versionInfo: "0.6.0",
-            },
-        ],
-    };
-    assert.doesNotThrow(() => validateSpdxDocument(valid, "0.6.0"));
+    ],
+};
+const spdxWithComment = (comment) => ({
+    ...VALID_SPDX,
+    creationInfo: { ...VALID_SPDX.creationInfo, comment },
+});
+
+test("validates SPDX identity and package version", () => {
+    assert.doesNotThrow(() => validateSpdxDocument(VALID_SPDX, "0.6.0"));
     assert.throws(
-        () => validateSpdxDocument({ ...valid, packages: [{ ...valid.packages[0], versionInfo: "0.5.0" }] }, "0.6.0"),
+        () => validateSpdxDocument({ ...VALID_SPDX, packages: [{ ...VALID_SPDX.packages[0], versionInfo: "0.5.0" }] }, "0.6.0"),
         /SPDX/i,
     );
 });
@@ -282,74 +287,17 @@ for (const [label, mutate] of [
     ["packages", (value) => ({ ...value, packages: [] })],
 ]) {
     test(`requires strict SPDX 2.3 ${label}`, () => {
-        const valid = {
-            spdxVersion: "SPDX-2.3",
-            SPDXID: "SPDXRef-DOCUMENT",
-            name: "clockify115-mcp@0.6.0",
-            documentNamespace:
-                "http://spdx.org/spdxdocs/clockify115-mcp-0.6.0-11111111-1111-4111-8111-111111111111",
-            creationInfo: {
-                created: "2026-07-12T00:00:00.000Z",
-                creators: ["Tool: npm/cli-11.12.1"],
-            },
-            dataLicense: "CC0-1.0",
-            packages: [
-                {
-                    SPDXID: "SPDXRef-Package-clockify115-mcp",
-                    name: "clockify115-mcp",
-                    versionInfo: "0.6.0",
-                },
-            ],
-        };
-        assert.throws(() => validateSpdxDocument(mutate(valid), "0.6.0"), /SPDX/i);
+        assert.throws(() => validateSpdxDocument(mutate(VALID_SPDX), "0.6.0"), /SPDX/i);
     });
 }
 
 test("rejects temporary build paths anywhere in SPDX metadata", () => {
-    const document = {
-        spdxVersion: "SPDX-2.3",
-        SPDXID: "SPDXRef-DOCUMENT",
-        name: "clockify115-mcp@0.6.0",
-        documentNamespace:
-            "http://spdx.org/spdxdocs/clockify115-mcp-0.6.0-11111111-1111-4111-8111-111111111111",
-        creationInfo: {
-            created: "2026-07-12T00:00:00.000Z",
-            creators: ["Tool: npm/cli-11.12.1"],
-            comment: "built at /private/tmp/clockify115-mcpb-secret/bundle",
-        },
-        dataLicense: "CC0-1.0",
-        packages: [
-            {
-                SPDXID: "SPDXRef-Package-clockify115-mcp",
-                name: "clockify115-mcp",
-                versionInfo: "0.6.0",
-            },
-        ],
-    };
+    const document = spdxWithComment("built at /private/tmp/clockify115-mcpb-secret/bundle");
     assert.throws(() => validateSpdxDocument(document, "0.6.0"), /temporary path/i);
 });
 
 test("rejects macOS temporary staging paths without the /private prefix", () => {
-    const document = {
-        spdxVersion: "SPDX-2.3",
-        SPDXID: "SPDXRef-DOCUMENT",
-        name: "clockify115-mcp@0.6.0",
-        documentNamespace:
-            "http://spdx.org/spdxdocs/clockify115-mcp-0.6.0-11111111-1111-4111-8111-111111111111",
-        creationInfo: {
-            created: "2026-07-12T00:00:00.000Z",
-            creators: ["Tool: npm/cli-11.12.1"],
-            comment: "built at /var/folders/aa/bb/T/clockify115-mcpb-stage",
-        },
-        dataLicense: "CC0-1.0",
-        packages: [
-            {
-                SPDXID: "SPDXRef-Package-clockify115-mcp",
-                name: "clockify115-mcp",
-                versionInfo: "0.6.0",
-            },
-        ],
-    };
+    const document = spdxWithComment("built at /var/folders/aa/bb/T/clockify115-mcpb-stage");
     assert.throws(() => validateSpdxDocument(document, "0.6.0"), /temporary path/i);
 });
 

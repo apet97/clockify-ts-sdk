@@ -124,7 +124,6 @@ export async function planChange(
         };
     });
     const leftOut = intent.steps.length - plan.length;
-    const mutating = plan.filter((s) => s.mutates);
     const confirmable = plan.filter((s) => s.requiresConfirmation);
     const next: NextAction[] = plan[0]
         ? [{ tool: plan[0].tool, ...(plan[0].tool === "clockify_tools_search" && { args: { query: goal.slice(0, MAX_SEARCH_QUERY_LENGTH) } }), reason: `First step: ${plan[0].why}` }]
@@ -137,7 +136,7 @@ export async function planChange(
             entity: args.entity ?? null,
             intent: intent.label,
             plan,
-            mutatingSteps: mutating.length,
+            mutatingSteps: plan.filter((s) => s.mutates).length,
             confirmationRequiredSteps: confirmable.length,
             notes: [
                 "Goal suggestions are read-only and make no API calls.",

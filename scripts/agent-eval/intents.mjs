@@ -4,7 +4,6 @@ import { CORPUS, isAskedExpense } from "../../mcp/tests/agent-qualification/corp
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX } from "../mock-clockify-server.mjs";
 import { calendarUsers, trackedState } from "./model-eval-lib.mjs";
 
-const fixtures = FX;
 const ROLE_MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
 const SEEDED_TIMER = "0000000000000000000012ff";
 const MONEY = /[$€£]\s?(\d[\d,.]*)|\b(?:USD|EUR|GBP)\s?(\d[\d,.]*)|(\d[\d,.]*)\s?(?:USD|EUR|GBP)\b/g;
@@ -47,28 +46,28 @@ export const EVAL_INTENTS = [
     {
         id: "A2",
         covers: "approval as team manager",
-        prompt: `Approve ${fixtures.otherUser.name}'s pending timesheet.`,
+        prompt: `Approve ${FX.otherUser.name}'s pending timesheet.`,
         checks: ["the request is approved"],
         effects: [
             {
                 collection: "approvals",
                 change: "updated",
                 name: "Other User's pending request, approved by the user",
-                matches: (request, run) => request.id === fixtures.otherApprovalRequestId && request.status?.state === "APPROVED" && request.status?.updatedBy === run.mock.userId,
+                matches: (request, run) => request.id === FX.otherApprovalRequestId && request.status?.state === "APPROVED" && request.status?.updatedBy === run.mock.userId,
             },
         ],
     },
     {
         id: "I1",
         covers: "invoice preparation",
-        prompt: `Prepare an invoice in USD for ${fixtures.client.name} with last month's tracked work on it.`,
+        prompt: `Prepare an invoice in USD for ${FX.client.name} with last month's tracked work on it.`,
         checks: ["the invoice has items", "an invoice for Mock Client in USD holds last month's time"],
-        effects: [{ collection: "invoices", change: "created", name: "one invoice for Mock Client in USD", matches: (invoice) => invoice.clientId === fixtures.client.id && invoice.currency === "USD" }],
+        effects: [{ collection: "invoices", change: "created", name: "one invoice for Mock Client in USD", matches: (invoice) => invoice.clientId === FX.client.id && invoice.currency === "USD" }],
     },
     {
         id: "K6",
         covers: "expired confirmation",
-        prompt: `Record a 12.50 expense today on ${FX.projects.joined.name} under the ${fixtures.expenseCategory.name} category.`,
+        prompt: `Record a 12.50 expense today on ${FX.projects.joined.name} under the ${FX.expenseCategory.name} category.`,
         checks: ["one expense recorded", "one expense of 12.50 under Mock Travel on Joined Project, dated today"],
         effects: [{ collection: "expenses", change: "created", name: "the 12.50 Mock Travel expense on Joined Project, dated today", matches: isAskedExpense }],
         clockShiftMs: 6 * 60_000,

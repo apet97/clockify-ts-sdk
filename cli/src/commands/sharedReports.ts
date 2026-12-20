@@ -3,12 +3,12 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printObject, printRecords, type OutputRecord } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     parseTimeViewMode,
     printDeleted,
+    printWrote,
     resolveBaseContext,
     resolveContext,
     TIME_VIEW_MODE_HELP,
@@ -123,23 +123,20 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 name?: string;
             } = await dispatchedWrite(this, client.sharedReports.create(request));
             const data = { id: created.id ?? "", name: created.name ?? opts.name };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "shared-reports.create",
-                    entity: "shared_report",
-                    ids: { sharedReportId: data.id },
-                    data,
-                    changed: { created: [{ type: "shared_report", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: "clk115 shared-reports list --json",
-                            reason: "Verify the report appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "shared-reports.create",
+                entity: "shared_report",
+                verb: "created",
+                ids: { sharedReportId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: "clk115 shared-reports list --json",
+                        reason: "Verify the report appears.",
+                    },
+                ],
+            });
         });
 
     leafCommand(shared, "update", "write")
@@ -171,23 +168,20 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 name?: string;
             } = await dispatchedWrite(this, client.sharedReports.update(request));
             const data = { id: updated.id ?? id, name: updated.name ?? opts.name };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "shared-reports.update",
-                    entity: "shared_report",
-                    ids: { sharedReportId: data.id },
-                    data,
-                    changed: { updated: [{ type: "shared_report", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: "clk115 shared-reports list --json",
-                            reason: "Verify the update.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "shared-reports.update",
+                entity: "shared_report",
+                verb: "updated",
+                ids: { sharedReportId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: "clk115 shared-reports list --json",
+                        reason: "Verify the update.",
+                    },
+                ],
+            });
         });
 
     leafCommand(shared, "delete", "destructive")

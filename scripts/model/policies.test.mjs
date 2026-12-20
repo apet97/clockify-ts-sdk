@@ -237,9 +237,8 @@ test("legacy numeric values are represented in the first source line or its unit
     let generated=0;
     for(const {id,source:[first],unit,value} of data.policies) {
         if(typeof value!=="number" && unit!=="statuses")continue;
-        const dir=new URL(first.repo==="C"?"../../":"../../../addon-ts-sdk/",import.meta.url);
-        if(first.repo==="A" && !existsSync(dir))continue;
-        const text=readFileSync(new URL(first.file,dir),"utf8");
+        const text=sourceText(first.repo,first.file);
+        if(text===undefined)continue;
         const raw=text.split(/\r?\n/).find(l=>/\w/.test(l) && sourceHash(l)===first.hash);
         const key=id.slice(id.indexOf(".")+1);
         if(/generated\/behavior-policy|clockify115-sdk\/behavior["']|\/behavior\.js["']/.test(text) && new RegExp("\\b"+key+"\\b").test(raw)) {

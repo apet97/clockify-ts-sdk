@@ -58,53 +58,40 @@ export async function proveAdminCli({
         ...env,
         NODE_OPTIONS: `--import=${pathToFileURL(clockifyFixture).href}`,
     };
-    const setOutput = await runCaptured(
-        process.execPath,
-        [
-            adminPath,
-            "credential",
-            "set",
-            "--subject",
-            "proof-admin-cli",
-            "--workspace",
-            workspaceId,
-        ],
-        false,
-        credentialEnv,
+    const runAdminCommand = async (args, command, secretMessage, stdin) => {
+        const label = `${args[0]} ${args[1]}`;
+        const output = await runCaptured(
+            process.execPath,
+            [adminPath, ...args],
+            false,
+            credentialEnv,
+            stdin,
+        );
+        assert(output !== undefined, `${label} process failed`);
+        assert(
+            !output.stdout.includes(syntheticApiKey) && !output.stderr.includes(syntheticApiKey),
+            secretMessage,
+        );
+        const receipt = JSON.parse(output.stdout);
+        assert(
+            receipt.ok === true &&
+                receipt.command === command &&
+                receipt.workspaceId === workspaceId,
+            `${label} CLI proof failed`,
+        );
+        return receipt;
+    };
+
+    const setReceipt = await runAdminCommand(
+        ["credential", "set", "--subject", "proof-admin-cli", "--workspace", workspaceId],
+        "credential.set",
+        "credential set echoed stdin secret",
         `${syntheticApiKey}\n`,
     );
-    assert(setOutput !== undefined, "credential set process failed");
-    assert(
-        !setOutput.stdout.includes(syntheticApiKey) &&
-            !setOutput.stderr.includes(syntheticApiKey),
-        "credential set echoed stdin secret",
-    );
-    const setReceipt = JSON.parse(setOutput.stdout);
-    assert(
-        setReceipt.ok === true &&
-            setReceipt.command === "credential.set" &&
-            setReceipt.workspaceId === workspaceId,
-        "credential set CLI proof failed",
-    );
-
-    const validateOutput = await runCaptured(
-        process.execPath,
-        [adminPath, "credential", "validate", "--subject", "proof-admin-cli"],
-        false,
-        credentialEnv,
-    );
-    assert(validateOutput !== undefined, "credential validate process failed");
-    assert(
-        !validateOutput.stdout.includes(syntheticApiKey) &&
-            !validateOutput.stderr.includes(syntheticApiKey),
+    await runAdminCommand(
+        ["credential", "validate", "--subject", "proof-admin-cli"],
+        "credential.validate",
         "credential validate emitted the decrypted API key",
-    );
-    const validateReceipt = JSON.parse(validateOutput.stdout);
-    assert(
-        validateReceipt.ok === true &&
-            validateReceipt.command === "credential.validate" &&
-            validateReceipt.workspaceId === workspaceId,
-        "credential validate CLI proof failed",
     );
     const encrypted = await database.query(
         `SELECT encode(api_key_ciphertext, 'hex') AS ciphertext

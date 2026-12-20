@@ -7,7 +7,7 @@ import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { clarifyResult } from "../resolve-clarify.js";
-import { userRefHelpers } from "../user-refs.js";
+import { userRefHelpers, verifyOneUser } from "../user-refs.js";
 import { resolvePolicyId } from "../workflows/resolve.js";
 
 function balanceDateRange(args: {
@@ -39,21 +39,9 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         },
         async (args) => {
             const policyId = await resolvePolicyId(ctx, args.policyId);
-            const users = await resolveUserRefs([args.userId], {
-                verb: "list balance assignments for",
-                meUserId: await meUserId(args.userId),
-                listUsers,
-                verifyIds: true,
-            });
-            if (!users.ok) {
-                return clarifyResult(
-                    "clockify_time_off_balance_assignments_list",
-                    "userId",
-                    "user",
-                    users.clarify,
-                );
-            }
-            const userId = users.userIds[0] ?? "";
+            const user = await verifyOneUser(ctx, "clockify_time_off_balance_assignments_list", "list balance assignments for", args.userId);
+            if (!user.ok) return user.result;
+            const userId = user.userId;
             const assignments = await ctx.client.balanceAssignment.getBalanceAssignmentsForUserAndPolicy(
                 { workspaceId: ctx.workspaceId, userId, policyId },
             );
@@ -179,21 +167,9 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         {
             preview: async (args) => {
                 const policyId = await resolvePolicyId(ctx, args.policyId);
-                const users = await resolveUserRefs([args.userId], {
-                    verb: "adjust a balance assignment for",
-                    meUserId: await meUserId(args.userId),
-                    listUsers,
-                    verifyIds: true,
-                });
-                if (!users.ok) {
-                    return clarifyResult(
-                        "clockify_time_off_balance_assignments_update",
-                        "userId",
-                        "user",
-                        users.clarify,
-                    );
-                }
-                const userId = users.userIds[0] ?? "";
+                const user = await verifyOneUser(ctx, "clockify_time_off_balance_assignments_update", "adjust a balance assignment for", args.userId);
+                if (!user.ok) return user.result;
+                const userId = user.userId;
                 const body: ClockifyRequestBody<ClockifyApi.UpdateBalanceAssignmentBalanceAssignmentRequest> =
                     { balanceChange: args.balanceChange, note: args.note };
                 const dateRange = balanceDateRange(args);
@@ -257,21 +233,9 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         {
             preview: async (args) => {
                 const policyId = await resolvePolicyId(ctx, args.policyId);
-                const users = await resolveUserRefs([args.userId], {
-                    verb: "delete a balance assignment for",
-                    meUserId: await meUserId(args.userId),
-                    listUsers,
-                    verifyIds: true,
-                });
-                if (!users.ok) {
-                    return clarifyResult(
-                        "clockify_time_off_balance_assignments_delete",
-                        "userId",
-                        "user",
-                        users.clarify,
-                    );
-                }
-                const userId = users.userIds[0] ?? "";
+                const user = await verifyOneUser(ctx, "clockify_time_off_balance_assignments_delete", "delete a balance assignment for", args.userId);
+                if (!user.ok) return user.result;
+                const userId = user.userId;
                 return {
                     action: "delete",
                     entity: "time_off_balance_assignment",

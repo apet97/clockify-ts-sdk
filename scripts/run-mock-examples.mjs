@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,34 +9,28 @@ import { createMockClockifyServer } from "./mock-clockify-server.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wrapperDistIndex = path.join(root, "wrapper", "dist", "esm", "index.js");
 
-let ensureWrapperBuiltPromise = null;
+let wrapperBuild;
 function ensureWrapperBuilt() {
-    if (ensureWrapperBuiltPromise == null) {
-        ensureWrapperBuiltPromise = (async () => {
-            const alreadyBuilt = await readFile(wrapperDistIndex, "utf8").catch(() => null);
-            if (alreadyBuilt == null) {
-                const result = spawnSync("npm", ["run", "build", "-w", "@apet97/clockify115-sdk"], {
-                    cwd: root,
-                    encoding: "utf8",
-                    stdio: "inherit",
-                });
-                if (result.status !== 0) {
-                    throw new Error("npm run build -w @apet97/clockify115-sdk failed");
-                }
-            }
-        })();
-    }
-    return ensureWrapperBuiltPromise;
+    wrapperBuild ??= (async () => {
+        if (existsSync(wrapperDistIndex)) return;
+        const result = spawnSync("npm", ["run", "build", "-w", "@apet97/clockify115-sdk"], {
+            cwd: root,
+            encoding: "utf8",
+            stdio: "inherit",
+        });
+        if (result.status !== 0) throw new Error("npm run build -w @apet97/clockify115-sdk failed");
+    })();
+    return wrapperBuild;
 }
 
 const CHILD_TIMEOUT_MS = 20_000;
 
+// Every example must exit 0; expectExitCode overrides that.
 export const ALLOWLIST = [
     {
         id: "handle-rate-limit",
         file: "wrapper/examples/handle-rate-limit.ts",
         expectedStdoutIncludes: ["Client constructed with retry-on-429 policy."],
-        expectExitCode: 0,
     },
     {
         id: "quickstart",
@@ -45,56 +39,47 @@ export const ALLOWLIST = [
             "Quickstart: local diagnostics computed",
             "Quickstart: health check passed.",
         ],
-        expectExitCode: 0,
     },
     {
         id: "first-health-check",
         file: "wrapper/examples/first-health-check.ts",
         expectedStdoutIncludes: ["can reach workspace", "project(s) visible", "health latency"],
-        expectExitCode: 0,
     },
     {
         id: "list-all-projects",
         file: "wrapper/examples/list-all-projects.ts",
         expectedStdoutIncludes: ["Total: 1 projects."],
-        expectExitCode: 0,
     },
     {
         id: "invoice-client",
         file: "wrapper/examples/invoice-client.ts",
         expectedStdoutIncludes: ["taxPercent: 20", "discountPercent: 10"],
-        expectExitCode: 0,
     },
     {
         id: "webhook-express",
         file: "wrapper/examples/webhook-express.ts",
         expectedStdoutIncludes: ["new entry: 65f7c3a4b8e8a31234567891", "signed: 200", "unsigned: 401"],
-        expectExitCode: 0,
     },
     {
         id: "operation-catalog",
         file: "wrapper/examples/operation-catalog.ts",
         expectedStdoutIncludes: ["projects.list [read] GET", "body.name is missing", "callOperation: 1 project(s)"],
-        expectExitCode: 0,
     },
     {
         id: "safe-update",
         file: "wrapper/examples/safe-update.ts",
         expectedStdoutIncludes: ["changed note on Website"],
-        expectExitCode: 0,
     },
     {
         id: "bulk-import",
         file: "wrapper/examples/bulk-import.ts",
         args: ["wrapper/examples/bulk-import.ndjson", "--apply"],
         expectedStdoutIncludes: ["row 0: created", "row 1: created", "row 2: already there"],
-        expectExitCode: 0,
     },
     {
         id: "nightly-export",
         file: "wrapper/examples/nightly-export.ts",
         expectedStderrIncludes: ["entries of "],
-        expectExitCode: 0,
     },
 ];
 
@@ -123,8 +108,8 @@ function runOne(entry, env) {
             const failures = [];
             if (timedOut) {
                 failures.push(`timed out after ${CHILD_TIMEOUT_MS}ms and was killed`);
-            } else if (status !== entry.expectExitCode) {
-                failures.push(`exit code ${status} !== expected ${entry.expectExitCode}`);
+            } else if (status !== (entry.expectExitCode ?? 0)) {
+                failures.push(`exit code ${status} !== expected ${entry.expectExitCode ?? 0}`);
             }
             for (const [name, text, needles] of [
                 ["stdout", stdout, entry.expectedStdoutIncludes ?? []],

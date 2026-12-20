@@ -48,8 +48,6 @@ export function settingValues(settings) {
     return result;
 }
 
-export { mirroredSettings };
-
 function contrast(left, right, keys) {
     if (left.plan !== right.plan || left.tokenType !== right.tokenType || left.region !== right.region) return [];
     const a = left.settings, b = right.settings;

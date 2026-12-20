@@ -2,7 +2,7 @@ import { canPerform, type Action, type Capability, type CapabilityContext, type 
     type DerivedRule, type WorkspaceRole } from "@apet97/clockify115-sdk/capabilities";
 import { measuredRole, measuredRoles, type WorkspaceAccess, type WorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
-import { ROLE_SETTINGS, fieldList, type RequiredField } from "./workspace-diagnostics.js";
+import { ROLE_SETTINGS, fieldList, type RequiredField, type RoleSetting } from "./workspace-diagnostics.js";
 
 export interface AccessLimit {
     setting: string;
@@ -60,7 +60,6 @@ function roleLabel(caller: Caller, roles: readonly string[] | undefined): string
 }
 
 type Facts = Pick<CapabilityContext, "plan" | "settings" | "userId">;
-type RoleSetting = (typeof ROLE_SETTINGS)[keyof typeof ROLE_SETTINGS];
 
 function ownOnlyEffect(roles: readonly string[] | undefined): string {
     const team = roles?.includes("TEAM_MANAGER");

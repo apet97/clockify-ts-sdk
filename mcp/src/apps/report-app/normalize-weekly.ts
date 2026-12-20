@@ -30,6 +30,11 @@ import type {
 const USERS_WITHOUT_TIME_LIMIT = 25;
 const WEEKLY_DAY_MS = 86_400_000;
 const WEEKLY_DAY_SCAN_LIMIT = 2_048;
+/** Day labels for a week whose start date could not be parsed. */
+const PLACEHOLDER_DAY_KEYS: readonly string[] = Array.from(
+    { length: 7 },
+    (_, index) => `day-${index + 1}`,
+);
 
 export function normalizeWeeklyReport(
     data: ClockifyApi.WeeklyReportResponse,
@@ -64,7 +69,7 @@ export function normalizeWeeklyReport(
     const usersWithoutTime = sourceUsersWithoutTime
         .slice(0, USERS_WITHOUT_TIME_LIMIT)
         .map((user) => {
-            assertUser(user);
+            assertRecord(user, "usersWithoutTime");
             return {
                 id: optionalText(user.id, budget),
                 name: displayText(user.name, budget),
@@ -159,7 +164,7 @@ function exactWeekDays(
     let ignored = days.length - scanCount;
     for (let index = 0; index < scanCount; index += 1) {
         const day = days[index];
-        assertDailyTotal(day);
+        assertRecord(day, "totalsByDay");
         const key = dateKey(typeof day.date === "string" ? day.date : undefined);
         if (!requestedDates.has(key)) {
             ignored += 1;
@@ -172,17 +177,13 @@ function exactWeekDays(
     return dates.map((date) => byDate.get(date) ?? { date, durationSeconds: null, amount: null });
 }
 
-function sevenDateKeys(rangeStart: string): string[] {
+function sevenDateKeys(rangeStart: string): readonly string[] {
     const parsed = parseWeeklyCalendarValue(rangeStart);
-    if (parsed === undefined) {
-        return Array.from({ length: 7 }, (_, index) => `day-${index + 1}`);
-    }
+    if (parsed === undefined) return PLACEHOLDER_DAY_KEYS;
     const dates: string[] = [];
     for (let index = 0; index < 7; index += 1) {
         const value = new Date((parsed.day + index) * WEEKLY_DAY_MS).toISOString().slice(0, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) {
-            return Array.from({ length: 7 }, (_, day) => `day-${day + 1}`);
-        }
+        if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return PLACEHOLDER_DAY_KEYS;
         dates.push(value);
     }
     return dates;
@@ -215,23 +216,15 @@ function requireArray<T>(value: unknown, label: string, scanLimit: number): T[] 
     return value as T[];
 }
 
-function assertGroup(value: unknown): asserts value is ClockifyApi.GroupOneDto {
+function assertRecord(value: unknown, label: string): asserts value is Record<string, unknown> {
     if (!isRecord(value)) {
-        throw new TypeError("Weekly report group entries must be objects.");
+        throw new TypeError(`Weekly report ${label} entries must be objects.`);
     }
+}
+
+function assertGroup(value: unknown): asserts value is ClockifyApi.GroupOneDto {
+    assertRecord(value, "group");
     if (value.children !== undefined && !Array.isArray(value.children)) {
         throw new TypeError("Weekly report group children must be an array.");
-    }
-}
-
-function assertUser(value: unknown): asserts value is ClockifyApi.UserDto {
-    if (!isRecord(value)) {
-        throw new TypeError("Weekly report usersWithoutTime entries must be objects.");
-    }
-}
-
-function assertDailyTotal(value: unknown): asserts value is ClockifyApi.DailyTotalDto {
-    if (!isRecord(value)) {
-        throw new TypeError("Weekly report totalsByDay entries must be objects.");
     }
 }

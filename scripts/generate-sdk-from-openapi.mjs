@@ -27,6 +27,8 @@ function usage() {
     ].join("\n");
 }
 
+const VALUE_OPTIONS = { "--input": "input", "--out": "out", "--receipt": "receipt" };
+
 function parseArgs(argv) {
     const options = { mode: "write", input: INPUT_OPENAPI, out: OUTPUT_DIR, explicitOut: false, receipt: undefined };
     for (let i = 0; i < argv.length; i += 1) {
@@ -34,29 +36,14 @@ function parseArgs(argv) {
         if (arg === "--help" || arg === "-h") {
             console.log(usage());
             process.exit(0);
+        } else if (arg === "--write" || arg === "--check") {
+            options.mode = arg.slice(2);
+        } else if (VALUE_OPTIONS[arg]) {
+            options[VALUE_OPTIONS[arg]] = requireArg(argv, ++i, arg);
+            if (arg === "--out") options.explicitOut = true;
+        } else {
+            throw new Error(`Unknown argument: ${arg}`);
         }
-        if (arg === "--write") {
-            options.mode = "write";
-            continue;
-        }
-        if (arg === "--check") {
-            options.mode = "check";
-            continue;
-        }
-        if (arg === "--input") {
-            options.input = requireArg(argv, ++i, arg);
-            continue;
-        }
-        if (arg === "--out") {
-            options.out = requireArg(argv, ++i, arg);
-            options.explicitOut = true;
-            continue;
-        }
-        if (arg === "--receipt") {
-            options.receipt = requireArg(argv, ++i, arg);
-            continue;
-        }
-        throw new Error(`Unknown argument: ${arg}`);
     }
     if (options.receipt && !options.explicitOut) {
         throw new Error("--receipt requires an explicit --out (it is a test/determinism-only override)");

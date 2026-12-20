@@ -17,7 +17,9 @@ import {
     resolveProjectId,
     resolveTaskId,
     resolveUserId,
+    selfId,
     str,
+    strictOptionalBoolean,
     validateDatePrefix,
 } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
@@ -33,12 +35,6 @@ function requiredFiniteNumber(value: unknown, name: string): number {
     if (typeof value !== "number" || !Number.isFinite(value)) {
         throw new TypeError(`${name} must be a finite number`);
     }
-    return value;
-}
-
-function optionalBoolean(value: unknown, name: string): boolean | undefined {
-    if (value === undefined) return undefined;
-    if (typeof value !== "boolean") throw new TypeError(`${name} must be a boolean`);
     return value;
 }
 
@@ -120,7 +116,7 @@ export async function executeInvoiceClientWork(
 
 export async function recordExpense(ctx: Context, args: AnyRecord) {
     const amount = requiredFiniteNumber(args.amount, "amount");
-    const billable = optionalBoolean(args.billable, "billable");
+    const billable = strictOptionalBoolean(args.billable, "billable");
     const categoryId =
         str(args.category_id) ||
         (str(args.category) ? await resolveExpenseCategoryId(ctx, str(args.category)) : "");
@@ -129,11 +125,7 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
     const projectId =
         str(args.project_id) ||
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
-    const userId =
-        str(args.user_id) ||
-        (ctx.currentUserId
-            ? await ctx.currentUserId()
-            : idOf(await ctx.client.users.getCurrentUser()));
+    const userId = str(args.user_id) || (await selfId(ctx));
     return {
         workspaceId: ctx.workspaceId,
         amount,
@@ -250,8 +242,8 @@ export async function executeRequestTimeOff(ctx: Context, preview: TimeOffReques
 export async function scheduleWork(ctx: Context, args: AnyRecord) {
     const hoursPerDay = requiredFiniteNumber(args.hours_per_day, "hours_per_day");
     if (hoursPerDay <= 0) throw new RangeError("hours_per_day must be greater than zero");
-    const billable = optionalBoolean(args.billable, "billable");
-    const includeNonWorkingDays = optionalBoolean(
+    const billable = strictOptionalBoolean(args.billable, "billable");
+    const includeNonWorkingDays = strictOptionalBoolean(
         args.include_non_working_days,
         "include_non_working_days",
     );

@@ -158,38 +158,19 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const current = await ctx.client.tasks.get({
-                workspaceId: ctx.workspaceId,
-                projectId: args.projectId,
-                taskId: args.taskId,
-            });
-            const patch = {
-                name: args.name,
-                billable: args.billable,
-                estimate: args.estimate,
-                status: args.status,
-                assigneeIds: args.assigneeIds,
-            };
+            const { projectId, taskId, ...patch } = args;
+            const current = await ctx.client.tasks.get({ workspaceId: ctx.workspaceId, projectId, taskId });
             const body = taskUpdate.body(current, patch);
             if (taskUpdate.changed(current, patch).length === 0) {
                 throw new TypeError("Task update is a no-op; provide at least one changed field.");
             }
-            const req: ClockifyApi.UpdateTasksRequest = {
-                body,
-                workspaceId: ctx.workspaceId,
-                projectId: args.projectId,
-                taskId: args.taskId,
-            };
+            const req: ClockifyApi.UpdateTasksRequest = { body, workspaceId: ctx.workspaceId, projectId, taskId };
             const updated = await dispatchedWrite(ctx.client.tasks.update(req));
             return successResult(
                 "clockify_tasks_update",
                 updated,
-                {
-                    workspaceId: ctx.workspaceId,
-                    projectId: args.projectId,
-                    taskId: args.taskId,
-                },
-                writeReceipt("updated", "task", args.taskId),
+                { workspaceId: ctx.workspaceId, projectId, taskId },
+                writeReceipt("updated", "task", taskId),
             );
         },
     );

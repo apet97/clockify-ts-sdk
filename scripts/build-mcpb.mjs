@@ -238,23 +238,13 @@ try {
         stdio: "inherit",
     });
 
-    const bundleBytes = statSync(artifacts.bundle).size;
-    const sbomBytes = statSync(artifacts.sbom).size;
-    if (bundleBytes <= 0 || sbomBytes <= 0) {
+    const describe = (file) => ({ file: path.basename(file), bytes: statSync(file).size, sha256: sha256(file) });
+    const mcpb = describe(artifacts.bundle);
+    const spdx = describe(artifacts.sbom);
+    if (mcpb.bytes <= 0 || spdx.bytes <= 0) {
         fail("produced MCPB or SPDX artifact is empty");
     }
-    const receipt = createBuildReceipt(version, {
-        mcpb: {
-            file: path.basename(artifacts.bundle),
-            bytes: bundleBytes,
-            sha256: sha256(artifacts.bundle),
-        },
-        spdx: {
-            file: path.basename(artifacts.sbom),
-            bytes: sbomBytes,
-            sha256: sha256(artifacts.sbom),
-        },
-    });
+    const receipt = createBuildReceipt(version, { mcpb, spdx });
     writeFileSync(artifacts.receipt, `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 });
     console.log(
         JSON.stringify({

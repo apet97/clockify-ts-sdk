@@ -14,13 +14,6 @@ const mcpStryker = JSON.parse(
     readFileSync(new URL("../../mcp/stryker.conf.json", import.meta.url), "utf8"),
 );
 
-function wrapperModuleFloors(overrides = {}) {
-    return {
-        ...contract.packages.find((entry) => entry.id === "wrapper").moduleFloors,
-        ...overrides,
-    };
-}
-
 function moduleFloorsFor(packageId, overrides = {}) {
     return {
         ...contract.packages.find((entry) => entry.id === packageId).moduleFloors,
@@ -52,11 +45,11 @@ function validateMcp(moduleFloors, mutate = mcpStryker.mutate) {
 }
 
 test("the wrapper floor contract exactly matches its positive Stryker source scope", () => {
-    assert.deepEqual(validate(wrapperModuleFloors()), []);
+    assert.deepEqual(validate(moduleFloorsFor("wrapper")), []);
 });
 
 test("the wrapper floor contract rejects missing authenticated mutation sources", () => {
-    const floors = wrapperModuleFloors();
+    const floors = moduleFloorsFor("wrapper");
     delete floors["wrapper/create-client.ts"];
 
     assert.deepEqual(validate(floors), [
@@ -66,7 +59,7 @@ test("the wrapper floor contract rejects missing authenticated mutation sources"
 
 test("the wrapper floor contract rejects authenticated module-floor extras", () => {
     assert.deepEqual(
-        validate(wrapperModuleFloors({ "wrapper/internal/authenticated-boundary-fetch-copy.ts": 87 })),
+        validate(moduleFloorsFor("wrapper", { "wrapper/internal/authenticated-boundary-fetch-copy.ts": 87 })),
         [
             "wrapper.moduleFloors: source path wrapper/internal/authenticated-boundary-fetch-copy.ts does not exist as a file",
             "wrapper.moduleFloors: floor path wrapper/internal/authenticated-boundary-fetch-copy.ts is not an active mutate source",
@@ -75,7 +68,7 @@ test("the wrapper floor contract rejects authenticated module-floor extras", () 
 });
 
 test("the wrapper floor contract rejects duplicate, empty, and non-source mutate entries", () => {
-    const duplicate = validate(wrapperModuleFloors(), [
+    const duplicate = validate(moduleFloorsFor("wrapper"), [
         ...wrapperStryker.mutate,
         "wrapper/create-client.ts",
     ]);
@@ -85,10 +78,10 @@ test("the wrapper floor contract rejects duplicate, empty, and non-source mutate
         ),
     );
 
-    const empty = validate(wrapperModuleFloors(), ["!wrapper/tests/**"]);
+    const empty = validate(moduleFloorsFor("wrapper"), ["!wrapper/tests/**"]);
     assert.ok(empty.includes("wrapper.mutate: must include at least one positive source path"));
 
-    const nonSource = validate(wrapperModuleFloors(), ["wrapper/tests/create-client.test.ts"]);
+    const nonSource = validate(moduleFloorsFor("wrapper"), ["wrapper/tests/create-client.test.ts"]);
     assert.ok(
         nonSource.includes(
             "wrapper.mutate[0]: must be a repo-relative hand-written TypeScript source path",
@@ -98,7 +91,7 @@ test("the wrapper floor contract rejects duplicate, empty, and non-source mutate
 
 test("the wrapper floor contract rejects a nonexistent source even when its floor matches", () => {
     const phantom = "wrapper/internal/nonexistent-authenticated-boundary.ts";
-    const failures = validate(wrapperModuleFloors({ [phantom]: 87 }), [
+    const failures = validate(moduleFloorsFor("wrapper", { [phantom]: 87 }), [
         ...wrapperStryker.mutate,
         phantom,
     ]);
@@ -118,7 +111,7 @@ test("the wrapper floor contract rejects exact and broad exclusions of governed 
         ["!wrapper/create-client.ts", "wrapper/create-client.ts"],
         ["!wrapper/**", "wrapper/composed-fetch.ts"],
     ]) {
-        const failures = validate(wrapperModuleFloors(), [...wrapperStryker.mutate, exclusion]);
+        const failures = validate(moduleFloorsFor("wrapper"), [...wrapperStryker.mutate, exclusion]);
         assert.ok(
             failures.includes(
                 `wrapper.mutate[${wrapperStryker.mutate.length}]: exclusion ${exclusion.slice(1)} overlaps governed positive source ${governedSource}`,
@@ -129,7 +122,7 @@ test("the wrapper floor contract rejects exact and broad exclusions of governed 
 });
 
 test("the wrapper floor contract rejects an exclusion outside its package", () => {
-    const failures = validate(wrapperModuleFloors(), [...wrapperStryker.mutate, "!mcp/**"]);
+    const failures = validate(moduleFloorsFor("wrapper"), [...wrapperStryker.mutate, "!mcp/**"]);
     assert.ok(
         failures.includes(
             `wrapper.mutate[${wrapperStryker.mutate.length}]: exclusion must stay within wrapper/`,
@@ -140,7 +133,7 @@ test("the wrapper floor contract rejects an exclusion outside its package", () =
 
 test("the wrapper floor contract rejects parent-segment paths disguised as package-local", () => {
     const disguisedSource = "wrapper/../mcp/src/result.ts";
-    const sourceFailures = validate(wrapperModuleFloors({ [disguisedSource]: 68 }), [
+    const sourceFailures = validate(moduleFloorsFor("wrapper", { [disguisedSource]: 68 }), [
         ...wrapperStryker.mutate,
         disguisedSource,
     ]);
@@ -151,7 +144,7 @@ test("the wrapper floor contract rejects parent-segment paths disguised as packa
         sourceFailures.join("\n"),
     );
 
-    const exclusionFailures = validate(wrapperModuleFloors(), [
+    const exclusionFailures = validate(moduleFloorsFor("wrapper"), [
         ...wrapperStryker.mutate,
         "!wrapper/../mcp/**",
     ]);

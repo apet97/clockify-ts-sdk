@@ -1,6 +1,5 @@
 import type { ClockifyApi } from "@apet97/clockify115-sdk";
 import { findUserGroup, listGroupMembers } from "@apet97/clockify115-sdk/lookup";
-import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -16,11 +15,9 @@ import {
     writeReceipt,
 } from "../result.js";
 
-import { clarifyResult } from "./resolve-clarify.js";
-import { userRefHelpers } from "./user-refs.js";
+import { resolveOneUser } from "./user-refs.js";
 
 export function registerGroupsTools(server: McpServer, ctx: Context): void {
-    const { listUsers, meUserId } = userRefHelpers(ctx);
     defineTool(
         server,
         "clockify_groups_list",
@@ -196,17 +193,8 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const u = await resolveUserRef(
-                { id: args.userId },
-                {
-                    verb: "add to the group",
-                    meUserId: await meUserId(args.userId),
-                    listUsers,
-                    trustIds: false,
-                },
-            );
-            if (!u.ok)
-                return clarifyResult("clockify_groups_add_member", "userId", "user", u.clarify);
+            const u = await resolveOneUser(ctx, "clockify_groups_add_member", "add to the group", args.userId);
+            if (!u.ok) return u.result;
             const result = await dispatchedWrite(ctx.client.userGroups.addMembers({
                 workspaceId: ctx.workspaceId,
                 groupId: args.groupId,
@@ -240,23 +228,8 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const user = await resolveUserRef(
-                    { id: args.userId },
-                    {
-                        verb: "remove from the group",
-                        meUserId: await meUserId(args.userId),
-                        listUsers,
-                        trustIds: false,
-                    },
-                );
-                if (!user.ok) {
-                    return clarifyResult(
-                        "clockify_groups_remove_member",
-                        "userId",
-                        "user",
-                        user.clarify,
-                    );
-                }
+                const user = await resolveOneUser(ctx, "clockify_groups_remove_member", "remove from the group", args.userId);
+                if (!user.ok) return user.result;
                 return {
                     action: "remove",
                     entity: "group_member",

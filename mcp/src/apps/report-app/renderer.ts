@@ -95,10 +95,10 @@ export class ReportsLedgerView {
         this.#elements.refresh.disabled = false;
         this.#elements.title.textContent = TITLES[model.kind];
         for (const button of this.#elements.modelActions) button.hidden = false;
-        this.#renderRuler();
-        this.#renderTotals();
-        this.#renderNotice();
-        this.#renderControls();
+        this.#renderRuler(model);
+        this.#renderTotals(model);
+        this.#renderNotice(model);
+        this.#renderControls(model);
         this.#renderSurface();
         this.#renderPaging();
     }
@@ -205,9 +205,7 @@ export class ReportsLedgerView {
             : undefined;
     }
 
-    #renderRuler(): void {
-        const model = this.#activeModelState()?.model;
-        if (!model) return;
+    #renderRuler(model: ReportsAppModelV1): void {
         const { ruler } = this.#elements;
         const weekly = model.kind === "weekly" ? model.view.days.map((day) => day.date) : undefined;
         if (weekly?.some((day) => day.startsWith("day-"))) {
@@ -230,9 +228,7 @@ export class ReportsLedgerView {
         }));
     }
 
-    #renderTotals(): void {
-        const model = this.#activeModelState()?.model;
-        if (!model) return;
+    #renderTotals(model: ReportsAppModelV1): void {
         const items: Array<[string, string]> = [];
         if (model.totals.durationSeconds !== null) {
             items.push(["Total time", duration(model.totals.durationSeconds)]);
@@ -262,9 +258,7 @@ export class ReportsLedgerView {
         );
     }
 
-    #renderNotice(): void {
-        const model = this.#activeModelState()?.model;
-        if (!model) return;
+    #renderNotice(model: ReportsAppModelV1): void {
         const messages = [...model.warnings];
         if (model.limits.omitted !== null && model.limits.omitted > 0) {
             messages.push(`${number(model.limits.omitted)} rows omitted from this bounded app view.`);
@@ -275,9 +269,7 @@ export class ReportsLedgerView {
         this.#elements.notice.textContent = messages.join(" ");
     }
 
-    #renderControls(): void {
-        const model = this.#activeModelState()?.model;
-        if (!model) return;
+    #renderControls(model: ReportsAppModelV1): void {
         this.#elements.toolbar.hidden = false;
         this.#elements.metricField.hidden = model.kind !== "summary";
         this.#elements.weeklyGroupField.hidden = model.kind !== "weekly";

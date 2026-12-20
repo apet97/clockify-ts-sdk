@@ -25,7 +25,8 @@ export function httpRecoveryHint(code: ClockifyErrorCode): string | undefined {
 }
 
 const INGRESS_REQUEST_META = "io.github.apet97.clockify115/request";
-const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
+/** The request-correlation id charset, shared by ingress and the outbound Clockify client. */
+export const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 
 export type AuthenticatedContextResolver = (authInfo: AuthInfo) => Promise<Context>;
 

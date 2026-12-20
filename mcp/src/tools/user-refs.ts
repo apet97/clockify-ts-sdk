@@ -1,5 +1,5 @@
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
-import { resolveGroupRefs, resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
+import { resolveGroupRefs, resolveUserRef, resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import type { Context } from "../client.js";
@@ -62,6 +62,24 @@ export function listGroupRefs(ctx: Context): Promise<Array<{ id: string; name: s
             }),
         { pageSize: 200, requireComplete: true },
     ).then((rows) => rows.flatMap((r) => (r.id?.trim() ? [{ id: r.id, name: r.name ?? "" }] : [])));
+}
+
+type SingleUser = { ok: true; userId: string } | { ok: false; result: CallToolResult };
+
+/** Resolve one "me"-or-ID-or-name user reference, trusting no ID until the workspace listing confirms it. */
+export async function resolveOneUser(ctx: Context, action: string, verb: string, ref: string): Promise<SingleUser> {
+    const { listUsers, meUserId } = userRefHelpers(ctx);
+    const user = await resolveUserRef({ id: ref }, { verb, meUserId: await meUserId(ref), listUsers, trustIds: false });
+    if (!user.ok) return { ok: false, result: clarifyResult(action, "userId", "user", user.clarify) };
+    return { ok: true, userId: user.userId };
+}
+
+/** Resolve one user reference through the plural entry point, which verifies the ID against the workspace. */
+export async function verifyOneUser(ctx: Context, action: string, verb: string, ref: string): Promise<SingleUser> {
+    const { listUsers, meUserId } = userRefHelpers(ctx);
+    const users = await resolveUserRefs([ref], { verb, meUserId: await meUserId(ref), listUsers, verifyIds: true });
+    if (!users.ok) return { ok: false, result: clarifyResult(action, "userId", "user", users.clarify) };
+    return { ok: true, userId: users.userIds[0] ?? "" };
 }
 
 interface Assignees {

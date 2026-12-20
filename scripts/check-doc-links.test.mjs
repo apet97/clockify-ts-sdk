@@ -11,7 +11,7 @@ import { scanMarkdownRepository } from "./lib/markdown-integrity.mjs";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(repoRoot, "scripts/check-doc-links.mjs");
 
-async function withFixture(files, callback, { links = [], committedClaudePaths } = {}) {
+async function withFixture(files, callback) {
     const root = await mkdtemp(path.join(os.tmpdir(), "markdown-integrity-"));
     const outside = await mkdtemp(path.join(os.tmpdir(), "markdown-integrity-outside-"));
     try {
@@ -20,12 +20,7 @@ async function withFixture(files, callback, { links = [], committedClaudePaths }
             await mkdir(path.dirname(absolute), { recursive: true });
             if (content !== null) await writeFile(absolute, content);
         }
-        for (const link of links) {
-            const absolute = path.join(root, link.path);
-            await mkdir(path.dirname(absolute), { recursive: true });
-            await symlink(link.target === "__OUTSIDE__" ? outside : link.target, absolute);
-        }
-        return await callback(root, { outside, committedClaudePaths });
+        return await callback(root, { outside });
     } finally {
         await rm(root, { recursive: true, force: true });
         await rm(outside, { recursive: true, force: true });
@@ -44,6 +39,18 @@ function assertClean(result) {
 
 function kinds(result) {
     return result.findings.map((finding) => finding.kind);
+}
+
+function assertKind(result, kind) {
+    assert.ok(kinds(result).includes(kind), `expected a ${kind} finding, got ${kinds(result)}`);
+}
+
+function runCli(args, options = {}) {
+    return new Promise((resolve) => {
+        execFile("node", [script, ...args], options, (error, stdout, stderr) => {
+            resolve({ code: error?.code ?? 0, stdout, stderr });
+        });
+    });
 }
 
 test("checks bare relative links", async () => {
@@ -166,36 +173,31 @@ test("HTML href policy is explicit: raw HTML links are ignored", async () => {
 
 test("reports a missing same-file fragment", async () => {
     await withFixture({ "index.md": "[missing](#not-here)\n# Present\n" }, (root) => {
-        const result = scan(root);
-        assert.ok(kinds(result).includes("broken-fragment"));
+        assertKind(scan(root), "broken-fragment");
     });
 });
 
 test("reports a missing cross-file fragment", async () => {
     await withFixture({ "index.md": "[missing](target.md#not-here)\n", "target.md": "# Present\n" }, (root) => {
-        const result = scan(root);
-        assert.ok(kinds(result).includes("broken-fragment"));
+        assertKind(scan(root), "broken-fragment");
     });
 });
 
 test("reports exact path-case drift", async () => {
     await withFixture({ "index.md": "[target](target.md)\n", "Target.md": "# Target\n" }, (root) => {
-        const result = scan(root);
-        assert.ok(kinds(result).includes("path-case"));
+        assertKind(scan(root), "path-case");
     });
 });
 
 test("reports repository escapes", async () => {
     await withFixture({ "index.md": "[outside](../outside.md)\n" }, (root) => {
-        const result = scan(root);
-        assert.ok(kinds(result).includes("repository-escape"));
+        assertKind(scan(root), "repository-escape");
     });
 });
 
 test("reports absolute repository paths", async () => {
     await withFixture({ "index.md": "[absolute](/outside.md)\n" }, (root) => {
-        const result = scan(root);
-        assert.ok(kinds(result).includes("absolute-path"));
+        assertKind(scan(root), "absolute-path");
     });
 });
 
@@ -203,16 +205,14 @@ test("reports a symlink that escapes the repository", async () => {
     await withFixture({ "index.md": "[outside](outside.md)\n" }, async (root, context) => {
         await writeFile(path.join(context.outside, "outside.md"), "# Outside\n");
         await symlink(path.join(context.outside, "outside.md"), path.join(root, "outside.md"));
-        const result = scan(root);
-        assert.ok(kinds(result).includes("symlink-escape"));
+        assertKind(scan(root), "symlink-escape");
     });
 });
 
 test("reports a dangling symlink as a controlled finding", async () => {
     await withFixture({ "index.md": "[missing](missing.md)\n" }, async (root) => {
         await symlink("no-such-target.md", path.join(root, "missing.md"));
-        const result = scan(root);
-        assert.ok(kinds(result).includes("dangling-symlink"));
+        assertKind(scan(root), "dangling-symlink");
     });
 });
 
@@ -229,13 +229,12 @@ test("scans committed Claude skills but excludes untracked Claude state", async 
             ".claude/skills/SKILL.md": "[missing](missing.md)\n",
             ".claude/local.md": "[ignored](missing.md)\n",
         },
-        (root, { committedClaudePaths }) => {
-            const result = scan(root, { committedClaudePaths: committedClaudePaths ?? [".claude/skills/SKILL.md"] });
+        (root) => {
+            const result = scan(root, { committedClaudePaths: [".claude/skills/SKILL.md"] });
             assert.equal(result.filesScanned, 2);
             assert.ok(result.findings.some((finding) => finding.file === ".claude/skills/SKILL.md"));
             assert.ok(!result.findings.some((finding) => finding.file === ".claude/local.md"));
         },
-        { committedClaudePaths: [".claude/skills/SKILL.md"] },
     );
 });
 
@@ -249,8 +248,7 @@ test("resolves valid section references and reports unresolved ones", async () =
 
 test("reports a missing directory target", async () => {
     await withFixture({ "index.md": "[missing](missing-dir/)\n" }, (root) => {
-        const result = scan(root);
-        assert.ok(kinds(result).includes("broken-link"));
+        assertKind(scan(root), "broken-link");
     });
 });
 
@@ -265,8 +263,7 @@ test("skips external destinations", async () => {
 
 test("reports malformed percent-encoding as a finding", async () => {
     await withFixture({ "index.md": "[bad](target%ZZ.md)\n" }, (root) => {
-        const result = scan(root);
-        assert.ok(kinds(result).includes("broken-link"));
+        assertKind(scan(root), "broken-link");
     });
 });
 
@@ -276,21 +273,13 @@ test("scanner failures are thrown for a missing root", async () => {
 
 test("CLI returns scanner exit code 2", async () => {
     const missingRoot = path.join(os.tmpdir(), "markdown-integrity-cli-no-such-root");
-    const result = await new Promise((resolve) => {
-        execFile("node", [script, "--root", missingRoot, "--format=json"], (error, stdout, stderr) => {
-            resolve({ code: error?.code ?? 0, stdout, stderr });
-        });
-    });
+    const result = await runCli(["--root", missingRoot, "--format=json"]);
     assert.equal(result.code, 2);
     assert.match(result.stderr, /scanner failed/);
 });
 
 test("CLI root resolution is independent of the current working directory", async () => {
-    const result = await new Promise((resolve) => {
-        execFile("node", [script, "--format=json"], { cwd: path.join(repoRoot, "docs") }, (error, stdout, stderr) => {
-            resolve({ code: error?.code ?? 0, stdout, stderr });
-        });
-    });
+    const result = await runCli(["--format=json"], { cwd: path.join(repoRoot, "docs") });
     assert.equal(result.code, 0, result.stderr);
     const output = JSON.parse(result.stdout);
     assert.equal(output.schemaVersion, 1);

@@ -172,28 +172,17 @@ async function searchMatching(
 ): Promise<Search> {
     const body: Json = isRecord(change.body) ? change.body : {};
     const name = typeof body.name === "string" ? body.name : "";
+    const resource = resourceOf(change);
     let rows: Json[];
     try {
-        switch (resourceOf(change)) {
-            case "projects":
-                rows = await listAll(client, "projects.list", workspaceId, {}, { name, "strict-name-search": true });
-                break;
-            case "clients":
-                rows = await listAll(client, "clients.list", workspaceId, {}, { name });
-                break;
-            case "tags":
-                rows = await listAll(client, "tags.list", workspaceId, {}, { name, "strict-name-search": true });
-                break;
-            case "tasks":
-                rows = await listAll(client, "tasks.list", workspaceId, { projectId: (change.path as { projectId?: string } | undefined)?.projectId },
-                    { name, "strict-name-search": true });
-                break;
-            case "timeEntries": {
-                if (!userId) return { status: "unreadable", reason: "A time entry search needs the bound user.", error: undefined };
-                rows = await listAll(client, "timeEntries.listForUser", workspaceId, { userId },
-                    entryListBounds({ start: String(body.start), end: String(body.end) }));
-                break;
-            }
+        if (resource === "timeEntries") {
+            if (!userId) return { status: "unreadable", reason: "A time entry search needs the bound user.", error: undefined };
+            rows = await listAll(client, "timeEntries.listForUser", workspaceId, { userId },
+                entryListBounds({ start: String(body.start), end: String(body.end) }));
+        } else {
+            const strict = resource === "clients" ? {} : { "strict-name-search": true };
+            const where = resource === "tasks" ? { projectId: (change.path as { projectId?: string } | undefined)?.projectId } : {};
+            rows = await listAll(client, `${resource}.list` as OperationName, workspaceId, where, { name, ...strict });
         }
     } catch (error) {
         return { status: "unreadable", reason: "The search did not complete.", error };

@@ -2,8 +2,6 @@ const SCOPE_REFUSAL = /^("?)Addon with id \S+ does not have permission (?<scope>
 const NOT_ACCESSIBLE = "API is not accessible.";
 const FINDINGS = { recorded: "scope", unreachable: "not-accessible", unverified: "inconclusive" };
 
-export const documentedScopes = {};
-
 function checkStatus(operation, field, result) {
     if (!Number.isInteger(result?.status) || result.status < 100 || result.status > 599)
         throw Error(`${operation}: ${field}.status must be an integer HTTP status`);
@@ -50,7 +48,7 @@ function withDocumentation(operation, recorded, scope) {
     return recorded;
 }
 
-export function addonScopes({ operations, recording, cassette, documented = documentedScopes }) {
+export function addonScopes({ operations, recording, cassette, documented = {} }) {
     const known = new Map(operations.map((operation) => [operation.name, operation]));
     const answers = new Map();
     for (const answer of recording.answers) {

@@ -8,6 +8,7 @@ import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk
 import { isRecord } from "../../is-record.js";
 import { dispatchedWrite, errorResult, PartialWorkflowError, replacedFields, successResult, unchangedSincePreview } from "../../result.js";
 import { collectPagedList } from "../paging.js";
+import { projectAsRead } from "../projects.js";
 
 import {
     arrayOfStrings,
@@ -16,6 +17,7 @@ import {
     idOf,
     mergeChanged,
     ref,
+    selfId,
     str,
 } from "./resolve.js";
 import { logWork } from "./time-tracking.js";
@@ -25,6 +27,9 @@ import type { WorkflowContext as Context } from "./types.js";
 const DEMO_ENTRY_MAX_PAGES = policy.paging.demoPages;
 const DAY_MS = 86_400_000;
 const DEMO_WINDOW_DAYS = 30;
+
+const demoPage = <T>(list: (page: number) => PromiseLike<readonly T[]>): Promise<T[]> =>
+    collectPagedList(list, { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES });
 
 interface DemoPackageIds extends Record<string, string> {
     workspaceId: string;
@@ -45,7 +50,6 @@ class DemoSeedConflict extends Error {
     }
 }
 
-const projectAsRead = (record: unknown, given?: Parameters<typeof projectUpdate.body>[1]) => projectUpdate.body(record, { ...given, name: (record as { name?: string } | null)?.name });
 
 function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string): ClockifyApi.UpdateProjectsRequest {
     const name = value.name;
@@ -161,21 +165,17 @@ async function findExistingDemoEntry(
     ctx: Context,
     expected: { description: string; start: string; end: string },
 ): Promise<{ entry: ClockifyApi.TimeEntry; userId: string } | undefined> {
-    const userId = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : idOf(await ctx.client.users.getCurrentUser());
+    const userId = await selfId(ctx);
     const bounds = demoDayBounds(expected.start.slice(0, 10));
-    const entries = await collectPagedList(
-        (page) =>
-            ctx.client.timeEntries.listForUser({
-                workspaceId: ctx.workspaceId,
-                userId,
-                ...entryListBounds(bounds),
-                description: expected.description,
-                page,
-                "page-size": 200,
-            }),
-        { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
+    const entries = await demoPage((page) =>
+        ctx.client.timeEntries.listForUser({
+            workspaceId: ctx.workspaceId,
+            userId,
+            ...entryListBounds(bounds),
+            description: expected.description,
+            page,
+            "page-size": 200,
+        }),
     );
     const owned = entries.filter((entry) => str(entry.description) === expected.description && startsIn(entry, bounds));
     if (owned.length === 0) return undefined;
@@ -238,50 +238,15 @@ async function reuseExistingDemoPackage(
     if (!projectId || !taskId || tagIds.length !== 1) throw new DemoSeedConflict();
 
     const [projects, tasks, tags] = await Promise.all([
-        collectPagedList(
-            (page) =>
-                ctx.client.projects.list({
-                    workspaceId: ctx.workspaceId,
-                    name: `${prefix}-project`,
-                    page,
-                    "page-size": 200,
-                }),
-            { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
-        ),
-        collectPagedList(
-            (page) =>
-                ctx.client.tasks.list({
-                    workspaceId: ctx.workspaceId,
-                    projectId,
-                    name: `${prefix}-task`,
-                    page,
-                    "page-size": 200,
-                }),
-            { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
-        ),
-        collectPagedList(
-            (page) =>
-                ctx.client.tags.list({
-                    workspaceId: ctx.workspaceId,
-                    name: `${prefix}-tag`,
-                    page,
-                    "page-size": 200,
-                }),
-            { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
-        ),
+        demoPage((page) => ctx.client.projects.list({ workspaceId: ctx.workspaceId, name: `${prefix}-project`, page, "page-size": 200 })),
+        demoPage((page) => ctx.client.tasks.list({ workspaceId: ctx.workspaceId, projectId, name: `${prefix}-task`, page, "page-size": 200 })),
+        demoPage((page) => ctx.client.tags.list({ workspaceId: ctx.workspaceId, name: `${prefix}-tag`, page, "page-size": 200 })),
     ]);
     const project = exactDemoEntity(projects, `${prefix}-project`, projectId);
     const clientId = str(project.clientId);
     if (!clientId) throw new DemoSeedConflict();
-    const clients = await collectPagedList(
-        (page) =>
-            ctx.client.clients.list({
-                workspaceId: ctx.workspaceId,
-                name: `${prefix}-client`,
-                page,
-                "page-size": 200,
-            }),
-        { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
+    const clients = await demoPage((page) =>
+        ctx.client.clients.list({ workspaceId: ctx.workspaceId, name: `${prefix}-client`, page, "page-size": 200 }),
     );
     const client = exactDemoEntity(clients, `${prefix}-client`, clientId);
     const task = exactDemoEntity(tasks, `${prefix}-task`, taskId);
@@ -349,9 +314,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
             },
         );
     }
-    const userId = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : idOf(await ctx.client.users.getCurrentUser());
+    const userId = await selfId(ctx);
 
     const today = new Date().toISOString().slice(0, 10);
     const end = str(args.end) || (str(args.start)
@@ -377,57 +340,27 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
         .map((entry) => ({ ...entry }))
         .filter((item) => str(item.description).startsWith(prefix) && startsIn(item, window));
 
-    const projects = prefixMatches(
-        await collectPagedList((page) =>
-            ctx.client.projects.list({
-                workspaceId: ctx.workspaceId,
-                name: prefix,
-                page,
-                "page-size": 200,
-            }),
-        ),
-        prefix,
+    const byPrefix = async (list: (page: number) => PromiseLike<readonly unknown[]>) =>
+        prefixMatches(await collectPagedList(list), prefix);
+
+    const projects = await byPrefix((page) =>
+        ctx.client.projects.list({ workspaceId: ctx.workspaceId, name: prefix, page, "page-size": 200 }),
     );
     const tasksByProject = new Map<string, AnyRecord[]>();
     for (const project of projects) {
         const projectId = idOf(project);
-        const tasks = prefixMatches(
-            await collectPagedList((page) =>
-                ctx.client.tasks.list({
-                    workspaceId: ctx.workspaceId,
-                    projectId,
-                    name: prefix,
-                    page,
-                    "page-size": 200,
-                }),
-            ),
-            prefix,
+        const tasks = await byPrefix((page) =>
+            ctx.client.tasks.list({ workspaceId: ctx.workspaceId, projectId, name: prefix, page, "page-size": 200 }),
         );
         tasksByProject.set(projectId, tasks);
     }
     const matchedTasks = [...tasksByProject.values()].flat();
 
-    const tags = prefixMatches(
-        await collectPagedList((page) =>
-            ctx.client.tags.list({
-                workspaceId: ctx.workspaceId,
-                name: prefix,
-                page,
-                "page-size": 200,
-            }),
-        ),
-        prefix,
+    const tags = await byPrefix((page) =>
+        ctx.client.tags.list({ workspaceId: ctx.workspaceId, name: prefix, page, "page-size": 200 }),
     );
-    const clients = prefixMatches(
-        await collectPagedList((page) =>
-            ctx.client.clients.list({
-                workspaceId: ctx.workspaceId,
-                name: prefix,
-                page,
-                "page-size": 200,
-            }),
-        ),
-        prefix,
+    const clients = await byPrefix((page) =>
+        ctx.client.clients.list({ workspaceId: ctx.workspaceId, name: prefix, page, "page-size": 200 }),
     );
 
     const entryPlans = matchedEntries.map((entry) => ({

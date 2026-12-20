@@ -9,10 +9,7 @@
         text: (node.textContent + " " + (node.dataset.query || "")).toLowerCase(),
     }));
     const url = new URL(location.href);
-    for (const control of controls) {
-        control.value = url.searchParams.get(control.name) || "";
-        if (!control.value) control.value = "";
-    }
+    for (const control of controls) control.value = url.searchParams.get(control.name) || "";
     function filter() {
         let shown = 0;
         const terms = form.querySelector("input").value.trim().toLowerCase().split(/\s+/);
@@ -41,10 +38,8 @@
     form.addEventListener("submit", e => {
         e.preventDefault();
         filter();
-        if (items.filter(item => !item.node.hidden).length === 1) {
-            const item = items.find(item => !item.node.hidden).node;
-            if (item.matches("a.line")) item.click();
-        }
+        const shown = items.filter(item => !item.node.hidden);
+        if (shown.length === 1 && shown[0].node.matches("a.line")) shown[0].node.click();
     });
     form.hidden = false;
     filter();

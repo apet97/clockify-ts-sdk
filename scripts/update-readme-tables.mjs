@@ -14,69 +14,53 @@ function escapeCell(value) {
     return String(value).replaceAll("|", "\\|");
 }
 
-function betweenMarkers(name, body) {
-    return `<!-- BEGIN generated:${name} -->\n${body.trim()}\n<!-- END generated:${name} -->`;
-}
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function replaceSection(readme, heading, nextHeading, generated) {
-    const pattern = new RegExp(`(${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n)([\\s\\S]*?)(\\n${nextHeading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`);
+    const pattern = new RegExp(`(${escapeRegExp(heading)}\\n)([\\s\\S]*?)(\\n${escapeRegExp(nextHeading)})`);
     if (!pattern.test(readme)) throw new Error(`could not find section ${heading}`);
     return readme.replace(pattern, `$1\n${generated}\n$3`);
 }
 
+function table(name, header, rows) {
+    return [`<!-- BEGIN generated:${name} -->`, ...header, ...rows, `<!-- END generated:${name} -->`].join("\n");
+}
+
 function cliCommandsTable() {
     const { commands } = readJson("spec/surface/cli-commands.json");
-    const lines = ["| Command | What it does |", "|---|---|"];
-    for (const row of commands) {
-        lines.push(`| \`${escapeCell(row.command)}\` | ${escapeCell(row.description)} |`);
-    }
-    return betweenMarkers("cli-commands", lines.join("\n"));
+    return table("cli-commands", ["| Command | What it does |", "|---|---|"],
+        commands.map((row) => `| \`${escapeCell(row.command)}\` | ${escapeCell(row.description)} |`));
 }
 
 function mcpWorkflowTable() {
     const { workflowTools } = readJson("spec/surface/mcp-tools.json");
-    const lines = ["| Tool | Purpose |", "|---|---|"];
-    for (const row of workflowTools) {
-        lines.push(`| \`${escapeCell(row.tool)}\` | ${escapeCell(row.purpose)} |`);
-    }
-    return betweenMarkers("mcp-workflow-tools", lines.join("\n"));
+    return table("mcp-workflow-tools", ["| Tool | Purpose |", "|---|---|"],
+        workflowTools.map((row) => `| \`${escapeCell(row.tool)}\` | ${escapeCell(row.purpose)} |`));
 }
 
 function mcpDomainTable() {
     const { domainGroups } = readJson("spec/surface/mcp-tools.json");
-    const lines = ["| Resource group | Count | Tools |", "|---|---:|---|"];
-    for (const row of domainGroups) {
-        lines.push(`| \`${escapeCell(row.resourceGroup)}\` | ${row.count} | ${escapeCell(row.tools)} |`);
-    }
-    return betweenMarkers("mcp-domain-tools", lines.join("\n"));
+    return table("mcp-domain-tools", ["| Resource group | Count | Tools |", "|---|---:|---|"],
+        domainGroups.map((row) => `| \`${escapeCell(row.resourceGroup)}\` | ${row.count} | ${escapeCell(row.tools)} |`));
 }
 
-function updateCliReadme(input) {
-    return replaceSection(input, "## Commands", "## Examples", cliCommandsTable());
-}
-
-function updateMcpReadme(input) {
-    let out = input;
-    out = replaceSection(out, "## Workflow Tools", "## Workflow Examples", mcpWorkflowTable());
-    out = replaceSection(out, "## Domain Tools", "## Result Envelope", mcpDomainTable());
-    return out;
-}
-
+/** Each README with the sections to regenerate: the heading, the heading that ends it, and the table. */
 const updates = [
-    { path: "cli/README.md", transform: updateCliReadme },
-    { path: "mcp/README.md", transform: updateMcpReadme },
+    ["cli/README.md", [["## Commands", "## Examples", cliCommandsTable]]],
+    ["mcp/README.md", [
+        ["## Workflow Tools", "## Workflow Examples", mcpWorkflowTable],
+        ["## Domain Tools", "## Result Envelope", mcpDomainTable],
+    ]],
 ];
 
 const stale = [];
-for (const update of updates) {
-    const absolute = path.join(root, update.path);
+for (const [file, sections] of updates) {
+    const absolute = path.join(root, file);
     const current = fs.readFileSync(absolute, "utf8");
-    const next = update.transform(current);
-    if (args.has("--write")) {
-        fs.writeFileSync(absolute, next);
-    } else if (current !== next) {
-        stale.push(update.path);
-    }
+    const next = sections.reduce((text, [heading, nextHeading, build]) =>
+        replaceSection(text, heading, nextHeading, build()), current);
+    if (args.has("--write")) fs.writeFileSync(absolute, next);
+    else if (current !== next) stale.push(file);
 }
 
 if (args.has("--write")) {

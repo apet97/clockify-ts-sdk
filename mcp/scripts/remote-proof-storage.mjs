@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-
-import { assertRejects } from "./proof-support.mjs";
+import { setTimeout as delay } from "node:timers/promises";
 
 const LOCK_WAITER_POLLS = 100;
 const LOCK_WAITER_POLL_MS = 20;
@@ -86,7 +85,7 @@ export async function proveStorageAndEncryption({
     const wrong = await confirmations.issue(createScope({ action: "expected" }), {
         exact: "wrong-args-preview",
     });
-    await assertRejects(
+    await assert.rejects(
         () =>
             confirmations.consume(
                 wrong.confirmToken,
@@ -94,7 +93,7 @@ export async function proveStorageAndEncryption({
             ),
         "wrong arguments were accepted",
     );
-    await assertRejects(
+    await assert.rejects(
         () =>
             confirmations.consume(
                 wrong.confirmToken,
@@ -110,7 +109,7 @@ export async function proveStorageAndEncryption({
         ...binding,
         oauthClientId: "other-client",
     });
-    await assertRejects(
+    await assert.rejects(
         () =>
             otherClient.consume(
                 isolated.confirmToken,
@@ -137,7 +136,7 @@ export async function proveStorageAndEncryption({
         oldKeyring,
         confirmationBinding(otherPrincipal, "proof-client"),
     );
-    await assertRejects(
+    await assert.rejects(
         () =>
             otherPrincipalStore.consume(
                 isolated.confirmToken,
@@ -173,7 +172,7 @@ export async function proveStorageAndEncryption({
         assertNotInterrupted();
         await confirmations.issue(createScope({ index }), { exact: `quota-${index}` });
     }
-    await assertRejects(
+    await assert.rejects(
         () => confirmations.issue(createScope({ index: 256 }), { exact: "overflow" }),
         "confirmation entry quota was not enforced",
     );
@@ -184,7 +183,7 @@ export async function proveStorageAndEncryption({
     setPhase("confirmations-byte-quota");
     const halfCapacity = "b".repeat(2_100_000);
     await confirmations.issue(createScope({ byteQuota: 1 }), { exact: halfCapacity });
-    await assertRejects(
+    await assert.rejects(
         () => confirmations.issue(createScope({ byteQuota: 2 }), { exact: halfCapacity }),
         "confirmation byte quota was not enforced",
     );
@@ -332,7 +331,7 @@ async function mutateBeforeStaleIssue({
         await waitForLockWaiters(database, 2, assertNotInterrupted);
         await blocker.query("COMMIT");
         const result = await mutation;
-        await assertRejects(
+        await assert.rejects(
             () => staleIssue,
             "stale confirmation was inserted after a credential mutation",
         );
@@ -361,7 +360,7 @@ async function waitForLockWaiters(database, expected, assertNotInterrupted) {
                 AND query LIKE '%mcp_principals%'`,
         );
         if (Number(waiters.rows[0]?.count ?? 0) >= expected) return;
-        await new Promise((resolve) => setTimeout(resolve, LOCK_WAITER_POLL_MS));
+        await delay(LOCK_WAITER_POLL_MS);
     }
     throw new Error("credential mutation did not reach the principal lock");
 }

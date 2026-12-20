@@ -4,10 +4,9 @@ import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -44,20 +43,17 @@ export const registerTasksCommand: Registrar = (program, services) => {
             };
             if (opts.name) req.name = opts.name;
             const items = await client.tasks.list(req);
-            const rows = items.map((raw) => {
-                const t: {
-                    id?: string;
-                    name?: string;
-                    status?: string;
-                    billable?: boolean;
-                } = raw;
-                return {
-                    id: t.id ?? "",
-                    name: t.name ?? "",
-                    status: t.status ?? "",
-                    billable: t.billable === true,
-                };
-            });
+            const rows = items.map(({ id, name, status, billable }: {
+                id?: string;
+                name?: string;
+                status?: string;
+                billable?: boolean;
+            }) => ({
+                id: id ?? "",
+                name: name ?? "",
+                status: status ?? "",
+                billable: billable === true,
+            }));
             printRecords(rows, output);
         });
 
@@ -90,23 +86,20 @@ export const registerTasksCommand: Registrar = (program, services) => {
             };
             const created: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.create(req));
             const data = { id: created.id ?? "", name: created.name ?? name };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "tasks.create",
-                    entity: "task",
-                    ids: { projectId, taskId: data.id },
-                    data,
-                    changed: { created: [{ type: "task", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: `clk115 tasks get ${projectId} ${data.id} --json`,
-                            reason: "Verify the task.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "tasks.create",
+                entity: "task",
+                verb: "created",
+                ids: { projectId, taskId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: `clk115 tasks get ${projectId} ${data.id} --json`,
+                        reason: "Verify the task.",
+                    },
+                ],
+            });
         });
 
     leafCommand(tasks, "get", "read")
@@ -167,23 +160,20 @@ export const registerTasksCommand: Registrar = (program, services) => {
             };
             const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "tasks.update",
-                    entity: "task",
-                    ids: { projectId, taskId: data.id },
-                    data,
-                    changed: { updated: [{ type: "task", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: `clk115 tasks get ${projectId} ${data.id} --json`,
-                            reason: "Verify the update.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "tasks.update",
+                entity: "task",
+                verb: "updated",
+                ids: { projectId, taskId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: `clk115 tasks get ${projectId} ${data.id} --json`,
+                        reason: "Verify the update.",
+                    },
+                ],
+            });
         });
 
     leafCommand(tasks, "delete", "destructive")

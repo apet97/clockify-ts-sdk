@@ -61,6 +61,8 @@ interface ConfirmationRotationRow extends Record<string, unknown> {
 const MAX_CONFIRMATION_BATCH_ROWS = 2;
 export const DEFAULT_ROTATION_BATCH_SIZE = 100;
 export const MAX_ROTATION_BATCH_SIZE = 1_000;
+const UNREADABLE_KEYRING =
+    "configured keyring cannot decrypt every persisted credential or confirmation";
 const KEY_COVERAGE_SQL = `WITH configured AS MATERIALIZED (
         SELECT key_id FROM unnest($1::text[]) AS configured_key(key_id)
     ),
@@ -153,30 +155,24 @@ export class PostgresEncryptionService {
             [this.keyring.keyIds],
         );
         if (result.rows[0]?.missing_key !== false) {
-            throw new Error(
-                "configured keyring cannot decrypt every persisted credential or confirmation",
-            );
+            throw new Error(UNREADABLE_KEYRING);
         }
     }
 
     async assertReadable(): Promise<void> {
         const status = await this.status();
-        const missingRows = Object.entries(status.rowsByKeyId).filter(
+        const unreadable = Object.entries(status.rowsByKeyId).some(
             ([keyId, rows]) => rows > 0 && !this.keyring.has(keyId),
         );
-        if (missingRows.length > 0) {
-            throw new Error(
-                "configured keyring cannot decrypt every persisted credential or confirmation",
-            );
+        if (unreadable) {
+            throw new Error(UNREADABLE_KEYRING);
         }
         try {
             await this.assertCiphertextSamplesReadable(
                 Object.keys(status.rowsByKeyId),
             );
         } catch {
-            throw new Error(
-                "configured keyring cannot decrypt every persisted credential or confirmation",
-            );
+            throw new Error(UNREADABLE_KEYRING);
         }
     }
 
@@ -301,9 +297,7 @@ async function assertAllActiveCiphertextReadable(
             await connection.query("ROLLBACK");
         } catch {
         }
-        throw new Error(
-            "configured keyring cannot decrypt every persisted credential or confirmation",
-        );
+        throw new Error(UNREADABLE_KEYRING);
     }
 }
 

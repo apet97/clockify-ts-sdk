@@ -97,43 +97,29 @@ function advanceExpenseScanState(input: {
     readonly limit: number;
     readonly upstreamHasMore: boolean;
 }): ExpenseScanState {
+    const scanned = { pagesFetched: input.pagesFetched, lastPage: input.currentPage };
     if (input.matchingCount > input.selectedCount) {
         return {
             kind: "paused_mid_page",
-            pagesFetched: input.pagesFetched,
-            lastPage: input.currentPage,
+            ...scanned,
             nextPage: input.currentPage,
             nextOffset: input.currentOffset + input.selectedCount,
         };
     }
+    const exhausted: ExpenseScanState = { kind: "exhausted", ...scanned };
+    const atPageBoundary: ExpenseScanState = {
+        kind: "paused_at_page_boundary",
+        ...scanned,
+        nextPage: nextSupportedPage(input.currentPage),
+    };
     if (input.collectedCount >= input.limit) {
-        return input.upstreamHasMore
-            ? {
-                  kind: "paused_at_page_boundary",
-                  pagesFetched: input.pagesFetched,
-                  lastPage: input.currentPage,
-                  nextPage: nextSupportedPage(input.currentPage),
-              }
-            : {
-                  kind: "exhausted",
-                  pagesFetched: input.pagesFetched,
-                  lastPage: input.currentPage,
-              };
+        return input.upstreamHasMore ? atPageBoundary : exhausted;
     }
     if (!input.upstreamHasMore) {
-        return {
-            kind: "exhausted",
-            pagesFetched: input.pagesFetched,
-            lastPage: input.currentPage,
-        };
+        return exhausted;
     }
     if (input.currentPage >= input.finalPage) {
-        return {
-            kind: "paused_at_page_boundary",
-            pagesFetched: input.pagesFetched,
-            lastPage: input.currentPage,
-            nextPage: nextSupportedPage(input.currentPage),
-        };
+        return atPageBoundary;
     }
     return {
         kind: "scanning",
@@ -236,20 +222,15 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
         lastPage: scanState.lastPage,
         hasMore: scanState.kind !== "exhausted",
     };
-    switch (scanState.kind) {
-        case "exhausted":
-            break;
-        case "paused_mid_page":
-            meta.nextPage = scanState.nextPage;
-            meta.nextMaxPages = Math.min(maxPages, MAX_START_PAGE - scanState.nextPage + 1);
+    if (scanState.kind !== "exhausted") {
+        const { nextPage } = scanState;
+        if (nextPage !== undefined) {
+            meta.nextPage = nextPage;
+            meta.nextMaxPages = Math.min(maxPages, MAX_START_PAGE - nextPage + 1);
+        }
+        if (scanState.kind === "paused_mid_page") {
             meta.nextOffset = scanState.nextOffset;
-            break;
-        case "paused_at_page_boundary":
-            if (scanState.nextPage !== undefined) {
-                meta.nextPage = scanState.nextPage;
-                meta.nextMaxPages = Math.min(maxPages, MAX_START_PAGE - scanState.nextPage + 1);
-            }
-            break;
+        }
     }
 
     return {

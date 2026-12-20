@@ -111,11 +111,11 @@ export function limits(f) {
 export function handoverFiles({input,capture,proposal,exported,byEntry,facts,corpus}) {
     const index=operationIndex(capture.doc);
     const proposalText=JSON.stringify(proposal,null,2)+"\n";
-    const sdkToOfficial=facts.sdkToOfficial;
     const corrections=input.corrections.map(entry=>{
         const uses=byEntry.get(entry.id) ?? [];
-        const recordingsCited=(entry.evidence ?? []).filter(e=>e.kind==="recording").map(e=>({...e,official:sdkToOfficial.get(e.operation)}));
+        const recordingsCited=(entry.evidence ?? []).filter(e=>e.kind==="recording").map(e=>({...e,official:facts.sdkToOfficial.get(e.operation)}));
         const withOfficial={...entry,evidence:[...recordingsCited,...(entry.evidence ?? []).filter(e=>e.kind!=="recording")]};
+        const rows=excerpts(withOfficial,index,corpus);
         return {
             id:entry.id,title:entry.title,label:LABEL(entry),rationale:entry.reason,
             operations:entry.operations.map(id=>({operationId:id,method:index.get(id)?.method,path:index.get(id)?.path})),
@@ -123,8 +123,8 @@ export function handoverFiles({input,capture,proposal,exported,byEntry,facts,cor
             witnesses:recordingsCited.reduce((n,e)=>n+(e.count ?? e.rows.length),0),
             witnessFiles:recordingsCited.reduce((n,e)=>n+(e.files ?? 0),0),
             documents:(entry.evidence ?? []).filter(e=>e.kind==="document").map(({pointer,quote})=>({pointer,quote})),
-            context:[...new Set(excerpts(withOfficial,index,corpus).map(x=>x.context))],
-            excerpts:excerpts(withOfficial,index,corpus),
+            context:[...new Set(rows.map(x=>x.context))],
+            excerpts:rows,
             carried:(entry.accounted ?? []).map(({operation,wire})=>({operation,wire})),
             patch:entry.patch,
             reproduce:"Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.",

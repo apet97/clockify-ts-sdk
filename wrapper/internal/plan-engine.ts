@@ -9,7 +9,6 @@ import {
 import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
 
-import { assertNever } from "./assert-never.js";
 import { entryContext, type WorkspaceContext } from "./intent-guard.js";
 import { isRecord } from "./is-record.js";
 import { changeDiff, freshnessView, validateChange, type ChangeDiff } from "./plan-diff.js";
@@ -305,9 +304,7 @@ export async function applyPlan(
     }
 
     const results: PlanProgress[] = [];
-    let applied = 0;
-    let skipped = 0;
-    let unchanged = 0;
+    const tally = { applied: 0, skipped: 0, unchanged: 0 };
     let complete = true;
     for (const [index, item] of plan.items.entries()) {
         let outcome = prior.get(item);
@@ -331,28 +328,13 @@ export async function applyPlan(
             total: plan.items.length, journalKey: item.journalKey,
         });
         results.push(result);
-        switch (result.status) {
-            case "applied":
-                applied++;
-                break;
-            case "skipped":
-                skipped++;
-                break;
-            case "unchanged":
-                unchanged++;
-                break;
-            case "failed":
-            case "reconcile":
-                complete = false;
-                break;
-            default:
-                assertNever(result.status);
-        }
+        if (result.status === "failed" || result.status === "reconcile") complete = false;
+        else tally[result.status] += 1;
         await onProgress?.(result);
         if (!complete) break;
     }
     return {
-        complete, applied, skipped, unchanged, results,
+        complete, ...tally, results,
         ...(report && { report: await reconcilePlan(client, ws.workspaceId, plan, journal, context.userId) }),
     };
 }

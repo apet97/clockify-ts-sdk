@@ -22,6 +22,18 @@ const OPERATION_INVENTORY = Object.freeze([
     { method: "POST", path: "/workspaces/{workspaceId}/tags", operationId: "createTag" },
 ]);
 
+const CANONICAL = Object.freeze({
+    sourceLock: SOURCE_LOCK,
+    operationInventory: OPERATION_INVENTORY,
+});
+
+function assertError(errors, needle) {
+    assert.ok(
+        errors.some((message) => message.includes(needle)),
+        `expected an error containing ${JSON.stringify(needle)}, got: ${JSON.stringify(errors)}`,
+    );
+}
+
 function validRow(overrides = {}) {
     return {
         operationKey: "GET /workspaces/{workspaceId}/projects",
@@ -61,37 +73,21 @@ test("accepts a well-formed manifest covering the full canonical inventory", () 
     const manifest = validManifest([validRow(), validLiveSuccessRow()]);
     assert.deepEqual(validateLiveEvidenceManifestShape(manifest), []);
     assert.deepEqual(
-        validateLiveEvidenceManifest(manifest, {
-            sourceLock: SOURCE_LOCK,
-            operationInventory: OPERATION_INVENTORY,
-        }),
+        validateLiveEvidenceManifest(manifest, CANONICAL),
         [],
     );
 });
 
 test("rejects a manifest missing a required operation row", () => {
     const manifest = validManifest([validRow()]);
-    const errors = validateLiveEvidenceManifest(manifest, {
-        sourceLock: SOURCE_LOCK,
-        operationInventory: OPERATION_INVENTORY,
-    });
-    assert.ok(
-        errors.some((message) =>
-            message.includes(
-                "missing a row for canonical operation POST /workspaces/{workspaceId}/tags",
-            ),
-        ),
-        `expected missing-operation error, got: ${JSON.stringify(errors)}`,
-    );
+    const errors = validateLiveEvidenceManifest(manifest, CANONICAL);
+    assertError(errors, "missing a row for canonical operation POST /workspaces/{workspaceId}/tags");
 });
 
 test("rejects duplicate operationKey rows", () => {
     const manifest = validManifest([validRow(), validRow()]);
     const errors = validateLiveEvidenceManifestShape(manifest);
-    assert.ok(
-        errors.some((message) => message.includes("duplicate operationKey")),
-        `expected duplicate-key error, got: ${JSON.stringify(errors)}`,
-    );
+    assertError(errors, "duplicate operationKey");
 });
 
 test("rejects an unknown status value", () => {
@@ -100,43 +96,24 @@ test("rejects an unknown status value", () => {
         validLiveSuccessRow(),
     ]);
     const errors = validateLiveEvidenceManifestShape(manifest);
-    assert.ok(
-        errors.some((message) => message.includes("unknown status")),
-        `expected unknown-status error, got: ${JSON.stringify(errors)}`,
-    );
+    assertError(errors, "unknown status");
 });
 
 test("rejects a row containing secret-like data (24-hex id, email, URL)", () => {
-    const manifest = validManifest([
-        validRow({ operationId: "workspace 507f1f77bcf86cd799439011 lookup" }),
-        validLiveSuccessRow(),
-    ]);
-    const findings = scanForSensitiveData(manifest);
-    assert.ok(
-        findings.some((message) => message.includes("24-hex")),
-        `expected a 24-hex finding, got: ${JSON.stringify(findings)}`,
-    );
-
-    const emailManifest = validManifest([
-        validRow({ operationId: "notify alex@example.com" }),
-        validLiveSuccessRow(),
-    ]);
-    assert.ok(scanForSensitiveData(emailManifest).some((message) => message.includes("email")));
-
-    const urlManifest = validManifest([
-        validRow({ operationId: "see https://internal.example/leak" }),
-        validLiveSuccessRow(),
-    ]);
-    assert.ok(scanForSensitiveData(urlManifest).some((message) => message.includes("URL")));
+    for (const [operationId, finding] of [
+        ["workspace 507f1f77bcf86cd799439011 lookup", "24-hex"],
+        ["notify alex@example.com", "email"],
+        ["see https://internal.example/leak", "URL"],
+    ]) {
+        const manifest = validManifest([validRow({ operationId }), validLiveSuccessRow()]);
+        assertError(scanForSensitiveData(manifest), finding);
+    }
 });
 
 test("rejects a manifest tied to a stale source-lock fingerprint", () => {
     const manifest = validManifest([validRow(), validLiveSuccessRow()]);
     manifest.canonicalCommit = "f".repeat(40);
-    const errors = validateLiveEvidenceManifest(manifest, {
-        sourceLock: SOURCE_LOCK,
-        operationInventory: OPERATION_INVENTORY,
-    });
+    const errors = validateLiveEvidenceManifest(manifest, CANONICAL);
     assert.ok(
         errors.some((message) => message.startsWith("canonicalCommit: stale")),
         `expected stale-commit error, got: ${JSON.stringify(errors)}`,
@@ -149,10 +126,7 @@ test("rejects an unverifiable (malformed) proof SHA", () => {
         validLiveSuccessRow({ requestShapeSha256: "not-a-real-hash" }),
     ]);
     const errors = validateLiveEvidenceManifestShape(manifest);
-    assert.ok(
-        errors.some((message) => message.includes("requestShapeSha256")),
-        `expected malformed-hash error, got: ${JSON.stringify(errors)}`,
-    );
+    assertError(errors, "requestShapeSha256");
 });
 
 test("rejects a live-success row missing evidence id or verified time", () => {
@@ -169,8 +143,8 @@ test("rejects a live-success row missing evidence id or verified time", () => {
         },
     ]);
     const errors = validateLiveEvidenceManifestShape(manifest);
-    assert.ok(errors.some((message) => message.includes("live-success rows require evidenceId")));
-    assert.ok(errors.some((message) => message.includes("live-success rows require verifiedAt")));
+    assertError(errors, "live-success rows require evidenceId");
+    assertError(errors, "live-success rows require verifiedAt");
 });
 
 test("rejects a sandbox-mutation row without a cleanup state", () => {
@@ -179,7 +153,7 @@ test("rejects a sandbox-mutation row without a cleanup state", () => {
         validLiveSuccessRow({ proofKind: "sandbox-mutation" }),
     ]);
     const errors = validateLiveEvidenceManifestShape(manifest);
-    assert.ok(errors.some((message) => message.includes("require cleanup passed")));
+    assertError(errors, "require cleanup passed");
 });
 
 test("rejects a row for an operation outside the canonical inventory", () => {
@@ -191,15 +165,8 @@ test("rejects a row for an operation outside the canonical inventory", () => {
             operationId: "phantom",
         }),
     ]);
-    const errors = validateLiveEvidenceManifest(manifest, {
-        sourceLock: SOURCE_LOCK,
-        operationInventory: OPERATION_INVENTORY,
-    });
-    assert.ok(
-        errors.some((message) =>
-            message.includes("unknown operation DELETE /workspaces/{workspaceId}/does-not-exist"),
-        ),
-    );
+    const errors = validateLiveEvidenceManifest(manifest, CANONICAL);
+    assertError(errors, "unknown operation DELETE /workspaces/{workspaceId}/does-not-exist");
 });
 
 test("headline counts are derived from rows, never accepted as a free-standing input", () => {
@@ -217,7 +184,7 @@ test("headline counts are derived from rows, never accepted as a free-standing i
 test("an empty operations array is rejected, not treated as zero live-success", () => {
     const manifest = validManifest([]);
     const errors = validateLiveEvidenceManifestShape(manifest);
-    assert.ok(errors.some((message) => message.includes("must contain at least one row")));
+    assertError(errors, "must contain at least one row");
 });
 
 test("rejects an operationId that does not match the canonical operation key", () => {
@@ -225,11 +192,8 @@ test("rejects an operationId that does not match the canonical operation key", (
         validRow({ operationId: "wrongOperation" }),
         validLiveSuccessRow(),
     ]);
-    const errors = validateLiveEvidenceManifest(manifest, {
-        sourceLock: SOURCE_LOCK,
-        operationInventory: OPERATION_INVENTORY,
-    });
-    assert.ok(errors.some((message) => message.includes('expected "getWorkspaceProjects"')));
+    const errors = validateLiveEvidenceManifest(manifest, CANONICAL);
+    assertError(errors, 'expected "getWorkspaceProjects"');
 });
 
 test("rejects contradictory live-success proof and cleanup states", () => {
@@ -253,15 +217,15 @@ test("rejects loose or future timestamps and arbitrary evidence identifiers", ()
         }),
     ]);
     const looseErrors = validateLiveEvidenceManifestShape(loose);
-    assert.ok(looseErrors.some((message) => message.includes("evidenceId")));
-    assert.ok(looseErrors.some((message) => message.includes("strict UTC")));
+    assertError(looseErrors, "evidenceId");
+    assertError(looseErrors, "strict UTC");
 
     const future = validManifest([validRow(), validLiveSuccessRow()]);
     future.generatedAt = "2099-01-01T00:00:00Z";
     const futureErrors = validateLiveEvidenceManifestShape(future, {
         nowMs: Date.parse("2026-08-04T00:00:00Z"),
     });
-    assert.ok(futureErrors.some((message) => message.includes("must not be in the future")));
+    assertError(futureErrors, "must not be in the future");
 });
 
 test("requires canonical source-lock and operation-inventory references", () => {
@@ -278,71 +242,48 @@ test("requireInventoryCoverage:false drops only the coverage rule", () => {
             operationId: "retiredOperation",
         }),
     ]);
-    const options = { sourceLock: SOURCE_LOCK, operationInventory: OPERATION_INVENTORY };
+    const noCoverage = { ...CANONICAL, requireInventoryCoverage: false };
 
-    const strict = validateLiveEvidenceManifest(stale, options);
+    const strict = validateLiveEvidenceManifest(stale, CANONICAL);
     assert.ok(strict.some((message) => message.startsWith("operations: missing a row")));
     assert.ok(strict.some((message) => message.startsWith("operations: row for unknown operation")));
 
-    assert.deepEqual(
-        validateLiveEvidenceManifest(stale, { ...options, requireInventoryCoverage: false }),
-        [],
-    );
+    assert.deepEqual(validateLiveEvidenceManifest(stale, noCoverage), []);
 
     const mismatched = validManifest([
         validRow({ operationId: "wrongOperationId" }),
         validLiveSuccessRow(),
     ]);
-    const relaxed = validateLiveEvidenceManifest(mismatched, {
-        ...options,
-        requireInventoryCoverage: false,
-    });
-    assert.ok(relaxed.some((message) => message.includes("expected")));
+    assertError(validateLiveEvidenceManifest(mismatched, noCoverage), "expected");
 
     const wrongLock = validateLiveEvidenceManifest(stale, {
-        ...options,
+        ...noCoverage,
         sourceLock: { commit: "f".repeat(40), sourceSha256: "e".repeat(64) },
-        requireInventoryCoverage: false,
     });
     assert.ok(wrongLock.some((message) => message.startsWith("canonicalCommit:")));
 });
 
 test("requireSourceLockCurrency:false drops only the lock-fingerprint currency rule for replaced baselines", () => {
     const stale = validManifest([validRow(), validLiveSuccessRow()]);
-    const advancedLock = { commit: "f".repeat(40), sourceSha256: "e".repeat(64) };
+    const advanced = { ...CANONICAL, sourceLock: { commit: "f".repeat(40), sourceSha256: "e".repeat(64) } };
+    const relaxed = { ...advanced, requireInventoryCoverage: false, requireSourceLockCurrency: false };
 
-    const strict = validateLiveEvidenceManifest(stale, {
-        sourceLock: advancedLock,
-        operationInventory: OPERATION_INVENTORY,
-    });
+    const strict = validateLiveEvidenceManifest(stale, advanced);
     assert.ok(strict.some((message) => message.startsWith("canonicalCommit: stale")));
     assert.ok(strict.some((message) => message.startsWith("canonicalOpenApiSha256: stale")));
 
-    assert.deepEqual(
-        validateLiveEvidenceManifest(stale, {
-            sourceLock: advancedLock,
-            operationInventory: OPERATION_INVENTORY,
-            requireInventoryCoverage: false,
-            requireSourceLockCurrency: false,
-        }),
-        [],
-    );
+    assert.deepEqual(validateLiveEvidenceManifest(stale, relaxed), []);
 
     const malformedCommit = validManifest([validRow(), validLiveSuccessRow()]);
     malformedCommit.canonicalCommit = "not-a-sha";
     assert.ok(
-        validateLiveEvidenceManifest(malformedCommit, {
-            sourceLock: advancedLock,
-            operationInventory: OPERATION_INVENTORY,
-            requireInventoryCoverage: false,
-            requireSourceLockCurrency: false,
-        }).some((message) => message.startsWith("canonicalCommit:")),
+        validateLiveEvidenceManifest(malformedCommit, relaxed).some((message) =>
+            message.startsWith("canonicalCommit:"),
+        ),
     );
     assert.ok(
-        validateLiveEvidenceManifest(stale, {
-            operationInventory: OPERATION_INVENTORY,
-            requireInventoryCoverage: false,
-            requireSourceLockCurrency: false,
-        }).some((message) => message.startsWith("sourceLock:")),
+        validateLiveEvidenceManifest(stale, { ...relaxed, sourceLock: undefined }).some((message) =>
+            message.startsWith("sourceLock:"),
+        ),
     );
 });

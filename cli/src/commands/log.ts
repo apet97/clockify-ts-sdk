@@ -3,10 +3,9 @@ import type { Command } from "commander";
 
 import { parseDuration } from "../duration.js";
 import { UsageError } from "../failure.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { requireRfc3339Timestamp, resolveContext } from "./helpers.js";
+import { printWrote, requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { entryRefs } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
@@ -71,22 +70,19 @@ export const registerLogCommand: Registrar = (program, services) => {
                 start: startIso,
                 end: endIso,
             };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "entries.log",
-                    entity: "time_entry",
-                    ids: { entryId: data.id },
-                    data,
-                    changed: { created: [{ type: "time_entry", id: data.id }] },
-                    next: [
-                        {
-                            command: `clk115 entries get-many --ids ${data.id} --json`,
-                            reason: "Verify the entry as Clockify stored it.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "entries.log",
+                entity: "time_entry",
+                verb: "created",
+                ids: { entryId: data.id },
+                data,
+                ref: { id: data.id },
+                next: [
+                    {
+                        command: `clk115 entries get-many --ids ${data.id} --json`,
+                        reason: "Verify the entry as Clockify stored it.",
+                    },
+                ],
+            });
         });
 };

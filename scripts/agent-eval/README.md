@@ -46,6 +46,7 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node scripts/agent-eval/run-model-e
 | `--timeout-ms` | `180000` | wall-clock limit. The model's process group is killed after it. |
 | `--budget-usd` | `0.50` | claude `--max-budget-usd` |
 | `--codex-approval` | `default` | `default` passes no approval flag. `never` passes `-c approval_policy="never"`. |
+| `--claude-bin` / `--codex-bin` | `~/.local/bin/claude`, `/opt/homebrew/bin/codex` | the CLI binary to run. A path ending in `.mjs` is run through node, which is how the scripted stand-in is passed in. |
 | `--raw` | none | a directory to keep each trial's raw event stream in |
 
 The exit code is 0 for a graded trial, 1 for an aborted one, and 2 for a usage error. Run one trial at a time. The

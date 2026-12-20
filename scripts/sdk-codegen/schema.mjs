@@ -108,16 +108,9 @@ export function typeFromSchema(schema, model) {
         const item = typeFromSchema(resolved.items, model);
         type = splitTopLevelUnion(item).length > 1 ? `(${item})[]` : `${item}[]`;
     }
-    else if (resolved.type === "integer" || resolved.type === "number") type = "number";
-    else if (resolved.type === "boolean") type = "boolean";
-    else if (resolved.type === "null") type = "null";
-    else if (resolved.type === "string") {
-        if (["binary", "base64", "byte"].includes(resolved.format)) {
-            type = "Blob | File | Buffer | Uint8Array | string";
-        } else {
-            type = "string";
-        }
-    } else if (resolved.type === "object" || resolved.properties) {
+    else if (resolved.type === "string" && BINARY_FORMATS.has(resolved.format)) type = "Blob | File | Buffer | Uint8Array | string";
+    else if (primitiveType(resolved.type)) type = SCALAR_TYPES[resolved.type];
+    else if (resolved.type === "object" || resolved.properties) {
         type = objectTypeFromSchema(resolved, model);
     }
     return withNullable(type ?? "unknown", sourceSchema, resolved);
@@ -139,8 +132,12 @@ function objectTypeFromSchema(schema, model) {
     return `{ ${members.join("; ")} }`;
 }
 
+/** The scalar schema types, and the TypeScript type each one emits. */
+const SCALAR_TYPES = { string: "string", integer: "number", number: "number", boolean: "boolean", null: "null" };
+const BINARY_FORMATS = new Set(["binary", "base64", "byte"]);
+
 function primitiveType(type) {
-    return type === "string" || type === "integer" || type === "number" || type === "boolean" || type === "null";
+    return typeof type === "string" && Object.hasOwn(SCALAR_TYPES, type);
 }
 
 function normalizeSchema(schema) {

@@ -4,7 +4,6 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import { registerBalanceAssignmentCommands } from "./balanceAssignment.js";
@@ -12,6 +11,7 @@ import {
     clampPageSize,
     MAX_PAGE_SIZE,
     parseIntArg,
+    printWrote,
     promoteDateBoundary,
     requireDateOrRfc3339,
     requireRfc3339Timestamp,
@@ -78,29 +78,28 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             if (opts.user) req.users = splitList(opts.user);
             const response = await client.timeOff.list(req);
             const items = response.requests ?? [];
-            const rows = items.map((raw) => {
-                const r: {
-                    id?: string;
-                    userId?: string;
-                    policyId?: string;
-                    status?: { statusType?: string } | string | null;
-                    timeOffPeriod?: { period?: { start?: string; end?: string } };
-                    note?: string;
-                } = raw;
+            const rows = items.map(({ id, userId, policyId, status, timeOffPeriod, note }: {
+                id?: string;
+                userId?: string;
+                policyId?: string;
+                status?: { statusType?: string } | string | null;
+                timeOffPeriod?: { period?: { start?: string; end?: string } };
+                note?: string;
+            }) => {
                 const statusValue =
-                    typeof r.status === "object" && r.status !== null
-                        ? r.status.statusType ?? ""
-                        : typeof r.status === "string"
-                          ? r.status
+                    typeof status === "object" && status !== null
+                        ? status.statusType ?? ""
+                        : typeof status === "string"
+                          ? status
                           : "";
                 return {
-                    id: r.id ?? "",
-                    user: r.userId ?? "",
-                    policy: r.policyId ?? "",
+                    id: id ?? "",
+                    user: userId ?? "",
+                    policy: policyId ?? "",
                     status: statusValue,
-                    start: r.timeOffPeriod?.period?.start ?? "",
-                    end: r.timeOffPeriod?.period?.end ?? "",
-                    note: r.note ?? "",
+                    start: timeOffPeriod?.period?.start ?? "",
+                    end: timeOffPeriod?.period?.end ?? "",
+                    note: note ?? "",
                 };
             });
             printRecords(rows, output);
@@ -183,19 +182,16 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                 user: created.userId ?? "",
                 status: created.status?.statusType ?? "",
             };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "timeoff.submit",
-                    entity: "time_off_request",
-                    ids: { timeOffRequestId: data.id },
-                    data,
-                    changed: { created: [{ type: "time_off_request", id: data.id }] },
-                    next: [
-                        { command: "clk115 timeoff list --json", reason: "Review request status." },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "timeoff.submit",
+                entity: "time_off_request",
+                verb: "created",
+                ids: { timeOffRequestId: data.id },
+                data,
+                ref: { id: data.id },
+                next: [
+                    { command: "clk115 timeoff list --json", reason: "Review request status." },
+                ],
+            });
         });
 };

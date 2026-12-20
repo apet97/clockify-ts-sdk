@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { requireToolSuccess } from "./remote-live-proof-support.mjs";
 
 const MARKER_REPORT_ATTEMPTS = 5;
@@ -144,10 +146,6 @@ function containsExactString(value, target, seen = new Set()) {
         return value.some((entry) => containsExactString(entry, target, seen));
     }
     return Object.values(value).some((entry) => containsExactString(entry, target, seen));
-}
-
-async function delay(milliseconds) {
-    await new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds));
 }
 
 function isRecord(value) {

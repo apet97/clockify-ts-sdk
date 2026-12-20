@@ -29,39 +29,13 @@ export function reportQuery(
     input: ReportsAppPagedInput,
     budget: ReportsAppBudget,
 ): ReportsAppQuery {
+    const label = (value: string): string =>
+        boundedText(value, LABEL_BYTE_LIMIT, budget, BUDGET_WARNINGS.labels);
     return {
-        dateRangeStart: boundedText(
-            input.dateRangeStart,
-            LABEL_BYTE_LIMIT,
-            budget,
-            BUDGET_WARNINGS.labels,
-        ),
-        dateRangeEnd: boundedText(
-            input.dateRangeEnd,
-            LABEL_BYTE_LIMIT,
-            budget,
-            BUDGET_WARNINGS.labels,
-        ),
-        ...(input.dateRangeType !== undefined
-            ? {
-                  dateRangeType: boundedText(
-                      input.dateRangeType,
-                      LABEL_BYTE_LIMIT,
-                      budget,
-                      BUDGET_WARNINGS.labels,
-                  ),
-              }
-            : {}),
-        ...(input.timeZone !== undefined
-            ? {
-                  timeZone: boundedText(
-                      input.timeZone,
-                      LABEL_BYTE_LIMIT,
-                      budget,
-                      BUDGET_WARNINGS.labels,
-                  ),
-              }
-            : {}),
+        dateRangeStart: label(input.dateRangeStart),
+        dateRangeEnd: label(input.dateRangeEnd),
+        ...(input.dateRangeType !== undefined ? { dateRangeType: label(input.dateRangeType) } : {}),
+        ...(input.timeZone !== undefined ? { timeZone: label(input.timeZone) } : {}),
         ...(input.page !== undefined ? { page: positiveInteger(input.page, 1) } : {}),
         ...(input.pageSize !== undefined
             ? { pageSize: positiveInteger(input.pageSize, REPORT_ROW_LIMIT) }

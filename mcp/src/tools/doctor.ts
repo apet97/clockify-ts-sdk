@@ -18,6 +18,18 @@ interface DoctorCheck {
     remediation?: string;
 }
 
+function failedCheck(name: string, error: unknown, fallback: string): DoctorCheck {
+    const code = failureCode(error);
+    return {
+        name,
+        ok: false,
+        critical: true,
+        code,
+        detail: error instanceof Error ? error.message : fallback,
+        remediation: failureHint(error, code).hint,
+    };
+}
+
 export function registerDoctorTool(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -72,18 +84,7 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
                     detail: `API key valid; authenticated as ${userEmail || userId || "unknown user"} (${health.latencyMs}ms).`,
                 });
             } else {
-                const code = failureCode(health.error);
-                checks.push({
-                    name: "auth",
-                    ok: false,
-                    critical: true,
-                    code,
-                    detail:
-                        health.error instanceof Error
-                            ? health.error.message
-                            : "Could not authenticate against Clockify /user.",
-                    remediation: failureHint(health.error, code).hint,
-                });
+                checks.push(failedCheck("auth", health.error, "Could not authenticate against Clockify /user."));
             }
 
             if (health.ok) {
@@ -104,18 +105,7 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
                     }
                     checks.push(pin);
                 } catch (err) {
-                    const code = failureCode(err);
-                    checks.push({
-                        name: "workspace_pin",
-                        ok: false,
-                        critical: true,
-                        code,
-                        detail:
-                            err instanceof Error
-                                ? err.message
-                                : "Could not list workspaces to confirm the pin.",
-                        remediation: failureHint(err, code).hint,
-                    });
+                    checks.push(failedCheck("workspace_pin", err, "Could not list workspaces to confirm the pin."));
                 }
             }
 

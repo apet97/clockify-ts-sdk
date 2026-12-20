@@ -96,29 +96,26 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             };
             if (opts.name) req.name = opts.name;
             const items = await client.scheduling.list(req);
-            const rows = items.map((raw) => {
-                const a: {
-                    id?: string;
-                    userId?: string;
-                    projectId?: string;
-                    taskId?: string | null;
-                    hoursPerDay?: number;
-                    period?: { start?: string; end?: string };
-                    note?: string;
-                    billable?: boolean;
-                } = raw;
-                return {
-                    id: a.id ?? "",
-                    user: a.userId ?? "",
-                    project: a.projectId ?? "",
-                    task: a.taskId ?? "",
-                    hoursPerDay: a.hoursPerDay ?? 0,
-                    start: a.period?.start ?? "",
-                    end: a.period?.end ?? "",
-                    billable: a.billable === true,
-                    note: a.note ?? "",
-                };
-            });
+            const rows = items.map(({ id, userId, projectId, taskId, hoursPerDay, period, note, billable }: {
+                id?: string;
+                userId?: string;
+                projectId?: string;
+                taskId?: string | null;
+                hoursPerDay?: number;
+                period?: { start?: string; end?: string };
+                note?: string;
+                billable?: boolean;
+            }) => ({
+                id: id ?? "",
+                user: userId ?? "",
+                project: projectId ?? "",
+                task: taskId ?? "",
+                hoursPerDay: hoursPerDay ?? 0,
+                start: period?.start ?? "",
+                end: period?.end ?? "",
+                billable: billable === true,
+                note: note ?? "",
+            }));
             printRecords(rows, output);
         });
 

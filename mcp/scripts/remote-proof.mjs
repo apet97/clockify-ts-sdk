@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { proveApiKeyService } from "./api-key-proof.mjs";
 import { proveAdminCli } from "./remote-proof-admin.mjs";
@@ -44,16 +45,7 @@ let proofFailure;
 let proofFailurePhase;
 const processRunner = createProofProcessRunner();
 const { run, runCaptured } = processRunner;
-let createClockifyMcpHttpHandler;
-let HybridClockifyTokenVerifier;
-let PostgresConfirmationStore;
-let createPostgresContextResolver;
-let PostgresCredentialStore;
-let AesGcmKeyring;
-let PostgresEncryptionService;
-let migrateDatabase;
-let verifyDatabaseMigrations;
-let PostgresPool;
+let candidate;
 
 const signalHandlers = new Map();
 for (const signal of ["SIGINT", "SIGTERM"]) {
@@ -109,7 +101,7 @@ try {
     await waitForPostgres();
     const portOutput = await run("docker", ["port", containerName, "5432/tcp"]);
     const port = requireMappedPort(portOutput);
-    pool = PostgresPool.fromConnectionString(
+    pool = candidate.PostgresPool.fromConnectionString(
         `postgresql://${databaseUser}:${encodeURIComponent(databasePassword)}@127.0.0.1:${port}/${databaseName}?sslmode=disable`,
     );
 
@@ -117,7 +109,7 @@ try {
     await proveMigrations({
         database: pool,
         directory,
-        modules: { migrateDatabase, verifyDatabaseMigrations },
+        modules: candidate,
         setPhase: (nextPhase) => {
             phase = nextPhase;
         },
@@ -129,12 +121,7 @@ try {
         database: pool,
         issuer: ISSUER,
         workspaceId: PROOF_WORKSPACE_ID,
-        modules: {
-            AesGcmKeyring,
-            PostgresConfirmationStore,
-            PostgresCredentialStore,
-            PostgresEncryptionService,
-        },
+        modules: candidate,
         setPhase: (nextPhase) => {
             phase = nextPhase;
         },
@@ -151,20 +138,19 @@ try {
         databaseUser,
         databasePassword,
         issuer: ISSUER,
-        modules: {
-            PostgresPool,
-            verifyDatabaseMigrations,
-            PostgresEncryptionService,
-            PostgresCredentialStore,
-        },
+        modules: candidate,
         run,
         withDeadline,
     });
     assertNotInterrupted();
     phase = "runtime-role";
-    await proveRuntimeRole({ database: pool, databaseName, storage, issuer: ISSUER,
-        modules: { PostgresConfirmationStore, PostgresCredentialStore, PostgresEncryptionService,
-            verifyDatabaseMigrations } });
+    await proveRuntimeRole({
+        database: pool,
+        databaseName,
+        storage,
+        issuer: ISSUER,
+        modules: candidate,
+    });
     assertNotInterrupted();
     phase = "authentication-http";
     await proveAuthenticationAndHttp({
@@ -174,10 +160,7 @@ try {
         issuer: ISSUER,
         resource: RESOURCE,
         workspaceId: PROOF_WORKSPACE_ID,
-        HybridClockifyTokenVerifier,
-        createClockifyMcpHttpHandler,
-        createPostgresContextResolver,
-        PostgresCredentialStore,
+        ...candidate,
     });
     assertNotInterrupted();
     phase = "node-ingress";
@@ -266,16 +249,18 @@ async function loadCandidate() {
             import("../dist/remote/migrations.js"),
             import("../dist/remote/postgres.js"),
         ]);
-    createClockifyMcpHttpHandler = http.createClockifyMcpHttpHandler;
-    HybridClockifyTokenVerifier = auth.HybridClockifyTokenVerifier;
-    PostgresConfirmationStore = confirmations.PostgresConfirmationStore;
-    createPostgresContextResolver = context.createPostgresContextResolver;
-    PostgresCredentialStore = credentials.PostgresCredentialStore;
-    AesGcmKeyring = crypto.AesGcmKeyring;
-    PostgresEncryptionService = encryption.PostgresEncryptionService;
-    migrateDatabase = migrations.migrateDatabase;
-    verifyDatabaseMigrations = migrations.verifyDatabaseMigrations;
-    PostgresPool = postgres.PostgresPool;
+    candidate = {
+        createClockifyMcpHttpHandler: http.createClockifyMcpHttpHandler,
+        HybridClockifyTokenVerifier: auth.HybridClockifyTokenVerifier,
+        PostgresConfirmationStore: confirmations.PostgresConfirmationStore,
+        createPostgresContextResolver: context.createPostgresContextResolver,
+        PostgresCredentialStore: credentials.PostgresCredentialStore,
+        AesGcmKeyring: crypto.AesGcmKeyring,
+        PostgresEncryptionService: encryption.PostgresEncryptionService,
+        migrateDatabase: migrations.migrateDatabase,
+        verifyDatabaseMigrations: migrations.verifyDatabaseMigrations,
+        PostgresPool: postgres.PostgresPool,
+    };
 }
 
 async function proveNodeIngress() {
@@ -319,7 +304,7 @@ async function waitForPostgres() {
         const primary = processes?.trim();
         lastPrimary = primary ?? "unavailable";
         if (primary !== "postgres") {
-            await new Promise((resolve) => setTimeout(resolve, POSTGRES_READY_POLL_MS));
+            await delay(POSTGRES_READY_POLL_MS);
             continue;
         }
         const result = await run(
@@ -328,7 +313,7 @@ async function waitForPostgres() {
             true,
         );
         if (result !== undefined) return;
-        await new Promise((resolve) => setTimeout(resolve, POSTGRES_READY_POLL_MS));
+        await delay(POSTGRES_READY_POLL_MS);
     }
     throw new Error(`PostgreSQL did not become ready (${lastPrimary})`);
 }
@@ -361,13 +346,13 @@ async function cleanup() {
                 await run("docker", ["rm", "--force", "--volumes", containerName], true);
                 const remaining = await containerNames();
                 if (!remaining.trim()) {
-                    await new Promise((resolve) => setTimeout(resolve, CLEANUP_POLL_MS));
+                    await delay(CLEANUP_POLL_MS);
                     if (!(await containerNames()).trim()) break;
                 }
                 if (attempt === 4) {
                     throw new Error("proof PostgreSQL container remains after cleanup");
                 }
-                await new Promise((resolve) => setTimeout(resolve, CLEANUP_POLL_MS));
+                await delay(CLEANUP_POLL_MS);
             }
         } catch (error) {
             failure ??= error;

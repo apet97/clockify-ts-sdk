@@ -39,12 +39,12 @@ const ADMIN_CLOCKIFY_TIMEOUT_SECONDS = policy.deadlines.admin;
 const MAX_STDIN_SECRET_BYTES = 8 * 1024;
 
 interface AdminOptions {
-    subject?: string;
-    grant?: string;
-    workspace?: string;
-    region?: string;
-    subdomain?: string;
-    batchSize?: string;
+    subject?: string | undefined;
+    grant?: string | undefined;
+    workspace?: string | undefined;
+    region?: string | undefined;
+    subdomain?: string | undefined;
+    batchSize?: string | undefined;
 }
 
 export async function main(
@@ -75,7 +75,8 @@ export async function main(
             allowPositionals: true,
             strict: true,
         });
-        if (parsed.values.help) {
+        const { help, "batch-size": batchSize, ...named } = parsed.values;
+        if (help) {
             process.stdout.write(HELP);
             return 0;
         }
@@ -85,23 +86,10 @@ export async function main(
         if (!command || !action || parsed.positionals.length !== 2) {
             throw new AdminUsageError("one command and action are required");
         }
+        // parseArgs lists only supplied options, so these keys are the ones to approve.
         const options: AdminOptions = {
-            ...(parsed.values.subject === undefined
-                ? {}
-                : { subject: parsed.values.subject }),
-            ...(parsed.values.grant === undefined ? {} : { grant: parsed.values.grant }),
-            ...(parsed.values.workspace === undefined
-                ? {}
-                : { workspace: parsed.values.workspace }),
-            ...(parsed.values.region === undefined
-                ? {}
-                : { region: parsed.values.region }),
-            ...(parsed.values.subdomain === undefined
-                ? {}
-                : { subdomain: parsed.values.subdomain }),
-            ...(parsed.values["batch-size"] === undefined
-                ? {}
-                : { batchSize: parsed.values["batch-size"] }),
+            ...named,
+            ...(batchSize === undefined ? {} : { batchSize }),
         };
         assertCommandOptions(command, action, options);
 
@@ -283,9 +271,7 @@ async function readApiKeyFromStdin(stdin: SecretInput): Promise<string> {
 }
 
 function requiredEnv(env: NodeJS.ProcessEnv, name: string): string {
-    const value = env[name]?.trim();
-    if (!value) throw new AdminUsageError(`${name} is required`);
-    return value;
+    return requiredOption(env[name]?.trim(), name);
 }
 
 function requiredOption(value: string | undefined, name: string): string {

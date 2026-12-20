@@ -15,7 +15,7 @@ function parts(events,result,location) {
     }
 }
 const summary=()=>({valid:0,unavailable:{},violations:{},first:{}});
-export function comparisonIndex(report,contracts) {
+function comparisonIndex(report,contracts) {
     const ops=new Map();
     for(const item of report.operations) {
         const op=item.operation;

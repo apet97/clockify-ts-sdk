@@ -1,6 +1,3 @@
-node_modules
 dist
 .stryker-tmp/
 reports/
-*.tsbuildinfo
-.DS_Store

@@ -5,10 +5,9 @@ import type { Command } from "commander";
 
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -41,15 +40,12 @@ export const registerClientsCommand: Registrar = (program, services) => {
             if (opts.name) req.name = opts.name;
             if (opts.archived) req.archived = true;
             const items = await client.clients.list(req);
-            const rows = items.map((raw) => {
-                const c: Partial<ClockifyApi.Client> = raw;
-                return {
-                    id: c.id ?? "",
-                    name: c.name ?? "",
-                    note: c.note ?? "",
-                    archived: c.archived === true,
-                };
-            });
+            const rows = items.map(({ id, name, note, archived }: Partial<ClockifyApi.Client>) => ({
+                id: id ?? "",
+                name: name ?? "",
+                note: note ?? "",
+                archived: archived === true,
+            }));
             printRecords(rows, output);
         });
 
@@ -74,23 +70,20 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 name?: string;
             } = await dispatchedWrite(this, client.clients.create(req));
             const data = { id: created.id ?? "", name: created.name ?? "" };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "clients.create",
-                    entity: "client",
-                    ids: { clientId: data.id },
-                    data,
-                    changed: { created: [{ type: "client", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: `clk115 projects create ${quoteShellArgument(`Project for ${data.name}`)} --client ${quoteShellArgument(data.id)}`,
-                            reason: "Create a project for this client.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "clients.create",
+                entity: "client",
+                verb: "created",
+                ids: { clientId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: `clk115 projects create ${quoteShellArgument(`Project for ${data.name}`)} --client ${quoteShellArgument(data.id)}`,
+                        reason: "Create a project for this client.",
+                    },
+                ],
+            });
         });
 
     leafCommand(clients, "get", "read")
@@ -148,23 +141,20 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 name?: string;
             } = await dispatchedWrite(this, client.clients.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "clients.update",
-                    entity: "client",
-                    ids: { clientId: data.id },
-                    data,
-                    changed: { updated: [{ type: "client", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: `clk115 clients get ${data.id} --json`,
-                            reason: "Verify the update.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "clients.update",
+                entity: "client",
+                verb: "updated",
+                ids: { clientId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: `clk115 clients get ${data.id} --json`,
+                        reason: "Verify the update.",
+                    },
+                ],
+            });
         });
 
     leafCommand(clients, "delete", "destructive")

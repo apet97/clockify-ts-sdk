@@ -28,6 +28,7 @@ import {
     resolveTaskAcrossProjects,
     resolveTaskId,
     reviewArgsFromEntry,
+    selfId,
     str,
     strictOptionalBoolean,
 } from "./resolve.js";
@@ -181,14 +182,31 @@ async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, st
     );
 }
 
-async function timerUserId(ctx: Context) {
-    return ctx.currentUserId ? ctx.currentUserId() : idOf(await ctx.client.users.getCurrentUser());
+
+/** Resolve the project, task and tag references an entry body needs, scoping a task name to `scopeFallback` when no project was given. */
+async function resolveWorkRefs(
+    ctx: Context,
+    args: AnyRecord,
+    scopeFallback = "",
+): Promise<{ projectId: string; taskId: string; tagIds: string[] }> {
+    let projectId =
+        str(args.project_id) ||
+        (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
+    let taskId = str(args.task_id);
+    if (!taskId && str(args.task)) {
+        const scope = projectId || scopeFallback;
+        if (scope) taskId = await resolveTaskId(ctx, scope, str(args.task));
+        else ({ projectId, taskId } = await resolveTaskAcrossProjects(ctx, str(args.task)));
+    }
+    const tagIds = [...arrayOfStrings(args.tag_ids)];
+    if (str(args.tag)) tagIds.push(await resolveTagId(ctx, str(args.tag)));
+    return { projectId, taskId, tagIds };
 }
 
 const STOP_FIELDS = ["project", "task", "tag", "description"] as const;
 
 export async function stopWork(ctx: Context, args: AnyRecord) {
-    const userId = await timerUserId(ctx);
+    const userId = await selfId(ctx);
     const end = str(args.end) || new Date().toISOString();
     let outcome: StopOutcome;
     let repaired: EntityRef | undefined;
@@ -265,7 +283,7 @@ type SwitchStopPhaseState =
 
 export async function switchWork(ctx: Context, args: AnyRecord) {
     const body = await prepareTimer(ctx, args);
-    const userId = await timerUserId(ctx);
+    const userId = await selfId(ctx);
     const running = str(args.start) ? await findRunningEntry(ctx, userId) : undefined;
     const startMs = Date.parse(body.start);
     if (running?.timeInterval?.start && startMs < Date.parse(running.timeInterval.start)) {
@@ -379,18 +397,8 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
     }
     if (clearTask && taskGiven) throw new Error("clear_task cannot be combined with task or task_id");
     const entryId = idOf(entry);
-    let projectId =
-        str(args.project_id) ||
-        (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
-    const taskScopeProjectId = projectId || str(entry.projectId);
-    let taskId = str(args.task_id);
-    if (!taskId && str(args.task)) {
-        if (taskScopeProjectId) taskId = await resolveTaskId(ctx, taskScopeProjectId, str(args.task));
-        else ({ projectId, taskId } = await resolveTaskAcrossProjects(ctx, str(args.task)));
-    }
     const tagsSupplied = Array.isArray(args.tag_ids) || str(args.tag) !== "";
-    const tagIds = [...arrayOfStrings(args.tag_ids)];
-    if (str(args.tag)) tagIds.push(await resolveTagId(ctx, str(args.tag)));
+    const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args, str(entry.projectId));
     const nextDescription = args.new_description ?? args.description;
     const body = timeEntryUpdate.body(entry, {
         start: str(args.start) || undefined,
@@ -444,16 +452,7 @@ async function prepareEntryBody(
     if (typeof end === "string" && end && Number.isNaN(Date.parse(end))) {
         throw new Error(`invalid end ${JSON.stringify(end)}: not a valid ISO 8601 timestamp`);
     }
-    let projectId =
-        str(args.project_id) ||
-        (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
-    let taskId = str(args.task_id);
-    if (!taskId && str(args.task)) {
-        if (projectId) taskId = await resolveTaskId(ctx, projectId, str(args.task));
-        else ({ projectId, taskId } = await resolveTaskAcrossProjects(ctx, str(args.task)));
-    }
-    const tagIds = [...arrayOfStrings(args.tag_ids)];
-    if (str(args.tag)) tagIds.push(await resolveTagId(ctx, str(args.tag)));
+    const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args);
     const request: CreateTimeEntryRequest = {
         workspaceId: ctx.workspaceId,
         start,

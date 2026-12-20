@@ -39,6 +39,7 @@ function webhookBody(workspaceId: string, current: unknown, patch: Parameters<ty
 }
 
 export function registerWebhooksTools(server: McpServer, ctx: Context): void {
+    const asRead = (record: unknown, given?: Parameters<typeof webhookBody>[2]) => webhookBody(ctx.workspaceId, record, given ?? {});
     defineTool(
         server,
         "clockify_webhooks_list",
@@ -251,16 +252,12 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                         webhookId: args.webhookId,
                     } satisfies ClockifyApi.UpdateWebhooksRequest,
                     patch,
-                    baseline: replacedFields((record, given) => webhookBody(ctx.workspaceId, record, given ?? {}), current, patch),
+                    baseline: replacedFields(asRead, current, patch),
                 };
             },
             execute: async (preview) => {
                 await unchangedSincePreview("webhook", preview.id, preview.baseline, async () =>
-                    replacedFields(
-                        (record, given) => webhookBody(ctx.workspaceId, record, given ?? {}),
-                        await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: preview.id }),
-                        preview.patch,
-                    ),
+                    replacedFields(asRead, await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: preview.id }), preview.patch),
                 );
                 const updated = await dispatchedWrite(ctx.client.webhooks.update(preview.request));
                 return successResult(

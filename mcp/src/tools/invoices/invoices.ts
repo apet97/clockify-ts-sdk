@@ -17,16 +17,12 @@ const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "O
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
 const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
 
-const ITEMS_WOULD_BE_TAXED: Warning = {
+const itemsTaxed = (tense: "would be" | "is now"): Warning => ({
     code: "invoice_items_taxed",
-    message:
-        "Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice would be taxed. Check the items with clockify_invoices_items_list.",
-};
-const ITEMS_TAXED: Warning = {
-    code: "invoice_items_taxed",
-    message:
-        "Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice is now taxed. Check the items with clockify_invoices_items_list.",
-};
+    message: `Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice ${tense} taxed. Check the items with clockify_invoices_items_list.`,
+});
+const ITEMS_WOULD_BE_TAXED = itemsTaxed("would be");
+const ITEMS_TAXED = itemsTaxed("is now");
 
 function invoiceStatusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     const base = failureHint(err, code);
