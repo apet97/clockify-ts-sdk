@@ -60,7 +60,17 @@ export function privateEntryFallback({ action, params }, { body }, { state, user
 /** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
-        invoiceDecision(route, local, settings) ?? kioskStopDecision(route, request, local, settings);
+        invoiceDecision(route, local, settings) ?? kioskStopDecision(route, request, local, settings) ??
+        memberCreationDecision(route, local, settings);
+}
+
+const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",
+    "tasks.create": "onlyAdminsCreateTask", "tags.create": "onlyAdminsCreateTag" };
+
+/** A plain member creates no project, client, task or tag the workspace reserves for admins: 403, as recorded. */
+function memberCreationDecision({ action }, { role }, settings) {
+    const setting = creationSettings[action];
+    if (role === "member" && setting && settings[setting] === true) return { status: 403, code: 501 };
 }
 
 /**

@@ -385,3 +385,13 @@ test("with Kiosk on, a caller stops its own timer whatever fields the workspace 
     assert.equal(stopped.isLocked, false);
     assert.equal(stopped.timeInterval.duration, "PT1M");
 });
+
+test("a member creates nothing the workspace reserves for admins", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const member = e.state.users.find(user => user.id !== e.userId && !(user.roles ?? []).length);
+    const settings = { ...e.settings, onlyAdminsCreateProject: true, onlyAdminsCreateTag: true, onlyAdminsCreateTask: true };
+    const actor = e.asUser(member.id, { settings });
+    const send = (path, body) => actor.fetch("/workspaces/" + e.workspaceId + path, { method: "POST", body: JSON.stringify(body) });
+    for (const path of ["/projects", "/clients", "/tags"]) assert.equal((await send(path, { name: "Reserved" })).status, 403);
+    assert.equal((await send("/projects/" + e.state.projects[0].id + "/tasks", { name: "Reserved" })).status, 403);
+});
