@@ -504,6 +504,7 @@ function pagedRequest(ctx, extra = {}) {
 
 function actionDefinitions(ctx) {
     const { client, prefixes } = ctx;
+    const invoke = (resource, method, request) => requireMethod(client, resource, method)(request);
 
     const collectArchivedResource = async (resource) => {
         const rows = [];
@@ -645,7 +646,7 @@ function actionDefinitions(ctx) {
     const discoverWebhooks = async () =>
         selectCandidates(
             unwrapNamedArray(
-                await requireMethod(client, "webhooks", "list")({ workspaceId: ctx.workspaceId }),
+                await invoke("webhooks", "list", { workspaceId: ctx.workspaceId }),
                 ["webhooks"],
             ),
             ["name"],
@@ -750,7 +751,7 @@ function actionDefinitions(ctx) {
     const discoverHolidays = async () =>
         selectCandidates(
             unwrapArray(
-                await requireMethod(client, "holidays", "list")(pagedRequest(ctx)(1)),
+                await invoke("holidays", "list", pagedRequest(ctx)(1)),
             ),
             ["name"],
             prefixes,
@@ -759,11 +760,7 @@ function actionDefinitions(ctx) {
     const discoverCustomFields = async () =>
         selectCandidates(
             unwrapArray(
-                await requireMethod(
-                    client,
-                    "customFields",
-                    "listForWorkspace",
-                )(pagedRequest(ctx)(1)),
+                await invoke("customFields", "listForWorkspace", pagedRequest(ctx)(1)),
             ),
             ["name"],
             prefixes,
@@ -774,20 +771,12 @@ function actionDefinitions(ctx) {
             entityType: "time_entries",
             discover: discoverTimeEntries,
             remove: async (candidate) => {
-                await requireMethod(
-                    client,
-                    "timeEntries",
-                    "markInvoiced",
-                )({
+                await invoke("timeEntries", "markInvoiced", {
                     workspaceId: ctx.workspaceId,
                     timeEntryIds: [candidate.id],
                     invoiced: false,
                 });
-                await requireMethod(
-                    client,
-                    "timeEntries",
-                    "delete",
-                )({
+                await invoke("timeEntries", "delete", {
                     workspaceId: ctx.workspaceId,
                     timeEntryId: candidate.id,
                 });
@@ -797,11 +786,7 @@ function actionDefinitions(ctx) {
             entityType: "scheduling_assignments",
             discover: discoverAssignments,
             remove: (candidate) =>
-                requireMethod(
-                    client,
-                    "scheduling",
-                    "deleteRecurring",
-                )({
+                invoke("scheduling", "deleteRecurring", {
                     workspaceId: ctx.workspaceId,
                     assignmentId: candidate.id,
                     seriesUpdateOption: "ALL",
@@ -814,11 +799,7 @@ function actionDefinitions(ctx) {
                 if (candidate.status.statusType !== "PENDING") {
                     throw new MalformedCleanupState();
                 }
-                return requireMethod(
-                    client,
-                    "timeOff",
-                    "withdraw",
-                )({
+                return invoke("timeOff", "withdraw", {
                     workspaceId: ctx.workspaceId,
                     policyId: candidate.policyId,
                     requestId: candidate.id,
@@ -829,11 +810,7 @@ function actionDefinitions(ctx) {
             entityType: "expenses",
             discover: discoverExpenses,
             remove: (candidate) =>
-                requireMethod(
-                    client,
-                    "expenses",
-                    "delete",
-                )({
+                invoke("expenses", "delete", {
                     workspaceId: ctx.workspaceId,
                     expenseId: candidate.id,
                 }),
@@ -843,11 +820,7 @@ function actionDefinitions(ctx) {
             discover: discoverInvoices,
             remove: (candidate) => {
                 if (candidate.status !== "UNSENT") throw new MalformedCleanupState();
-                return requireMethod(
-                    client,
-                    "invoices",
-                    "delete",
-                )({
+                return invoke("invoices", "delete", {
                     workspaceId: ctx.workspaceId,
                     invoiceId: candidate.id,
                 });
@@ -857,11 +830,7 @@ function actionDefinitions(ctx) {
             entityType: "shared_reports",
             discover: discoverSharedReports,
             remove: (candidate) =>
-                requireMethod(
-                    client,
-                    "sharedReports",
-                    "delete",
-                )({
+                invoke("sharedReports", "delete", {
                     workspaceId: ctx.workspaceId,
                     sharedReportId: candidate.id,
                 }),
@@ -870,11 +839,7 @@ function actionDefinitions(ctx) {
             entityType: "webhooks",
             discover: discoverWebhooks,
             remove: (candidate) =>
-                requireMethod(
-                    client,
-                    "webhooks",
-                    "delete",
-                )({
+                invoke("webhooks", "delete", {
                     workspaceId: ctx.workspaceId,
                     webhookId: candidate.id,
                 }),
@@ -888,34 +853,23 @@ function actionDefinitions(ctx) {
                     projectId: candidate.projectId,
                     taskId: candidate.id,
                 };
-                const current = await requireMethod(client, "tasks", "get")(request);
+                const current = await invoke("tasks", "get", request);
                 const originalBody = taskUpdateBody(current);
                 return { request, originalBody, changedStatus: originalBody.status !== "DONE" };
             },
             remove: async ({ request, originalBody, changedStatus }) => {
                 if (changedStatus) {
-                    await requireMethod(
-                        client,
-                        "tasks",
-                        "update",
-                    )({
+                    await invoke("tasks", "update", {
                         ...request,
                         body: { ...originalBody, status: "DONE" },
                     });
                 }
                 try {
-                    await requireMethod(client, "tasks", "delete")(request);
+                    await invoke("tasks", "delete", request);
                 } catch (error) {
                     if (changedStatus) {
                         try {
-                            await requireMethod(
-                                client,
-                                "tasks",
-                                "update",
-                            )({
-                                ...request,
-                                body: originalBody,
-                            });
+                            await invoke("tasks", "update", { ...request, body: originalBody });
                         } catch {
                         }
                     }
@@ -932,7 +886,7 @@ function actionDefinitions(ctx) {
                 let changedArchive = false;
                 if (candidate.archived !== true) {
                     originalBody = projectUpdateBody(
-                        await requireMethod(client, "projects", "get")(request),
+                        await invoke("projects", "get", request),
                     );
                     changedArchive = originalBody.archived !== true;
                 }
@@ -940,28 +894,17 @@ function actionDefinitions(ctx) {
             },
             remove: async ({ request, originalBody, changedArchive }) => {
                 if (changedArchive) {
-                    await requireMethod(
-                        client,
-                        "projects",
-                        "update",
-                    )({
+                    await invoke("projects", "update", {
                         ...request,
                         body: { ...originalBody, archived: true },
                     });
                 }
                 try {
-                    await requireMethod(client, "projects", "delete")(request);
+                    await invoke("projects", "delete", request);
                 } catch (error) {
                     if (changedArchive) {
                         try {
-                            await requireMethod(
-                                client,
-                                "projects",
-                                "update",
-                            )({
-                                ...request,
-                                body: originalBody,
-                            });
+                            await invoke("projects", "update", { ...request, body: originalBody });
                         } catch {
                         }
                     }
@@ -978,7 +921,7 @@ function actionDefinitions(ctx) {
                 let changedArchive = false;
                 if (candidate.archived !== true) {
                     originalBody = clientUpdateBody(
-                        await requireMethod(client, "clients", "get")(request),
+                        await invoke("clients", "get", request),
                     );
                     changedArchive = originalBody.archived !== true;
                 }
@@ -986,28 +929,17 @@ function actionDefinitions(ctx) {
             },
             remove: async ({ request, originalBody, changedArchive }) => {
                 if (changedArchive) {
-                    await requireMethod(
-                        client,
-                        "clients",
-                        "update",
-                    )({
+                    await invoke("clients", "update", {
                         ...request,
                         body: { ...originalBody, archived: true },
                     });
                 }
                 try {
-                    await requireMethod(client, "clients", "delete")(request);
+                    await invoke("clients", "delete", request);
                 } catch (error) {
                     if (changedArchive) {
                         try {
-                            await requireMethod(
-                                client,
-                                "clients",
-                                "update",
-                            )({
-                                ...request,
-                                body: originalBody,
-                            });
+                            await invoke("clients", "update", { ...request, body: originalBody });
                         } catch {
                         }
                     }
@@ -1019,20 +951,13 @@ function actionDefinitions(ctx) {
             entityType: "tags",
             discover: discoverTags,
             remove: (candidate) =>
-                requireMethod(
-                    client,
-                    "tags",
-                    "delete",
-                )({
-                    workspaceId: ctx.workspaceId,
-                    tagId: candidate.id,
-                }),
+                invoke("tags", "delete", { workspaceId: ctx.workspaceId, tagId: candidate.id }),
         },
         {
             entityType: "balance_assignments",
             discover: discoverBalanceAssignments,
             remove: (candidate) =>
-                requireMethod(client, "balanceAssignment", "deleteBalanceAssignment")({
+                invoke("balanceAssignment", "deleteBalanceAssignment", {
                     workspaceId: ctx.workspaceId,
                     userId: ctx.userId,
                     policyId: candidate.policyId,
@@ -1044,12 +969,12 @@ function actionDefinitions(ctx) {
             entityType: "time_off_policies",
             discover: discoverTimeOffPolicies,
             remove: async (candidate) => {
-                await requireMethod(client, "timeOffPolicies", "updateStatus")({
+                await invoke("timeOffPolicies", "updateStatus", {
                     workspaceId: ctx.workspaceId,
                     policyId: candidate.id,
                     status: "ARCHIVED",
                 });
-                await requireMethod(client, "timeOffPolicies", "delete")({
+                await invoke("timeOffPolicies", "delete", {
                     workspaceId: ctx.workspaceId,
                     policyId: candidate.id,
                 });
@@ -1059,12 +984,12 @@ function actionDefinitions(ctx) {
             entityType: "expense_categories",
             discover: discoverExpenseCategories,
             remove: async (candidate) => {
-                await requireMethod(client, "expenseCategories", "archive")({
+                await invoke("expenseCategories", "archive", {
                     workspaceId: ctx.workspaceId,
                     categoryId: candidate.id,
                     archived: true,
                 });
-                await requireMethod(client, "expenseCategories", "delete")({
+                await invoke("expenseCategories", "delete", {
                     workspaceId: ctx.workspaceId,
                     categoryId: candidate.id,
                 });
@@ -1074,7 +999,7 @@ function actionDefinitions(ctx) {
             entityType: "user_groups",
             discover: discoverUserGroups,
             remove: (candidate) =>
-                requireMethod(client, "userGroups", "delete")({
+                invoke("userGroups", "delete", {
                     workspaceId: ctx.workspaceId,
                     groupId: candidate.id,
                 }),
@@ -1083,7 +1008,7 @@ function actionDefinitions(ctx) {
             entityType: "holidays",
             discover: discoverHolidays,
             remove: (candidate) =>
-                requireMethod(client, "holidays", "delete")({
+                invoke("holidays", "delete", {
                     workspaceId: ctx.workspaceId,
                     holidayId: candidate.id,
                 }),
@@ -1092,7 +1017,7 @@ function actionDefinitions(ctx) {
             entityType: "custom_fields",
             discover: discoverCustomFields,
             remove: (candidate) =>
-                requireMethod(client, "customFields", "deleteForWorkspace")({
+                invoke("customFields", "deleteForWorkspace", {
                     workspaceId: ctx.workspaceId,
                     customFieldId: candidate.id,
                 }),
