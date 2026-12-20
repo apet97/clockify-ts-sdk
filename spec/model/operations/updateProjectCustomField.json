@@ -76,6 +76,162 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProjectCustomField.measured-null.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.description",
+        "statement": "response.description was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectCustomField.measured-null.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.placeholder",
+        "statement": "response.placeholder was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectCustomField.measured-null.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.workspaceDefaultValue",
+        "statement": "response.workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectCustomField.measured-null-admin.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.description",
+        "statement": "response.description was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectCustomField.measured-null-admin.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.placeholder",
+        "statement": "response.placeholder was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectCustomField.measured-null-admin.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.workspaceDefaultValue",
+        "statement": "response.workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/30"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

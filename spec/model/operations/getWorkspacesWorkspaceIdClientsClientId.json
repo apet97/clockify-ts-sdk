@@ -318,6 +318,318 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-team-manager.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.email",
+        "statement": "response.email was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-team-manager.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.ccEmails",
+        "statement": "response.ccEmails was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-team-manager.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.address",
+        "statement": "response.address was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-team-manager.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-project-manager.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.email",
+        "statement": "response.email was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-project-manager.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.ccEmails",
+        "statement": "response.ccEmails was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-project-manager.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.address",
+        "statement": "response.address was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-project-manager.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-member.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.email",
+        "statement": "response.email was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-member.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.ccEmails",
+        "statement": "response.ccEmails was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-member.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.address",
+        "statement": "response.address was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClientsClientId.measured-null-member.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/25"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

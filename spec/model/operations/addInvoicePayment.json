@@ -76,6 +76,266 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "addInvoicePayment.measured-null.subject",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.subject",
+        "statement": "response.subject was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.subject",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null.clientAddress",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.clientAddress",
+        "statement": "response.clientAddress was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.clientAddress",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null.companyId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.companyId",
+        "statement": "response.companyId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.companyId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null.billFrom",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.billFrom",
+        "statement": "response.billFrom was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.billFrom",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null-admin.subject",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.subject",
+        "statement": "response.subject was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.subject",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null-admin.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null-admin.clientAddress",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.clientAddress",
+        "statement": "response.clientAddress was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.clientAddress",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null-admin.companyId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.companyId",
+        "statement": "response.companyId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.companyId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoicePayment.measured-null-admin.billFrom",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.billFrom",
+        "statement": "response.billFrom was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.billFrom",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/39"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

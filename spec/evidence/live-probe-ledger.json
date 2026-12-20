@@ -8619,6 +8619,111 @@
       "feature": "repeats",
       "pool": "measured",
       "calls": 12
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-admin-nulls.json",
+      "sha256": "148deae1eff316cd1728a6918740fdb2c1a36f0276e1437048acf0132493a836",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 50
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-admin-paging.json",
+      "sha256": "fdb2ceafe9dc1475357860c94b2ad8c4c440ca905f3a792474e75d59648bbe88",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 256
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-member-nulls.json",
+      "sha256": "2d5496e309797c942cb848deee8ff3e4f160713ff0b2303a377720aca38e7f22",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-member-paging.json",
+      "sha256": "658136489465d4bccb052c020a467d428088a261811550723618f330bdfc72ad",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 232
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-owner-nulls.json",
+      "sha256": "132867b55fecc926535ac250301a2f4236c526a2b46d7e33bfab96646d272a15",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 52
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-owner-paging.json",
+      "sha256": "9d1abfd0a63d040849a2aa4e343ef1ad51803b2222c7fc464a9acb32071cc2da",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 256
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-project-manager-nulls.json",
+      "sha256": "c1582d6e3da297df2d47daab595a7fb3f592f61839e387c7efc72ae205b7a960",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-project-manager-paging.json",
+      "sha256": "d8fa3132a1c5b63a4f43995b39c7937381c71fd2a1d8d5e57ecb45bf21db7b17",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 232
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-team-manager-nulls.json",
+      "sha256": "59564514ea26e183d328a7b9ee60791a3808a2b4c585738d9a7eeb103b46101d",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-role-team-manager-paging.json",
+      "sha256": "2cad4338f2e2228990eec6f13504f4ecc28a220103cb739cf47e6f07d0662397",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 232
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-writes-admin.json",
+      "sha256": "35fa70503c0cc86421e843a34ebd5ae6a1d840c456fb2117088e1c5ea8ae605d",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 62
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-writes-member.json",
+      "sha256": "fec7b8205efb9da18c60c605510e41860e69b9c0f57329a2232e65c4e6f9c536",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 32
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-writes-project-manager.json",
+      "sha256": "edad34ab95dc1ef49699af48e7f434d1331454eaf591596b7df62f1f9da22e1c",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 32
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-writes-team-manager.json",
+      "sha256": "dc938160f5597cc5a6c91479c39238a4b9944d0c770fe6865cfa771bb77c7fd3",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 32
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-writes.json",
+      "sha256": "4bcc5216b5d415b74836cdb7596ce6fe86bc915796bf9417580b9ceb92453bac",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 62
     }
   ]
 }
