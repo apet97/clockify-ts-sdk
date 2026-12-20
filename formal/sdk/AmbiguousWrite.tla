@@ -3,8 +3,10 @@
 \* proof that a write was ignored in one case only: Clockify's own rate-limit
 \* refusal ("own429", a 429 whose message is "Too many requests!" or "Too many
 \* requests"), which Clockify answers before applying the write (rate.*.applied
-\* observed no, decided 2026-12-20). runWrite ("sdk") sends such a write again,
-\* at most RefusalRetries times; the other clients still treat it as any 429.
+\* owner-stated no, decided 2026-12-20). Every client sends such a write again
+\* through the one shared loop (write-outcome.ts sendWhileRefused), at most
+\* RefusalRetries times; a signal, beforeResend or plan's write deadline may end
+\* the resends early, and the write is then refused, never applied.
 \* Every other failure after a send (a 429 with another body, another error
 \* reply, 5xx, timeout, disconnect or a created record without an ID) is
 \* ambiguous and is never resent blindly. An ambiguous write is resolved
@@ -17,13 +19,17 @@
 \*          a write only after Clockify's own refusal, within retry.refusedWrites; reads
 \*          through the generated loop and composedFetch, one RepeatBudget.
 \*   plan   applyPlan dispatch + settleOutcome (internal/plan-engine.ts,
-\*          internal/plan-readback.ts): the only client that sends again, once,
-\*          and only after a settled, complete, twice-empty search.
+\*          internal/plan-readback.ts): resends after Clockify's own refusal within
+\*          the write deadline (resendRefusedWrite); the only client that sends an
+\*          unsettled write again, once, and only after a settled, complete,
+\*          twice-empty search.
 \*   batch  clk115 batch attempt() (cli/src/commands/batch.ts): no read-back, an
-\*          ambiguous write is "unknown"; a read waits out a 429 a bounded
-\*          number of times with the SDK's own retries fixed at zero.
+\*          ambiguous write is "unknown"; a write Clockify refused is resent through
+\*          resendRefusedWrite; a read waits out a 429 a bounded number of times
+\*          with the SDK's own retries fixed at zero.
 \*   addon  ClockifyAddonClient.send: a read repeats within maxAttempts, a write
-\*          is sent once and an ambiguous write surfaces as an error.
+\*          is resent only after Clockify's own refusal (the peer SDK's
+\*          resendRefusedWrite) and an ambiguous write surfaces as an error.
 EXTENDS Naturals
 
 CONSTANTS
@@ -46,9 +52,9 @@ Max(a, b) == IF a > b THEN a ELSE b
 \* Clockify after the write was applied. "own429" is Clockify's own refusal.
 Ambiguous == {"429", "errorReply", "5xx", "timeout", "disconnect", "missingId"}
 Answers == Ambiguous \cup {"ok", "own429"}
-\* Only runWrite reads Clockify's refusal as proof; every other client keeps
-\* treating any 429 to a write as ambiguous.
-Unsettled(c) == IF c = "sdk" THEN Ambiguous ELSE Ambiguous \cup {"own429"}
+\* Every client reads Clockify's refusal as proof; a 429 with another body stays
+\* ambiguous.
+Unsettled(c) == Ambiguous
 \* A read repeats after a rate limit or a transient failure. An error reply
 \* (another 4xx) is final. The batch loop repeats a read only after a 429.
 ReadRepeats(c) == IF c = "batch" THEN {"429", "own429"} ELSE {"429", "own429", "5xx", "timeout", "disconnect", "notSent"}
@@ -145,9 +151,11 @@ DecideWrite ==
          [] answer = "notSent" -> Finish("notSent") /\ UNCHANGED <<absentProof, refusals>>
          \* Clockify refused this send before applying it, and every earlier send
          \* was refused too: the refusal is the proof that permits the resend.
-         [] answer = "own429" /\ client = "sdk" /\ refusals < RefusalRetries ->
-              pc' = "send" /\ refusals' = refusals + 1 /\ absentProof' = TRUE /\ UNCHANGED outcome
-         [] answer = "own429" /\ client = "sdk" -> Finish("refused") /\ UNCHANGED <<absentProof, refusals>>
+         \* A signal, beforeResend or the plan's write deadline may end it sooner.
+         [] answer = "own429" /\ refusals < RefusalRetries ->
+              \/ pc' = "send" /\ refusals' = refusals + 1 /\ absentProof' = TRUE /\ UNCHANGED outcome
+              \/ Finish("refused") /\ UNCHANGED <<absentProof, refusals>>
+         [] answer = "own429" -> Finish("refused") /\ UNCHANGED <<absentProof, refusals>>
          [] ResendAfter429 /\ answer = "429" -> pc' = "send" /\ UNCHANGED <<outcome, absentProof, refusals>>
          [] ReplyIsRefusal /\ answer \in {"429", "errorReply"} -> Finish("notSent") /\ UNCHANGED <<absentProof, refusals>>
          [] readBack -> pc' = "settle" /\ UNCHANGED <<outcome, absentProof, refusals>>
@@ -202,10 +210,10 @@ TypeOK ==
 \* No write is sent again without a settled proof that it was not applied.
 NoBlindResend == ~blind
 \* Only plan apply sends a write twice after an unsettled answer, and never
-\* more; runWrite also sends again after each of Clockify's own refusals.
+\* more; every client also sends again after each of Clockify's own refusals.
 WriteSentAtMostOnce == kind = "write" => sends - refusals <= (IF client = "plan" THEN 2 ELSE 1)
-\* runWrite resends after Clockify's own refusal within its bound.
-RefusalsBounded == refusals <= RefusalRetries /\ (refusals > 0 => client = "sdk" /\ kind = "write")
+\* A write is resent after Clockify's own refusal within its bound.
+RefusalsBounded == refusals <= RefusalRetries /\ (refusals > 0 => kind = "write")
 \* No duplicate committed write from the client's own sends.
 NoDuplicateApplication == applied <= 1
 \* Reads repeat within the call's one budget.
