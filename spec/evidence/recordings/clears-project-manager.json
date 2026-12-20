@@ -1,7 +1,7 @@
 {
  "description": "Project estimate, template and membership updates that leave one field out, sent by a project manager of a temporary project on developer.clockify.me, each read before and after. Reads keep only the tested fields. The owner made and removed the project and the grant; those calls are not recorded.",
  "environment": "developer",
- "recordedAt": "2026-12-20T21:36:04.182Z",
+ "recordedAt": "2026-12-20T21:52:41.777Z",
  "producer": "scripts/live/clears-roles-probe.mjs",
  "context": {
   "role": "project_manager",
@@ -442,6 +442,107 @@
      "resetOption": "MONTHLY",
      "active": true,
      "includeNonBillable": false
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate-nonbillable-true.restore.timeEstimate.includeNonBillable",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY",
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "estimate-nonbillable-true.before.timeEstimate.includeNonBillable",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null
+   }
+  },
+  {
+   "case": "estimate-nonbillable-true.omit.timeEstimate.includeNonBillable",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": "MONTHLY"
+     },
+     "budgetEstimate": {
+      "estimate": 100000,
+      "type": "MANUAL",
+      "active": false,
+      "resetOption": "MONTHLY",
+      "includeExpenses": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   },
+   "entity": {
+    "omitted": "timeEstimate.includeNonBillable"
+   },
+   "readAs": "timeEstimate.includeNonBillable"
+  },
+  {
+   "case": "estimate-nonbillable-true.after.timeEstimate.includeNonBillable",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": "MONTHLY",
+     "active": true,
+     "includeNonBillable": true
     },
     "budgetEstimate": null
    }

@@ -151,7 +151,7 @@ async function main() {
                 pick(profile.data, ["weekStart", "workCapacity", "workingDays"])));
             await omitEach("profile",
                 { op: "updateMemberProfile", method: "PATCH", template: "/member-profile/{userId}", path: `/member-profile/${userId}` },
-                profileRead, { weekStart: "SUNDAY", workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] },
+                profileRead, { weekStart: "WEDNESDAY", workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] },
                 ["weekStart", "workCapacity", "workingDays"]);
         }
 
@@ -169,6 +169,11 @@ async function main() {
             { op: "updateProjectEstimate", method: "PATCH", template: "/projects/{projectId}/estimate", path: `${pp}/estimate` },
             projectRead(["timeEstimate", "budgetEstimate"]), estimateFull,
             ["timeEstimate", "timeEstimate.resetOption", "timeEstimate.includeNonBillable"], { timeEstimate: "timeEstimate.active" });
+        // A new project starts with includeNonBillable true and the request DTO's own default is false: seed both.
+        await omitEach("estimate-nonbillable-true",
+            { op: "updateProjectEstimate", method: "PATCH", template: "/projects/{projectId}/estimate", path: `${pp}/estimate` },
+            projectRead(["timeEstimate", "budgetEstimate"]),
+            { ...estimateFull, timeEstimate: { ...estimateFull.timeEstimate, includeNonBillable: true } }, ["timeEstimate.includeNonBillable"]);
         // Only one estimate can be active, and an inactive budget estimate reads as null: the budget gets its own pass.
         const budgetFull = { timeEstimate: { active: false },
             budgetEstimate: { estimate: 100000, type: "MANUAL", active: true, resetOption: "MONTHLY", includeExpenses: true } };
@@ -226,6 +231,15 @@ async function main() {
                     .map((v) => pick(v, ["value", "status"])) }) },
             { defaultValue: "zz-default", status: "INVISIBLE" }, ["defaultValue", "status"],
             { defaultValue: "projectDefaultValues[0].value", status: "projectDefaultValues[0].status" });
+        // The workspace field itself is INVISIBLE: seed the project's status VISIBLE too, so neither value can be a default.
+        await omitEach("projectField-visible",
+            { op: "updateProjectCustomField", method: "PATCH", template: "/projects/{projectId}/custom-fields/{customFieldId}",
+                path: `${pp}/custom-fields/${made.entryField}` },
+            { op: "listWorkspaceCustomFields", template: "/custom-fields", path: `/custom-fields?name=${mark}-p`,
+                item: (d) => d?.find((f) => f.id === made.entryField),
+                project: (f) => ({ projectDefaultValues: (f?.projectDefaultValues ?? []).filter((v) => v.projectId === made.project)
+                    .map((v) => pick(v, ["value", "status"])) }) },
+            { defaultValue: "zz-default", status: "VISIBLE" }, ["status"], { status: "projectDefaultValues[0].status" });
 
         // User rates without amount. A refusal changes nothing; an accepted write is restored below.
         const userRead = { op: "findWorkspaceUsers", template: "/users", path: `/users?page-size=200&memberships=WORKSPACE`,
