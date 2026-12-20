@@ -50,6 +50,32 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     return scanned(c,rows);
 }
 
+const lookup=(value,path)=>path.split(".").reduce((node,key)=>node!==null && typeof node==="object" && Object.hasOwn(node,key)?node[key]:undefined,value);
+const index=location=>Number(/#rows\/(\d+)$/.exec(location)[1]);
+const sentAs=field=>({public:"isPublic","timeInterval.end":"end"})[field]??field;
+
+// A clears claim cites three rows of one measured recording: the record before (a read or the
+// answer of an earlier full update), the update that leaves the field out, and a read after it.
+export function verifyMeasuredClears(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"outcomes");
+    if(rows.length!==3)fail("expected the record before, the update and a read after");
+    const [before,update,after]=rows;
+    if(!(index(before.location)<index(update.location) && index(update.location)<index(after.location)))fail("rows out of order");
+    if(!op || update.row.operationId!==op.operationId || update.row.method!=="PUT" || update.row.status<200 || update.row.status>299)fail("not a successful update of this operation");
+    const path=update.row.request?.path;
+    if(before.row.request?.path!==path || after.row.request?.path!==path || after.row.method!=="GET" ||
+        ![before,after].every(o=>o.row.status>=200 && o.row.status<300))fail("the reads are not of the updated record");
+    const {field,onOmit,to}=c.value;
+    if(Object.hasOwn(update.row.request?.body ?? {},sentAs(field)))fail("the cited request sends the omitted field");
+    if(!equal(contextOf(update),c.context))fail("unverified context");
+    const a=lookup(before.row.response,field),b=lookup(after.row.response,field);
+    if(a===undefined || b===undefined)fail("the field was not read");
+    const holds=onOmit==="kept"?a!==null && equal(a,b):onOmit==="cleared"?a!==null && b===null:
+        onOmit==="reset"?!equal(a,to) && equal(b,to):false;
+    if(!holds)fail("disagrees with the cited rows");
+    return scanned(c,rows);
+}
+
 // One group per delivery event, its attempts in order of Clockify's log.
 export function deliveryGroups(rows) {
     const groups=new Map();

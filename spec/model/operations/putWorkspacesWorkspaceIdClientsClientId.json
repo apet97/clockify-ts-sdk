@@ -36,6 +36,240 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.email.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting email cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/9",
+              "spec/evidence/recordings/omit-defaults.json#rows/14",
+              "spec/evidence/recordings/omit-defaults.json#rows/18"
+            ]
+          }
+        ],
+        "value": {
+          "field": "email",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.address.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting address cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/9",
+              "spec/evidence/recordings/omit-defaults.json#rows/14",
+              "spec/evidence/recordings/omit-defaults.json#rows/18"
+            ]
+          }
+        ],
+        "value": {
+          "field": "address",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.note.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting note cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/9",
+              "spec/evidence/recordings/omit-defaults.json#rows/14",
+              "spec/evidence/recordings/omit-defaults.json#rows/18"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.archived.owner.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting archived reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults.json#rows/9",
+              "spec/evidence/recordings/omit-defaults.json#rows/14",
+              "spec/evidence/recordings/omit-defaults.json#rows/18"
+            ]
+          }
+        ],
+        "value": {
+          "field": "archived",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.email.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting email cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/29",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/34",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/39"
+            ]
+          }
+        ],
+        "value": {
+          "field": "email",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.address.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting address cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/29",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/34",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/39"
+            ]
+          }
+        ],
+        "value": {
+          "field": "address",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.note.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting note cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/29",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/34",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/39"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdClientsClientId.omit.archived.admin.developer",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting archived reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "all-but-name"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/29",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/34",
+              "spec/evidence/recordings/omit-defaults-roles.json#rows/39"
+            ]
+          }
+        ],
+        "value": {
+          "field": "archived",
+          "onOmit": "reset",
+          "to": false
+        }
       }
     ],
     "lag": [

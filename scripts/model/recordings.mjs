@@ -44,6 +44,7 @@ export function registry(bytes=read(path)) {
         }
     }
     files.add("spec/evidence/role-access-matrix.json");
+    files.add("spec/evidence/role-access-matrix-developer.json");
     return checkMembership([...elevation.runs,...additional],files);
 }
 
@@ -63,6 +64,7 @@ function supplement(feature,data) {
     if(["units","outcomes","redelivery","clears","paging","nulls","repeats"].includes(feature)) return measuredUnits(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
+        ...(data.environment==="developer"?{environment:"developer"}:{}),
     }));
     if(feature==="delivery") return [{payload:data.payload}];
     if(feature!=="scopes" || data.environment!=="developer") throw new Error("Invalid supplemental recording");
@@ -80,11 +82,13 @@ function measuredUnits(data) {
     const {role,plan,tokenType}=data.context??{};
     if(data.environment!=="developer" || !Array.isArray(data.rows) || !["owner","admin","project_manager"].includes(role) || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers})=>{
+    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers,role:sentBy})=>{
+        // A row may name the role whose key sent it; otherwise the recording's context role sent it.
+        if(sentBy!==undefined && !["owner","admin","project_manager","team_manager","member"].includes(sentBy)) throw new Error("Invalid measured row role");
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
-        return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
+        return {case:name,operationId,method,path,status,request,response,role:sentBy??role,plan,tokenType,environment:"developer",
             ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{})};
     });
 }

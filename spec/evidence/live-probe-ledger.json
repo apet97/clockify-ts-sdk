@@ -8619,6 +8619,27 @@
       "feature": "repeats",
       "pool": "measured",
       "calls": 12
+    },
+    {
+      "cassette": "spec/evidence/recordings/omit-defaults.json",
+      "sha256": "1fe3e900b8e8152fbe5fab74a6a42f745d699d588cef8f477e202bf56573d0e1",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 119
+    },
+    {
+      "cassette": "spec/evidence/recordings/omit-defaults-roles.json",
+      "sha256": "62ebcf9d3f9d19dbf25718273959e37e4e13779df9ad0d66789dc315d2d2a1e2",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 114
+    },
+    {
+      "cassette": "spec/evidence/role-access-matrix-developer.json",
+      "sha256": "1f6977c5fef8ac40a8ef50961a72d06283527c5b6d8e336b5833c02746cefbb5",
+      "feature": "matrix",
+      "pool": "historical",
+      "calls": 875
     }
   ]
 }

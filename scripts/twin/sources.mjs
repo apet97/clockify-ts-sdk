@@ -12,6 +12,7 @@ const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 const measuredFiles = ["spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
     "spec/evidence/recordings/clears-owner.json", "spec/evidence/recordings/clears-project-manager.json",
     "spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
+    "spec/evidence/recordings/omit-defaults.json", "spec/evidence/recordings/omit-defaults-roles.json",
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
     "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json",
