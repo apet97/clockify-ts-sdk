@@ -111,6 +111,7 @@ npm ci
 make sdk-codegen
 npm run build -w wrapper
 npm run build -w testkit
+node examples/twin.mjs
 node examples/plan.mjs
 node examples/emulator.mjs
 node examples/changes.mjs
@@ -119,6 +120,20 @@ node examples/report-measures.mjs
 node scripts/capability-evidence.mjs projects.create member
 ```
 
+- The [twin example](./examples/twin.mjs) is the quickstart above without a key. The twin is the
+  testkit's in-memory Clockify emulator; pass its `fetch` to the client:
+
+  ```js
+  import { createClockifyClient } from "@apet97/clockify115-sdk";
+  import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
+
+  const local = createClockifyEmulator();
+  const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch }).workspace(local.workspaceId);
+  console.log((await ws.projects.list({ archived: false })).length);
+  ```
+
+  Save scripts in this checkout (the root resolves both packages), or `npm install` the packages
+  elsewhere. A request the twin has no recording or model for answers HTTP 501 `emulator_unknown`.
 - The [import example](./examples/plan.mjs) stops after five of twelve entries. A new client
   reopens the [SQLite journal](./examples/plan-journal.mjs), skips those five and creates the
   remaining seven. The example checks that the local server received exactly twelve creates.

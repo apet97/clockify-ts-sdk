@@ -22,8 +22,11 @@ const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
 const faultMarker = "X-Clockify-Emulator-Fault";
 const decisionMarker = "X-Clockify-Emulator-Decision";
-const modelMessage = status => status === 404 ? "Not found" : status === 401 ? "Unauthorized" :
-    status === 403 ? "Forbidden" : "The request was refused.";
+// A refusal that is not 401, 403 or 404 names what the model matched, so a test author can see why.
+const modelMessage = (status, action, role, facts) => status === 404 ? "Not found" : status === 401 ? "Unauthorized" :
+    status === 403 ? "Forbidden" : `The behaviour model refuses ${action} for the ${role} role with HTTP ${status}` +
+        `${Object.keys(facts).length ? ` given ${Object.entries(facts).map(([key, value]) => `${key}=${typeof value === "object" ? JSON.stringify(value) : value}`).join(", ")}` : ""}.` +
+        " No recording covers this request.";
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -382,7 +385,7 @@ export function createClockifyEmulator(options = {}, addon) {
                 prediction = decided.status < 400 ?
                     { ...prediction, status: "supported", http: decided.status, entity: facts } :
                     { ...prediction, status: "restricted", http: decided.status, code: decided.code ?? decided.status,
-                        reason: modelMessage(decided.status) };
+                        reason: modelMessage(decided.status, route.action, role, facts) };
             }
         }
         const { http, status, reason, code } = prediction;

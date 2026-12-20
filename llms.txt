@@ -46,6 +46,7 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 - [report-measures.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-measures.mjs): uses `create-client`, `report-query`
 - [report-query.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-query.mjs): uses `create-client`, `report-query`, `reports`
 - [sync.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/sync.mjs): uses `create-client`, `sync`, `sync-sqlite`, `webhooks`
+- [twin.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/twin.mjs): uses the root
 
 ## Rules an agent must follow
 
