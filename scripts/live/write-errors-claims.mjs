@@ -18,8 +18,8 @@ const slug = (text) => text.replace(/[^A-Za-z0-9_-]+/g, "-");
 
 // Clockify picks one violation at random when a body breaks several rules. Five sends per role and probe
 // (scripts/live/write-refusals-probe.mjs --minimal --all-roles --repeat 5, spec/evidence/samples/write-refusals-repeat-*.json)
-// never varied the status or code. Where they gave more than one message, the message claim lists every answer seen and
-// cites every send.
+// never varied the status or code. Where a request's sends (its area row and its repeats) gave more than one message, the
+// message claim lists every answer seen and cites every send.
 const samplesDir = "spec/evidence/samples/";
 export const SAMPLE_FILES = readdirSync(new URL(samplesDir, root)).filter((n) => /^write-refusals-repeat-[a-z]+\.json$/.test(n)).sort()
     .map((n) => samplesDir + n);
@@ -39,9 +39,14 @@ export function sampledGroups(samples) {
             groups.set(key, group);
         }
     }
-    return new Map([...groups].filter(([, g]) => g.answers.length > 1));
+    // Redacted record IDs differ between recordings; answers that differ only in them are one answer.
+    const shape = (a) => JSON.stringify({ ...a, message: a.message?.replace(/\b[0-9a-f]{24}\b/g, "{id}") ?? null });
+    return new Map([...groups].filter(([, g]) => new Set(g.answers.map(shape)).size > 1));
 }
-const varying = sampledGroups(SAMPLE_FILES.map((file) => [file, JSON.parse(read(file))]));
+const AREAS = ["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"];
+const AREA_FILES = AREAS.map((area) => `spec/evidence/recordings/write-errors-${area}.json`);
+// Every send counts: the area recording's row and its five repeats.
+const varying = sampledGroups([...AREA_FILES, ...SAMPLE_FILES].map((file) => [file, JSON.parse(read(file))]));
 
 export function claimsFor(file, data) {
     const out = new Map();
@@ -77,7 +82,6 @@ export function claimsFor(file, data) {
 // fixed order across separate runs as well.
 const sdkAction = new Map(catalog.map((op) => [op.operationId, op.sdk.replace(/^client\./, "")]));
 const unstable = new Set(["createExpense", "updateExpense"]);
-const AREAS = ["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"];
 export function twinTable(recordings) {
     const table = {};
     for (const data of recordings) {

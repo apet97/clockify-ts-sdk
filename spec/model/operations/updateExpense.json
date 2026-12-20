@@ -2538,12 +2538,13 @@
               "message": "{validation.expense.userid_required}"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/17",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/25",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/26",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/27",
@@ -2574,25 +2575,26 @@
             {
               "status": 400,
               "code": 501,
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Amount is required"
             },
             {
               "status": 400,
               "code": 501,
               "message": "{validation.expense.userid_required}"
-            },
-            {
-              "status": 400,
-              "code": 501,
-              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/4",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/30",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/31",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/32",
@@ -2623,6 +2625,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "{validation.expense.userid_required}"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Amount is required"
             },
             {
@@ -2631,12 +2638,13 @@
               "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/5",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/35",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/36",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/37",
@@ -2667,12 +2675,12 @@
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+              "message": "Amount is required"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "Amount is required"
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             },
             {
               "status": 400,
@@ -2680,12 +2688,13 @@
               "message": "{validation.expense.userid_required}"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/6",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/40",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/41",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/42",
@@ -2716,6 +2725,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Amount is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "{validation.expense.userid_required}"
             },
             {
@@ -2724,12 +2738,13 @@
               "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/7",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/45",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/46",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/47",

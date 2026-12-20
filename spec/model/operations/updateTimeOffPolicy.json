@@ -1834,12 +1834,13 @@
               "message": "must not be null"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/5",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/25",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/26",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/27",
@@ -1878,12 +1879,13 @@
               "message": "must not be null"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/6",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/30",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/31",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/32",
@@ -1922,12 +1924,13 @@
               "message": "Name is required"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/7",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/35",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/36",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/37",
@@ -1966,12 +1969,13 @@
               "message": "must not be null"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/8",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/40",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/41",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/42",
@@ -2002,20 +2006,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Name is required"
+              "message": "must not be null"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "Name is required"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/9",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/45",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/46",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/47",

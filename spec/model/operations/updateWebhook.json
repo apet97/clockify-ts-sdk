@@ -590,12 +590,13 @@
               "message": "must not be blank"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/30",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/150",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/151",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/152",
@@ -654,12 +655,12 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "must not be null"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "must not be blank"
             },
             {
               "status": 400,
@@ -672,12 +673,13 @@
               "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/31",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/155",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/156",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/157",
@@ -749,12 +751,13 @@
               "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/32",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/160",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/161",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/162",
@@ -813,20 +816,21 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "must not be blank"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "must not be null"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/33",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/165",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/166",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/167",
@@ -885,12 +889,12 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be null"
+              "message": "must not be blank"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "must not be null"
             },
             {
               "status": 400,
@@ -898,12 +902,13 @@
               "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/34",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/170",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/171",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/172",

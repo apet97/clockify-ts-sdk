@@ -572,12 +572,13 @@
               "message": "Balance has to be a positive value"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/35",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/175",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/176",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/177",
@@ -621,12 +622,13 @@
               "message": "Balance has to be a positive value"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/36",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/180",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/181",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/182",
@@ -657,12 +659,12 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Balance has to be a positive value"
+              "message": "Policy is required"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "Policy is required"
+              "message": "Balance has to be a positive value"
             },
             {
               "status": 400,
@@ -670,12 +672,13 @@
               "message": "must not be empty"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/37",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/185",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/186",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/187",
@@ -719,12 +722,13 @@
               "message": "must not be empty"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/38",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/190",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/191",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/192",
@@ -755,6 +759,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "must not be empty"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Policy is required"
             },
             {
@@ -763,12 +772,13 @@
               "message": "Balance has to be a positive value"
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/39",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/195",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/196",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/197",

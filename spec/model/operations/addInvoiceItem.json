@@ -695,12 +695,13 @@
               "message": "Unit price is required."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/10",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/50",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/51",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/52",
@@ -744,12 +745,13 @@
               "message": "Item type is required and cannot be empty."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/11",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/55",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/56",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/57",
@@ -780,6 +782,11 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Description is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Quantity is required."
             },
             {
@@ -788,12 +795,13 @@
               "message": "You entered invalid value for field: [applyTaxes]. This field can't be empty and can't be null. Make sure that every value representing: [applyTaxes] must be from the following set: TAX1, TAX2, TAX1TAX2, NONE."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/12",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/60",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/61",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/62",
@@ -837,12 +845,13 @@
               "message": "Item type is required and cannot be empty."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/13",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/65",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/66",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/67",
@@ -873,25 +882,26 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Item type is required and cannot be empty."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "You entered invalid value for field: [applyTaxes]. This field can't be empty and can't be null. Make sure that every value representing: [applyTaxes] must be from the following set: TAX1, TAX2, TAX1TAX2, NONE."
             },
             {
               "status": 400,
               "code": 501,
               "message": "Quantity is required."
-            },
-            {
-              "status": 400,
-              "code": 501,
-              "message": "Item type is required and cannot be empty."
             }
           ],
-          "samples": 5
+          "samples": 6
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/14",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/70",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/71",
               "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/72",
