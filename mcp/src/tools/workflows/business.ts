@@ -17,6 +17,7 @@ import {
     resolveProjectId,
     resolveTaskId,
     resolveUserId,
+    selfId,
     str,
     strictOptionalBoolean,
     validateDatePrefix,
@@ -124,11 +125,7 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
     const projectId =
         str(args.project_id) ||
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
-    const userId =
-        str(args.user_id) ||
-        (ctx.currentUserId
-            ? await ctx.currentUserId()
-            : idOf(await ctx.client.users.getCurrentUser()));
+    const userId = str(args.user_id) || (await selfId(ctx));
     return {
         workspaceId: ctx.workspaceId,
         amount,

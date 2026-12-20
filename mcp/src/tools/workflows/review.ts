@@ -11,7 +11,7 @@ import { successResult, type NextAction } from "../../result.js";
 import type { WorkspaceAccess } from "../../workspace-diagnostics.js";
 import { approvalPeriodStart } from "../approvals.js";
 
-import { dateRange, idOf, reviewCursor, reviewWindow, summarizeEntries } from "./resolve.js";
+import { dateRange, reviewCursor, reviewWindow, selfId, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
@@ -59,9 +59,7 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     const window = reviewWindow(range, args, calendar?.timeZone ?? "UTC");
     if (reviewedStart !== undefined && Date.parse(reviewedStart) > Date.parse(window.start)) throw invalidStart(given.start);
     const reviewed = { start: reviewedStart ?? new Date(window.start).toISOString(), end: window.end };
-    const userId = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : idOf(await ctx.client.users.getCurrentUser());
+    const userId = await selfId(ctx);
     const request: Omit<ClockifyApi.ListForUserTimeEntriesRequest, "page" | "page-size"> = {
         workspaceId: ctx.workspaceId,
         userId,

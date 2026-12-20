@@ -328,44 +328,22 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            if (
-                args.name === undefined &&
-                args.clientId === undefined &&
-                args.color === undefined &&
-                args.billable === undefined &&
-                args.isPublic === undefined &&
-                args.archived === undefined &&
-                args.note === undefined
-            ) {
+            const { projectId, ...patch } = args;
+            if (Object.values(patch).every((value) => value === undefined)) {
                 throw new Error("at least one project update field is required");
             }
-            const current = await ctx.client.projects.get({
-                workspaceId: ctx.workspaceId,
-                projectId: args.projectId,
-            });
-            const body = projectUpdate.body(current, {
-                name: args.name,
-                clientId: args.clientId,
-                color: args.color,
-                billable: args.billable,
-                isPublic: args.isPublic,
-                archived: args.archived,
-                note: args.note,
-            });
+            const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId });
             const req: ClockifyApi.UpdateProjectsRequest = {
                 workspaceId: ctx.workspaceId,
-                projectId: args.projectId,
-                body,
+                projectId,
+                body: projectUpdate.body(current, patch),
             };
             const updated = await dispatchedWrite(ctx.client.projects.update(req));
             return successResult(
                 "clockify_projects_update",
                 updated,
-                {
-                    workspaceId: ctx.workspaceId,
-                    projectId: args.projectId,
-                },
-                writeReceipt("updated", "project", args.projectId),
+                { workspaceId: ctx.workspaceId, projectId },
+                writeReceipt("updated", "project", projectId),
             );
         },
     );

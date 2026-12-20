@@ -17,6 +17,7 @@ import {
     idOf,
     mergeChanged,
     ref,
+    selfId,
     str,
 } from "./resolve.js";
 import { logWork } from "./time-tracking.js";
@@ -161,9 +162,7 @@ async function findExistingDemoEntry(
     ctx: Context,
     expected: { description: string; start: string; end: string },
 ): Promise<{ entry: ClockifyApi.TimeEntry; userId: string } | undefined> {
-    const userId = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : idOf(await ctx.client.users.getCurrentUser());
+    const userId = await selfId(ctx);
     const bounds = demoDayBounds(expected.start.slice(0, 10));
     const entries = await collectPagedList(
         (page) =>
@@ -349,9 +348,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
             },
         );
     }
-    const userId = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : idOf(await ctx.client.users.getCurrentUser());
+    const userId = await selfId(ctx);
 
     const today = new Date().toISOString().slice(0, 10);
     const end = str(args.end) || (str(args.start)

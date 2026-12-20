@@ -372,9 +372,7 @@ export async function findEntryForFix(
     if (!exact && !contains && !str(args.start_after) && !str(args.start_before)) {
         throw new Error("Provide entry_id, exact_description, description_contains, start_after or start_before to select an entry.");
     }
-    const userId = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : idOf(await ctx.client.users.getCurrentUser());
+    const userId = await selfId(ctx);
     const matchesEntry = (entry: ClockifyApi.TimeEntry): boolean => {
         const description = entry.description?.trim() ?? "";
         if (exact && description !== exact) return false;
@@ -738,7 +736,7 @@ export async function tasksOfProject(ctx: Context, projectId: string, tried: str
 async function tasksOfOwnEntries(ctx: Context, projectId: string, tried: string[]): Promise<Array<{ id: string; name: string }>> {
     const tasks = new Map<string, { id: string; name: string }>();
     try {
-        const userId = ctx.currentUserId ? await ctx.currentUserId() : idOf(await ctx.client.users.getCurrentUser());
+        const userId = await selfId(ctx);
         if (!userId) return [];
         const entries = await ctx.client.timeEntries.listForUser({
             workspaceId: ctx.workspaceId, userId, project: projectId, hydrated: true, "page-size": 200,
@@ -853,6 +851,10 @@ export function mergeChanged(...sets: Array<ChangeSet | undefined>): ChangeSet {
         }
     }
     return out;
+}
+
+export async function selfId(ctx: Context): Promise<string> {
+    return ctx.currentUserId ? await ctx.currentUserId() : idOf(await ctx.client.users.getCurrentUser());
 }
 
 export function idOf(value: unknown): string {

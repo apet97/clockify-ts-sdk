@@ -28,6 +28,7 @@ import {
     resolveTaskAcrossProjects,
     resolveTaskId,
     reviewArgsFromEntry,
+    selfId,
     str,
     strictOptionalBoolean,
 } from "./resolve.js";
@@ -181,14 +182,10 @@ async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, st
     );
 }
 
-async function timerUserId(ctx: Context) {
-    return ctx.currentUserId ? ctx.currentUserId() : idOf(await ctx.client.users.getCurrentUser());
-}
-
 const STOP_FIELDS = ["project", "task", "tag", "description"] as const;
 
 export async function stopWork(ctx: Context, args: AnyRecord) {
-    const userId = await timerUserId(ctx);
+    const userId = await selfId(ctx);
     const end = str(args.end) || new Date().toISOString();
     let outcome: StopOutcome;
     let repaired: EntityRef | undefined;
@@ -265,7 +262,7 @@ type SwitchStopPhaseState =
 
 export async function switchWork(ctx: Context, args: AnyRecord) {
     const body = await prepareTimer(ctx, args);
-    const userId = await timerUserId(ctx);
+    const userId = await selfId(ctx);
     const running = str(args.start) ? await findRunningEntry(ctx, userId) : undefined;
     const startMs = Date.parse(body.start);
     if (running?.timeInterval?.start && startMs < Date.parse(running.timeInterval.start)) {
