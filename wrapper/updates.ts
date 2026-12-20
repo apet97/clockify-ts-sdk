@@ -733,22 +733,36 @@ export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody
 export type ProjectMembershipsBody = ClockifyRequestBody<ClockifyApi.UpdateMembershipsProjectsRequest>;
 
 /**
- * The body for `projects.updateMemberships` with each listed member's stored project rates carried. Measured
- * (spec/evidence/recordings/clears-owner.json): a membership sent without hourlyRate or costRate has that project
- * rate cleared. A rate the caller gives, including in a membership the project does not hold yet, is sent as given.
+ * The body for `projects.updateMemberships` that keeps what the caller does not name. Measured
+ * (spec/evidence/recordings/clears-owner.json, clears-memberships-set.json): the PATCH replaces the member set, so a
+ * member left out of the list loses the project, and a membership sent without hourlyRate or costRate has that project
+ * rate cleared. Each listed member's stored rates are carried, and every current member the list leaves out is kept
+ * with its rates. Pass `{ replace: true }` to send the list as the whole member set (stored rates are still carried).
  */
-export function projectMembershipsBody(current: unknown, body: ProjectMembershipsBody): ProjectMembershipsBody {
+export function projectMembershipsBody(
+    current: unknown,
+    body: ProjectMembershipsBody,
+    options: { readonly replace?: boolean } = {},
+): ProjectMembershipsBody {
     const held = isRecord(current) && Array.isArray(current.memberships) ? current.memberships.filter(isRecord) : [];
-    const rateOf = (userId: string, key: "hourlyRate" | "costRate"): ClockifyApi.RateRequest | undefined => {
-        const rate = held.find((membership) => membership.userId === userId)?.[key];
+    const rateOf = (membership: Json | undefined, key: "hourlyRate" | "costRate"): ClockifyApi.RateRequest | undefined => {
+        const rate = membership?.[key];
         return isRecord(rate) && isInteger(rate.amount) ? { amount: rate.amount as number } : undefined;
     };
-    return {
-        ...body,
-        memberships: body.memberships.map((membership) => {
-            const hourlyRate = membership.hourlyRate ?? rateOf(membership.userId, "hourlyRate");
-            const costRate = membership.costRate ?? rateOf(membership.userId, "costRate");
-            return { ...membership, ...(hourlyRate && { hourlyRate }), ...(costRate && { costRate }) };
-        }),
+    const carried = (userId: string, given: Partial<ClockifyApi.UserIdWithRatesRequest> = {}): ClockifyApi.UserIdWithRatesRequest => {
+        const stored = held.find((membership) => membership.userId === userId);
+        const hourlyRate = given.hourlyRate ?? rateOf(stored, "hourlyRate");
+        const costRate = given.costRate ?? rateOf(stored, "costRate");
+        return { ...given, userId, ...(hourlyRate && { hourlyRate }), ...(costRate && { costRate }) };
     };
+    const listed = new Set(body.memberships.map((membership) => membership.userId));
+    const kept = options.replace
+        ? []
+        : held.flatMap((membership) =>
+              typeof membership.userId === "string" && !listed.has(membership.userId) &&
+              (membership.membershipType === undefined || membership.membershipType === "PROJECT")
+                  ? [carried(membership.userId)]
+                  : [],
+          );
+    return { ...body, memberships: [...body.memberships.map((membership) => carried(membership.userId, membership)), ...kept] };
 }
