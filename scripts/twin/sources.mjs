@@ -8,7 +8,7 @@ const hash = data => createHash("sha256").update(data).digest("hex");
 const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
-// Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats); the twin does not replay them.
+// Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats, settings); the twin does not replay them.
 const measuredFiles = ["spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
     "spec/evidence/recordings/clears-memberships-set.json", "spec/evidence/recordings/clears-owner.json",
     "spec/evidence/recordings/clears-project-manager.json", "spec/evidence/recordings/clears-roles-member.json",
@@ -17,6 +17,7 @@ const measuredFiles = ["spec/evidence/recordings/clears-admin.json", "spec/evide
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
     "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json",
+    "spec/evidence/recordings/settings-variation.json",
     // scripts/live/repeat-probe.mjs: one recording per batch.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^repeats-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";

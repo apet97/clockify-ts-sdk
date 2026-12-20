@@ -88,6 +88,7 @@
   "spec/evidence/recordings/repeats-team-manager-timeoff.json": "bbf484b79bb60eeae686e76e96199128150782d287810efe2cd96335245a58fe",
   "spec/evidence/recordings/repeats-timeoff.json": "da4b5fa8e625956acc89044006757dd1fc4f0ff6aa95504e840b97f5645b3fb5",
   "spec/evidence/recordings/replace-updates.json": "8145b0ab8f623bdc66bb5214fed4c42c06d699b1a37d8cdd83850f79a9786890",
+  "spec/evidence/recordings/settings-variation.json": "5255ea421b4a3d37b541b7c89e8fcf09ea110fc0e8c3a0939b641a45a346ce46",
   "spec/evidence/recordings/unknown-ids.json": "63f4a46a2983e24a85136e304a683e0f1166d48787a302b5a581d3362e363990",
   "spec/evidence/recordings/webhook-redelivery.json": "d7671ae91699f5ed2dac8273950ec37409a90bcdaa4a7634892ce8d21a5e4595",
   "spec/evidence/role-access-matrix.json": "a7c5e8dd8a4c738c1b4a69f0641a9b3a2ab8142f3a7e01a9704d819f81074e13",

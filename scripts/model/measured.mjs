@@ -7,7 +7,8 @@ import {members} from "./observed.mjs";
 // other than the invoice scales:
 //   outcomes    one row answers an operation in a stated state, for example
 //               a well-formed ID that names no record, a malformed ID, or a
-//               replace update whose body omits the field it needs.
+//               replace update whose body omits the field it needs, or one
+//               workspace setting changed from the recorded baseline.
 //   redelivery  Clockify's own delivery log for webhooks whose receiver
 //               refused every attempt.
 
@@ -17,6 +18,8 @@ const MALFORMED_ID_STATEMENT="An ID that is not 24 hexadecimal characters was an
 const MALFORMED_ID_MESSAGE="An ID that is not 24 hexadecimal characters was answered with this message.";
 const OMITTED_STATEMENT="A replace update whose body omits the named field was answered with this status and code.";
 const OMITTED_MESSAGE="A replace update whose body omits the named field was answered with this message.";
+const SETTING_STATEMENT="With the named workspace settings changed from the baseline, the request was answered with this status and code.";
+const SETTING_MESSAGE="With the named workspace settings changed from the baseline, the request was answered with this message.";
 
 function cited(corpus,c,purpose) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
@@ -39,7 +42,8 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
     if(!equal(contextOf(obs),c.context))fail("unverified context");
     const state=c.context.state ?? {};
-    const [statement,message]=typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
+    const [statement,message]=c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
+        typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");
     if(c.subject==="outcome") {

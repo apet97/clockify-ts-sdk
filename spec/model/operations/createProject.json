@@ -194,6 +194,174 @@
         "wanted": "Compare complete baseline and later searches after a marked refusal.",
         "subject": "applied",
         "of": "createProject.errors"
+      },
+      {
+        "id": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/74"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/74"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/75"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/75"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/78"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/78"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

@@ -172,6 +172,180 @@
         "wanted": "Compare complete baseline and later searches after a marked refusal.",
         "subject": "applied",
         "of": "addTaskOnProject.errors"
+      },
+      {
+        "id": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+            "onlyAdminsCreateTask": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.project-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+            "onlyAdminsCreateTask": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+            "onlyAdminsCreateTask": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/81"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.team-manager.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+            "onlyAdminsCreateTask": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/81"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+            "onlyAdminsCreateTask": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+            "onlyAdminsCreateTask": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/82"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

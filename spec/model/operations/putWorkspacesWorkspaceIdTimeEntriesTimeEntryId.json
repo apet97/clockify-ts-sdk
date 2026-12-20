@@ -178,6 +178,124 @@
             ]
           }
         ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-timeTrackingMode-stopwatch-only.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeTrackingMode": "STOPWATCH_ONLY"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 4030
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-timeTrackingMode-stopwatch-only.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-timeTrackingMode-stopwatch-only.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "timeTrackingMode": "STOPWATCH_ONLY"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Updating time entry 'end' value is not allowed"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "lockTimeEntries": "2026-12-19T23:00:00Z"
+          },
+          "state": {
+            "locked": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 1003
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.outcome",
+        "statement": "With the named workspace settings changed from the baseline, the request was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "settings": {
+            "lockTimeEntries": "2026-12-19T23:00:00Z"
+          },
+          "state": {
+            "locked": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Can't edit locked time entry."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/settings-variation.json#rows/39"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

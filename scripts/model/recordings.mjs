@@ -12,6 +12,7 @@ import pinned from "../twin/baseline-inputs.json" with {type:"json"};
 import catalog from "../../spec/surface/operation-parity.json" with {type:"json"};
 import { verifyPools } from "./pools.mjs";
 import { matchesPath } from "./recorded-path.mjs";
+import { settingValues } from "../lib/capability-settings.mjs";
 
 const root=new URL("../../",import.meta.url);
 const read=path=>readFileSync(new URL(path,root));
@@ -76,17 +77,25 @@ function supplement(feature,data) {
 
 // A measured recording keeps whole requests and projected responses from one
 // API key in the developer workspace. Its rows carry that run's context.
-// Every feature is measured with each of the five role keys.
-function measuredUnits(data,feature) {
+export function measuredUnits(data) {
     const {role,plan,tokenType}=data.context??{};
-    if(data.environment!=="developer" || !Array.isArray(data.rows) || !["owner","admin","project_manager","team_manager","member"].includes(role) || typeof plan!=="string" ||
-        tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers})=>{
-        if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
+    const roles=["owner","admin","team_manager","project_manager","member"];
+    // Every feature is measured with each of the five role keys. A recording names one role in its
+    // context, or (settings variation) one per row.
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || (role!==undefined && !roles.includes(role)) ||
+        typeof plan!=="string" || tokenType!=="apiKey") throw new Error("Invalid measured recording");
+    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers,role:caller=role,setting,snapshot})=>{
+        if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !roles.includes(caller)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
-        return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
-            ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{})};
+        // A changed setting must hold in the snapshot the row was recorded under.
+        if(setting!==undefined) {
+            const values=data.snapshots?.[snapshot] && settingValues(data.snapshots[snapshot]);
+            if(!values || !Object.keys(setting).length || Object.entries(setting).some(([k,v])=>values[k]!==v))
+                throw new Error("Measured setting disagrees with its snapshot");
+        }
+        return {case:name,operationId,method,path,status,request,response,role:caller,plan,tokenType,environment:"developer",
+            ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{}),...(setting?{setting}:{})};
     });
 }
 
