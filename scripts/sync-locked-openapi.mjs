@@ -7,23 +7,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { ownerRepoFromUrl, validateOpenApiSourceLockShape } from "./lib/openapi-source-lock.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const refused = (...errors) => ({ ok: false, errors, changed: false });
 
 export async function syncLockedOpenApi({ lock, targetPath, fetchImpl } = {}) {
     const fetcher = fetchImpl ?? globalThis.fetch;
 
     const shapeErrors = validateOpenApiSourceLockShape(lock);
-    if (shapeErrors.length > 0) {
-        return { ok: false, errors: shapeErrors, changed: false };
-    }
+    if (shapeErrors.length > 0) return refused(...shapeErrors);
 
     const ownerRepo = ownerRepoFromUrl(lock.repositoryUrl);
-    if (!ownerRepo) {
-        return {
-            ok: false,
-            errors: [`repositoryUrl: could not derive owner/repo from ${lock.repositoryUrl}`],
-            changed: false,
-        };
-    }
+    if (!ownerRepo) return refused(`repositoryUrl: could not derive owner/repo from ${lock.repositoryUrl}`);
 
     const errors = [];
 
@@ -46,31 +39,19 @@ export async function syncLockedOpenApi({ lock, targetPath, fetchImpl } = {}) {
         }
     }
 
-    if (errors.length > 0) {
-        return { ok: false, errors, changed: false };
-    }
+    if (errors.length > 0) return refused(...errors);
 
     const rawUrl = `https://raw.githubusercontent.com/${ownerRepo}/${lock.commit}/${lock.sourcePath}`;
     let sourceResponse;
     try {
         sourceResponse = await fetcher(rawUrl);
     } catch (err) {
-        return {
-            ok: false,
-            errors: [`source: fetch failed: ${err instanceof Error ? err.message : String(err)}`],
-            changed: false,
-        };
+        return refused(`source: fetch failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     if (sourceResponse.redirected) {
-        return {
-            ok: false,
-            errors: ["source: request was redirected (immutable commit-addressed URLs must not redirect)"],
-            changed: false,
-        };
+        return refused("source: request was redirected (immutable commit-addressed URLs must not redirect)");
     }
-    if (!sourceResponse.ok) {
-        return { ok: false, errors: [`source: fetch returned HTTP ${sourceResponse.status}`], changed: false };
-    }
+    if (!sourceResponse.ok) return refused(`source: fetch returned HTTP ${sourceResponse.status}`);
 
     const bytes = Buffer.from(await sourceResponse.arrayBuffer());
 
@@ -82,9 +63,7 @@ export async function syncLockedOpenApi({ lock, targetPath, fetchImpl } = {}) {
         errors.push(`source: sha256 mismatch (locked ${lock.sourceSha256}, fetched ${digest})`);
     }
 
-    if (errors.length > 0) {
-        return { ok: false, errors, changed: false };
-    }
+    if (errors.length > 0) return refused(...errors);
 
     const previousBytes = fs.existsSync(targetPath) ? fs.readFileSync(targetPath) : null;
     const changed = previousBytes === null || !previousBytes.equals(bytes);

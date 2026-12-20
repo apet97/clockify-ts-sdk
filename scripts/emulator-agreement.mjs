@@ -427,6 +427,11 @@ const rate = (numerator, denominator) => !denominator ? "—" :
     " (" + (100 * numerator / denominator).toFixed(2) + "%)";
 const agreement = ({ matched, compared }) => rate(matched, compared);
 const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + name + (n === 1 ? "" : suffix);
+const rowLink = (reference) => {
+    const [file, index] = reference.split("#rows/");
+    return "[Row " + index + "](../" + file + ")";
+};
+const captureLinks = (files) => files.map((file, i) => "[capture " + (i + 1) + "](../" + file + ")");
 const first = "<!-- emulator-agreement:start -->";
 const last = "<!-- emulator-agreement:end -->";
 const missingHttp = {
@@ -454,12 +459,13 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
+    const pools = Object.entries({ ...partitions, totals: "**All rows**" })
+        .map(([key, label]) => [label, key === "totals" ? totals : cohorts[key]])
+        .filter(([, g]) => g.rows);
     const table = [first, "",
         "| Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |",
         "|---|---:|---:|---:|---:|---:|"];
-    for (const [key, label] of Object.entries({ ...partitions, totals: "**All rows**" })) {
-        const g = key === "totals" ? totals : cohorts[key];
-        if (!g.rows) continue;
+    for (const [label, g] of pools) {
         table.push("| " + [label, g.rows.toLocaleString("en-US"), rate(g.http.compared, g.rows), agreement(g.http),
             agreement(g.support), agreement(g.code)].join(" | ") + " |");
     }
@@ -474,9 +480,8 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
             "| Missing evidence or response | Rows | Example |",
             "|---|---:|---|");
         for (const [reason, { count, example }] of Object.entries(omitted.http).sort((a, b) => b[1].count - a[1].count)) {
-            const [file, index] = example.split("#rows/");
             table.push("| " + [missingHttp[reason] ?? reason, count.toLocaleString("en-US"),
-                "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+                rowLink(example)].join(" | ") + " |");
         }
     }
     const misses = (key) => totals[key].compared - totals[key].matched;
@@ -494,8 +499,7 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         for (const [kind, label] of Object.entries(transientKinds)) {
             const [sample] = transient[kind];
             if (!sample) continue;
-            const [file, index] = sample.row.split("#rows/");
-            table.push("| " + [label, transient[kind].length, "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+            table.push("| " + [label, transient[kind].length, rowLink(sample.row)].join(" | ") + " |");
         }
     }
     if (disagreements.length) {
@@ -503,18 +507,15 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
             "| Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |",
             "|---|---:|---:|---:|---:|---|---|");
         for (const { action, count, observed, predicted, transport, metrics, fields, example } of disagreements) {
-            const [file, index] = example.split("#rows/");
             const details = metrics.map(key => key === "fields" ? fields.map(k => "`" + k + "`").join(", ") : key);
             table.push("| " + ["`" + action + "`", count, observed, predicted ?? "—", transport ?? "—",
-                details.join(", "), "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+                details.join(", "), rowLink(example)].join(" | ") + " |");
         }
     }
     table.push("",
         "| In-memory fetch | HTTP coverage | Exact HTTP | " + (reportFields ? "Response fields" : "Write response fields") + " |",
         "|---|---:|---:|---:|");
-    for (const [key, label] of Object.entries({ ...partitions, totals: "**All rows**" })) {
-        const g = key === "totals" ? totals : cohorts[key];
-        if (!g.rows) continue;
+    for (const [label, g] of pools) {
         table.push("| " + [label, rate(g.transport.compared, g.rows), agreement(g.transport), agreement(g.fields)]
             .join(" | ") + " |");
     }
@@ -553,7 +554,7 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         table.push("", "</details>");
     }
     if (Object.keys(visibility).length) {
-        const links = visibilitySources.map((file, i) => "[capture " + (i + 1) + "](../" + file + ")");
+        const links = captureLinks(visibilitySources);
         const source = links.length ? " using " + links.join(", ") : "";
         const actors = Object.keys(visibility).some(key => key.startsWith("timeEntries/"));
         table.push("", "The visibility trial compares each simulated read at dispatch and receipt" + source + ". " +
@@ -578,7 +579,7 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
             "Its synthetic misses do not estimate how often the live service will miss.");
     }
     if (Object.keys(totalVisibility).length) {
-        const links = totalSources.map((file, index) => "[capture " + (index + 1) + "](../" + file + ")");
+        const links = captureLinks(totalSources);
         table.push("", "The [aggregate trial](../scripts/emulator-agreement-timing.mjs) replays accepted one-minute writes " +
             "from " + links.join(", ") + " into the entry store. It checks the **exact duration** at either end of each " +
             "GET interval. An unchanged task after a project-only write provides no timing sample. Each linked " +
