@@ -11,7 +11,7 @@ const TOOL_SUMMARY = JSON.parse(
     fs.readFileSync(path.join(root, "spec", "surface", "mcp-tools.json"), "utf8"),
 ).summary;
 const EXPECTED_TOOLS = TOOL_SUMMARY.totalTools - TOOL_SUMMARY.discoveryOnlyTools;
-let failures = [];
+const failures = [];
 const measurements = [];
 const writeReceipt = process.argv.includes("--write-receipt");
 const receiptArg = process.argv.find((arg) => arg.startsWith("--receipt="));
@@ -106,8 +106,6 @@ if (failures.length > 0) {
     process.exit(1);
 }
 
-failures = [];
-
 const receiptPath =
     budgetRelativePath(
         "receipt path",
@@ -152,26 +150,6 @@ for (const budget of budgets.fileSize ?? []) {
 }
 
 const ENFORCE_TIMING = process.env.CLOCKIFY_PERF_TIMING !== "0";
-
-function recordTiming(name, maxMs, elapsed, failureCountBefore) {
-    const overBudget = elapsed > maxMs;
-    record({
-        kind: "timing",
-        name,
-        actualMs: elapsed,
-        maxMs,
-        timingEnforced: ENFORCE_TIMING,
-        ok: failures.length === failureCountBefore && (!ENFORCE_TIMING || !overBudget),
-    });
-    if (overBudget && ENFORCE_TIMING) {
-        fail(`${name}: ${elapsed}ms exceeds ${maxMs}ms`);
-    } else if (overBudget) {
-        console.log(`${name}: ${elapsed}/${maxMs}ms (over budget; timing not enforced, CLOCKIFY_PERF_TIMING=0)`);
-    } else {
-        console.log(`${name}: ${elapsed}/${maxMs}ms`);
-    }
-}
-
 const TIMING_SAMPLES = ENFORCE_TIMING ? 3 : 1;
 
 function runNode(name, maxMs, args, options = {}) {
@@ -196,7 +174,24 @@ function runNode(name, maxMs, args, options = {}) {
         }
         samples.push(elapsed);
     }
-    recordTiming(name, maxMs, Math.min(...samples), failureCountBefore);
+
+    const elapsed = Math.min(...samples);
+    const overBudget = elapsed > maxMs;
+    record({
+        kind: "timing",
+        name,
+        actualMs: elapsed,
+        maxMs,
+        timingEnforced: ENFORCE_TIMING,
+        ok: failures.length === failureCountBefore && (!ENFORCE_TIMING || !overBudget),
+    });
+    if (overBudget && ENFORCE_TIMING) {
+        fail(`${name}: ${elapsed}ms exceeds ${maxMs}ms`);
+    } else if (overBudget) {
+        console.log(`${name}: ${elapsed}/${maxMs}ms (over budget; timing not enforced, CLOCKIFY_PERF_TIMING=0)`);
+    } else {
+        console.log(`${name}: ${elapsed}/${maxMs}ms`);
+    }
 }
 
 const timing = Object.fromEntries((budgets.timing ?? []).map((item) => [item.name, item.maxMs]));
