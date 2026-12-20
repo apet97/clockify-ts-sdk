@@ -70,8 +70,8 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 clientId: opts.client,
                 number: opts.number,
                 currency: opts.currency,
-                issuedDate: normaliseInvoiceDate(opts.issued, "issued"),
-                dueDate: normaliseInvoiceDate(opts.due, "due"),
+                issuedDate: promoteDateBoundary(opts.issued, "issued", "start"),
+                dueDate: promoteDateBoundary(opts.due, "due", "start"),
             };
             if (opts.timeViewMode !== undefined) body.timeViewMode = parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
@@ -106,7 +106,3 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
             });
         });
 };
-
-function normaliseInvoiceDate(value: string, label: string): string {
-    return promoteDateBoundary(value, label, "start");
-}

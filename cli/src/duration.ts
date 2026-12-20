@@ -41,9 +41,10 @@ function requirePositive(seconds: number, input: string): number {
     return seconds;
 }
 
+const ISO_DURATION = /^PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i;
+
 function parseIsoDuration(input: string): number {
-    const re = /^PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i;
-    const match = re.exec(input);
+    const match = ISO_DURATION.exec(input);
     if (!match || (match[1] == null && match[2] == null && match[3] == null)) {
         throw new UsageError(
             `could not parse ISO duration ${JSON.stringify(input)}; provide a form like "PT1H30M"`,
@@ -74,8 +75,7 @@ export function formatIsoDuration(iso: string | null | undefined): string {
     if (!iso) {
         return "0s";
     }
-    const re = /^PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i;
-    const match = re.exec(iso);
+    const match = ISO_DURATION.exec(iso);
     if (!match) {
         return iso;
     }

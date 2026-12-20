@@ -46,11 +46,7 @@
     "mutate": [
         "cli/src/commands/leaf-command.ts",
         "cli/src/commands/resolve-refs.ts",
-        "cli/src/receipt.ts",
-        "!cli/dist/**",
-        "!cli/*.config.*",
-        "!cli/tests/**",
-        "!cli/scripts/**"
+        "cli/src/receipt.ts"
     ],
     "reporters": ["json", "clear-text"],
     "jsonReporter": {

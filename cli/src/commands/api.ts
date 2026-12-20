@@ -225,7 +225,7 @@ function requestInit(method: string, headers: Record<string, string>, body?: str
     const init: RequestInit = { method, headers: merged };
     if (body !== undefined) {
         init.body = body;
-        if (!Object.keys(merged).some((key) => key.toLowerCase() === "content-type")) {
+        if (!hasHeader(merged, "content-type")) {
             merged["Content-Type"] = "application/json";
         }
     }
