@@ -34,13 +34,25 @@ function activeClient(seed, clientId, workspaceId) {
         (client.currencyCode === undefined || client.currencyCode === "USD");
 }
 
-function emptyDraft(row, workspaceId, { userId, role, seed }) {
+// The amount of item lines the twin wrote: each line is quantity hundredths of its unit price, rounded.
+function lineTotal(items) {
+    let total = 0;
+    for (const item of items) {
+        if (!record(item) || !Number.isFinite(item.quantity) || !Number.isFinite(item.unitPrice)) return;
+        total += Math.round(item.unitPrice * item.quantity / 100);
+    }
+    return total;
+}
+
+// An unsent draft. Item writes may give it lines; otherwise it is empty with a zero amount.
+function emptyDraft(row, workspaceId, { userId, role, seed }, lines = false) {
     if (!only(row, fields) || !id(row.id) || !id(row.userId) || row.status !== "UNSENT" ||
         [workspaceId, row.clientId, row.userId].includes(row.id) ||
         (row.workspaceId !== undefined && row.workspaceId !== workspaceId) ||
-        row.currency !== "USD" || row.amount !== 0 || row.paid !== null ||
-        row.containsImportedTimes !== false || row.containsImportedExpenses !== false ||
-        !Array.isArray(row.items) || row.items.length || !activeClient(seed, row.clientId, workspaceId)) return;
+        row.currency !== "USD" || row.paid !== null ||
+        row.containsImportedTimes !== false || row.containsImportedExpenses !== false || !Array.isArray(row.items) ||
+        (lines ? row.amount !== lineTotal(row.items) : row.amount !== 0 || row.items.length) ||
+        !activeClient(seed, row.clientId, workspaceId)) return;
     if (["number", "issuedDate", "dueDate", "note"].some(key => key in row) &&
         (!validHeader(row) || ("note" in row && !text(row.note)))) return;
     return administers(role) ? row.userId === userId :
@@ -71,7 +83,8 @@ export function invoiceFacts(action, { workspaceId, invoiceId }, { body, query =
         return {};
     }
     const current = one(seed.invoices, invoiceId);
-    if (!emptyDraft(current, workspaceId, ctx)) return;
+    const reads = ["invoices.get", "invoices.delete", "invoicePayments.list"].includes(action);
+    if (!emptyDraft(current, workspaceId, ctx, reads)) return;
     const entity = { invoiceStatus: "UNSENT" };
     if (action === "invoices.update") {
         if (!only(body, [...header, "note"]) || !validHeader(body) || !text(body.note) || "note" in current ||
@@ -106,8 +119,20 @@ export function draftInvoice({ table, verb, params, body, page }, { state, works
     if (verb === "updateStatus") return null;
     const index = rows.indexOf(current);
     if (verb === "update") return () => {
-        rows[index] = { ...current, note: body.note };
+        // Only the header fields and note the request sends change.
+        const changes = Object.fromEntries(Object.entries(body ?? {})
+            .filter(([key, value]) => [...header, "note"].includes(key) && value !== undefined));
+        rows[index] = { ...current, ...changes };
         return rows[index];
+    };
+    // A duplicate is a new empty draft for the same client and currency, owned by the caller. Its reply,
+    // as recorded, carries no items list. The copy keeps no number or dates: no recording shows them.
+    if (verb === "duplicate") return () => {
+        const { number, issuedDate, dueDate, note, ...rest } = current;
+        const copy = { ...rest, id: nextId(), userId };
+        rows.push(copy);
+        const { items, ...reply } = copy;
+        return reply;
     };
     if (verb === "delete") return () => {
         rows.splice(index, 1);
