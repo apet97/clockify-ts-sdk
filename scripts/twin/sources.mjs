@@ -20,8 +20,11 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/omit-defaults.json", "spec/evidence/recordings/omit-defaults-roles.json",
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/reports.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
-    "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json",
+    "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json", "spec/evidence/recordings/reads-writes.json",
     "spec/evidence/recordings/settings-variation.json", "spec/evidence/recordings/write-errors.json",
+    ...["owner", "admin", "team-manager", "project-manager", "member"].flatMap(role =>
+        ["paging", "nulls"].map(kind => `spec/evidence/recordings/reads-role-${role}-${kind}.json`)),
+    ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-writes-${role}.json`),
     // scripts/live/repeat-probe.mjs: one recording per batch.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^repeats-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";

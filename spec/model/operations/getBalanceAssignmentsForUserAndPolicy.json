@@ -116,6 +116,58 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getBalanceAssignmentsForUserAndPolicy.measured-null-team-manager.:item.dateRange",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].dateRange",
+        "statement": "response[].dateRange was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].dateRange",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getBalanceAssignmentsForUserAndPolicy.measured-null-member.:item.dateRange",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].dateRange",
+        "statement": "response[].dateRange was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].dateRange",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/27"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

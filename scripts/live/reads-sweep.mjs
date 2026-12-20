@@ -26,11 +26,12 @@ const LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 const YEAR = { start: "2023-01-01T00:00:00Z", end: "2026-12-31T23:59:59Z" };
 
 async function main() {
-    const { values } = parseArgs({ options: { workspace: { type: "string" }, paging: { type: "string" }, nulls: { type: "string" } } });
+    const { values } = parseArgs({ options: { role: { type: "string", default: "owner" }, workspace: { type: "string" }, paging: { type: "string" }, nulls: { type: "string" } } });
     const key = process.env.CLOCKIFY_DEV_API_KEY;
     const ws = values.workspace;
     if (!key || !ws || !values.paging || !values.nulls) throw new Error("usage: CLOCKIFY_DEV_API_KEY=… --workspace <id> --paging <file> --nulls <file>");
     if (ws !== "69bda6b317a0c5babe34b4ff") throw new Error("Only the developer workspace 69bda6b317a0c5babe34b4ff is allowed");
+    if (!["owner", "admin", "team_manager", "project_manager", "member"].includes(values.role)) throw new Error("--role names one of the five workspace roles");
     const redact = redactor(ws);
     redact(ws);
     const headers = { "X-Api-Key": key, "Content-Type": "application/json" };
@@ -84,8 +85,9 @@ async function main() {
     if (!webhook) {
         const { response, data } = await raw("POST", `${BASE}/workspaces/${ws}/webhooks`, { name: "zz-measure-reads-webhook",
             url: "https://example.com/zz-measure-reads", webhookEvent: "NEW_TAG", triggerSource: [ws], triggerSourceType: "WORKSPACE_ID" });
-        if (response.status >= 300) throw new Error("webhook create answered " + response.status + " " + data?.message);
-        made = webhook = data;
+        // A role without webhook rights is answered with a refusal; its webhook reads are then skipped.
+        if (response.status >= 300 && values.role === "owner") throw new Error("webhook create answered " + response.status + " " + data?.message);
+        if (response.status < 300) made = webhook = data;
     }
     const task = project && await first(`/projects/${project.id}/tasks`, { "page-size": "1" });
     const shared = await raw("GET", `${REPORTS}/workspaces/${ws}/shared-reports?page=1&pageSize=1`).then(({ data }) => data?.reports?.[0]);
@@ -104,6 +106,22 @@ async function main() {
         ...webhook ? [{ op: "getWebhookEventStatusesWithLatestLog", template: "/webhooks/{webhookId}/statuses", path: `/webhooks/${webhook.id}/statuses`, size: "size" },
             { op: "getWebhookLogs", template: "/webhooks/{webhookId}/logs", path: `/webhooks/${webhook.id}/logs`, size: "size", method: "POST", bodyBase: {} }] : [],
         { op: "getWorkspacesWorkspaceIdSharedReports", template: "/shared-reports", path: "/shared-reports", size: "pageSize", host: REPORTS, envelope: "reports" },
+        // The lists reads-probe.mjs seeds, read here without seeding so every role is measured.
+        { op: "getWorkspacesWorkspaceIdTags", template: "/tags", path: "/tags" },
+        { op: "findAllGroupsOnWorkspace", template: "/user-groups", path: "/user-groups" },
+        { op: "getExpenseCategories", template: "/expenses/categories", path: "/expenses/categories", envelope: "categories" },
+        ...project ? [{ op: "findTasksOnProject", template: "/projects/{projectId}/tasks", path: `/projects/${project.id}/tasks` }] : [],
+        { op: "getWorkspacesWorkspaceIdUserUserIdTimeEntries", template: "/user/{userId}/time-entries", path: `/user/${me.id}/time-entries` },
+        { op: "getWorkspacesWorkspaceIdClients", template: "/clients", path: "/clients" },
+        { op: "getWorkspaceProjects", template: "/projects", path: "/projects" },
+        { op: "findWorkspaceUsers", template: "/users", path: "/users" },
+        { op: "getTimeOffPolicies", template: "/time-off/policies", path: "/time-off/policies" },
+        { op: "getApprovalRequests", template: "/approval-requests", path: "/approval-requests" },
+        { op: "getWorkspaceInvoices", template: "/invoices", path: "/invoices", envelope: "invoices" },
+        { op: "getWorkspaceExpenses", template: "/expenses", path: "/expenses", envelope: "expenses.expenses" },
+        { op: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress", template: "/time-entries/status/in-progress", path: "/time-entries/status/in-progress" },
+        { op: "getTemplates", template: "/templates", path: "/templates" },
+        { op: "getAllSchedulingAssignments", template: "/scheduling/assignments/all", path: "/scheduling/assignments/all", base: YEAR },
         { op: "filterWorkspaceUsers", template: "/users/info", path: "/users/info", method: "POST", in: "body", size: "pageSize", bodyBase: {} },
         { op: "filterInvoices", template: "/invoices/info", path: "/invoices/info", method: "POST", in: "body", size: "pageSize", bodyBase: {}, envelope: "invoices" },
         { op: "getAllTimeOffRequestsOnWorkspace", template: "/time-off/requests", path: "/time-off/requests", method: "POST", in: "body", size: "pageSize", bodyBase: {}, envelope: "requests" },
@@ -151,8 +169,32 @@ async function main() {
         ...entry ? [["getWorkspacesWorkspaceIdTimeEntriesTimeEntryId", "/time-entries/{timeEntryId}", `/time-entries/${entry.id}`]] : [],
         ...template ? [["getTemplate", "/templates/{templateId}", `/templates/${template.id}`]] : [],
     ];
+    // Reads whose paging rows keep only a summary, and the POST searches: one full masked answer each.
+    const more = [
+        ["getCreatedEntityInfo", "/entities/created", "/entities/created", { type: "PROJECTS", ...YEAR, limit: "5" }],
+        ["getUpdatedEntityInfo", "/entities/updated", "/entities/updated", { type: "PROJECTS", ...YEAR, limit: "5" }],
+        ["getDeletedEntityInfo", "/entities/deleted", "/entities/deleted", { type: "PROJECTS", ...YEAR, limit: "5" }],
+        ["findUserTeamManagers", "/users/{userId}/managers", `/users/${me.id}/managers`],
+        ["getAllSchedulingAssignments", "/scheduling/assignments/all", "/scheduling/assignments/all", YEAR],
+        ["getProjectTotals", "/scheduling/assignments/projects/totals", "/scheduling/assignments/projects/totals", YEAR],
+        ["getUserCapacityTotal", "/scheduling/assignments/users/{userId}/totals", `/scheduling/assignments/users/${me.id}/totals`, YEAR],
+        ["getBalanceForUser", "/time-off/balance/user/{userId}", `/time-off/balance/user/${me.id}`],
+        ...policy ? [["getBalancesForPolicy", "/time-off/balance/policy/{policyId}", `/time-off/balance/policy/${policy.id}`]] : [],
+        ...project ? [["getScheduledAssignmentsOnProject", "/scheduling/assignments/projects/totals/{projectId}", `/scheduling/assignments/projects/totals/${project.id}`, YEAR]] : [],
+        ...webhook ? [["getWebhookEventStatusesWithLatestLog", "/webhooks/{webhookId}/statuses", `/webhooks/${webhook.id}/statuses`]] : [],
+    ];
+    const posts = [
+        ["filterInvoices", "/invoices/info", { page: 1, pageSize: 5 }],
+        ["filterWorkspaceUsers", "/users/info", { page: 1, pageSize: 20 }],
+        ["getAllTimeOffRequestsOnWorkspace", "/time-off/requests", { page: 1, pageSize: 20 }],
+        ["getScheduledAssignmentsPerProject", "/scheduling/assignments/projects/totals", { ...YEAR, page: 1, pageSize: 20 }],
+        ["getUsersCapacityTotals", "/scheduling/assignments/user-filter/totals", { ...YEAR, page: 1, pageSize: 20 }],
+        ...entry ? [["getMultipleTimeEntries", "/time-entries/batch", { timeEntryIds: [entry.id] }]] : [],
+        ...webhook ? [["getWebhookLogs", `/webhooks/${webhook.id}/logs`, {}, "/webhooks/{webhookId}/logs"]] : [],
+    ];
     void group; void holiday; void field; void category;
-    const nullJobs = gets.map(([op, template, path, query]) => () => call(`nulls.${op}`, op, "GET", template, path, { query }));
+    const nullJobs = [...gets, ...more].map(([op, template, path, query]) => () => call(`nulls.${op}`, op, "GET", template, path, { query }));
+    for (const [op, path, body, template = path] of posts) nullJobs.push(() => call(`nulls.${op}`, op, "POST", template, path, { body }));
     if (shared) nullJobs.push(() => call("nulls.getWorkspacesWorkspaceIdSharedReports", "getWorkspacesWorkspaceIdSharedReports", "GET",
         "/shared-reports", "/shared-reports", { base: REPORTS }));
 
@@ -176,7 +218,7 @@ async function main() {
         .filter((k) => JSON.stringify(orderedSettings(settingsBefore?.[k])) !== JSON.stringify(orderedSettings(after.workspaceSettings?.[k])));
     if (changed.length || existsSync(LOCK)) throw new Error("Workspace settings changed or were locked during the batch (" + changed.join(", ") + "): run again");
     const common = { environment: "developer", recordedAt: new Date().toISOString(), producer: "scripts/live/reads-sweep.mjs",
-        context: { role: "owner", plan, tokenType: "apiKey", workspaceSettings: redact(settingsBefore) }, refusals };
+        context: { role: values.role, plan, tokenType: "apiKey", workspaceSettings: redact(settingsBefore) }, refusals };
     writeFileSync(values.paging, JSON.stringify({ description: "Read-only list paging on developer.clockify.me with one owner API key for lists " +
         "that need no seeded records: unparameterised, page one and two of size one, sizes 5000, 5001, 200 and 201, and page 1000, " +
         "with each list's own page-size parameter. Responses keep the row count and the first ID.", ...common, rows: paging }, null, 1) + "\n");

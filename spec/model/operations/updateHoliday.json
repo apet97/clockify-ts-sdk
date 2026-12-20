@@ -355,6 +355,110 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateHoliday.measured-null.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.projectId",
+        "statement": "response.projectId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.measured-null.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.taskId",
+        "statement": "response.taskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.measured-null-admin.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.projectId",
+        "statement": "response.projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.measured-null-admin.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.taskId",
+        "statement": "response.taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/23"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

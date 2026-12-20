@@ -94,6 +94,134 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getTemplates.pageSize.admin",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 5001 was accepted.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 5001
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/200",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/201",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/202",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/203",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/204",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/205",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/206",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/207"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTemplates.pageSize.member",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 5001 was accepted.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 5001
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/176",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/177",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/178",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/179",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/180",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/181",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/182",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/183"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTemplates.pageSize.project_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 5001 was accepted.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 5001
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/176",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/177",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/178",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/179",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/180",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/181",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/182",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/183"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTemplates.pageSize.team_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 5001 was accepted.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 5001
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/176",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/177",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/178",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/179",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/180",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/181",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/182",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/183"
+            ]
+          }
+        ]
       }
     ],
     "errors": [

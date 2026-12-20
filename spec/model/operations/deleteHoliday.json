@@ -160,6 +160,318 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteHoliday.measured-null.automaticTimeEntryCreation.defaultEntities.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticTimeEntryCreation.defaultEntities.projectId",
+        "statement": "response.automaticTimeEntryCreation.defaultEntities.projectId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticTimeEntryCreation.defaultEntities.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null.automaticTimeEntryCreation.defaultEntities.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticTimeEntryCreation.defaultEntities.taskId",
+        "statement": "response.automaticTimeEntryCreation.defaultEntities.taskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticTimeEntryCreation.defaultEntities.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null.users",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.users",
+        "statement": "response.users was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.users",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null.userGroups",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.userGroups",
+        "statement": "response.userGroups was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.userGroups",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null.autoImportHolidaySettingDto",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.autoImportHolidaySettingDto",
+        "statement": "response.autoImportHolidaySettingDto was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.autoImportHolidaySettingDto",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null.countryName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.countryName",
+        "statement": "response.countryName was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.countryName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null-admin.automaticTimeEntryCreation.defaultEntities.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticTimeEntryCreation.defaultEntities.projectId",
+        "statement": "response.automaticTimeEntryCreation.defaultEntities.projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticTimeEntryCreation.defaultEntities.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null-admin.automaticTimeEntryCreation.defaultEntities.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticTimeEntryCreation.defaultEntities.taskId",
+        "statement": "response.automaticTimeEntryCreation.defaultEntities.taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticTimeEntryCreation.defaultEntities.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null-admin.users",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.users",
+        "statement": "response.users was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.users",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null-admin.userGroups",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.userGroups",
+        "statement": "response.userGroups was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.userGroups",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null-admin.autoImportHolidaySettingDto",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.autoImportHolidaySettingDto",
+        "statement": "response.autoImportHolidaySettingDto was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.autoImportHolidaySettingDto",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.measured-null-admin.countryName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.countryName",
+        "statement": "response.countryName was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.countryName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/51"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

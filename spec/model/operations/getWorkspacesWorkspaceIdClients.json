@@ -137,6 +137,173 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.pageSize.admin",
+        "family": "pageSize",
+        "statement": "Measured paging: a request without page-size returned 50 rows; page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "defaultSize": 50,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/136",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/137",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/138",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/139",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/140",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/141",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/142",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/143"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.pageSize.member",
+        "family": "pageSize",
+        "statement": "Measured paging: a request without page-size returned 50 rows; page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "defaultSize": 50,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/112",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/113",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/114",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/115",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/116",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/117",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/118",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.pageSize.project_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/112",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/113",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/114",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/115",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/116",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/117",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/118",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.pageSize.team_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: a request without page-size returned 50 rows; page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "defaultSize": 50,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/112",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/113",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/114",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/115",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/116",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/117",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/118",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/119"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -258,6 +425,422 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/reads-nulls.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-admin.:item.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].email",
+        "statement": "response[].email was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-admin.:item.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].ccEmails",
+        "statement": "response[].ccEmails was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-admin.:item.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].address",
+        "statement": "response[].address was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-admin.:item.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].note",
+        "statement": "response[].note was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-team-manager.:item.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].email",
+        "statement": "response[].email was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-team-manager.:item.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].ccEmails",
+        "statement": "response[].ccEmails was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-team-manager.:item.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].address",
+        "statement": "response[].address was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-team-manager.:item.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].note",
+        "statement": "response[].note was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-project-manager.:item.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].email",
+        "statement": "response[].email was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-project-manager.:item.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].ccEmails",
+        "statement": "response[].ccEmails was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-project-manager.:item.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].address",
+        "statement": "response[].address was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-project-manager.:item.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].note",
+        "statement": "response[].note was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-member.:item.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].email",
+        "statement": "response[].email was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-member.:item.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].ccEmails",
+        "statement": "response[].ccEmails was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-member.:item.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].address",
+        "statement": "response[].address was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null-member.:item.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].note",
+        "statement": "response[].note was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/1"
             ]
           }
         ]

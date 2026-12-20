@@ -73,7 +73,7 @@ export function verifyAuthored(model,transitions,op,c) {
     }
     if(c.label==="observed" && c.family==="lag")return verifyLag(model.corpus,op,c);
     if(c.label==="observed" && c.family==="pageSize")return verifyMeasuredPaging(model.corpus,op,c);
-    if(c.label==="observed" && c.family==="nullability" && c.id.includes(".measured-null."))return verifyMeasuredNull(model.corpus,op,c);
+    if(c.label==="observed" && c.family==="nullability" && /\.measured-null(?:-[a-z-]+)?\./.test(c.id))return verifyMeasuredNull(model.corpus,op,c);
     if(c.label==="observed" && c.family==="repeatSafe")return verifyMeasuredRepeat(model.corpus,op,c,model);
     if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string" || c.context.settings!==undefined || typeof c.context.state?.input==="string" || typeof c.context.state?.invalid==="string" || (c.context.state && writeState(c.context.state))))return verifyMeasuredOutcome(model.corpus,op,c);
     if(c.label==="observed") {

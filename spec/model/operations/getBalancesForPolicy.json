@@ -101,6 +101,162 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getBalancesForPolicy.pageSize.admin",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\").",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/48",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/49",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/50",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/51",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/52",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/53",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/54",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getBalancesForPolicy.pageSize.member",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\").",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/48",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/49",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/50",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/51",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/52",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/53",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/54",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getBalancesForPolicy.pageSize.project_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\").",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/48",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/49",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/50",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/51",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/52",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/53",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/54",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getBalancesForPolicy.pageSize.team_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\").",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/48",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/49",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/50",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/51",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/52",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/53",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/54",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/55"
+            ]
+          }
+        ]
       }
     ],
     "errors": [

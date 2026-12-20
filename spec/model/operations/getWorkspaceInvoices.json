@@ -103,6 +103,47 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getWorkspaceInvoices.pageSize.admin",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/176",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/177",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/178",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/179",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/180",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/181",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/182",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/183"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -426,6 +467,32 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/reads-sweep-nulls.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceInvoices.measured-null-admin.invoices:item.paid",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.invoices[].paid",
+        "statement": "response.invoices[].paid was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.invoices[].paid",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/8"
             ]
           }
         ]

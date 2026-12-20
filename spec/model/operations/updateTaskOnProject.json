@@ -893,6 +893,396 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-admin.assigneeId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.assigneeId",
+        "statement": "response.assigneeId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.assigneeId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-admin.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.hourlyRate",
+        "statement": "response.hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-admin.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-team-manager.assigneeId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.assigneeId",
+        "statement": "response.assigneeId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.assigneeId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-team-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-team-manager.budgetEstimate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.budgetEstimate",
+        "statement": "response.budgetEstimate was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.budgetEstimate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-team-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-team-manager.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.hourlyRate",
+        "statement": "response.hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-team-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-team-manager.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-team-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-project-manager.assigneeId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.assigneeId",
+        "statement": "response.assigneeId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.assigneeId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-project-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-project-manager.budgetEstimate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.budgetEstimate",
+        "statement": "response.budgetEstimate was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.budgetEstimate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-project-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-project-manager.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.hourlyRate",
+        "statement": "response.hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-project-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-project-manager.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-project-manager.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-member.assigneeId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.assigneeId",
+        "statement": "response.assigneeId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.assigneeId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-member.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-member.budgetEstimate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.budgetEstimate",
+        "statement": "response.budgetEstimate was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.budgetEstimate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-member.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-member.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.hourlyRate",
+        "statement": "response.hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-member.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.measured-null-member.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-member.json#rows/27"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
