@@ -36,6 +36,296 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateWebhook.omit.name",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/5",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/6",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.url",
+        "family": "clears",
+        "statement": "In the recorded update, omitting url was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "url"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/9",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/10",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "url",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.webhookEvent",
+        "family": "clears",
+        "statement": "In the recorded update, omitting webhookEvent was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "webhookEvent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/13",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/14",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "webhookEvent",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.triggerSourceType",
+        "family": "clears",
+        "statement": "In the recorded update, omitting triggerSourceType was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "triggerSourceType"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/17",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/18",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/19"
+            ]
+          }
+        ],
+        "value": {
+          "field": "triggerSourceType",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.triggerSource",
+        "family": "clears",
+        "statement": "In the recorded update, omitting triggerSource was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "triggerSource"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/21",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/22",
+              "spec/evidence/recordings/omissions-webhook-owner.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "field": "triggerSource",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.name.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/5",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/6",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.url.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting url was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "url"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/9",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/10",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "url",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.webhookEvent.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting webhookEvent was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "webhookEvent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/13",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/14",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "webhookEvent",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.triggerSourceType.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting triggerSourceType was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "triggerSourceType"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/17",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/18",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/19"
+            ]
+          }
+        ],
+        "value": {
+          "field": "triggerSourceType",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateWebhook.omit.triggerSource.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting triggerSource was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "triggerSource"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/21",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/22",
+              "spec/evidence/recordings/omissions-webhook-admin.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "field": "triggerSource",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

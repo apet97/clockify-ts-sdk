@@ -36,6 +36,944 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.name",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/5",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/6",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.allowHalfDay",
+        "family": "clears",
+        "statement": "In the recorded update, omitting allowHalfDay reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "allowHalfDay"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/9",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/10",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "allowHalfDay",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.allowNegativeBalance",
+        "family": "clears",
+        "statement": "In the recorded update, omitting allowNegativeBalance reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "allowNegativeBalance"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/13",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/14",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "allowNegativeBalance",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.everyoneIncludingNew",
+        "family": "clears",
+        "statement": "In the recorded update, omitting everyoneIncludingNew reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "everyoneIncludingNew"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/18",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/19",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "field": "everyoneIncludingNew",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/31",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/32",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/33"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve.userIds",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve.userIds cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve.userIds"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/35",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/36",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve.userIds",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve.requiresApproval",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve.requiresApproval reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve.requiresApproval"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/39",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/40",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/41"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve.requiresApproval",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.color",
+        "family": "clears",
+        "statement": "In the recorded update, omitting color cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "color"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/43",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/44",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/45"
+            ]
+          }
+        ],
+        "value": {
+          "field": "color",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.icon",
+        "family": "clears",
+        "statement": "In the recorded update, omitting icon cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "icon"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/47",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/48",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/49"
+            ]
+          }
+        ],
+        "value": {
+          "field": "icon",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.automaticAccrual",
+        "family": "clears",
+        "statement": "In the recorded update, omitting automaticAccrual cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "automaticAccrual"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/51",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/52",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/53"
+            ]
+          }
+        ],
+        "value": {
+          "field": "automaticAccrual",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.negativeBalance",
+        "family": "clears",
+        "statement": "In the recorded update, omitting negativeBalance cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "negativeBalance"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/55",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/56",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/57"
+            ]
+          }
+        ],
+        "value": {
+          "field": "negativeBalance",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.negativeBalance.shouldReset",
+        "family": "clears",
+        "statement": "In the recorded update, omitting negativeBalance.shouldReset reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "negativeBalance.shouldReset"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/59",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/60",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/61"
+            ]
+          }
+        ],
+        "value": {
+          "field": "negativeBalance.shouldReset",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.automaticTimeEntryCreation",
+        "family": "clears",
+        "statement": "In the recorded update, omitting automaticTimeEntryCreation left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "automaticTimeEntryCreation"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/63",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/64",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/65"
+            ]
+          }
+        ],
+        "value": {
+          "field": "automaticTimeEntryCreation",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.users",
+        "family": "clears",
+        "statement": "In the recorded update, omitting users cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "users"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/67",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/68",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/69"
+            ]
+          }
+        ],
+        "value": {
+          "field": "users",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.userGroups",
+        "family": "clears",
+        "statement": "In the recorded update, omitting userGroups cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userGroups"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/71",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/72",
+              "spec/evidence/recordings/omissions-timeoff-owner.json#rows/73"
+            ]
+          }
+        ],
+        "value": {
+          "field": "userGroups",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.name.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/5",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/6",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.allowHalfDay.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting allowHalfDay reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "allowHalfDay"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/9",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/10",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "allowHalfDay",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.allowNegativeBalance.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting allowNegativeBalance reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "allowNegativeBalance"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/13",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/14",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "allowNegativeBalance",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.everyoneIncludingNew.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting everyoneIncludingNew reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "everyoneIncludingNew"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/18",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/19",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "field": "everyoneIncludingNew",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/31",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/32",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/33"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve.userIds.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve.userIds cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve.userIds"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/35",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/36",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve.userIds",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve.requiresApproval.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve.requiresApproval reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve.requiresApproval"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/39",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/40",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/41"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve.requiresApproval",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.color.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting color cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "color"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/43",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/44",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/45"
+            ]
+          }
+        ],
+        "value": {
+          "field": "color",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.icon.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting icon cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "icon"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/47",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/48",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/49"
+            ]
+          }
+        ],
+        "value": {
+          "field": "icon",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.automaticAccrual.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting automaticAccrual cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "automaticAccrual"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/51",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/52",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/53"
+            ]
+          }
+        ],
+        "value": {
+          "field": "automaticAccrual",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.negativeBalance.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting negativeBalance cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "negativeBalance"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/55",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/56",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/57"
+            ]
+          }
+        ],
+        "value": {
+          "field": "negativeBalance",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.negativeBalance.shouldReset.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting negativeBalance.shouldReset reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "negativeBalance.shouldReset"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/59",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/60",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/61"
+            ]
+          }
+        ],
+        "value": {
+          "field": "negativeBalance.shouldReset",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.automaticTimeEntryCreation.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting automaticTimeEntryCreation left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "automaticTimeEntryCreation"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/63",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/64",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/65"
+            ]
+          }
+        ],
+        "value": {
+          "field": "automaticTimeEntryCreation",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.users.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting users cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "users"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/67",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/68",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/69"
+            ]
+          }
+        ],
+        "value": {
+          "field": "users",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.userGroups.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting userGroups cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userGroups"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/71",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/72",
+              "spec/evidence/recordings/omissions-timeoff-admin.json#rows/73"
+            ]
+          }
+        ],
+        "value": {
+          "field": "userGroups",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.name.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/5",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/6",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/31",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/32",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/33"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

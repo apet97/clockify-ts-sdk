@@ -793,6 +793,286 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.outcome.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-admin.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.message.admin",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.omitted-userIds.outcome.admin",
+        "statement": "A replace update whose body omits the named field was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-admin.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.outcome.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-member.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.message.member",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.omitted-userIds.outcome.member",
+        "statement": "A replace update whose body omits the named field was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-member.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-owner.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.omitted-userIds.outcome",
+        "statement": "A replace update whose body omits the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-owner.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.outcome.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-project_manager.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.message.project_manager",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.omitted-userIds.outcome.project_manager",
+        "statement": "A replace update whose body omits the named field was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-project_manager.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.outcome.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-team_manager.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.omitted-userIds.message.team_manager",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.omitted-userIds.outcome.team_manager",
+        "statement": "A replace update whose body omits the named field was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userIds"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-balances-team_manager.json#rows/8"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

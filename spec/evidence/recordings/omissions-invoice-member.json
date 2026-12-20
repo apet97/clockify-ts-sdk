@@ -1,0 +1,1798 @@
+{
+ "description": "What a PUT or PATCH update does to a field its body leaves out (invoice, member API key): per field a read, the update without that field, a read and a restore, on developer.clockify.me. The owner made every fixture. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:47:20.198Z",
+ "producer": "scripts/live/update-omission-probe.mjs",
+ "context": {
+  "role": "member",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwflt7s-invoice-project",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "fixture.task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwflt7s-task"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "fixture.group",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwflt7s-invoice-member"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwflt7s-client"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "fixture.client2",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwflt7s-client2"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000005",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "prime",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.clientId",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.clientId",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "clientId"
+   },
+   "read": "clientId"
+  },
+  {
+   "case": "after.clientId",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.clientId",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.currency",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.currency",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "entity": {
+    "omitted": "currency"
+   },
+   "read": "currency"
+  },
+  {
+   "case": "after.currency",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.currency",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.dueDate",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.dueDate",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "omitted": "dueDate"
+   },
+   "read": "dueDate"
+  },
+  {
+   "case": "after.dueDate",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.dueDate",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.issuedDate",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.issuedDate",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "omitted": "issuedDate"
+   },
+   "read": "issuedDate"
+  },
+  {
+   "case": "after.issuedDate",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.issuedDate",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.number",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.number",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Invoice number is required"
+   },
+   "entity": {
+    "omitted": "number"
+   },
+   "read": "number"
+  },
+  {
+   "case": "after.number",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.number",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.note",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.note",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "note"
+   },
+   "read": "note"
+  },
+  {
+   "case": "after.note",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.note",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.subject",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.subject",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "subject"
+   },
+   "read": "subject"
+  },
+  {
+   "case": "after.subject",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.subject",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.discountPercent",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.discountPercent",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "discountPercent"
+   },
+   "read": "discount"
+  },
+  {
+   "case": "after.discountPercent",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.discountPercent",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.taxPercent",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.taxPercent",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "taxPercent"
+   },
+   "read": "tax"
+  },
+  {
+   "case": "after.taxPercent",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.taxPercent",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.tax2Percent",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.tax2Percent",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "tax2Percent"
+   },
+   "read": "tax2"
+  },
+  {
+   "case": "after.tax2Percent",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.tax2Percent",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.taxType",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.taxType",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "taxType"
+   },
+   "read": "taxType"
+  },
+  {
+   "case": "after.taxType",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.taxType",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.visibleZeroFields",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.visibleZeroFields",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "visibleZeroFields"
+   },
+   "read": "visibleZeroFields"
+  },
+  {
+   "case": "after.visibleZeroFields",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.visibleZeroFields",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.billFrom",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.billFrom",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "billFrom"
+   },
+   "read": "billFrom"
+  },
+  {
+   "case": "after.billFrom",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.billFrom",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.clientAddress",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.clientAddress",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "clientAddress"
+   },
+   "read": "clientAddress"
+  },
+  {
+   "case": "after.clientAddress",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.clientAddress",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-member-mxwflt7s-invoice",
+     "note": "zz-measure-m-clears2-member-mxwflt7s-note",
+     "subject": "zz-measure-m-clears2-member-mxwflt7s-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-member-mxwflt7s-from",
+     "clientAddress": "zz-measure-m-clears2-member-mxwflt7s-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "prime",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/status",
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.invoiceStatus",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.invoiceStatus",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+   },
+   "entity": {
+    "omitted": "invoiceStatus"
+   },
+   "read": "status"
+  },
+  {
+   "case": "after.invoiceStatus",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.invoiceStatus",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/status",
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.client2-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwflt7s-client2",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "cleanup.client2",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000006"
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000005",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwflt7s-client",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000005"
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "cleanup.group",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

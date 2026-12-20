@@ -1,0 +1,465 @@
+{
+ "description": "What a PUT or PATCH update does to a field its body leaves out (series, team_manager API key): per field a read, the update without that field, a read and a restore, on developer.clockify.me. The owner made every fixture. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:43:17.702Z",
+ "producer": "scripts/live/update-omission-probe.mjs",
+ "context": {
+  "role": "team_manager",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-clears2-team_manager-mxwflyc7-series-project",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "fixture.task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks",
+    "body": {
+     "name": "zz-measure-m-clears2-team_manager-mxwflyc7-task"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "fixture.group",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-clears2-team_manager-mxwflyc7-series-team_manager"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "fixture.assignment",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000005",
+     "projectId": "000000000000000000000002",
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-07T00:00:00Z",
+     "hoursPerDay": 2,
+     "includeNonWorkingDays": false,
+     "billable": true,
+     "note": "zz-measure-m-clears2-team_manager-mxwflyc7-series",
+     "recurringAssignment": {
+      "repeat": true,
+      "weeks": 2
+     }
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "prime",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-08T00:00:00Z",
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.start",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "end": "2099-04-08T00:00:00Z",
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "start"
+   },
+   "read": "start"
+  },
+  {
+   "case": "restore.start",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-08T00:00:00Z",
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.end",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "end"
+   },
+   "read": "end"
+  },
+  {
+   "case": "restore.end",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-08T00:00:00Z",
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.repeat",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-08T00:00:00Z",
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "repeat"
+   },
+   "read": "repeat"
+  },
+  {
+   "case": "restore.repeat",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-08T00:00:00Z",
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.weeks",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-08T00:00:00Z",
+     "repeat": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "weeks"
+   },
+   "read": "weeks"
+  },
+  {
+   "case": "restore.weeks",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000006",
+    "body": {
+     "start": "2099-04-06T00:00:00Z",
+     "end": "2099-04-08T00:00:00Z",
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.group",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

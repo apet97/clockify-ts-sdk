@@ -36,6 +36,300 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.name",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/5",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/6",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.isPublic",
+        "family": "clears",
+        "statement": "In the recorded update, omitting isPublic reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "isPublic"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/9",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/10",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "isPublic",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.fixedDate",
+        "family": "clears",
+        "statement": "In the recorded update, omitting fixedDate reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "fixedDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/13",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/14",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "fixedDate",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.visibleToUsers",
+        "family": "clears",
+        "statement": "In the recorded update, omitting visibleToUsers cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "visibleToUsers"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/17",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/18",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/19"
+            ]
+          }
+        ],
+        "value": {
+          "field": "visibleToUsers",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.visibleToUserGroups",
+        "family": "clears",
+        "statement": "In the recorded update, omitting visibleToUserGroups cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "visibleToUserGroups"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/21",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/22",
+              "spec/evidence/recordings/omissions-sharedreport-owner.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "field": "visibleToUserGroups",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.name.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/5",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/6",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.isPublic.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting isPublic reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "isPublic"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/9",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/10",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "isPublic",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.fixedDate.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting fixedDate reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "fixedDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/13",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/14",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "fixedDate",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.visibleToUsers.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting visibleToUsers cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "visibleToUsers"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/17",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/18",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/19"
+            ]
+          }
+        ],
+        "value": {
+          "field": "visibleToUsers",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.omit.visibleToUserGroups.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting visibleToUserGroups cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "visibleToUserGroups"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/21",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/22",
+              "spec/evidence/recordings/omissions-sharedreport-admin.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "field": "visibleToUserGroups",
+          "onOmit": "cleared"
+        }
       }
     ],
     "lag": [

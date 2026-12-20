@@ -9438,6 +9438,328 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 60
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-holiday-owner.json",
+      "sha256": "595893738555e3a90f278da8bacfeab9e1ff85389b62504f75b55bbdbda48889",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-holiday-admin.json",
+      "sha256": "91de7da97f06b52b330d1170b9377791d4cc798a8efca46f78122870ea984b62",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-timeoff-owner.json",
+      "sha256": "7ee0b17ecd6a07bfe00656b97a0f3c319ddf5e3b3402e05415028ddff4536526",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 86
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-timeoff-admin.json",
+      "sha256": "3a2f7342497979a85d5fe844d75c4d47ae5e07eb70c840198858a403e3f4eee3",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 86
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-webhook-owner.json",
+      "sha256": "b1288f664f96b3458d9c06e079b0fa9e9e28663bf3620b82b2e6a52197f51313",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-webhook-admin.json",
+      "sha256": "860d7d4153a9738669ed5e34853910b8f9a2606ca78ad8994c02a89af4ee31e4",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-expense-owner.json",
+      "sha256": "0be422c6d874909a6f544244af1d25f94966c71c9dc8cf4164c7130ffa5ba982",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 74
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-expense-admin.json",
+      "sha256": "ca770b85f815d03780b1628a89bead8e80553713722495dbe7f4f22d886b61e1",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 74
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-expense-member.json",
+      "sha256": "f9e7145b1f2ba469e0c7ffccf8ca1e5f7088bfd6428631e87b221d00d2a54b2c",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 51
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-invoice-owner.json",
+      "sha256": "d00aedc7b3d486d354d0313d8a5afad8f0c7b6998da50e32bdd566af0eb20e58",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 76
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-invoice-admin.json",
+      "sha256": "f11c4a4b05dc7a9fd2e9a31967e28c67614fa32bb1df27dd396bd2d7c030c403",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 76
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-scheduling-owner.json",
+      "sha256": "e54f09b2df31731f5e995438614df0c5fc3292bd89786379eecb6f38bb0b0654",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-scheduling-admin.json",
+      "sha256": "2353d6dcf27dcc5febc9be1aa611061fb5453305e8a86416fc94b124009f40f7",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-sharedreport-owner.json",
+      "sha256": "c9bc417d1ccea6cec6f2b956f41e102d2af54799b6c0d51bb52b0acd692380fb",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-sharedreport-admin.json",
+      "sha256": "5dcc12ae2d89fdd48ebd36d12efb63620f6d2c82d92d744b8d4d9818d9a40020",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-balances-admin.json",
+      "sha256": "d25efcee853ba9ab004a9833bc7749f555c040e4576037e94fcf514a03f8dc31",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 31
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-balances-owner.json",
+      "sha256": "2839bb49ad3e6b2d4dec098af170758d47eba0ba6af04108a530632bdf5ff7ae",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 31
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-series-admin.json",
+      "sha256": "07a60a1995be18bdb39467d92d732c7fab5df5450cd9023d53fef906525a05b1",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 17
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-series-owner.json",
+      "sha256": "ae8eb8489b06f919ccf2d380470429f0e549047c62aa94cbee4d41780a15a3d1",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 17
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-balances-member.json",
+      "sha256": "0610a8bcbcf6b60a492ac14025b1cbd608927f3d1b036963d15b22f705a2c3e8",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 31
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-balances-project_manager.json",
+      "sha256": "7bbb1d984b5dfdb327a067d2c9f0623e0d000d14d206b3df830616690e86573a",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 31
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-balances-team_manager.json",
+      "sha256": "0e6a4ffcf8f4526f9d206d04e7dc7efb9526027a681e7233daba4c204c490c18",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 31
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-expense-member2.json",
+      "sha256": "f80ca0b5fd083f54e69102df35923a31df2bbfd312381da7e6fd05c447786b37",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 74
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-expense-project_manager.json",
+      "sha256": "f50a1778f1cb0bc66d75779228499a7f889c2fee264d62c0bed6138159ab8a59",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 74
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-expense-team_manager.json",
+      "sha256": "8934e4374dc51a1734243e2e4e0123993ea9b685c63e8a15a402006e1cb0ee0b",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 74
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-holiday-member.json",
+      "sha256": "c559826e94e3f2c4dd5d0bcebcd1bda82a6ae4ff7a322c2b9b615d8b84f8e4cb",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-holiday-project_manager.json",
+      "sha256": "4d00f2e5406061d3e5fa7f56af18f35a91b8fc6d69a638accee0d13f15bb8bd4",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-holiday-team_manager.json",
+      "sha256": "523063d89d80e70b8a1094cdc37e2d63dfb693bf84c669f62dda508a716517d4",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 46
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-invoice-member.json",
+      "sha256": "7aee759004444276dc173e1161df91ef6c2a68568e975784c4fb09a27ac576f0",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 76
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-invoice-project_manager.json",
+      "sha256": "200d654eb013a54eb50a97451b3b68df36d645c4d7b43644007e40585bda2886",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 76
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-invoice-team_manager.json",
+      "sha256": "1d7ea5b03a3635de3a310db0fcc43d2232f98df150e1ad3fe35cf3a70b94a00c",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 76
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-scheduling-member.json",
+      "sha256": "576b557db9e68a0b845f08cacaea31ca2c284c5e5181a0078cd7202a517e6a93",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-scheduling-project_manager.json",
+      "sha256": "28e7d081fcc58193384a5c61c091afa869314b2526b5d0d0bc3f82fea806d967",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-scheduling-team_manager.json",
+      "sha256": "63833073bba61acc806aa051f2e04574435ebbd7a0a1601004bed7814084f1ef",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-series-member.json",
+      "sha256": "941ccd4784841e762483c50d86dc661d89d09950e530376e953388472cc40b7b",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 17
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-series-project_manager.json",
+      "sha256": "ab78efc5bc574681ee8bb772c3b845ecbd50408ea92382f582ae9a2035551873",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 17
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-series-team_manager.json",
+      "sha256": "d83213ba8ed84d4521cd8e95957efa5ab7b689ee2a58b968210489591d937751",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 17
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-sharedreport-member.json",
+      "sha256": "53be08c0c4bd783d5063403ae2a64a8eb80bd6401551713a1928b4574744a5ee",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-sharedreport-project_manager.json",
+      "sha256": "70a519636c779fbfea01fe0a517e09a73bd0e3aaa0e566a44c9d85970064a1cf",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-sharedreport-team_manager.json",
+      "sha256": "c8085400eb4faf28ffe6c8abc1c7049fa1e4dd5c4feef5e503b28c8d0d27475f",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-timeoff-member.json",
+      "sha256": "a2f59da7469538efef76f1b489b962879c3bc62ca472a2f43531eea4c30675e5",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 86
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-timeoff-project_manager.json",
+      "sha256": "ac94b5e30075e9003cad29ceef51f10907476966f9904e5338b0514905a2d8f0",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 86
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-timeoff-team_manager.json",
+      "sha256": "11f2e3594a065bfa4a5ae46969eadce8bcd29797d0482992fa06c9b36c06f610",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 86
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-webhook-member.json",
+      "sha256": "12632c9e65b52a9e426e52909d9330c77128fdfe3fde653638b21f09ff1c7d70",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-webhook-project_manager.json",
+      "sha256": "2f5c13d1eaa453c7f4764662afe6631f81f428bb30a2058e2dfc888cebab7fdf",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-webhook-team_manager.json",
+      "sha256": "c85c25df028ad4107a96fb1425bea13913918088d50131866c79167da028b08c",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 29
     }
   ]
 }

@@ -148,6 +148,708 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateInvoice.omit.clientId",
+        "family": "clears",
+        "statement": "In the recorded update, omitting clientId left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "clientId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/7",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/8",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/9"
+            ]
+          }
+        ],
+        "value": {
+          "field": "clientId",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.currency",
+        "family": "clears",
+        "statement": "In the recorded update, omitting currency was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "currency"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/11",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/12",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/13"
+            ]
+          }
+        ],
+        "value": {
+          "field": "currency",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.dueDate",
+        "family": "clears",
+        "statement": "In the recorded update, omitting dueDate was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "dueDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/15",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/16",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "field": "dueDate",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.issuedDate",
+        "family": "clears",
+        "statement": "In the recorded update, omitting issuedDate was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "issuedDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/19",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/20",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/21"
+            ]
+          }
+        ],
+        "value": {
+          "field": "issuedDate",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.number",
+        "family": "clears",
+        "statement": "In the recorded update, omitting number was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "number"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/23",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/24",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/25"
+            ]
+          }
+        ],
+        "value": {
+          "field": "number",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.note",
+        "family": "clears",
+        "statement": "In the recorded update, omitting note cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "note"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/27",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/28",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/29"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.subject",
+        "family": "clears",
+        "statement": "In the recorded update, omitting subject cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "subject"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/31",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/32",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/33"
+            ]
+          }
+        ],
+        "value": {
+          "field": "subject",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.discountPercent",
+        "family": "clears",
+        "statement": "In the recorded update, omitting discountPercent reset it to 0.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "discountPercent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/35",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/36",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "discountPercent",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateInvoice.omit.taxPercent",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taxPercent reset it to 0.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taxPercent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/39",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/40",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/41"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taxPercent",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateInvoice.omit.tax2Percent",
+        "family": "clears",
+        "statement": "In the recorded update, omitting tax2Percent reset it to 0.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "tax2Percent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/43",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/44",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/45"
+            ]
+          }
+        ],
+        "value": {
+          "field": "tax2Percent",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateInvoice.omit.taxType",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taxType left it unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taxType"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/47",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/48",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/49"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taxType",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.visibleZeroFields",
+        "family": "clears",
+        "statement": "In the recorded update, omitting visibleZeroFields cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "visibleZeroFields"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/51",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/52",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/53"
+            ]
+          }
+        ],
+        "value": {
+          "field": "visibleZeroFields",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.clientId.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting clientId left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "clientId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/7",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/8",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/9"
+            ]
+          }
+        ],
+        "value": {
+          "field": "clientId",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.currency.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting currency was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "currency"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/11",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/12",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/13"
+            ]
+          }
+        ],
+        "value": {
+          "field": "currency",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.dueDate.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting dueDate was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "dueDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/15",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/16",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "field": "dueDate",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.issuedDate.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting issuedDate was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "issuedDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/19",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/20",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/21"
+            ]
+          }
+        ],
+        "value": {
+          "field": "issuedDate",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.number.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting number was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "number"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/23",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/24",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/25"
+            ]
+          }
+        ],
+        "value": {
+          "field": "number",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.note.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting note cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "note"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/27",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/28",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/29"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.subject.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting subject cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "subject"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/31",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/32",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/33"
+            ]
+          }
+        ],
+        "value": {
+          "field": "subject",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.discountPercent.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting discountPercent reset it to 0.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "discountPercent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/35",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/36",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/37"
+            ]
+          }
+        ],
+        "value": {
+          "field": "discountPercent",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateInvoice.omit.taxPercent.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taxPercent reset it to 0.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taxPercent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/39",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/40",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/41"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taxPercent",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateInvoice.omit.tax2Percent.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting tax2Percent reset it to 0.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "tax2Percent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/43",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/44",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/45"
+            ]
+          }
+        ],
+        "value": {
+          "field": "tax2Percent",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateInvoice.omit.taxType.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taxType left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taxType"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/47",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/48",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/49"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taxType",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "updateInvoice.omit.visibleZeroFields.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting visibleZeroFields cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "visibleZeroFields"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/51",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/52",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/53"
+            ]
+          }
+        ],
+        "value": {
+          "field": "visibleZeroFields",
+          "onOmit": "cleared"
+        }
       }
     ],
     "lag": [
