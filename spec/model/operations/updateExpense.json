@@ -66,6 +66,172 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateExpense.input-amount-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "amount-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.input-amount-decimal.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "amount-decimal"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.input-notes-length-3001.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "notes-length-3001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.input-notes-length-3001.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateExpense.input-notes-length-3001.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "notes-length-3001"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Expense note cannot be longer than 3000 characters"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.input-date-only.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-only"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.input-date-only.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateExpense.input-date-only.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-only"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/39"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

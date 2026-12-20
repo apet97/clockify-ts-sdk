@@ -66,6 +66,89 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.input-duplicate-entry.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-entry"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/26"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.input-unknown-entry.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "unknown-entry"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.input-unknown-entry.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.input-unknown-entry.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "unknown-entry"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/27"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

@@ -66,6 +66,228 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-length-250.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-250"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/100"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-length-251.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-251"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-length-251.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.input-name-length-251.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-251"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Custom field name has to be between 2 and 250 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/101"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-length-1.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-1"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-length-1.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.input-name-length-1.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-1"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Custom field name has to be between 2 and 250 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/102"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-duplicate-exact.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-exact"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/104"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-duplicate-exact.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.input-name-duplicate-exact.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-exact"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Custom field with name 'zz-measure-m-limits-mxwdr03n-fdup' already exists"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/104"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.input-name-duplicate-other-case.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-duplicate-other-case"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/105"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

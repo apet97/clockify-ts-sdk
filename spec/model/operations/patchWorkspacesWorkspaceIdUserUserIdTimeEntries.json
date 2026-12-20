@@ -66,6 +66,62 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.input-date-only.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-only"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.input-date-only.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.input-date-only.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "date-only"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/30"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

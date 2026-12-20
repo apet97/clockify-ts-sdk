@@ -122,6 +122,62 @@
             ]
           }
         ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.input-name-length-101.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTagsTagId.input-name-length-101.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "putWorkspacesWorkspaceIdTagsTagId.input-name-length-101.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Tag name cannot be longer than 100."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/15"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

@@ -8376,6 +8376,20 @@
       "calls": 311
     },
     {
+      "cassette": "spec/evidence/recordings/input-limits-more.json",
+      "sha256": "a7b0172fc76924ec41cf6d77e8ff2f56a890ae7977dfd9a7c15901e8e1942a84",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 89
+    },
+    {
+      "cassette": "spec/evidence/recordings/input-limits.json",
+      "sha256": "3cae2fb17f9f04bf7653b322378ba8d1898fa6737d93b58ec8f69e144f4f8206",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 219
+    },
+    {
       "cassette": "spec/evidence/recordings/invoice-units.json",
       "sha256": "ff168d046607691647282213d547ab7bc60472cceb8400b701f26b1390d25739",
       "feature": "units",
