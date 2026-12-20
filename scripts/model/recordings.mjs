@@ -78,7 +78,7 @@ function supplement(feature,data) {
 // API key in the developer workspace. Its rows carry that run's context.
 function measuredUnits(data) {
     const {role,plan,tokenType}=data.context??{};
-    if(data.environment!=="developer" || !Array.isArray(data.rows) || !["owner","admin","project_manager"].includes(role) || typeof plan!=="string" ||
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || !["owner","admin","project_manager","team_manager","member"].includes(role) || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
     return data.rows.map(({case:name,method,path,status,request,response,entity,readAs})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");

@@ -1,0 +1,286 @@
+{
+ "description": "A project membership update whose list leaves out one of two members, recorded on developer.clockify.me with the owner API key. Reads keep the two members in the order the full list names them (userId, membershipStatus), so memberships[1] is the member left out. The project was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:46:31.757Z",
+ "producer": "scripts/live/clears-memberships-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "featureSubscriptionType": "ENTERPRISE_YEAR_2021",
+   "hourlyRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "workspaceSettings": {
+    "timeRoundingInReports": false,
+    "onlyAdminsSeeBillableRates": true,
+    "activeBillableHours": true,
+    "onlyAdminsCanChangeBillableStatus": false,
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsSeeDashboard": false,
+    "defaultBillableProjects": true,
+    "lockTimeEntries": null,
+    "lockTimeZone": "Europe/Belgrade",
+    "round": {
+     "round": "Round to nearest",
+     "minutes": "15"
+    },
+    "projectFavorites": true,
+    "canSeeTimeSheet": true,
+    "canSeeTracker": true,
+    "projectPickerSpecialFilter": false,
+    "forceProjects": true,
+    "forceTasks": false,
+    "forceTags": false,
+    "forceDescription": false,
+    "onlyAdminsSeeAllTimeEntries": false,
+    "onlyAdminsSeePublicProjectsEntries": false,
+    "onlyAdminsSeeProjectStatus": false,
+    "trackTimeDownToSecond": true,
+    "projectGroupingLabel": "CLIENT",
+    "adminOnlyPages": [],
+    "automaticLock": null,
+    "onlyAdminsCreateTag": false,
+    "timeApprovalEnabled": true,
+    "approvalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "screenshotsEnabled": false,
+    "highResolutionScreenshots": false,
+    "locationsEnabled": true,
+    "onlyAdminsCreateTask": false,
+    "timeTrackingMode": "DEFAULT",
+    "taskBillableEnabled": false,
+    "taskRateEnabled": false,
+    "invoicingEnabled": true,
+    "expensesEnabled": true,
+    "schedulingEnabled": true,
+    "companyAddress": "",
+    "canManagerEditUsersTime": false,
+    "timeOff": {
+     "active": true,
+     "regularUserCanSeeOtherUsersTimeOff": false,
+     "showDefaultPoliciesMessageToUsers": []
+    },
+    "auditLogSettings": {
+     "timeEntryStartedRecording": null,
+     "projectStartedRecording": null,
+     "clientStartedRecording": null,
+     "tagStartedRecording": null,
+     "expensesStartedRecording": null,
+     "auditEnabled": false,
+     "timeEntryAuditing": false,
+     "projectAuditing": false,
+     "clientAuditing": false,
+     "tagAuditing": false,
+     "expensesAuditing": false
+    },
+    "schedulingSettings": {
+     "enabled": true,
+     "everyoneCanSeeAllAssignments": false,
+     "whoCanCreateAssignments": "ADMINS",
+     "canSeeBillableAndCostAmount": false
+    },
+    "kioskEnabled": false,
+    "kioskAuthType": null,
+    "kioskProjectsAndTasksEnabled": false,
+    "kioskAutologinEnabled": false,
+    "canManagerLaunchKiosk": false,
+    "kioskPhotoCaptureEnabled": false,
+    "multiFactorEnabled": false,
+    "numberFormat": "PERIOD_COMMA",
+    "currencyFormat": "VALUE_SPACE_CURRENCY",
+    "favoriteEntriesEnabled": false,
+    "breakSettings": {
+     "breaksEnabled": true,
+     "defaultBreakEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "weekStart": "MONDAY",
+    "timeViewMode": "TIME_SENSITIVE_VIEW",
+    "whitelistedForAggregateView": false,
+    "workCapacity": "PT8H",
+    "overtimeCalculationPeriod": "DAILY",
+    "decimalFormat": false,
+    "durationFormat": "FULL",
+    "entityCreationPermissions": {
+     "whoCanCreateTasks": "EVERYONE",
+     "whoCanCreateProjectsAndClients": "ADMINS",
+     "whoCanCreateTags": "EVERYONE"
+    },
+    "projectLabel": "project",
+    "taskLabel": "task",
+    "customLabels": {
+     "projectGroupingLabel": "project",
+     "projectLabel": "project",
+     "taskLabel": "task"
+    },
+    "workingDays": [
+     "FRIDAY",
+     "MONDAY",
+     "THURSDAY",
+     "TUESDAY",
+     "WEDNESDAY"
+    ],
+    "isCostRateActive": true,
+    "expenseApprovalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "isProjectPublicByDefault": true
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-clears-set-mxwfqtew",
+     "isPublic": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "memberships.set",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000003"
+      },
+      {
+       "userId": "000000000000000000000004"
+      }
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "memberships.before.memberships[1]",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "memberships": [
+     {
+      "userId": "000000000000000000000003",
+      "membershipStatus": "ACTIVE"
+     },
+     {
+      "userId": "000000000000000000000004",
+      "membershipStatus": "ACTIVE"
+     }
+    ]
+   }
+  },
+  {
+   "case": "memberships.omit.memberships[1]",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000003"
+      }
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   },
+   "entity": {
+    "omitted": "memberships[1]"
+   },
+   "readAs": "memberships[1]"
+  },
+  {
+   "case": "memberships.after.memberships[1]",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "memberships": [
+     {
+      "userId": "000000000000000000000003",
+      "membershipStatus": "ACTIVE"
+     }
+    ]
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}
