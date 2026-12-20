@@ -223,7 +223,17 @@ export type WebhookDecodeResult<Name extends WebhookEventName = WebhookEventName
 
 type DecodeOptions = { workspaceId?: string | undefined };
 
-/** Validate a parsed delivery without changing its fields. With workspaceId, a matching workspace is required. */
+// Recorded invoice and user deliveries carry no top-level workspaceId. The caller has already tied the
+// delivery to its workspace (signed token or webhook secret), so a missing field is accepted for them.
+const WITHOUT_WORKSPACE_ID: ReadonlySet<WebhookEventName> = new Set<WebhookEventName>([
+    "NEW_INVOICE", "INVOICE_UPDATED", "USER_JOINED_WORKSPACE", "USER_DELETED_FROM_WORKSPACE",
+    "USER_DEACTIVATED_ON_WORKSPACE", "USER_ACTIVATED_ON_WORKSPACE", "USER_EMAIL_CHANGED", "USER_UPDATED",
+]);
+
+/**
+ * Validate a parsed delivery without changing its fields. With workspaceId, a payload's workspaceId must
+ * match; it may be missing only for the invoice and user events, which Clockify sends without one.
+ */
 export function decodeWebhookPayload<Name extends WebhookEventName>(
     event: Name,
     payload: unknown,
@@ -236,7 +246,7 @@ export function decodeWebhookPayload(event: WebhookEventName, payload: unknown, 
         return { ok: false, reason: "event-mismatch", message: "Unknown or conflicting webhook event." };
     }
     if (options.workspaceId !== undefined && isRecord(payload) &&
-        (!Object.hasOwn(payload, "workspaceId") || payload.workspaceId !== options.workspaceId)) {
+        (Object.hasOwn(payload, "workspaceId") ? payload.workspaceId !== options.workspaceId : !WITHOUT_WORKSPACE_ID.has(event))) {
         return { ok: false, reason: "workspace-mismatch", message: "Missing or conflicting webhook workspace." };
     }
     if (!codecs[event](payload)) {
