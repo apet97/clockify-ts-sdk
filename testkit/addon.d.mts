@@ -28,7 +28,7 @@ export interface EmulateAddonOptions<M extends AddonManifest = AddonManifest> ex
      * Use it to serve the add-on, its pages and the emulator from one local origin. Not with region, developer or listen(). */
     readonly serviceOrigin?: string;
     readonly issuer?: string;
-    /** Defaults to one hour. Zero creates expired tokens. */
+    /** Lifetime of every token issued. Defaults to the measured lifetimes: 100 years for the installation token, 30 minutes for a component token. Zero creates expired tokens. */
     readonly tokenTtlSeconds?: number;
 }
 
@@ -64,6 +64,8 @@ export interface WebhookOptions {
 
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     readonly addonId: string;
+    /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. */
+    readonly addonUserId: string;
     readonly publicKeyPem: string;
     /** Use with the emulator fetch, or with HTTP after listen(). */
     readonly jwksUrl: string;
