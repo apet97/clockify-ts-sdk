@@ -51,10 +51,10 @@ function validManifestObject() {
     };
 }
 
-function makeTempTargets() {
+function makeTempTargets(t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "import-live-evidence-manifest-test-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const targets = {
-        dir,
         targetPath: path.join(dir, "live-evidence-manifest.json"),
         campaignReceiptTargetPath: path.join(dir, "live-evidence-campaign-receipt.json"),
     };
@@ -124,207 +124,163 @@ function validOptions(targets, manifest = validManifestObject()) {
     };
 }
 
-test("imports exact hash-verified manifest and campaign receipt after approval", () => {
-    const targets = makeTempTargets();
-    try {
-        const options = validOptions(targets);
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, true, JSON.stringify(result));
-        assert.equal(result.changed, true);
-        assert.ok(fs.readFileSync(targets.targetPath).equals(options.sourceBytes));
-        assert.ok(
-            fs.readFileSync(targets.campaignReceiptTargetPath).equals(options.campaignReceiptBytes),
-        );
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("imports exact hash-verified manifest and campaign receipt after approval", (t) => {
+    const targets = makeTempTargets(t);
+    const options = validOptions(targets);
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(result.changed, true);
+    assert.ok(fs.readFileSync(targets.targetPath).equals(options.sourceBytes));
+    assert.ok(
+        fs.readFileSync(targets.campaignReceiptTargetPath).equals(options.campaignReceiptBytes),
+    );
 });
 
-test("refuses manifest or campaign-receipt hash substitution", () => {
-    const targets = makeTempTargets();
-    try {
-        const before = fs.readFileSync(targets.targetPath);
-        const manifestSwap = importLiveEvidenceManifest({
-            ...validOptions(targets),
-            expectedSha256: "0".repeat(64),
-        });
-        assert.equal(manifestSwap.ok, false);
-        const receiptSwap = importLiveEvidenceManifest({
-            ...validOptions(targets),
-            expectedCampaignReceiptSha256: "0".repeat(64),
-        });
-        assert.equal(receiptSwap.ok, false);
-        assert.ok(fs.readFileSync(targets.targetPath).equals(before));
-        assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("refuses manifest or campaign-receipt hash substitution", (t) => {
+    const targets = makeTempTargets(t);
+    const before = fs.readFileSync(targets.targetPath);
+    const manifestSwap = importLiveEvidenceManifest({
+        ...validOptions(targets),
+        expectedSha256: "0".repeat(64),
+    });
+    assert.equal(manifestSwap.ok, false);
+    const receiptSwap = importLiveEvidenceManifest({
+        ...validOptions(targets),
+        expectedCampaignReceiptSha256: "0".repeat(64),
+    });
+    assert.equal(receiptSwap.ok, false);
+    assert.ok(fs.readFileSync(targets.targetPath).equals(before));
+    assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
 });
 
-test("refuses a semantically invalid manifest even when both hashes match", () => {
-    const targets = makeTempTargets();
-    try {
-        const before = fs.readFileSync(targets.targetPath);
-        const result = importLiveEvidenceManifest(
-            validOptions(targets, { ...validManifestObject(), operations: [] }),
-        );
-        assert.equal(result.ok, false);
-        assert.ok(
-            result.errors.some((message) => message.includes("must contain at least one row")),
-        );
-        assert.ok(fs.readFileSync(targets.targetPath).equals(before));
-        assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("refuses a semantically invalid manifest even when both hashes match", (t) => {
+    const targets = makeTempTargets(t);
+    const before = fs.readFileSync(targets.targetPath);
+    const result = importLiveEvidenceManifest(
+        validOptions(targets, { ...validManifestObject(), operations: [] }),
+    );
+    assert.equal(result.ok, false);
+    assert.ok(
+        result.errors.some((message) => message.includes("must contain at least one row")),
+    );
+    assert.ok(fs.readFileSync(targets.targetPath).equals(before));
+    assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
 });
 
-test("refuses malformed JSON and missing canonical references", () => {
-    const targets = makeTempTargets();
-    try {
-        const malformedBytes = Buffer.from("{not valid json");
-        const malformed = importLiveEvidenceManifest({
-            ...validOptions(targets),
-            sourceBytes: malformedBytes,
-            expectedSha256: sha256(malformedBytes),
-        });
-        assert.equal(malformed.ok, false);
-        assert.ok(malformed.errors.some((message) => message.includes("not valid JSON")));
+test("refuses malformed JSON and missing canonical references", (t) => {
+    const targets = makeTempTargets(t);
+    const malformedBytes = Buffer.from("{not valid json");
+    const malformed = importLiveEvidenceManifest({
+        ...validOptions(targets),
+        sourceBytes: malformedBytes,
+        expectedSha256: sha256(malformedBytes),
+    });
+    assert.equal(malformed.ok, false);
+    assert.ok(malformed.errors.some((message) => message.includes("not valid JSON")));
 
-        const missingReferences = importLiveEvidenceManifest({
-            ...validOptions(targets),
-            sourceLock: undefined,
-            operationInventory: undefined,
-        });
-        assert.equal(missingReferences.ok, false);
-        assert.ok(missingReferences.errors.some((message) => message.startsWith("sourceLock:")));
-        assert.ok(
-            missingReferences.errors.some((message) => message.startsWith("operationInventory:")),
-        );
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+    const missingReferences = importLiveEvidenceManifest({
+        ...validOptions(targets),
+        sourceLock: undefined,
+        operationInventory: undefined,
+    });
+    assert.equal(missingReferences.ok, false);
+    assert.ok(missingReferences.errors.some((message) => message.startsWith("sourceLock:")));
+    assert.ok(
+        missingReferences.errors.some((message) => message.startsWith("operationInventory:")),
+    );
 });
 
-test("refuses approval that does not bind the exact artifacts", () => {
-    const targets = makeTempTargets();
-    try {
-        const before = fs.readFileSync(targets.targetPath);
-        const options = validOptions(targets);
-        options.approvalReceipt = { ...options.approvalReceipt, manifestSha256: "0".repeat(64) };
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, false);
-        assert.ok(
-            result.errors.some((message) =>
-                message.includes("approval receipt: manifestSha256 mismatch"),
-            ),
-        );
-        assert.ok(fs.readFileSync(targets.targetPath).equals(before));
-        assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("refuses approval that does not bind the exact artifacts", (t) => {
+    const targets = makeTempTargets(t);
+    const before = fs.readFileSync(targets.targetPath);
+    const options = validOptions(targets);
+    options.approvalReceipt = { ...options.approvalReceipt, manifestSha256: "0".repeat(64) };
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, false);
+    assert.ok(
+        result.errors.some((message) =>
+            message.includes("approval receipt: manifestSha256 mismatch"),
+        ),
+    );
+    assert.ok(fs.readFileSync(targets.targetPath).equals(before));
+    assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
 });
 
-test("is a no-op only when both imported artifacts already match", () => {
-    const targets = makeTempTargets();
-    try {
-        const options = validOptions(targets);
-        fs.writeFileSync(targets.targetPath, options.sourceBytes);
-        fs.writeFileSync(targets.campaignReceiptTargetPath, options.campaignReceiptBytes);
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, true);
-        assert.equal(result.changed, false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("is a no-op only when both imported artifacts already match", (t) => {
+    const targets = makeTempTargets(t);
+    const options = validOptions(targets);
+    fs.writeFileSync(targets.targetPath, options.sourceBytes);
+    fs.writeFileSync(targets.campaignReceiptTargetPath, options.campaignReceiptBytes);
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, false);
 });
 
-test("normalizes validated artifacts to canonical JSON instead of copying supplied formatting", () => {
-    const targets = makeTempTargets();
-    try {
-        const options = validOptions(targets);
-        const manifest = JSON.parse(options.sourceBytes);
-        options.sourceBytes = Buffer.from(JSON.stringify(manifest));
-        options.expectedSha256 = sha256(options.sourceBytes);
+test("normalizes validated artifacts to canonical JSON instead of copying supplied formatting", (t) => {
+    const targets = makeTempTargets(t);
+    const options = validOptions(targets);
+    const manifest = JSON.parse(options.sourceBytes);
+    options.sourceBytes = Buffer.from(JSON.stringify(manifest));
+    options.expectedSha256 = sha256(options.sourceBytes);
 
-        const receipt = JSON.parse(options.campaignReceiptBytes);
-        options.campaignReceiptBytes = Buffer.from(JSON.stringify(receipt));
-        options.expectedCampaignReceiptSha256 = sha256(options.campaignReceiptBytes);
+    const receipt = JSON.parse(options.campaignReceiptBytes);
+    options.campaignReceiptBytes = Buffer.from(JSON.stringify(receipt));
+    options.expectedCampaignReceiptSha256 = sha256(options.campaignReceiptBytes);
 
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, true, JSON.stringify(result));
-        assert.ok(fs.readFileSync(targets.targetPath).equals(canonicalJsonBytes(manifest)));
-        assert.ok(
-            fs.readFileSync(targets.campaignReceiptTargetPath).equals(canonicalJsonBytes(receipt)),
-        );
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.ok(fs.readFileSync(targets.targetPath).equals(canonicalJsonBytes(manifest)));
+    assert.ok(
+        fs.readFileSync(targets.campaignReceiptTargetPath).equals(canonicalJsonBytes(receipt)),
+    );
 });
 
-test("compare-and-swap rejects a target changed after the campaign receipt was created", () => {
-    const targets = makeTempTargets();
-    try {
-        const options = validOptions(targets);
-        const swapped = Buffer.from('{"concurrent":"change"}\n');
-        fs.writeFileSync(targets.targetPath, swapped);
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.includes("compare-and-swap")));
-        assert.ok(fs.readFileSync(targets.targetPath).equals(swapped));
-        assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("compare-and-swap rejects a target changed after the campaign receipt was created", (t) => {
+    const targets = makeTempTargets(t);
+    const options = validOptions(targets);
+    const swapped = Buffer.from('{"concurrent":"change"}\n');
+    fs.writeFileSync(targets.targetPath, swapped);
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.includes("compare-and-swap")));
+    assert.ok(fs.readFileSync(targets.targetPath).equals(swapped));
+    assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
 });
 
-test("exclusive import lock refuses concurrent importers without touching either target", () => {
-    const targets = makeTempTargets();
-    try {
-        const options = validOptions(targets);
-        const before = fs.readFileSync(targets.targetPath);
-        fs.writeFileSync(`${targets.targetPath}.import.lock`, "held");
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.includes("lock is already held")));
-        assert.ok(fs.readFileSync(targets.targetPath).equals(before));
-        assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("exclusive import lock refuses concurrent importers without touching either target", (t) => {
+    const targets = makeTempTargets(t);
+    const options = validOptions(targets);
+    const before = fs.readFileSync(targets.targetPath);
+    fs.writeFileSync(`${targets.targetPath}.import.lock`, "held");
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.includes("lock is already held")));
+    assert.ok(fs.readFileSync(targets.targetPath).equals(before));
+    assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
 });
 
-test("compare-and-swap refuses an import when the tracked target is absent", () => {
-    const targets = makeTempTargets();
-    try {
-        const options = validOptions(targets);
-        fs.rmSync(targets.targetPath);
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.includes("compare-and-swap")));
-        assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+test("compare-and-swap refuses an import when the tracked target is absent", (t) => {
+    const targets = makeTempTargets(t);
+    const options = validOptions(targets);
+    fs.rmSync(targets.targetPath);
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.includes("compare-and-swap")));
+    assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
 });
 
-test("import rejects recursively hidden receipt fields and secret-like leaves", () => {
-    const targets = makeTempTargets();
-    try {
-        const options = validOptions(targets);
-        const receipt = JSON.parse(options.campaignReceiptBytes);
-        receipt.cleanup.actions[0].rawResponse = "Bearer hidden-value";
-        options.campaignReceiptBytes = canonicalJsonBytes(receipt);
-        options.expectedCampaignReceiptSha256 = sha256(options.campaignReceiptBytes);
-        options.approvalReceipt.campaignReceiptSha256 = sha256(options.campaignReceiptBytes);
+test("import rejects recursively hidden receipt fields and secret-like leaves", (t) => {
+    const targets = makeTempTargets(t);
+    const options = validOptions(targets);
+    const receipt = JSON.parse(options.campaignReceiptBytes);
+    receipt.cleanup.actions[0].rawResponse = "Bearer hidden-value";
+    options.campaignReceiptBytes = canonicalJsonBytes(receipt);
+    options.expectedCampaignReceiptSha256 = sha256(options.campaignReceiptBytes);
+    options.approvalReceipt.campaignReceiptSha256 = sha256(options.campaignReceiptBytes);
 
-        const result = importLiveEvidenceManifest(options);
-        assert.equal(result.ok, false);
-        assert.ok(result.errors.some((message) => message.includes("unknown field rawResponse")));
-        assert.ok(result.errors.some((message) => message.includes("sensitive data")));
-        assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
-    } finally {
-        fs.rmSync(targets.dir, { recursive: true, force: true });
-    }
+    const result = importLiveEvidenceManifest(options);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((message) => message.includes("unknown field rawResponse")));
+    assert.ok(result.errors.some((message) => message.includes("sensitive data")));
+    assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
 });
