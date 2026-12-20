@@ -394,6 +394,84 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "copyScheduledAssignment.measured-null-admin.:item.startTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].startTime",
+        "statement": "response[].startTime was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].startTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/142"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "copyScheduledAssignment.measured-null-admin.:item.recurring",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].recurring",
+        "statement": "response[].recurring was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].recurring",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/142"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "copyScheduledAssignment.measured-null-admin.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/142"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

@@ -9858,6 +9858,118 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 1
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-admin.json",
+      "sha256": "2112ed79e5d8bfa3e236d48cbc6119439dc787161c4aac98ebc03a143a3b0b75",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 388
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-member.json",
+      "sha256": "f28d0923ec16b120fcf5f217acb7c8525d94ec8c535f83bb95c4530d27b31d58",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 99
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-project-manager.json",
+      "sha256": "2659023ab6a91fe629279853968269a1e4b4a11802b61cefd4083d984248bd43",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 115
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-team-manager.json",
+      "sha256": "64f388e3d54408cf724dcc478fa22401206a603fdee69efeb06f740d6f3d0476",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 115
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-admin.json",
+      "sha256": "29117b1d4b3bce4179f5500f6f1f8133aba1465aea67fde63a3d17479ddcb5da",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 140
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-member.json",
+      "sha256": "cf65368942d1037657cb20741be3b7b3e721a3f63baf975f0446fd3d020cb420",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 71
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-project-manager.json",
+      "sha256": "c615a1afaa88374e2d63e2440ae20b8aa1da939aa90c5df602fb859c0e8398a1",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 63
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e1-team-manager.json",
+      "sha256": "713850ac102997ec5770cc03f79685a27e7f42c273a6f82e020a6297e30309b1",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 65
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-admin.json",
+      "sha256": "e36d3aa39a6a48427f5a64537db68b86e19b16d0f55a750988ad4bc0bcb6e4c9",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 138
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-member.json",
+      "sha256": "486ded495ddcf8abe3113e1bf96453aaccd44e023c277d75ee20445cc1b5ebc8",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 222
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-project-manager.json",
+      "sha256": "92712602a4845ea5956c80462798cba88759135ad82c541af2cb504d4d59c844",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 197
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e2-team-manager.json",
+      "sha256": "4e9cebf407a3f453631b947137a8720fe18580cf6fe593f32f9cb13a98d58667",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 197
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-admin.json",
+      "sha256": "ea7c9be12770fd883aabf47bc9371c4439981bf4b5ce3fe9c25d7d89d571cc4b",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 145
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-member.json",
+      "sha256": "5ecde85dcde48782e279a675cf921fe99096a20ae140114db4407358a43128de",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 44
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-project-manager.json",
+      "sha256": "f0482a42b3d71b4faec1d2fce862c2a618dfb865c9a633894e791b4a11b435ec",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 44
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-effect-e3-team-manager.json",
+      "sha256": "9ac54e2a3a39a21b08e56881199e6da1c28218ba19dd21ac0bd8e3c29c55f136",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 44
     }
   ]
 }

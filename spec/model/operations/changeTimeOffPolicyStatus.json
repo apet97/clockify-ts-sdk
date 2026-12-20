@@ -778,6 +778,110 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "changeTimeOffPolicyStatus.measured-null-admin.icon",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.icon",
+        "statement": "response.icon was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.icon",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeTimeOffPolicyStatus.measured-null-admin.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticAccrual",
+        "statement": "response.automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeTimeOffPolicyStatus.measured-null-admin.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.projectId",
+        "statement": "response.projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeTimeOffPolicyStatus.measured-null-admin.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticTimeEntryCreation",
+        "statement": "response.automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/4"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

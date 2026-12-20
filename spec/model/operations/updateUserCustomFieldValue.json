@@ -494,6 +494,32 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateUserCustomFieldValue.measured-null-admin.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.value",
+        "statement": "response.value was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/64"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

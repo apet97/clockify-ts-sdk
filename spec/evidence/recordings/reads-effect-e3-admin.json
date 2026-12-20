@@ -1,0 +1,3548 @@
+{
+ "description": "Answers recorded by a raw-effect worker on developer.clockify.me with one admin API key, imported by scripts/live/reads-import.mjs. Text other than identifiers, enums, instants and amounts is masked as redacted; nulls and missing keys are as answered. Path identifiers the worker logged as named placeholders are stand-ins. The worker stored no settings snapshot: context.workspaceSettings was read with the owner key at import time, with no settings lock held.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T23:37:46.419Z",
+ "producer": "scripts/live/reads-import.mjs",
+ "context": {
+  "role": "admin",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "refusals": [],
+ "rows": [
+  {
+   "case": "imported.createTimeOffPolicy",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "redacted",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": false,
+      "specificMembers": false
+     },
+     "timeUnit": "DAYS",
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002",
+       "000000000000000000000003",
+       "000000000000000000000004",
+       "000000000000000000000005"
+      ]
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": []
+     }
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000006",
+    "workspaceId": "000000000000000000000001",
+    "name": "redacted",
+    "allowNegativeBalance": false,
+    "negativeBalance": null,
+    "allowHalfDay": false,
+    "archived": false,
+    "timeUnit": "DAYS",
+    "color": null,
+    "icon": null,
+    "userIds": [
+     "000000000000000000000004",
+     "000000000000000000000005",
+     "000000000000000000000002",
+     "000000000000000000000003"
+    ],
+    "userGroupIds": [],
+    "everyoneIncludingNew": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": false,
+     "specificMembers": false,
+     "userIds": []
+    },
+    "automaticAccrual": null,
+    "projectId": null,
+    "automaticTimeEntryCreation": null
+   }
+  },
+  {
+   "case": "imported.createTimeOffPolicy.empty body, repeat 1/5 (multi-violation)",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createTimeOffPolicy.empty body, repeat 2/5 (multi-violation)",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createTimeOffPolicy.empty body, repeat 3/5 (multi-violation)",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createTimeOffPolicy.empty body, repeat 4/5 (multi-violation)",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createTimeOffPolicy.empty body, repeat 5/5 (multi-violation)",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteTimeOffRequest.request created by admin for admin, pending (requiresApproval)",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007/requests/000000000000000000000008"
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createBalanceAssignment",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {
+     "policyId": "000000000000000000000006",
+     "userIds": [
+      "000000000000000000000004"
+     ],
+     "balance": 1,
+     "note": "redacted"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.createBalanceAssignment.empty body repeat 1/5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createBalanceAssignment.empty body repeat 2/5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createBalanceAssignment.empty body repeat 3/5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createBalanceAssignment.empty body repeat 4/5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createBalanceAssignment.empty body repeat 5/5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateBalanceAssignment",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000010/policy/000000000000000000000007",
+    "body": {
+     "balanceChange": 2,
+     "note": "redacted"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.updateBalanceAssignment.omit note/dateRange: does note reset?",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000010/policy/000000000000000000000007",
+    "body": {
+     "balanceChange": 3
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.addInvoicePayment",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {
+     "amount": 50,
+     "paymentDate": "2026-12-21T00:00:00Z",
+     "note": "redacted"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000012",
+    "number": "redacted",
+    "status": "PAID",
+    "issuedDate": "2026-12-21T00:00:00Z",
+    "dueDate": "2027-01-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": 450,
+    "balance": -450,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000013",
+    "clientName": "redacted",
+    "clientAddress": null,
+    "userId": "000000000000000000000003",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000014",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "imported.addInvoicePayment.empty body repeat 1/5",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addInvoicePayment.empty body repeat 2/5",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addInvoicePayment.empty body repeat 3/5",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addInvoicePayment.empty body repeat 4/5",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addInvoicePayment.empty body repeat 5/5",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteInvoicePayment",
+   "operationId": "deleteInvoicePayment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments/000000000000000000000015"
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.filterInvoices",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "page": 1,
+     "pageSize": 10,
+     "sortColumn": "ID",
+     "sortOrder": "DESCENDING"
+    }
+   },
+   "headers": {},
+   "response": {
+    "total": 29,
+    "invoices": [
+     {
+      "id": "000000000000000000000016",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2026-12-01T00:00:00Z",
+      "dueDate": "2027-01-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000017",
+      "clientName": "redacted",
+      "amount": 25,
+      "paid": null,
+      "balance": 25,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000018",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2026-12-01T00:00:00Z",
+      "dueDate": "2027-01-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000017",
+      "clientName": "redacted",
+      "amount": 25,
+      "paid": null,
+      "balance": 25,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000019",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2026-12-01T00:00:00Z",
+      "dueDate": "2027-01-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000017",
+      "clientName": "redacted",
+      "amount": 25,
+      "paid": null,
+      "balance": 25,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000020",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2026-12-01T00:00:00Z",
+      "dueDate": "2027-01-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000017",
+      "clientName": "redacted",
+      "amount": 25,
+      "paid": null,
+      "balance": 25,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000021",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2026-12-01T00:00:00Z",
+      "dueDate": "2027-01-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000017",
+      "clientName": "redacted",
+      "amount": 25,
+      "paid": null,
+      "balance": 25,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "redacted",
+      "status": "PAID",
+      "issuedDate": "2026-12-21T00:00:00Z",
+      "dueDate": "2027-01-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000013",
+      "clientName": "redacted",
+      "amount": 0,
+      "paid": 450,
+      "balance": -450,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000022",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2026-12-01T00:00:00Z",
+      "dueDate": "2026-12-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000023",
+      "clientName": "redacted",
+      "amount": 325,
+      "paid": null,
+      "balance": 325,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000024",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2021-03-01T00:00:00Z",
+      "dueDate": "2021-03-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000025",
+      "clientName": "redacted",
+      "amount": 0,
+      "paid": null,
+      "balance": 0,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000026",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2021-03-01T00:00:00Z",
+      "dueDate": "2021-03-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000025",
+      "clientName": "redacted",
+      "amount": 0,
+      "paid": null,
+      "balance": 0,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000027",
+      "number": "redacted",
+      "status": "UNSENT",
+      "issuedDate": "2021-03-01T00:00:00Z",
+      "dueDate": "2021-03-31T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000025",
+      "clientName": "redacted",
+      "amount": 0,
+      "paid": null,
+      "balance": 0,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   }
+  },
+  {
+   "case": "imported.filterInvoices.empty body",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.addUserToWorkspace.empty body only; effect not possible: real call invites a user (invites forbidden)",
+   "operationId": "addUserToWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "send-email": "false"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addUserToWorkspace.empty body only; effect not possible: real call invites a user (invites forbidden)",
+   "operationId": "addUserToWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "send-email": "false"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addUserToWorkspace.empty body only; effect not possible: real call invites a user (invites forbidden)",
+   "operationId": "addUserToWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "send-email": "false"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addUserToWorkspace.empty body only; effect not possible: real call invites a user (invites forbidden)",
+   "operationId": "addUserToWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "send-email": "false"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.addUserToWorkspace.empty body only; effect not possible: real call invites a user (invites forbidden)",
+   "operationId": "addUserToWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "send-email": "false"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.removeMember.nonexistent userId; effect not possible: only role users exist, removing them forbidden",
+   "operationId": "removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010"
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.removeUserManagerRole.role member does not hold (no-op probe)",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/roles",
+    "body": {
+     "entityId": "000000000000000000000028",
+     "role": "PROJECT_MANAGER"
+    }
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.removeUserManagerRole.empty body repeat 1/5",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/roles",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.removeUserManagerRole.empty body repeat 2/5",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/roles",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.removeUserManagerRole.empty body repeat 3/5",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/roles",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.removeUserManagerRole.empty body repeat 4/5",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/roles",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.removeUserManagerRole.empty body repeat 5/5",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/roles",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateUserStatus.same-value ACTIVE on member (no deactivation allowed)",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010",
+    "body": {
+     "status": "ACTIVE"
+    }
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateUserStatus.clears: omit status, repeat 1/5",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateUserStatus.clears: omit status, repeat 2/5",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateUserStatus.clears: omit status, repeat 3/5",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateUserStatus.clears: omit status, repeat 4/5",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateUserStatus.clears: omit status, repeat 5/5",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateUserCostRate.member costRate is null; only empty body sent (same-value restore impossible)",
+   "operationId": "updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/cost-rate",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateWorkspaceCostRate.workspace costRate null; empty body only",
+   "operationId": "updateWorkspaceCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/cost-rate",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateMemberProfile.same values as current profile; clears test not possible: omitting fields could alter a role user",
+   "operationId": "updateMemberProfile",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000010",
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.createWebhook",
+   "operationId": "createWebhook",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "redacted",
+     "url": "redacted",
+     "webhookEvent": "NEW_TAG",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "triggerSourceType": "WORKSPACE_ID"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000029",
+    "userId": "000000000000000000000003",
+    "workspaceId": "000000000000000000000001",
+    "name": "redacted",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TAG",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "imported.createWebhook.empty body repeat 1/5",
+   "operationId": "createWebhook",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createWebhook.empty body repeat 2/5",
+   "operationId": "createWebhook",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createWebhook.empty body repeat 3/5",
+   "operationId": "createWebhook",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createWebhook.empty body repeat 4/5",
+   "operationId": "createWebhook",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createWebhook.empty body repeat 5/5",
+   "operationId": "createWebhook",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.getWebhookLogs",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000030/logs",
+    "query": {
+     "page": "1",
+     "size": "10"
+    },
+    "body": {
+     "status": "ALL",
+     "sortByNewest": true
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000031",
+     "webhookId": "000000000000000000000029",
+     "webhookEventStatusId": "000000000000000000000032",
+     "statusCode": 405,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-20T23:38:45.036Z"
+    },
+    {
+     "id": "000000000000000000000033",
+     "webhookId": "000000000000000000000029",
+     "webhookEventStatusId": "000000000000000000000034",
+     "statusCode": 405,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-20T23:38:44.896Z"
+    },
+    {
+     "id": "000000000000000000000035",
+     "webhookId": "000000000000000000000029",
+     "webhookEventStatusId": "000000000000000000000036",
+     "statusCode": 405,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-20T23:38:44.376Z"
+    }
+   ]
+  },
+  {
+   "case": "imported.createMany",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {
+      "name": "redacted",
+      "projectsAndTasks": [
+       {
+        "projectId": "000000000000000000000028"
+       }
+      ],
+      "weekStart": "MONDAY"
+     }
+    ]
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createMany.array with empty item repeat 1/5",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {}
+    ]
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createMany.array with empty item repeat 2/5",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {}
+    ]
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createMany.array with empty item repeat 3/5",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {}
+    ]
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createMany.array with empty item repeat 4/5",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {}
+    ]
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.createMany.array with empty item repeat 5/5",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {}
+    ]
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.update",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 500,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000037",
+    "body": {
+     "name": "redacted"
+    }
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 500
+   }
+  },
+  {
+   "case": "imported.update.empty body repeat 1/5",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000037",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.update.empty body repeat 2/5",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000037",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.update.empty body repeat 3/5",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000037",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.update.empty body repeat 4/5",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000037",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.update.empty body repeat 5/5",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000037",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteExpense.expense owned by admin",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038"
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.archiveExpenseCategory",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000039/status",
+    "body": {
+     "archived": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000040",
+    "name": "redacted",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "imported.archiveExpenseCategory.clears: omit archived (was true), repeat 1/5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000039/status",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000040",
+    "name": "redacted",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "imported.archiveExpenseCategory.clears: omit archived (was true), repeat 2/5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000039/status",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000040",
+    "name": "redacted",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "imported.archiveExpenseCategory.clears: omit archived (was true), repeat 3/5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000039/status",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000040",
+    "name": "redacted",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "imported.archiveExpenseCategory.clears: omit archived (was true), repeat 4/5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000039/status",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000040",
+    "name": "redacted",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "imported.archiveExpenseCategory.clears: omit archived (was true), repeat 5/5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000039/status",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000040",
+    "name": "redacted",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "imported.deleteHoliday",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000041"
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteWorkspacesWorkspaceIdClientsClientId.active (not archived) client",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000042"
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteWorkspacesWorkspaceIdClientsClientId.after archiving",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000042"
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000043",
+    "name": "redacted",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000044"
+   }
+  },
+  {
+   "case": "imported.getMultipleTimeEntries",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {
+     "timeEntryIds": [
+      "000000000000000000000045",
+      "000000000000000000000046"
+     ],
+     "hydrated": true
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getMultipleTimeEntries.hydrated omitted",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {
+     "timeEntryIds": [
+      "000000000000000000000045"
+     ]
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000045",
+     "description": "redacted",
+     "tagIds": null,
+     "userId": "000000000000000000000003",
+     "billable": false,
+     "taskId": null,
+     "projectId": "000000000000000000000028",
+     "workspaceId": "000000000000000000000001",
+     "timeInterval": {
+      "start": "2026-12-09T08:00:00Z",
+      "end": "2026-12-09T09:00:00Z",
+      "duration": "PT1H",
+      "zonedStart": "2026-12-09T08:00:00",
+      "zonedEnd": "2026-12-09T09:00:00",
+      "timeZone": "redacted"
+     },
+     "customFieldValues": [
+      {
+       "customFieldId": "000000000000000000000047",
+       "timeEntryId": "000000000000000000000045",
+       "value": null,
+       "name": "redacted",
+       "type": "TXT"
+      },
+      {
+       "customFieldId": "000000000000000000000048",
+       "timeEntryId": "000000000000000000000045",
+       "value": null,
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000049",
+       "timeEntryId": "000000000000000000000045",
+       "value": "redacted",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000050",
+       "timeEntryId": "000000000000000000000045",
+       "value": null,
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000051",
+       "timeEntryId": "000000000000000000000045",
+       "value": null,
+       "name": "redacted",
+       "type": "TXT"
+      },
+      {
+       "customFieldId": "000000000000000000000052",
+       "timeEntryId": "000000000000000000000045",
+       "value": null,
+       "name": "redacted",
+       "type": "TXT"
+      },
+      {
+       "customFieldId": "000000000000000000000053",
+       "timeEntryId": "000000000000000000000045",
+       "value": null,
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000054",
+       "timeEntryId": "000000000000000000000045",
+       "value": "redacted",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000055",
+       "timeEntryId": "000000000000000000000045",
+       "value": "redacted",
+       "name": "redacted",
+       "type": "TXT"
+      }
+     ],
+     "type": "REGULAR",
+     "kioskId": null,
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "approvalStatus": null,
+     "detailedApprovalStatus": null,
+     "currentApprovalLevel": null,
+     "isLocked": false
+    }
+   ]
+  },
+  {
+   "case": "imported.getMultipleTimeEntries.empty body repeat 1/5",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.getMultipleTimeEntries.empty body repeat 2/5",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.getMultipleTimeEntries.empty body repeat 3/5",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.getMultipleTimeEntries.empty body repeat 4/5",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.getMultipleTimeEntries.empty body repeat 5/5",
+   "operationId": "getMultipleTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries/batch",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/batch",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.patchWorkspacesWorkspaceIdTimeEntriesInvoiced.admin-owned entry",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {
+     "timeEntryIds": [
+      "000000000000000000000056"
+     ],
+     "invoiced": true
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.patchWorkspacesWorkspaceIdTimeEntriesInvoiced.invoiced:false on two entries",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {
+     "timeEntryIds": [
+      "000000000000000000000056",
+      "000000000000000000000046"
+     ],
+     "invoiced": false
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.patchWorkspacesWorkspaceIdTimeEntriesInvoiced.empty body repeat 1/5",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.patchWorkspacesWorkspaceIdTimeEntriesInvoiced.empty body repeat 2/5",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.patchWorkspacesWorkspaceIdTimeEntriesInvoiced.empty body repeat 3/5",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.patchWorkspacesWorkspaceIdTimeEntriesInvoiced.empty body repeat 4/5",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.patchWorkspacesWorkspaceIdTimeEntriesInvoiced.empty body repeat 5/5",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.admin-owned entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000042"
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.postWorkspacesWorkspaceIdSharedReports",
+   "operationId": "postWorkspacesWorkspaceIdSharedReports",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "body": {
+     "name": "redacted",
+     "type": "DETAILED",
+     "isPublic": false,
+     "fixedDate": false,
+     "filter": {
+      "dateRangeStart": "2026-12-01T00:00:00.000Z",
+      "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+      "exportType": "JSON",
+      "detailedFilter": {
+       "page": 1,
+       "pageSize": 50
+      }
+     }
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000057",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000003",
+    "name": "redacted",
+    "isPublic": false,
+    "visibleToUserGroups": null,
+    "visibleToUsers": null,
+    "fixedDate": false,
+    "type": "DETAILED",
+    "filter": {
+     "dateRangeStart": "2026-12-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "dateRangeType": null,
+     "users": null,
+     "userGroups": null,
+     "clients": null,
+     "projects": null,
+     "currency": null,
+     "tasks": null,
+     "tags": null,
+     "billable": null,
+     "archived": null,
+     "description": null,
+     "withoutDescription": false,
+     "detailedFilter": {
+      "sortColumn": "DATE",
+      "page": 1,
+      "pageSize": 50,
+      "auditFilter": null,
+      "options": {
+       "totals": "CALCULATE"
+      }
+     },
+     "summaryFilter": null,
+     "weeklyFilter": null,
+     "attendanceFilter": null,
+     "sortOrder": "DESCENDING",
+     "exportType": "JSON_V1",
+     "zoomLevel": "WEEK",
+     "rounding": false,
+     "amounts": [
+      "EARNED"
+     ],
+     "amountShown": "EARNED",
+     "customFields": null,
+     "approvalState": "ALL",
+     "invoicingState": "ALL",
+     "userLocale": null,
+     "timeZone": "redacted",
+     "timeFormat": "HOUR24",
+     "dateFormat": "redacted",
+     "weekStart": "MONDAY"
+    }
+   }
+  },
+  {
+   "case": "imported.postWorkspacesWorkspaceIdSharedReports.empty body repeat 1/5",
+   "operationId": "postWorkspacesWorkspaceIdSharedReports",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "code": 400,
+    "message": "redacted"
+   }
+  },
+  {
+   "case": "imported.postWorkspacesWorkspaceIdSharedReports.empty body repeat 2/5",
+   "operationId": "postWorkspacesWorkspaceIdSharedReports",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "code": 400,
+    "message": "redacted"
+   }
+  },
+  {
+   "case": "imported.postWorkspacesWorkspaceIdSharedReports.empty body repeat 3/5",
+   "operationId": "postWorkspacesWorkspaceIdSharedReports",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "code": 400,
+    "message": "redacted"
+   }
+  },
+  {
+   "case": "imported.postWorkspacesWorkspaceIdSharedReports.empty body repeat 4/5",
+   "operationId": "postWorkspacesWorkspaceIdSharedReports",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "code": 400,
+    "message": "redacted"
+   }
+  },
+  {
+   "case": "imported.postWorkspacesWorkspaceIdSharedReports.empty body repeat 5/5",
+   "operationId": "postWorkspacesWorkspaceIdSharedReports",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "code": 400,
+    "message": "redacted"
+   }
+  },
+  {
+   "case": "imported.putWorkspacesWorkspaceIdTagsTagId",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000042",
+    "body": {
+     "name": "redacted",
+     "archived": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000058",
+    "name": "redacted",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "imported.putWorkspacesWorkspaceIdTagsTagId.clears: omit archived (was true)",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000042",
+    "body": {
+     "name": "redacted"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000058",
+    "name": "redacted",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "imported.putWorkspacesWorkspaceIdTagsTagId.clears: empty body repeat 1/5",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.putWorkspacesWorkspaceIdTagsTagId.clears: empty body repeat 2/5",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.putWorkspacesWorkspaceIdTagsTagId.clears: empty body repeat 3/5",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.putWorkspacesWorkspaceIdTagsTagId.clears: empty body repeat 4/5",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.putWorkspacesWorkspaceIdTagsTagId.clears: empty body repeat 5/5",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateGroup",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000042",
+    "body": {
+     "name": "redacted"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000059",
+    "name": "redacted",
+    "workspaceId": "000000000000000000000001",
+    "userIds": [],
+    "teamManagers": []
+   }
+  },
+  {
+   "case": "imported.updateGroup.clears: empty body repeat 1/5",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateGroup.clears: empty body repeat 2/5",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateGroup.clears: empty body repeat 3/5",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateGroup.clears: empty body repeat 4/5",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateGroup.clears: empty body repeat 5/5",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000042",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateProjectEstimate",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000060/estimate",
+    "body": {
+     "timeEstimate": {
+      "active": true,
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "includeNonBillable": true
+     }
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000028",
+    "name": "redacted",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000013",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000003",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000028",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "redacted",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "imported.updateProjectEstimate.clears: omit timeEstimate (was active PT10H)",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000060/estimate",
+    "body": {
+     "budgetEstimate": {
+      "active": true,
+      "estimate": 1000,
+      "type": "MANUAL",
+      "includeExpenses": false
+     }
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000028",
+    "name": "redacted",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000013",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000003",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000028",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "redacted",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 1000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "imported.updateProjectEstimate.clears: empty body",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000060/estimate",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000028",
+    "name": "redacted",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000013",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000003",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000028",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "redacted",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 1000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": false,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "imported.updateRecurringAssignment",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "body": {
+     "start": "2031-03-03T00:00:00Z",
+     "end": "2031-03-07T23:59:59Z",
+     "hoursPerDay": 4,
+     "billable": true,
+     "note": "redacted",
+     "includeNonWorkingDays": false,
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000062",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-03T00:00:00Z",
+      "end": "2031-03-07T23:59:59Z"
+     },
+     "hoursPerDay": 4,
+     "startTime": null,
+     "note": "redacted",
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": true,
+     "recurring": {
+      "repeat": true,
+      "weeks": 2,
+      "frequency": "WEEKLY",
+      "interval": 1,
+      "monthlyRecurringType": null,
+      "until": "2031-03-10T00:00:00Z",
+      "occurrences": 2,
+      "seriesId": "000000000000000000000063"
+     },
+     "taskId": null
+    },
+    {
+     "id": "000000000000000000000064",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-10T00:00:00Z",
+      "end": "2031-03-14T23:59:59Z"
+     },
+     "hoursPerDay": 4,
+     "startTime": null,
+     "note": "redacted",
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": true,
+     "recurring": {
+      "repeat": true,
+      "weeks": 2,
+      "frequency": "WEEKLY",
+      "interval": 1,
+      "monthlyRecurringType": null,
+      "until": "2031-03-10T00:00:00Z",
+      "occurrences": 2,
+      "seriesId": "000000000000000000000063"
+     },
+     "taskId": null
+    }
+   ]
+  },
+  {
+   "case": "imported.updateRecurringAssignment.clears: only start/end (omit hoursPerDay, billable, note, seriesUpdateOption)",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "body": {
+     "start": "2031-03-03T00:00:00Z",
+     "end": "2031-03-07T23:59:59Z"
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000062",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-03T00:00:00Z",
+      "end": "2031-03-07T23:59:59Z"
+     },
+     "hoursPerDay": null,
+     "startTime": null,
+     "note": null,
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": true,
+     "recurring": null,
+     "taskId": null
+    }
+   ]
+  },
+  {
+   "case": "imported.updateRecurringAssignment.empty body repeat 1/5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateRecurringAssignment.empty body repeat 2/5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateRecurringAssignment.empty body repeat 3/5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateRecurringAssignment.empty body repeat 4/5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.updateRecurringAssignment.empty body repeat 5/5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.changeRecurringPeriod",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000061",
+    "body": {
+     "repeat": true,
+     "weeks": 3
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000062",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-03T00:00:00Z",
+      "end": "2031-03-07T23:59:59Z"
+     },
+     "hoursPerDay": 0,
+     "startTime": null,
+     "note": null,
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": true,
+     "recurring": {
+      "repeat": true,
+      "weeks": 3,
+      "frequency": "WEEKLY",
+      "interval": 1,
+      "monthlyRecurringType": null,
+      "until": "2031-03-17T00:00:00Z",
+      "occurrences": 3,
+      "seriesId": "000000000000000000000065"
+     },
+     "taskId": null
+    },
+    {
+     "id": "000000000000000000000066",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-10T00:00:00Z",
+      "end": "2031-03-14T23:59:59Z"
+     },
+     "hoursPerDay": 0,
+     "startTime": null,
+     "note": null,
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": true,
+     "recurring": {
+      "repeat": true,
+      "weeks": 3,
+      "frequency": "WEEKLY",
+      "interval": 1,
+      "monthlyRecurringType": null,
+      "until": "2031-03-17T00:00:00Z",
+      "occurrences": 3,
+      "seriesId": "000000000000000000000065"
+     },
+     "taskId": null
+    },
+    {
+     "id": "000000000000000000000067",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-17T00:00:00Z",
+      "end": "2031-03-21T23:59:59Z"
+     },
+     "hoursPerDay": 0,
+     "startTime": null,
+     "note": null,
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": true,
+     "recurring": {
+      "repeat": true,
+      "weeks": 3,
+      "frequency": "WEEKLY",
+      "interval": 1,
+      "monthlyRecurringType": null,
+      "until": "2031-03-17T00:00:00Z",
+      "occurrences": 3,
+      "seriesId": "000000000000000000000065"
+     },
+     "taskId": null
+    }
+   ]
+  },
+  {
+   "case": "imported.changeRecurringPeriod.empty body",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000061",
+    "body": {}
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000062",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-03T00:00:00Z",
+      "end": "2031-03-07T23:59:59Z"
+     },
+     "hoursPerDay": 0,
+     "startTime": null,
+     "note": null,
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": true,
+     "recurring": null,
+     "taskId": null
+    }
+   ]
+  },
+  {
+   "case": "imported.copyScheduledAssignment",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {
+     "userId": "000000000000000000000003",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 400
+   }
+  },
+  {
+   "case": "imported.copyScheduledAssignment.empty body repeat 1/5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.copyScheduledAssignment.empty body repeat 2/5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.copyScheduledAssignment.empty body repeat 3/5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.copyScheduledAssignment.empty body repeat 4/5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.copyScheduledAssignment.empty body repeat 5/5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.publishAssignments",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {
+     "start": "2031-03-01T00:00:00Z",
+     "end": "2031-03-31T23:59:59Z",
+     "notifyUsers": false,
+     "viewType": "PROJECTS",
+     "search": "redacted"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.publishAssignments.empty body repeat 1/5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.publishAssignments.empty body repeat 2/5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.publishAssignments.empty body repeat 3/5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.publishAssignments.empty body repeat 4/5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.publishAssignments.empty body repeat 5/5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteRecurringAssignment.series zz-p-e3-del-admin",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000061",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000068",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-17T00:00:00Z",
+      "end": "2031-03-21T23:59:59Z"
+     },
+     "hoursPerDay": 2,
+     "startTime": null,
+     "note": "redacted",
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": true,
+     "billable": false,
+     "recurring": {
+      "repeat": true,
+      "weeks": 2,
+      "frequency": "WEEKLY",
+      "interval": 1,
+      "monthlyRecurringType": null,
+      "until": "2031-03-24T00:00:00Z",
+      "occurrences": 2,
+      "seriesId": "000000000000000000000069"
+     },
+     "taskId": null
+    },
+    {
+     "id": "000000000000000000000070",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000028",
+     "period": {
+      "start": "2031-03-24T00:00:00Z",
+      "end": "2031-03-28T23:59:59Z"
+     },
+     "hoursPerDay": 2,
+     "startTime": null,
+     "note": "redacted",
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": true,
+     "billable": false,
+     "recurring": {
+      "repeat": true,
+      "weeks": 2,
+      "frequency": "WEEKLY",
+      "interval": 1,
+      "monthlyRecurringType": null,
+      "until": "2031-03-24T00:00:00Z",
+      "occurrences": 2,
+      "seriesId": "000000000000000000000069"
+     },
+     "taskId": null
+    }
+   ]
+  },
+  {
+   "case": "imported.deleteHoliday.pass2 ",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000041"
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000071",
+    "workspaceId": "000000000000000000000001",
+    "name": "redacted",
+    "userIds": [],
+    "userGroupIds": [],
+    "color": null,
+    "datePeriod": {
+     "startDate": "2027-03-11",
+     "endDate": "2027-03-11"
+    },
+    "occursAnnually": false,
+    "everyoneIncludingNew": true,
+    "automaticTimeEntryCreation": {
+     "enabled": false,
+     "defaultEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "users": null,
+    "userGroups": null,
+    "autoImportHolidaySettingDto": null,
+    "countryName": null,
+    "imported": false
+   }
+  },
+  {
+   "case": "imported.addInvoicePayment.pass2 invoice amount 0 (no items)",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {
+     "amount": 30,
+     "paymentDate": "2026-12-21T00:00:00Z",
+     "note": "redacted"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000072",
+    "number": "redacted",
+    "status": "PAID",
+    "issuedDate": "2026-12-21T00:00:00Z",
+    "dueDate": "2027-01-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": 30,
+    "balance": -30,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000073",
+    "clientName": "redacted",
+    "clientAddress": null,
+    "userId": "000000000000000000000003",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000014",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "imported.addInvoicePayment.pass2 omit paymentDate/note",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "body": {
+     "amount": 20
+    }
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.deleteInvoicePayment.pass2 ",
+   "operationId": "deleteInvoicePayment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments/000000000000000000000015"
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000072",
+    "number": "redacted",
+    "status": "PAID",
+    "issuedDate": "2026-12-21T00:00:00Z",
+    "dueDate": "2027-01-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": 45,
+    "balance": -45,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000073",
+    "clientName": "redacted",
+    "clientAddress": null,
+    "userId": "000000000000000000000003",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000014",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "imported.createMany.pass2 weekStart as yyyy-MM-dd",
+   "operationId": "createMany",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "body": [
+     {
+      "name": "redacted",
+      "projectsAndTasks": [
+       {
+        "projectId": "000000000000000000000074"
+       }
+      ],
+      "weekStart": "2026-12-14"
+     }
+    ]
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000075",
+     "name": "redacted",
+     "userId": "000000000000000000000003",
+     "workspaceId": "000000000000000000000001",
+     "projectsAndTasks": [
+      {
+       "projectId": "000000000000000000000074",
+       "taskId": null
+      }
+     ],
+     "entries": [],
+     "weekStart": null
+    }
+   ]
+  },
+  {
+   "case": "imported.update.pass2 admin template",
+   "operationId": "update",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/templates/{templateId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates/000000000000000000000037",
+    "body": {
+     "name": "redacted"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000075",
+    "name": "redacted",
+    "userId": "000000000000000000000003",
+    "workspaceId": "000000000000000000000001",
+    "projectsAndTasks": [
+     {
+      "projectId": "000000000000000000000074",
+      "taskId": null
+     }
+    ],
+    "entries": [],
+    "weekStart": null
+   }
+  },
+  {
+   "case": "imported.updateWorkspaceCostRate.pass2 same-value amount 0",
+   "operationId": "updateWorkspaceCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/cost-rate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/cost-rate",
+    "body": {
+     "amount": 0
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.updateUserCostRate.pass2 same-value amount 0",
+   "operationId": "updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010/cost-rate",
+    "body": {
+     "amount": 0
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.updateUserStatus.pass2 same-value ACTIVE",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000010",
+    "body": {
+     "status": "ACTIVE"
+    }
+   },
+   "headers": {},
+   "response": {
+    "message": "redacted",
+    "code": 501
+   }
+  },
+  {
+   "case": "imported.copyScheduledAssignment.pass2 copy to project manager user, hoursPerDay 3",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {
+     "userId": "000000000000000000000002",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000076",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000002",
+     "projectId": "000000000000000000000074",
+     "period": {
+      "start": "2031-05-05T00:00:00Z",
+      "end": "2031-05-09T23:59:59Z"
+     },
+     "hoursPerDay": 3,
+     "startTime": null,
+     "note": "redacted",
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": false,
+     "recurring": null,
+     "taskId": null
+    }
+   ]
+  },
+  {
+   "case": "imported.copyScheduledAssignment.pass2 omit seriesUpdateOption, copy to same user",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000061/copy",
+    "body": {
+     "userId": "000000000000000000000003"
+    }
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000077",
+     "workspaceId": "000000000000000000000001",
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000074",
+     "period": {
+      "start": "2031-05-05T00:00:00Z",
+      "end": "2031-05-09T23:59:59Z"
+     },
+     "hoursPerDay": 3,
+     "startTime": null,
+     "note": "redacted",
+     "excludeDays": [],
+     "includeNonWorkingDays": false,
+     "published": false,
+     "billable": false,
+     "recurring": null,
+     "taskId": null
+    }
+   ]
+  },
+  {
+   "case": "imported.deleteTimeOffRequest.not possible: could not create a time-off request to delete",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 0,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007/requests/000000000000000000000008"
+   },
+   "headers": {},
+   "response": null
+  }
+ ]
+}

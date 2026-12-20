@@ -2196,6 +2196,32 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getMultipleTimeEntries.measured-null-admin.:item.tagIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].tagIds",
+        "statement": "response[].tagIds was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].tagIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/75"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
