@@ -12,8 +12,8 @@ const changes: WorkspaceChange[] = [
     { key: "hours-42", action: "timeEntries.create", body: {
         projectId, start: "2026-03-10T09:00:00Z", end: "2026-03-10T10:00:00Z", description: "Planning",
     } },
-    { key: "rename-3", action: "tags.update", path: { tagId }, patch: { name: "Handover" } },
-    { key: "old-tag-8", action: "tags.delete", path: { tagId: oldTagId } },
+    { key: "rename-3", action: "projects.update", path: { projectId }, patch: { name: "Handover" } },
+    { key: "old-tag-8", action: "tags.delete", path: { tagId } },
 ];
 const plan = await ws.plan(changes);
 for (const item of plan.items) {
@@ -23,8 +23,12 @@ console.log(plan.counts);
 ```
 
 To try it without a key, pass `fetch: local.fetch` from the [twin](./testkit.md) to `createClockifyClient`.
-The twin applies these three changes. It has no model yet for project or time-entry updates, so
-those apply as `reconcile` with HTTP 501 `emulator_unknown`: nothing was written.
+The twin applies these three changes.
+
+Before each write, `apply` reads the record again and stops with `stale` if it changed since the
+review. Only fields the update can write count. Clockify computes the others, such as a project's
+`duration`, and they change with the plan's own earlier steps: the entry created above adds an hour
+to the project it then renames.
 
 Each item carries the prior record, proposed request and changed field names. Actions combine `timeEntries`, `projects`, `clients`, `tags` or `tasks` with `.create`, `.update` or `.delete`. A create takes a generated body. Supply a task's parent project in `path`. Entry creates require a start and end instant. Updates take a path and patch, using the SDK's safe replacement helpers. A delete takes the record path. No implicit archival or cascading action is added by the planner. Use one change per existing record. Plans require plain JSON data. Omit unset fields.
 

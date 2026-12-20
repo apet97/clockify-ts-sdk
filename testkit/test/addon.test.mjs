@@ -457,6 +457,23 @@ test("an add-on receiver failure uses the emulator retry clock and preserves the
     assert.deepEqual(calls, [delivered, delivered]);
 });
 
+test("a task delivery names its workspace, as live task webhooks do", async () => {
+    const calls = [];
+    const local = emulateAddon({
+        manifest: { key, scopes: ["PROJECT_WRITE", "TASK_WRITE"], webhooks: [{ event: "NEW_TASK", path: "/tasks" }] },
+        async handler(request) {
+            calls.push(await request.json());
+            return new Response(null, { status: 200 });
+        },
+    });
+    const project = await (await call(local, "/projects", write({ name: "Tasked", isPublic: true }))).json();
+    const task = await call(local, "/projects/" + project.id + "/tasks", write({ name: "Live shape" }));
+    assert.equal(task.status, 201);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].workspaceId, local.workspaceId);
+    assert.ok(decodeWebhookPayload("NEW_TASK", calls[0], { workspaceId: local.workspaceId }).ok);
+});
+
 test("deleting an installation cancels its retry and preserves independent workspace deliveries", async () => {
     const workspaceId = "demo";
     const hook = { id: "existing", workspaceId, enabled: true, planEnabled: true, deliveryEnabled: true,

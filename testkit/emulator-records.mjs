@@ -176,6 +176,13 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
     if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId"] : []));
     if (projects && modeled && current) fields.push("billable", "clientId", "color", "note");
+    // A project PUT replaces every writable field, so the SDK resends the ones it keeps. Those equal
+    // to the stored value change nothing and are accepted; a changed one stays unmodeled.
+    if (projects && !modeled && current) {
+        const blank = (key, value) => (key === "clientId" || key === "note") && (value ?? "") === "";
+        fields.push(...["billable", "clientId", "color", "note"].filter((key) => Object.hasOwn(body, key) &&
+            (body[key] === current[key] || (blank(key, body[key]) && blank(key, current[key])))));
+    }
     if (projects && modeled && body.clientId != null && body.clientId !== "" && !find(state.clients, body.clientId)) return;
     if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
         (body.archived !== undefined && typeof body.archived !== "boolean") ||

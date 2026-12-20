@@ -241,6 +241,8 @@ function eventPayload(local, event, { action, params }, row, body) {
     if (event === "BILLABLE_RATE_UPDATED") return ratePayload(local, params, row, body.hourlyRate ?? body);
     if (event === "COST_RATE_UPDATED") return ratePayload(local, params, row, body.costRate ?? body);
     if (action.startsWith("projects.")) return { ...row, hourlyRate: row.hourlyRate ?? undefined };
+    // Seen live on 2026-12-20: NEW_TASK, TASK_UPDATED and TASK_DELETED deliveries carry the workspace ID.
+    if (action.startsWith("tasks.")) return { ...row, workspaceId: local.workspaceId };
     if (action.startsWith("scheduling.")) return { ...row, assignmentId: row.id, workspaceId: local.workspaceId };
     if (action.startsWith("expenses.")) {
         return { ...row, projectId: row.projectId ?? "", fileId: row.fileId ?? "", expenseId: row.id, total: row.quantity };
