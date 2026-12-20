@@ -10,6 +10,7 @@ import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
+import { PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
@@ -432,6 +433,13 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedReplace = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             replaceRefusal(route, request.body, seed);
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
+        const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
+            request.body?.[rule.field] !== rule.equals);
+        // Owner-stated, not measured: the refusal stands, its status and text are unknown (rule.refusal).
+        if (planField) {
+            return finish(budget.allow() ? json(400, { code: 400, message: `unknown: Clockify's refusal text is not recorded. ${planField.field} must be ${JSON.stringify(planField.equals)} on the ${planField.plan} plan (${planField.claim}, ${planField.label}).` },
+                { "X-Clockify-Emulator-Evidence": planField.label }, "synthetic") : quota(), prediction);
+        }
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
