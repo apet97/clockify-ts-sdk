@@ -15,7 +15,7 @@ import { isRecord } from "./is-record.js";
 import { changeDiff, validateChange, type ChangeDiff } from "./plan-diff.js";
 import { planDigest, snapshotJson } from "./plan-digest.js";
 import {
-    finishMutation, inspectMutation, reserveMutation, resolveMutation, type JournalRecord, type PlanJournal,
+    finishMutation, inspectMutation, offerCandidate, reserveMutation, resolveMutation, type JournalRecord, type PlanJournal,
 } from "./plan-journal.js";
 import { planDependencies, preflight } from "./plan-preflight.js";
 import { existingMatches, readBackChange } from "./plan-readback.js";
@@ -147,6 +147,7 @@ function known(record: JournalRecord): Outcome {
     return {
         status: record.state === "committed" ? "skipped" : "reconcile", record,
         ...(record.entityId && { entityId: record.entityId }),
+        ...(record.candidate && { candidate: record.candidate }),
     };
 }
 
@@ -154,6 +155,9 @@ function known(record: JournalRecord): Outcome {
  * A pending reservation's owner sends only within the write deadline of `reservedAt`, so once this
  * much time has passed, plus the lag wait for a create, its POST has settled at Clockify.
  */
+const CANDIDATE_WAITS = "This create has a candidate record. Adopt it (applied) or reject it (not-applied) " +
+    "with resolveMutation before applying again.";
+
 const PENDING_RECOVERY_MS = deadlines.write + lagPolicy.uncertainCreate;
 
 /**
@@ -166,7 +170,7 @@ async function dispatch(
     beforeSend?: () => Promise<void>,
 ): Promise<Outcome> {
     const { journalKey, fingerprint, request, change } = item;
-    const reservation = await reserveMutation(journal, journalKey, fingerprint);
+    const reservation = await reserveMutation(journal, journalKey, fingerprint, Date.now(), item.existing);
     if (reservation.decision !== "write") return known(reservation.record);
     if (beforeSend) {
         try {
@@ -236,8 +240,15 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
     }
     for (let resent = false; ;) {
         const record = outcome.record!;
+        // A create with a candidate waits for the caller: reading again against a later plan, which
+        // may count this create's own record as existing, could call it absent and send it twice.
+        if (record.state === "reconcile" && record.candidate !== undefined) {
+            return { ...outcome, reason: CANDIDATE_WAITS, candidate: record.candidate };
+        }
         const claimed = item.kind === "create" ? await claimedBy(journal, items, item) : undefined;
-        const result = await readBackChange(client, workspaceId, env.userId, item, env.lag, claimed);
+        // Compare with the records that matched when this create was reserved, not with a later plan's.
+        const sent = record.baseline ? { ...item, existing: record.baseline } : item;
+        const result = await readBackChange(client, workspaceId, env.userId, sent, env.lag, claimed);
         if (result.outcome === "applied") {
             const entityId = result.entityId ?? record.entityId;
             const settled = await resolveMutation(journal, item.journalKey, record,
@@ -245,7 +256,9 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
             return { status: "applied", record: settled, resolution: "read-back", ...(entityId && { entityId }) };
         }
         if (result.outcome === "unknown") {
-            return { ...outcome, reason: result.reason, ...(result.candidate && { candidate: result.candidate }) };
+            if (result.candidate === undefined) return { ...outcome, reason: result.reason };
+            const offered = await offerCandidate(journal, item.journalKey, record, result.candidate);
+            return { ...outcome, record: offered, reason: result.reason, candidate: result.candidate };
         }
         if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };
         await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });

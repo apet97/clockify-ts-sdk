@@ -49,7 +49,7 @@ function timeoutAfterCommit(action: string) {
 
 /** The caller's decision after checking a create's candidate: it is this create's record. */
 async function adopt(journal: PlanJournal, row: PlanProgress | undefined): Promise<string> {
-    expect(row).toMatchObject({ status: "reconcile", reason: expect.stringContaining("One new record matches this create") as unknown });
+    expect(row).toMatchObject({ status: "reconcile", candidate: expect.any(String) as unknown });
     await resolveMutation(journal, row!.journalKey, row!.record!, { outcome: "applied", entityId: row!.candidate! });
     return String(row!.candidate);
 }
@@ -146,6 +146,40 @@ describe("recovering uncertain writes in the twin", () => {
         expect(writes()).toHaveLength(1);
         expect((await ws.apply(plan, { budget: 1, lag, journal })).results[0]).toMatchObject({ status: "reconcile", candidate: foreign });
         expect(posts).toBe(1);
+    });
+
+    it("never resends a create with a candidate after a re-plan counts the candidate as existing", async () => {
+        const { local, ws, writes } = twin(timeoutAfterCommit("clients.create"));
+        const changes = [{ action: "clients.create", key: "acme", body: { name: "Acme" } }] as const;
+        const journal = new MemoryPlanJournal();
+        const first = await ws.apply(await ws.plan(changes), { budget: 1, lag, journal });
+        const landed = String(local.state.clients.find((row) => row.name === "Acme")!.id);
+        expect(first.results[0]).toMatchObject({ status: "reconcile", candidate: landed });
+        const replanned = await ws.plan(changes);
+        expect(replanned.items[0]!.existing).toEqual([landed]);
+        const again = await ws.apply(replanned, { budget: 1, lag, journal });
+        expect(again.results[0]).toMatchObject({ status: "reconcile", candidate: landed, record: { state: "reconcile", candidate: landed } });
+        expect(writes()).toHaveLength(1);
+        expect(named(local.state.clients, "Acme")).toBe(1);
+        // Rejecting the candidate is the caller's decision that this create did not land; only then may it be sent.
+        await resolveMutation(journal, again.results[0]!.journalKey, again.results[0]!.record!, { outcome: "not-applied" });
+        expect(await journal.read(again.results[0]!.journalKey)).toMatchObject({ state: "failed" });
+    });
+
+    it("reads a re-planned uncertain create back against the snapshot taken when it was reserved", async () => {
+        const { local, ws, writes } = twin(timeoutAfterCommit("clients.create"));
+        const changes = [{ action: "clients.create", key: "acme", body: { name: "Acme" } }] as const;
+        const journal = new MemoryPlanJournal();
+        const first = await ws.apply(await ws.plan(changes), { budget: 1, lag, journal, readBack: false });
+        expect(first.results[0]).toMatchObject({ status: "reconcile", record: { baseline: [] } });
+        expect(first.results[0]!.candidate).toBeUndefined();
+        const landed = String(local.state.clients.find((row) => row.name === "Acme")!.id);
+        // The new plan counts our own record as existing; against it alone the search would come back
+        // empty and the create would be sent again.
+        const replanned = await ws.plan(changes);
+        expect(replanned.items[0]!.existing).toEqual([landed]);
+        expect((await ws.apply(replanned, { budget: 1, lag, journal })).results[0]).toMatchObject({ status: "reconcile", candidate: landed });
+        expect(writes()).toHaveLength(1);
     });
 
     it("sends a create once more only after a settled search confirms the first attempt is absent", async () => {

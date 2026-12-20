@@ -94,7 +94,7 @@ Scope a journal to one principal. Keys are hashed with workspace ID and optional
 
 A reservation is saved before dispatch. A crash or uncertain response leaves a `pending` or `reconcile` record. The SDK does not repeat that create. Confirm that no sender is still active. A pending record keeps its reservation time: its worker sends only within the 30 s write deadline of it, so `ws.apply(plan, { recoverPending: true })` reads back a pending item only once it is older than that deadline plus the 5 s lag wait. Check Clockify against the original request and resolve only if the outcome can be established.
 
-Read-back never adopts a record for an uncertain create, because Clockify cannot show whether this create or another client made an identical record. When a settled search finds exactly one new match, the item stays `reconcile` and `row.candidate` names that record. Adopt it only if you know it is yours:
+Read-back never adopts a record for an uncertain create, because Clockify cannot show whether this create or another client made an identical record. When a settled search finds exactly one new match, the item stays `reconcile`, the journal keeps the match, and `row.candidate` names that record. The create is never sent again, by this plan or a new one, until you adopt the candidate (`applied`) or reject it (`not-applied`). Adopt it only if you know it is yours:
 
 ```ts
 import { resolveMutation } from "@apet97/clockify115-sdk/plan";

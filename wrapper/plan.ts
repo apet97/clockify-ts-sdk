@@ -61,7 +61,9 @@ export interface PlanProgress {
     /**
      * For an uncertain create: the one new record that matches it. Clockify cannot show whether this
      * create or another client made it, so the item stays reconcile. If it is yours, pass it to
-     * `resolveMutation(journal, journalKey, record, { outcome: "applied", entityId: candidate })`.
+     * `resolveMutation(journal, journalKey, record, { outcome: "applied", entityId: candidate })`; if
+     * not, reject it with `{ outcome: "not-applied" }`. The journal keeps the candidate, and the create
+     * is never sent again, even by a new plan, until one of the two is recorded.
      */
     readonly candidate?: PlanEntityId;
 }
