@@ -464,6 +464,286 @@
             ]
           }
         ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createWorkspaceCustomField.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/4"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

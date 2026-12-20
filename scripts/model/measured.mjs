@@ -66,6 +66,23 @@ export const writeState=state=>WRITE_STATES.find(([test])=>test(state ?? {}));
 const INPUT_STATEMENT="A write whose input is the named limit case was answered with this status and code.";
 const INPUT_MESSAGE="A write whose input is the named limit case was answered with this message.";
 
+// Write refusals measured by scripts/live/write-errors-probe.mjs name their case in state.probe (and the field or path
+// parameter in state.field). Each case has one fixed sentence for the outcome and one for the message.
+const PROBES={
+    "empty-body":"A write whose body is an empty JSON object",
+    "omitted-field":"A write whose body leaves out the named field",
+    "missing-id":"A write whose named path ID is well-formed but names no record",
+    "malformed-id":"A write whose named path ID is not 24 hexadecimal characters",
+    "unknown-reference":"A write whose body names, in the named field, a well-formed ID of no record",
+    "archived-reference":"A write that names an archived record in the named field",
+    "duplicate":"A write that repeats another record's value in the named field",
+    "role":"The owner's valid write sent with this role's API key",
+    "role-missing-id":"A write sent with this role's API key for a well-formed path ID that names no record",
+    "active-record":"A delete of a record that is still active",
+};
+export const probeStatements=Object.freeze(Object.fromEntries(Object.entries(PROBES).map(([k,v])=>[k,
+    [v+" was answered with this status and code.",v+" was answered with this message."]])));
+
 function cited(corpus,c,purpose) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
     if(c.label!=="observed" || c.conflict || c.evidence.length!==1 || c.evidence[0].kind!=="recording")fail("unsupported measured evidence");
@@ -87,9 +104,16 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
     if(!equal(contextOf(obs),c.context))fail("unverified context");
     const state=c.context.state ?? {};
-    const write=writeState(state);
+    if(typeof state.probe==="string") {
+        if(!Object.hasOwn(probeStatements,state.probe))fail("unknown probe");
+        const body=obs.row.request?.body;
+        if(state.probe==="omitted-field" && (typeof state.field!=="string" || Object.hasOwn(body ?? {},state.field)))fail("the cited request sends the omitted field");
+        if(state.probe==="empty-body" && !equal(body,{}))fail("the cited request body is not empty");
+        if(state.probe.startsWith("role") && obs.row.role==="owner")fail("an owner row cannot decide a role probe");
+    }
+    const write=typeof state.probe==="string"?undefined:writeState(state);
     if(write && !write[3](obs.row,state))fail("the cited request does not have the stated cause");
-    const [statement,message]=c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
+    const [statement,message]=typeof state.probe==="string"?probeStatements[state.probe]:c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
         typeof state.input==="string"?[INPUT_STATEMENT,INPUT_MESSAGE]:
         typeof state.invalid==="string"?[INVALID_STATEMENT,INVALID_MESSAGE]:
         write?write.slice(1,3):typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:

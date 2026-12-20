@@ -1,0 +1,3438 @@
+{
+ "description": "Answers to refused and allowed writes (approvals): an empty body, each required field left out, a well-formed ID that names no record and a malformed ID in the path, an unknown or archived record named in the body, a duplicate name, and the valid write sent with the admin, project manager, team manager and member API keys (rows marked role), recorded on developer.clockify.me. Every record made was removed again, except approval request history.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T23:26:40.785Z",
+ "producer": "scripts/live/write-errors-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "activeBillableHours": true,
+   "adminOnlyPages": [],
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "auditLogSettings": {
+    "auditEnabled": false,
+    "clientAuditing": false,
+    "clientStartedRecording": null,
+    "expensesAuditing": false,
+    "expensesStartedRecording": null,
+    "projectAuditing": false,
+    "projectStartedRecording": null,
+    "tagAuditing": false,
+    "tagStartedRecording": null,
+    "timeEntryAuditing": false,
+    "timeEntryStartedRecording": null
+   },
+   "automaticLock": null,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "canManagerEditUsersTime": false,
+   "canManagerLaunchKiosk": false,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "companyAddress": "",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "decimalFormat": false,
+   "defaultBillableProjects": true,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE",
+    "whoCanCreateTasks": "EVERYONE"
+   },
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "expensesEnabled": true,
+   "favoriteEntriesEnabled": false,
+   "forceDescription": false,
+   "forceProjects": true,
+   "forceTags": false,
+   "forceTasks": false,
+   "highResolutionScreenshots": false,
+   "invoicingEnabled": true,
+   "isCostRateActive": true,
+   "isProjectPublicByDefault": true,
+   "kioskAuthType": null,
+   "kioskAutologinEnabled": false,
+   "kioskEnabled": false,
+   "kioskPhotoCaptureEnabled": false,
+   "kioskProjectsAndTasksEnabled": false,
+   "locationsEnabled": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsCreateTag": false,
+   "onlyAdminsCreateTask": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "onlyAdminsSeeDashboard": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "overtimeCalculationPeriod": "DAILY",
+   "projectFavorites": true,
+   "projectGroupingLabel": "CLIENT",
+   "projectLabel": "project",
+   "projectPickerSpecialFilter": false,
+   "round": {
+    "minutes": "15",
+    "round": "Round to nearest"
+   },
+   "schedulingEnabled": true,
+   "schedulingSettings": {
+    "canSeeBillableAndCostAmount": false,
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS"
+   },
+   "screenshotsEnabled": false,
+   "taskBillableEnabled": false,
+   "taskLabel": "task",
+   "taskRateEnabled": false,
+   "timeApprovalEnabled": true,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "timeRoundingInReports": false,
+   "timeTrackingMode": "DEFAULT",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "trackTimeDownToSecond": true,
+   "weekStart": "MONDAY",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "workingDays": [
+    "FRIDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY",
+    "WEDNESDAY"
+   ]
+  }
+ },
+ "workspaceSettings": {
+  "before": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "after": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "unchanged": true,
+  "changed": []
+ },
+ "rows": [
+  {
+   "case": "empty-body.submitApprovalRequest",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequest.sample2",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequest.sample3",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequest.sample4",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequest.sample5",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequest",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequest.sample2",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequest.sample3",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequest.sample4",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequest.sample5",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequest",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequest.sample2",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequest.sample3",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequest.sample4",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequest.sample5",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequest",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequest.sample2",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequest.sample3",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequest.sample4",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequest.sample5",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequest",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequest.sample2",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequest.sample3",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequest.sample4",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequest.sample5",
+   "operationId": "submitApprovalRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprrovalRequest_1",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprrovalRequest_1.sample2",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprrovalRequest_1.sample3",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprrovalRequest_1.sample4",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprrovalRequest_1.sample5",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprrovalRequest_1",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprrovalRequest_1.sample2",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprrovalRequest_1.sample3",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprrovalRequest_1.sample4",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprrovalRequest_1.sample5",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprrovalRequest_1",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprrovalRequest_1.sample2",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprrovalRequest_1.sample3",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprrovalRequest_1.sample4",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprrovalRequest_1.sample5",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprrovalRequest_1",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprrovalRequest_1.sample2",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprrovalRequest_1.sample3",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprrovalRequest_1.sample4",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprrovalRequest_1.sample5",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprrovalRequest_1",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprrovalRequest_1.sample2",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprrovalRequest_1.sample3",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprrovalRequest_1.sample4",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprrovalRequest_1.sample5",
+   "operationId": "createApprrovalRequest_1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApproval",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApproval.sample2",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApproval.sample3",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApproval.sample4",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApproval.sample5",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApproval",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApproval.sample2",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApproval.sample3",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApproval.sample4",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApproval.sample5",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApproval",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApproval.sample2",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApproval.sample3",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApproval.sample4",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApproval.sample5",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApproval",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApproval.sample2",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApproval.sample3",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApproval.sample4",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApproval.sample5",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApproval",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApproval.sample2",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApproval.sample3",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApproval.sample4",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApproval.sample5",
+   "operationId": "resubmitEntriesForApproval",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequestForUser",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequestForUser.sample2",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequestForUser.sample3",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequestForUser.sample4",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.submitApprovalRequestForUser.sample5",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequestForUser",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequestForUser.sample2",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequestForUser.sample3",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequestForUser.sample4",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.submitApprovalRequestForUser.sample5",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequestForUser",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequestForUser.sample2",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequestForUser.sample3",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequestForUser.sample4",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.submitApprovalRequestForUser.sample5",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequestForUser",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequestForUser.sample2",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequestForUser.sample3",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequestForUser.sample4",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.submitApprovalRequestForUser.sample5",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequestForUser",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequestForUser.sample2",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequestForUser.sample3",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequestForUser.sample4",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.submitApprovalRequestForUser.sample5",
+   "operationId": "submitApprovalRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApprovalForUser",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApprovalForUser.sample2",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApprovalForUser.sample3",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApprovalForUser.sample4",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.resubmitEntriesForApprovalForUser.sample5",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApprovalForUser",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApprovalForUser.sample2",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApprovalForUser.sample3",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApprovalForUser.sample4",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.resubmitEntriesForApprovalForUser.sample5",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApprovalForUser",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApprovalForUser.sample2",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApprovalForUser.sample3",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApprovalForUser.sample4",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.resubmitEntriesForApprovalForUser.sample5",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApprovalForUser",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApprovalForUser.sample2",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApprovalForUser.sample3",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApprovalForUser.sample4",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.resubmitEntriesForApprovalForUser.sample5",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApprovalForUser",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApprovalForUser.sample2",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApprovalForUser.sample3",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApprovalForUser.sample4",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.resubmitEntriesForApprovalForUser.sample5",
+   "operationId": "resubmitEntriesForApprovalForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprovalForOtherWithType",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprovalForOtherWithType.sample2",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprovalForOtherWithType.sample3",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprovalForOtherWithType.sample4",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createApprovalForOtherWithType.sample5",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprovalForOtherWithType",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprovalForOtherWithType.sample2",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprovalForOtherWithType.sample3",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprovalForOtherWithType.sample4",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createApprovalForOtherWithType.sample5",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprovalForOtherWithType",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprovalForOtherWithType.sample2",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprovalForOtherWithType.sample3",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprovalForOtherWithType.sample4",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createApprovalForOtherWithType.sample5",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprovalForOtherWithType",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprovalForOtherWithType.sample2",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprovalForOtherWithType.sample3",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprovalForOtherWithType.sample4",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createApprovalForOtherWithType.sample5",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprovalForOtherWithType",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprovalForOtherWithType.sample2",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprovalForOtherWithType.sample3",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprovalForOtherWithType.sample4",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createApprovalForOtherWithType.sample5",
+   "operationId": "createApprovalForOtherWithType",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/TIMESHEET",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "The periodStart parameter is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateApprovalRequest",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateApprovalRequest.sample2",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateApprovalRequest.sample3",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateApprovalRequest.sample4",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateApprovalRequest.sample5",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateApprovalRequest",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateApprovalRequest.sample2",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateApprovalRequest.sample3",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateApprovalRequest.sample4",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateApprovalRequest.sample5",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateApprovalRequest",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateApprovalRequest.sample2",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateApprovalRequest.sample3",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateApprovalRequest.sample4",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateApprovalRequest.sample5",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateApprovalRequest",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateApprovalRequest.sample2",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateApprovalRequest.sample3",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateApprovalRequest.sample4",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateApprovalRequest.sample5",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateApprovalRequest",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateApprovalRequest.sample2",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateApprovalRequest.sample3",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateApprovalRequest.sample4",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateApprovalRequest.sample5",
+   "operationId": "updateApprovalRequest",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests/000000000000000000000003",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [state]. This field can't be empty and can't be null. Make sure that every value representing: [state] must be from the following set: WITHDRAWN_SUBMISSION, WITHDRAWN_APPROVAL, REJECTED, APPROVED, PENDING."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  }
+ ]
+}

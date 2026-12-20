@@ -242,6 +242,306 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/40"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWebhook.missing-id-webhookId.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Webhook doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/40"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWebhook.missing-id-webhookId-admin.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Webhook doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWebhook.missing-id-webhookId-project_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/43"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWebhook.missing-id-webhookId-team_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/43"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/44"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWebhook.missing-id-webhookId-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWebhook.missing-id-webhookId-member.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "webhookId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-config.json#rows/44"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

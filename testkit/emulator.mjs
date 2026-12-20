@@ -12,6 +12,7 @@ import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
+import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { reportRefusal } from "./emulator-reports.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
@@ -182,6 +183,14 @@ function writeRefusal(route, body, seed, role) {
         if (tags.some(tag => tag.archived === true)) return first(refused("You can not create entities for archived tag"));
     }
     return undefined;
+}
+
+function emptyBodyRefusal(route, body, seed) {
+    const answer = EMPTY_BODY_REFUSALS[route.action];
+    if (!answer || !body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return undefined;
+    const held = Object.keys(route.params).filter(key => Object.hasOwn(heldTables, key));
+    if (held.some(key => !seed[heldTables[key]].some(row => row.id === route.params[key]))) return undefined;
+    return json(answer.status, { code: answer.code, message: answer.message }, {}, "observed");
 }
 
 class ConnectionClosed extends TypeError {
@@ -552,6 +561,11 @@ export function createClockifyEmulator(options = {}, addon) {
             (owner ? replaceRefusal(route, request.body, seed) : undefined) ?? measuredWrite :
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
+        // Measured with the owner's API key (spec/evidence/recordings/write-errors-*.json): a write whose body is an empty
+        // object is refused this way, for a record the caller can see.
+        const refusedEmpty = (prediction.http === null || prediction.http < 400) && role === "owner" &&
+            emptyBodyRefusal(route, request.body, seed);
+        if (refusedEmpty) return finish(budget.allow() ? refusedEmpty : quota(), prediction);
         const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
             request.body?.[rule.field] !== rule.equals);
         // Owner-stated, not measured: the refusal stands, its status and text are unknown (rule.refusal).

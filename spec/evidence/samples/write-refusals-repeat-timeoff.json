@@ -1,0 +1,6063 @@
+{
+ "description": "Answers to refused and allowed writes (timeoff): an empty body, each required field left out, a well-formed ID that names no record and a malformed ID in the path, an unknown or archived record named in the body, a duplicate name, and the valid write sent with the admin, project manager, team manager and member API keys (rows marked role), recorded on developer.clockify.me. Every record made was removed again, except approval request history.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T23:27:14.134Z",
+ "producer": "scripts/live/write-errors-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "activeBillableHours": true,
+   "adminOnlyPages": [],
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "auditLogSettings": {
+    "auditEnabled": false,
+    "clientAuditing": false,
+    "clientStartedRecording": null,
+    "expensesAuditing": false,
+    "expensesStartedRecording": null,
+    "projectAuditing": false,
+    "projectStartedRecording": null,
+    "tagAuditing": false,
+    "tagStartedRecording": null,
+    "timeEntryAuditing": false,
+    "timeEntryStartedRecording": null
+   },
+   "automaticLock": null,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "canManagerEditUsersTime": false,
+   "canManagerLaunchKiosk": false,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "companyAddress": "",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "decimalFormat": false,
+   "defaultBillableProjects": true,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE",
+    "whoCanCreateTasks": "EVERYONE"
+   },
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "expensesEnabled": true,
+   "favoriteEntriesEnabled": false,
+   "forceDescription": false,
+   "forceProjects": true,
+   "forceTags": false,
+   "forceTasks": false,
+   "highResolutionScreenshots": false,
+   "invoicingEnabled": true,
+   "isCostRateActive": true,
+   "isProjectPublicByDefault": true,
+   "kioskAuthType": null,
+   "kioskAutologinEnabled": false,
+   "kioskEnabled": false,
+   "kioskPhotoCaptureEnabled": false,
+   "kioskProjectsAndTasksEnabled": false,
+   "locationsEnabled": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsCreateTag": false,
+   "onlyAdminsCreateTask": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "onlyAdminsSeeDashboard": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "overtimeCalculationPeriod": "DAILY",
+   "projectFavorites": true,
+   "projectGroupingLabel": "CLIENT",
+   "projectLabel": "project",
+   "projectPickerSpecialFilter": false,
+   "round": {
+    "minutes": "15",
+    "round": "Round to nearest"
+   },
+   "schedulingEnabled": true,
+   "schedulingSettings": {
+    "canSeeBillableAndCostAmount": false,
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS"
+   },
+   "screenshotsEnabled": false,
+   "taskBillableEnabled": false,
+   "taskLabel": "task",
+   "taskRateEnabled": false,
+   "timeApprovalEnabled": true,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "timeRoundingInReports": false,
+   "timeTrackingMode": "DEFAULT",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "trackTimeDownToSecond": true,
+   "weekStart": "MONDAY",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "workingDays": [
+    "FRIDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY",
+    "WEDNESDAY"
+   ]
+  }
+ },
+ "workspaceSettings": {
+  "before": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "after": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "unchanged": true,
+  "changed": []
+ },
+ "rows": [
+  {
+   "case": "empty-body.createTimeOffPolicy",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffPolicy.sample2",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffPolicy.sample3",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffPolicy.sample4",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffPolicy.sample5",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffPolicy",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffPolicy.sample2",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffPolicy.sample3",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffPolicy.sample4",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffPolicy.sample5",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffPolicy",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffPolicy.sample2",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffPolicy.sample3",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffPolicy.sample4",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffPolicy.sample5",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffPolicy",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffPolicy.sample2",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffPolicy.sample3",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffPolicy.sample4",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffPolicy.sample5",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffPolicy",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffPolicy.sample2",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffPolicy.sample3",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffPolicy.sample4",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffPolicy.sample5",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateTimeOffPolicy",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateTimeOffPolicy.sample2",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateTimeOffPolicy.sample3",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateTimeOffPolicy.sample4",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateTimeOffPolicy.sample5",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateTimeOffPolicy",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateTimeOffPolicy.sample2",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateTimeOffPolicy.sample3",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateTimeOffPolicy.sample4",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateTimeOffPolicy.sample5",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateTimeOffPolicy",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateTimeOffPolicy.sample2",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateTimeOffPolicy.sample3",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateTimeOffPolicy.sample4",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateTimeOffPolicy.sample5",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateTimeOffPolicy",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateTimeOffPolicy.sample2",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateTimeOffPolicy.sample3",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateTimeOffPolicy.sample4",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateTimeOffPolicy.sample5",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateTimeOffPolicy",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateTimeOffPolicy.sample2",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateTimeOffPolicy.sample3",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateTimeOffPolicy.sample4",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateTimeOffPolicy.sample5",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffPolicyStatus",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffPolicyStatus.sample2",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffPolicyStatus.sample3",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffPolicyStatus.sample4",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffPolicyStatus.sample5",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffPolicyStatus",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffPolicyStatus.sample2",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffPolicyStatus.sample3",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffPolicyStatus.sample4",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffPolicyStatus.sample5",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffPolicyStatus",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffPolicyStatus.sample2",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffPolicyStatus.sample3",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffPolicyStatus.sample4",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffPolicyStatus.sample5",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffPolicyStatus",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffPolicyStatus.sample2",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffPolicyStatus.sample3",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffPolicyStatus.sample4",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffPolicyStatus.sample5",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffPolicyStatus",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffPolicyStatus.sample2",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffPolicyStatus.sample3",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffPolicyStatus.sample4",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffPolicyStatus.sample5",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequest",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequest.sample2",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequest.sample3",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequest.sample4",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequest.sample5",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequest",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequest.sample2",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequest.sample3",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequest.sample4",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequest.sample5",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequest",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequest.sample2",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequest.sample3",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequest.sample4",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequest.sample5",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequest",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequest.sample2",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequest.sample3",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequest.sample4",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequest.sample5",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequest",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequest.sample2",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequest.sample3",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequest.sample4",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequest.sample5",
+   "operationId": "createTimeOffRequest",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequestForUser",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequestForUser.sample2",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequestForUser.sample3",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequestForUser.sample4",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createTimeOffRequestForUser.sample5",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequestForUser",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequestForUser.sample2",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequestForUser.sample3",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequestForUser.sample4",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createTimeOffRequestForUser.sample5",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequestForUser",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequestForUser.sample2",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequestForUser.sample3",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequestForUser.sample4",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createTimeOffRequestForUser.sample5",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequestForUser",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequestForUser.sample2",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequestForUser.sample3",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequestForUser.sample4",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createTimeOffRequestForUser.sample5",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequestForUser",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequestForUser.sample2",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequestForUser.sample3",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequestForUser.sample4",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createTimeOffRequestForUser.sample5",
+   "operationId": "createTimeOffRequestForUser",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/users/000000000000000000000003/requests",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffRequestStatus",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffRequestStatus.sample2",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffRequestStatus.sample3",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffRequestStatus.sample4",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeTimeOffRequestStatus.sample5",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffRequestStatus",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffRequestStatus.sample2",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffRequestStatus.sample3",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffRequestStatus.sample4",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeTimeOffRequestStatus.sample5",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffRequestStatus",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffRequestStatus.sample2",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffRequestStatus.sample3",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffRequestStatus.sample4",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeTimeOffRequestStatus.sample5",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffRequestStatus",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffRequestStatus.sample2",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffRequestStatus.sample3",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffRequestStatus.sample4",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeTimeOffRequestStatus.sample5",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffRequestStatus",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffRequestStatus.sample2",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffRequestStatus.sample3",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffRequestStatus.sample4",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeTimeOffRequestStatus.sample5",
+   "operationId": "changeTimeOffRequestStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000002/requests/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'You entered invalid value for enum type.'. Value must be from the following set: [APPROVED, REJECTED]"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffRequest",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffRequest.sample2",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffRequest.sample3",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffRequest.sample4",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffRequest.sample5",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffRequest",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffRequest.sample2",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffRequest.sample3",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffRequest.sample4",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffRequest.sample5",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffRequest",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffRequest.sample2",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffRequest.sample3",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffRequest.sample4",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffRequest.sample5",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffRequest",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffRequest.sample2",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffRequest.sample3",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffRequest.sample4",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffRequest.sample5",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffRequest",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffRequest.sample2",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffRequest.sample3",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffRequest.sample4",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffRequest.sample5",
+   "operationId": "deleteTimeOffRequest",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "empty-body.createBalanceAssignment",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createBalanceAssignment.sample2",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createBalanceAssignment.sample3",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createBalanceAssignment.sample4",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createBalanceAssignment.sample5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createBalanceAssignment",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createBalanceAssignment.sample2",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createBalanceAssignment.sample3",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createBalanceAssignment.sample4",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createBalanceAssignment.sample5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createBalanceAssignment",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createBalanceAssignment.sample2",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createBalanceAssignment.sample3",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createBalanceAssignment.sample4",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createBalanceAssignment.sample5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createBalanceAssignment",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createBalanceAssignment.sample2",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createBalanceAssignment.sample3",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createBalanceAssignment.sample4",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createBalanceAssignment.sample5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createBalanceAssignment",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createBalanceAssignment.sample2",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Balance has to be a positive value"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createBalanceAssignment.sample3",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createBalanceAssignment.sample4",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createBalanceAssignment.sample5",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.updateBalanceAssignment",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.updateBalanceAssignment.sample2",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.updateBalanceAssignment.sample3",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.updateBalanceAssignment.sample4",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.updateBalanceAssignment.sample5",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.updateBalanceAssignment",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.updateBalanceAssignment.sample2",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.updateBalanceAssignment.sample3",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.updateBalanceAssignment.sample4",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.updateBalanceAssignment.sample5",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.updateBalanceAssignment",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.updateBalanceAssignment.sample2",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.updateBalanceAssignment.sample3",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.updateBalanceAssignment.sample4",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.updateBalanceAssignment.sample5",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.updateBalanceAssignment",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.updateBalanceAssignment.sample2",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.updateBalanceAssignment.sample3",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.updateBalanceAssignment.sample4",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.updateBalanceAssignment.sample5",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.updateBalanceAssignment",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.updateBalanceAssignment.sample2",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.updateBalanceAssignment.sample3",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.updateBalanceAssignment.sample4",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.updateBalanceAssignment.sample5",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "balanceChange": 1,
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.deleteBalanceAssignment",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.deleteBalanceAssignment.sample2",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.deleteBalanceAssignment.sample3",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.deleteBalanceAssignment.sample4",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.deleteBalanceAssignment.sample5",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.deleteBalanceAssignment",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.deleteBalanceAssignment.sample2",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.deleteBalanceAssignment.sample3",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.deleteBalanceAssignment.sample4",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.admin.deleteBalanceAssignment.sample5",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.deleteBalanceAssignment",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.deleteBalanceAssignment.sample2",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.deleteBalanceAssignment.sample3",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.deleteBalanceAssignment.sample4",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.project_manager.deleteBalanceAssignment.sample5",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.deleteBalanceAssignment",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.deleteBalanceAssignment.sample2",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.deleteBalanceAssignment.sample3",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.deleteBalanceAssignment.sample4",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.team_manager.deleteBalanceAssignment.sample5",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.deleteBalanceAssignment",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.deleteBalanceAssignment.sample2",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.deleteBalanceAssignment.sample3",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.deleteBalanceAssignment.sample4",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "missing-id.balanceAssignmentId.member.deleteBalanceAssignment.sample5",
+   "operationId": "deleteBalanceAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000005/user/000000000000000000000003/policy/000000000000000000000002",
+    "body": {
+     "note": "zz-measure"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "balanceAssignmentId"
+   }
+  },
+  {
+   "case": "empty-body.updateBalance",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateBalance.sample2",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateBalance.sample3",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateBalance.sample4",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateBalance.sample5",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateBalance",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateBalance.sample2",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateBalance.sample3",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateBalance.sample4",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateBalance.sample5",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateBalance",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateBalance.sample2",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateBalance.sample3",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateBalance.sample4",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateBalance.sample5",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateBalance",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateBalance.sample2",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateBalance.sample3",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateBalance.sample4",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateBalance.sample5",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateBalance",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateBalance.sample2",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateBalance.sample3",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateBalance.sample4",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateBalance.sample5",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffPolicy",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffPolicy.sample2",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffPolicy.sample3",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffPolicy.sample4",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.deleteTimeOffPolicy.sample5",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffPolicy",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffPolicy.sample2",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffPolicy.sample3",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffPolicy.sample4",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.admin.deleteTimeOffPolicy.sample5",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy with id: 000000000000000000000005, not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffPolicy",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffPolicy.sample2",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffPolicy.sample3",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffPolicy.sample4",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.project_manager.deleteTimeOffPolicy.sample5",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffPolicy",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffPolicy.sample2",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffPolicy.sample3",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffPolicy.sample4",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.team_manager.deleteTimeOffPolicy.sample5",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffPolicy",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffPolicy.sample2",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffPolicy.sample3",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffPolicy.sample4",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  },
+  {
+   "case": "missing-id.policyId.member.deleteTimeOffPolicy.sample5",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "policyId"
+   }
+  }
+ ]
+}

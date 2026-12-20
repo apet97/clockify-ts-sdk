@@ -206,6 +206,543 @@
             ]
           }
         ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/59"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.missing-id-categoryId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/60"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.missing-id-categoryId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.missing-id-categoryId.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Category doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/60"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.malformed-id-categoryId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "probe": "malformed-id",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/61"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.malformed-id-categoryId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.malformed-id-categoryId.outcome",
+        "statement": "A write whose named path ID is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "probe": "malformed-id",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Category doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/61"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.role-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/62"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.role-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.role-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.role-project_manager.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.role-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/64"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.role-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.role-team_manager.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/64"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.role-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/65"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.role-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.role-member.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/65"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "archiveExpenseCategory.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "archiveExpenseCategory.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/23"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

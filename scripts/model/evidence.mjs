@@ -75,7 +75,7 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.family==="pageSize")return verifyMeasuredPaging(model.corpus,op,c);
     if(c.label==="observed" && c.family==="nullability" && /\.measured-null(?:-[a-z-]+)?\./.test(c.id))return verifyMeasuredNull(model.corpus,op,c);
     if(c.label==="observed" && c.family==="repeatSafe")return verifyMeasuredRepeat(model.corpus,op,c,model);
-    if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string" || c.context.settings!==undefined || typeof c.context.state?.input==="string" || typeof c.context.state?.invalid==="string" || (c.context.state && writeState(c.context.state))))return verifyMeasuredOutcome(model.corpus,op,c);
+    if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string" || c.context.settings!==undefined || typeof c.context.state?.input==="string" || typeof c.context.state?.invalid==="string" || (c.context.state && writeState(c.context.state)) || typeof c.context.state?.probe==="string"))return verifyMeasuredOutcome(model.corpus,op,c);
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
         if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);

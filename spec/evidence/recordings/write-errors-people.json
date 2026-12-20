@@ -1,0 +1,1483 @@
+{
+ "description": "Answers to refused and allowed writes (people): an empty body, each required field left out, a well-formed ID that names no record and a malformed ID in the path, an unknown or archived record named in the body, a duplicate name, and the valid write sent with the admin, project manager, team manager and member API keys (rows marked role), recorded on developer.clockify.me. Every record made was removed again, except approval request history.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:43:21.234Z",
+ "producer": "scripts/live/write-errors-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "activeBillableHours": true,
+   "adminOnlyPages": [],
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "auditLogSettings": {
+    "auditEnabled": false,
+    "clientAuditing": false,
+    "clientStartedRecording": null,
+    "expensesAuditing": false,
+    "expensesStartedRecording": null,
+    "projectAuditing": false,
+    "projectStartedRecording": null,
+    "tagAuditing": false,
+    "tagStartedRecording": null,
+    "timeEntryAuditing": false,
+    "timeEntryStartedRecording": null
+   },
+   "automaticLock": null,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "canManagerEditUsersTime": false,
+   "canManagerLaunchKiosk": false,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "companyAddress": "",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "decimalFormat": false,
+   "defaultBillableProjects": true,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE",
+    "whoCanCreateTasks": "EVERYONE"
+   },
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "expensesEnabled": true,
+   "favoriteEntriesEnabled": false,
+   "forceDescription": false,
+   "forceProjects": true,
+   "forceTags": false,
+   "forceTasks": false,
+   "highResolutionScreenshots": false,
+   "invoicingEnabled": true,
+   "isCostRateActive": true,
+   "isProjectPublicByDefault": true,
+   "kioskAuthType": null,
+   "kioskAutologinEnabled": false,
+   "kioskEnabled": false,
+   "kioskPhotoCaptureEnabled": false,
+   "kioskProjectsAndTasksEnabled": false,
+   "locationsEnabled": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsCreateTag": false,
+   "onlyAdminsCreateTask": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "onlyAdminsSeeDashboard": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "overtimeCalculationPeriod": "DAILY",
+   "projectFavorites": true,
+   "projectGroupingLabel": "CLIENT",
+   "projectLabel": "project",
+   "projectPickerSpecialFilter": false,
+   "round": {
+    "minutes": "15",
+    "round": "Round to nearest"
+   },
+   "schedulingEnabled": true,
+   "schedulingSettings": {
+    "canSeeBillableAndCostAmount": false,
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS"
+   },
+   "screenshotsEnabled": false,
+   "taskBillableEnabled": false,
+   "taskLabel": "task",
+   "taskRateEnabled": false,
+   "timeApprovalEnabled": true,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "timeRoundingInReports": false,
+   "timeTrackingMode": "DEFAULT",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "trackTimeDownToSecond": true,
+   "weekStart": "MONDAY",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "workingDays": [
+    "FRIDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY",
+    "WEDNESDAY"
+   ]
+  }
+ },
+ "workspaceSettings": {
+  "before": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "after": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "unchanged": true,
+  "changed": []
+ },
+ "rows": [
+  {
+   "case": "empty-body.addNewGroup",
+   "operationId": "addNewGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addNewGroup",
+   "operationId": "addNewGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addNewGroup",
+   "operationId": "addNewGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addNewGroup",
+   "operationId": "addNewGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addNewGroup",
+   "operationId": "addNewGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateGroup",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateGroup",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateGroup",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateGroup",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateGroup",
+   "operationId": "updateGroup",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User group name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addUsersToGroup",
+   "operationId": "addUsersToGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000003/users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Some users do not belong to workspace with id 000000000000000000000001"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addUsersToGroup",
+   "operationId": "addUsersToGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000003/users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Some users do not belong to workspace with id 000000000000000000000001"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addUsersToGroup",
+   "operationId": "addUsersToGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000003/users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addUsersToGroup",
+   "operationId": "addUsersToGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000003/users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addUsersToGroup",
+   "operationId": "addUsersToGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000003/users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.groupId.removeUserFromGroup",
+   "operationId": "removeUserFromGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004/users/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "User group doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.admin.removeUserFromGroup",
+   "operationId": "removeUserFromGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004/users/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "User group doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.project_manager.removeUserFromGroup",
+   "operationId": "removeUserFromGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004/users/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.team_manager.removeUserFromGroup",
+   "operationId": "removeUserFromGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004/users/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.member.removeUserFromGroup",
+   "operationId": "removeUserFromGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004/users/000000000000000000000005"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.deleteGroup",
+   "operationId": "deleteGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "User group doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.admin.deleteGroup",
+   "operationId": "deleteGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "User group doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.project_manager.deleteGroup",
+   "operationId": "deleteGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.team_manager.deleteGroup",
+   "operationId": "deleteGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "missing-id.groupId.member.deleteGroup",
+   "operationId": "deleteGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "groupId"
+   }
+  },
+  {
+   "case": "empty-body.updateUserStatus",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, INACTIVE."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateUserStatus",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, INACTIVE."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateUserStatus",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, INACTIVE."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateUserStatus",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, INACTIVE."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateUserStatus",
+   "operationId": "updateUserStatus",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, INACTIVE."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.userId.removeMember",
+   "operationId": "removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.admin.removeMember",
+   "operationId": "removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.project_manager.removeMember",
+   "operationId": "removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.team_manager.removeMember",
+   "operationId": "removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.member.removeMember",
+   "operationId": "removeMember",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "empty-body.updateUserCostRate",
+   "operationId": "updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateUserCostRate",
+   "operationId": "updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateUserCostRate",
+   "operationId": "updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateUserCostRate",
+   "operationId": "updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateUserCostRate",
+   "operationId": "updateUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/cost-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateUserHourlyRate",
+   "operationId": "updateUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateUserHourlyRate",
+   "operationId": "updateUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateUserHourlyRate",
+   "operationId": "updateUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateUserHourlyRate",
+   "operationId": "updateUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateUserHourlyRate",
+   "operationId": "updateUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/hourly-rate",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.giveUserManagerRole",
+   "operationId": "giveUserManagerRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.giveUserManagerRole",
+   "operationId": "giveUserManagerRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.giveUserManagerRole",
+   "operationId": "giveUserManagerRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.giveUserManagerRole",
+   "operationId": "giveUserManagerRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Entity id must be present"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.giveUserManagerRole",
+   "operationId": "giveUserManagerRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Entity id must be present"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.removeUserManagerRole",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.removeUserManagerRole",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Entity id must be present"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.removeUserManagerRole",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.removeUserManagerRole",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.removeUserManagerRole",
+   "operationId": "removeUserManagerRole",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000005/roles",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Entity id must be present"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.userId.updateMemberProfile",
+   "operationId": "updateMemberProfile",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.admin.updateMemberProfile",
+   "operationId": "updateMemberProfile",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.project_manager.updateMemberProfile",
+   "operationId": "updateMemberProfile",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.team_manager.updateMemberProfile",
+   "operationId": "updateMemberProfile",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "missing-id.userId.member.updateMemberProfile",
+   "operationId": "updateMemberProfile",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/member-profile/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "userId"
+   }
+  },
+  {
+   "case": "empty-body.addLimitedUsersWithInfo",
+   "operationId": "addLimitedUsersWithInfo",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/limited-users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/limited-users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addLimitedUsersWithInfo",
+   "operationId": "addLimitedUsersWithInfo",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/limited-users",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/limited-users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addLimitedUsersWithInfo",
+   "operationId": "addLimitedUsersWithInfo",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/limited-users",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/limited-users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addLimitedUsersWithInfo",
+   "operationId": "addLimitedUsersWithInfo",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/limited-users",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/limited-users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addLimitedUsersWithInfo",
+   "operationId": "addLimitedUsersWithInfo",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/limited-users",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/limited-users",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateUserCustomFieldValue",
+   "operationId": "updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000006/custom-field/000000000000000000000007/value",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateUserCustomFieldValue",
+   "operationId": "updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "status": 201,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000006/custom-field/000000000000000000000007/value",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateUserCustomFieldValue",
+   "operationId": "updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000006/custom-field/000000000000000000000007/value",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateUserCustomFieldValue",
+   "operationId": "updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000006/custom-field/000000000000000000000007/value",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateUserCustomFieldValue",
+   "operationId": "updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000006/custom-field/000000000000000000000007/value",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  }
+ ]
+}

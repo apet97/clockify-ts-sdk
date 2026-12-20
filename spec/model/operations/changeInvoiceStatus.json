@@ -392,6 +392,286 @@
             ]
           }
         ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/39"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
