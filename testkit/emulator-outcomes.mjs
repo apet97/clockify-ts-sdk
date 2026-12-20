@@ -175,6 +175,9 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
     } else if (entity === "invoices" || entity === "invoicePayments") {
         const invoice = find(state.invoices, params.invoiceId);
         if (invoice?.status) facts.invoiceStatus = invoice.status;
+    } else if (/^workspaces\.updateUser(Hourly|Cost)Rate$/.test(action) &&
+        workspace?.memberships?.some(row => row.userId === params.userId)) {
+        facts.subject = self(params.userId);
     }
     return facts;
 }

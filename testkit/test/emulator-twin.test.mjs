@@ -255,3 +255,19 @@ test("change lists answer an untracked type only for a window that ends before t
     const unknown = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)).replace("CUSTOM_FIELDS", "WIDGETS"));
     assert.notEqual(unknown.status, 200);
 });
+
+test("an administrator's rate writes update the workspace or one member and reply with the workspace", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const member = { userId: e.userId, hourlyRate: null, costRate: null, membershipStatus: "ACTIVE" };
+    e.workspace.memberships.push(member);
+    const billable = await call(e, "/hourly-rate", "PUT", { amount: 1234, currency: e.workspace.hourlyRate.currency });
+    assert.equal(billable.status, 200);
+    const workspace = await billable.json();
+    assert.equal(workspace.hourlyRate.amount, 1234);
+    assert.deepEqual(workspace.currencies, []);
+    const cost = await call(e, "/users/" + member.userId + "/cost-rate", "PUT", { amount: 500 });
+    assert.equal(cost.status, 200);
+    const updated = (await cost.json()).memberships.find(row => row.userId === member.userId);
+    assert.deepEqual(updated.costRate, { amount: 500, currency: workspace.hourlyRate.currency });
+    assert.equal((await call(e, "/users/" + "f".repeat(24) + "/cost-rate", "PUT", { amount: 500 })).status, 501);
+});

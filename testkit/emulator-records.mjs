@@ -519,6 +519,26 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
                 ...(billable && { hourlyRate: null }) })) };
         }
+        case "workspaces.updateBillableRate":
+        case "workspaces.updateCostRate":
+        case "workspaces.updateUserHourlyRate":
+        case "workspaces.updateUserCostRate": {
+            // An administrator sets the workspace or one member's rate; the reply is the whole workspace.
+            const field = /HourlyRate$|BillableRate$/.test(action) ? "hourlyRate" : "costRate";
+            const currency = workspace.hourlyRate?.currency ?? workspace.costRate?.currency;
+            if (!administers(ctx.role) || !Number.isSafeInteger(body?.amount) || body.amount < 0 || !currency ||
+                (body.currency !== undefined && body.currency !== currency)) return;
+            const member = params.userId === undefined ? undefined :
+                workspace.memberships?.find(row => row.userId === params.userId);
+            if (params.userId !== undefined && !member) return;
+            return () => {
+                const rate = { amount: body.amount, currency };
+                if (member) member[field] = rate;
+                else workspace[field] = rate;
+                // Rate replies list no currencies, unlike a workspace read.
+                return { ...workspace, currencies: [] };
+            };
+        }
         case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId, modeled);
         case "holidays.list": return page(state.holidays);
         case "timeOffPolicies.list": {
