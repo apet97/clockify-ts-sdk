@@ -150,6 +150,201 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateHoliday.input-name-length-101.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.input-name-length-101.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateHoliday.input-name-length-101.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "length must be between 2 and 50"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.input-name-length-50.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-50"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.input-name-length-51.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-51"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/56"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.input-name-length-51.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateHoliday.input-name-length-51.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-51"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "length must be between 2 and 50"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/56"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.input-name-length-1.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-1"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/57"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateHoliday.input-name-length-1.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateHoliday.input-name-length-1.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-1"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "length must be between 2 and 50"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/57"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

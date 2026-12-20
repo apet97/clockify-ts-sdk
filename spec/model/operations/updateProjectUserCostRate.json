@@ -375,6 +375,89 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateProjectUserCostRate.input-rate-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "rate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.input-rate-negative.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectUserCostRate.input-rate-negative.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "rate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount has to be a positive value."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectUserCostRate.input-rate-decimal.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "rate-decimal"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/8"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

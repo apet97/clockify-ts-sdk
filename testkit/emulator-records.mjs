@@ -194,8 +194,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         (body.archived !== undefined && typeof body.archived !== "boolean") ||
         (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
         (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status))) return;
+    // A create whose name an existing record holds in another case is accepted (input-limits.json); an update's is unmeasured.
     if (state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
-        row.name?.toLowerCase() === body.name.toLowerCase())) return;
+        (current ? row.name?.toLowerCase() === body.name.toLowerCase() : row.name === body.name))) return;
     let visibility = body.isPublic;
     if (projects && visibility === undefined) {
         visibility = current ? false : measuredProjectVisibility(source, ctx.workspace.workspaceSettings.isProjectPublicByDefault);

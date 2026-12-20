@@ -12,8 +12,9 @@ import {malformedIds} from "./recorded-path.mjs";
 //               empty body, a body without a needed field or naming an
 //               unknown, malformed or archived record, a name already taken,
 //               a delete of a record that is not archived, a timer stop
-//               with no timer running, or one workspace setting changed
-//               from the recorded baseline.
+//               with no timer running, one workspace setting changed from
+//               the recorded baseline, or a write input at or past a limit
+//               (state input names the case).
 //   redelivery  Clockify's own delivery log for webhooks whose receiver
 //               refused every attempt.
 
@@ -60,6 +61,8 @@ const WRITE_STATES=[
         "Stopping the timer while none is running was answered with this message.",row=>row.method==="PATCH"],
 ];
 export const writeState=state=>WRITE_STATES.find(([test])=>test(state ?? {}));
+const INPUT_STATEMENT="A write whose input is the named limit case was answered with this status and code.";
+const INPUT_MESSAGE="A write whose input is the named limit case was answered with this message.";
 
 function cited(corpus,c,purpose) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
@@ -85,6 +88,7 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     const write=writeState(state);
     if(write && !write[3](obs.row,state))fail("the cited request does not have the stated cause");
     const [statement,message]=c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
+        typeof state.input==="string"?[INPUT_STATEMENT,INPUT_MESSAGE]:
         write?write.slice(1,3):typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");

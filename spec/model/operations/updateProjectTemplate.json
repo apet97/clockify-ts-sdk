@@ -265,6 +265,62 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateProjectTemplate.input-template-flag-not-boolean.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "template-flag-not-boolean"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectTemplate.input-template-flag-not-boolean.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectTemplate.input-template-flag-not-boolean.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "template-flag-not-boolean"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "JSON parse error: Cannot deserialize value of type `boolean` from String \"yes\": only \"true\"/\"True\"/\"TRUE\" or \"false\"/\"False\"/\"FALSE\" recognized"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/6"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

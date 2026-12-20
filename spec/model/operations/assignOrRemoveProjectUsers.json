@@ -321,6 +321,62 @@
             ]
           }
         ]
+      },
+      {
+        "id": "assignOrRemoveProjectUsers.input-unknown-user.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "unknown-user"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "assignOrRemoveProjectUsers.input-unknown-user.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "assignOrRemoveProjectUsers.input-unknown-user.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "unknown-user"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-more.json#rows/11"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

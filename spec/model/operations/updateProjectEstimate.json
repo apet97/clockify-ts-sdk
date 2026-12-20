@@ -734,6 +734,201 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateProjectEstimate.input-budget-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "budget-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-budget-negative.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.input-budget-negative.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "budget-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount has to be a positive value."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-budget-decimal.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "budget-decimal"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-negative.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-negative.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.input-time-estimate-negative.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Estimate must be greater than 0h and less than 2,562,047,788,015,215h"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-fraction.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-fraction"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 3002
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/55"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.input-time-estimate-fraction.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateProjectEstimate.input-time-estimate-fraction.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "time-estimate-fraction"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/55"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

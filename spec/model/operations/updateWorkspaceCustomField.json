@@ -534,6 +534,62 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateWorkspaceCustomField.input-name-length-251.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-251"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/106"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWorkspaceCustomField.input-name-length-251.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateWorkspaceCustomField.input-name-length-251.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-251"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Custom field name has to be between 2 and 250 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits.json#rows/106"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

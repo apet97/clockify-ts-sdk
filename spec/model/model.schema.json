@@ -83,6 +83,7 @@
               "fieldTarget",
               "fieldType",
               "groupOnly",
+              "input",
               "invoiceStatus",
               "invoiced",
               "kiosk",
