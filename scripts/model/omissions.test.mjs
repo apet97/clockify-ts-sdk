@@ -20,10 +20,11 @@ test("null, absent and an emptied list read back as cleared", () => {
     assert.deepEqual(omissionOutcome(users(["a"]), omit, users(null)), { field: "users", onOmit: "cleared" });
 });
 
-test("a 4xx that leaves the field unchanged is a refusal; a 5xx decides nothing", () => {
+test("a 4xx that leaves the field unchanged is a refusal; a 5xx or 403 decides nothing", () => {
     const same = read({ occursAnnually: true });
     assert.deepEqual(omissionOutcome(same, write(400, {}), same), { field: "occursAnnually", onOmit: "refused" });
     assert.equal(omissionOutcome(same, write(500, {}), same), undefined);
+    assert.equal(omissionOutcome(same, write(403, {}), same), undefined);
     assert.equal(omissionOutcome(same, write(400, {}), read({ occursAnnually: false })), undefined);
 });
 

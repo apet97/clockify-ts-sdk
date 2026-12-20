@@ -1,0 +1,1097 @@
+{
+ "description": "What a PUT or PATCH update does to a field its body leaves out (scheduling, member API key): per field a read, the update without that field, a read and a restore, on developer.clockify.me. The owner made every fixture. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:44:02.535Z",
+ "producer": "scripts/live/update-omission-probe.mjs",
+ "context": {
+  "role": "member",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwfm9rq-scheduling-project",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "fixture.task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwfm9rq-task"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "fixture.group",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-clears2-member-mxwfm9rq-scheduling-member"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "fixture.assignment",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000005",
+     "projectId": "000000000000000000000002",
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-04T00:00:00Z",
+     "hoursPerDay": 3,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note",
+     "taskId": "000000000000000000000003",
+     "startTime": "10:00"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "prime",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.start",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.start",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "omitted": "start"
+   },
+   "read": "period"
+  },
+  {
+   "case": "after.start",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.start",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.end",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.end",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "omitted": "end"
+   },
+   "read": "period"
+  },
+  {
+   "case": "after.end",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.end",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.hoursPerDay",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.hoursPerDay",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "hoursPerDay"
+   },
+   "read": "hoursPerDay"
+  },
+  {
+   "case": "after.hoursPerDay",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.hoursPerDay",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.includeNonWorkingDays",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.includeNonWorkingDays",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "includeNonWorkingDays"
+   },
+   "read": "includeNonWorkingDays"
+  },
+  {
+   "case": "after.includeNonWorkingDays",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.includeNonWorkingDays",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.billable",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.billable",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "billable"
+   },
+   "read": "billable"
+  },
+  {
+   "case": "after.billable",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.billable",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.note",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.note",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "note"
+   },
+   "read": "note"
+  },
+  {
+   "case": "after.note",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.note",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.taskId",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.taskId",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "taskId"
+   },
+   "read": "taskId"
+  },
+  {
+   "case": "after.taskId",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.taskId",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.startTime",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.startTime",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "startTime"
+   },
+   "read": "startTime"
+  },
+  {
+   "case": "after.startTime",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.startTime",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "before.seriesUpdateOption",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "omit.seriesUpdateOption",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "omitted": "seriesUpdateOption"
+   },
+   "read": "note"
+  },
+  {
+   "case": "after.seriesUpdateOption",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2099-03-01T00:00:00Z",
+     "end": "2099-03-31T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "restore.seriesUpdateOption",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "body": {
+     "start": "2099-03-02T00:00:00Z",
+     "end": "2099-03-05T00:00:00Z",
+     "hoursPerDay": 5,
+     "includeNonWorkingDays": true,
+     "billable": false,
+     "note": "zz-measure-m-clears2-member-mxwfm9rq-note2",
+     "taskId": "000000000000000000000003",
+     "startTime": "11:00",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.group",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

@@ -521,9 +521,9 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/7",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/8",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/9"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/30",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/31",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/32"
             ]
           }
         ],
@@ -550,9 +550,9 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/11",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/12",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/13"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/34",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/35",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/36"
             ]
           }
         ],
@@ -580,9 +580,9 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/15",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/16",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/17"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/38",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/39",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/40"
             ]
           }
         ],
@@ -609,9 +609,9 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/19",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/20",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/21"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/42",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/43",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/44"
             ]
           }
         ],
@@ -638,9 +638,9 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/23",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/24",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/25"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/46",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/47",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/48"
             ]
           }
         ],
@@ -667,9 +667,9 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/27",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/28",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/29"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/50",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/51",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/52"
             ]
           }
         ],
@@ -696,9 +696,9 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/31",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/32",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/33"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/54",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/55",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/56"
             ]
           }
         ],
@@ -725,9 +725,475 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/omissions-expense-member.json#rows/35",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/36",
-              "spec/evidence/recordings/omissions-expense-member.json#rows/37"
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/58",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/59",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/60"
+            ]
+          }
+        ],
+        "value": {
+          "field": "userId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.amount.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting amount was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/30",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/31",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/32"
+            ]
+          }
+        ],
+        "value": {
+          "field": "amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.billable.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable reset it to false.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/34",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/35",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/36"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateExpense.omit.categoryId.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting categoryId was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "categoryId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/38",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/39",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/40"
+            ]
+          }
+        ],
+        "value": {
+          "field": "categoryId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.date.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting date was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "date"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/42",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/43",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/44"
+            ]
+          }
+        ],
+        "value": {
+          "field": "date",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.notes.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting notes cleared it.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "notes"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/46",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/47",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/48"
+            ]
+          }
+        ],
+        "value": {
+          "field": "notes",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateExpense.omit.projectId.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting projectId was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "projectId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/50",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/51",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/52"
+            ]
+          }
+        ],
+        "value": {
+          "field": "projectId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.taskId.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taskId cleared it.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taskId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/54",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/55",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/56"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taskId",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateExpense.omit.userId.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting userId was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/58",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/59",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/60"
+            ]
+          }
+        ],
+        "value": {
+          "field": "userId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.amount.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting amount was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "amount"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/30",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/31",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/32"
+            ]
+          }
+        ],
+        "value": {
+          "field": "amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.billable.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable reset it to false.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/34",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/35",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/36"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateExpense.omit.categoryId.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting categoryId was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "categoryId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/38",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/39",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/40"
+            ]
+          }
+        ],
+        "value": {
+          "field": "categoryId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.date.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting date was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "date"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/42",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/43",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/44"
+            ]
+          }
+        ],
+        "value": {
+          "field": "date",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.notes.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting notes cleared it.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "notes"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/46",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/47",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/48"
+            ]
+          }
+        ],
+        "value": {
+          "field": "notes",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateExpense.omit.projectId.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting projectId was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "projectId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/50",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/51",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/52"
+            ]
+          }
+        ],
+        "value": {
+          "field": "projectId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpense.omit.taskId.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taskId cleared it.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taskId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/54",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/55",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/56"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taskId",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateExpense.omit.userId.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting userId was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/58",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/59",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/60"
             ]
           }
         ],

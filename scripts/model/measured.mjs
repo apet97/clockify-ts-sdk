@@ -125,8 +125,9 @@ export function omissionOutcome(before,write,after) {
     if(!a || !b || before.row.request.path!==after.row.request.path || !equal(before.row.request.query,after.row.request.query))return;
     const was=at(a,path),now=at(b,path);
     if(was===undefined)return;
-    // A 5xx is a server failure, not a validation refusal; it decides no clears value.
-    if(write.row.status>=500)return;
+    // A 5xx is a server failure and a 401 or 403 a missing permission, not a refusal of the omission;
+    // neither decides a clears value.
+    if(write.row.status>=500 || [401,403].includes(write.row.status))return;
     if(write.row.status>=400)return equal(was,now)?{field,onOmit:"refused"}:undefined;
     if(write.row.status<200 || write.row.status>=300)return;
     if(equal(was,now))return was===false || was===0 || was==="" || empty(was)?undefined:{field,onOmit:"kept"};

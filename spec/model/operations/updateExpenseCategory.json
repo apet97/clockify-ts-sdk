@@ -272,6 +272,93 @@
           "onOmit": "reset",
           "to": false
         }
+      },
+      {
+        "id": "updateExpenseCategory.omit.name.member",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/7",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/8",
+              "spec/evidence/recordings/omissions-expense-member2.json#rows/9"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.name.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/7",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/8",
+              "spec/evidence/recordings/omissions-expense-project_manager.json#rows/9"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.name.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/7",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/8",
+              "spec/evidence/recordings/omissions-expense-team_manager.json#rows/9"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

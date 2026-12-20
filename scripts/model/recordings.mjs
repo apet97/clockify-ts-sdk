@@ -166,7 +166,9 @@ export function checkPurpose(record,purpose) {
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
-        if(!["units","outcomes","redelivery","omissions"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
+        // A refused omission is also an outcome of its own row.
+        if(!["units","outcomes","redelivery","omissions"].includes(feature) ||
+            (purpose!==feature && !(feature==="omissions" && purpose==="outcomes"))) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");

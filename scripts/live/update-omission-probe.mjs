@@ -16,7 +16,7 @@ const API = "https://developer.clockify.me/api/v1";
 const REPORTS = "https://developer.clockify.me/report/v1";
 const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
 const KEYS = { owner: "CLOCKIFY_OWNER_API_KEY", admin: "CLOCKIFY_ADMIN_API_KEY", member: "CLOCKIFY_REGULAR_MEMBER_API_KEY",
-    team_manager: "CLOCKIFY_TEAM_MANAGER_API_KEY" };
+    team_manager: "CLOCKIFY_TEAM_MANAGER_API_KEY", project_manager: "CLOCKIFY_PROJECT_MANAGER_API_KEY" };
 let MARK = "zz-measure-m-clears2-";
 const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const unstable = { locked: false };
@@ -191,7 +191,9 @@ const groups = {
         const userId = ctx.self;
         const expense = { amount: 12.5, billable: true, categoryId: cid2, date: "2099-01-05T00:00:00Z", notes: MARK + "notes",
             projectId: project, taskId: task, userId };
-        const e = await call({ role: ctx.role, name: "fixture.expense", method: "POST", template: "/expenses", path: "/expenses", form: expense });
+        let e = await call({ role: ctx.role, name: "fixture.expense", method: "POST", template: "/expenses", path: "/expenses", form: expense });
+        // A role that may not record its own expense still gets its update attempts recorded, on an owner-made one.
+        if (e.status >= 300) e = await call({ role: "owner", name: "fixture.expense-owner", method: "POST", template: "/expenses", path: "/expenses", form: expense });
         if (e.status >= 300) throw new Error("expense create " + e.status);
         const eid = e.data.id, epath = "/expenses/" + eid, etemplate = "/expenses/{expenseId}";
         ctx.cleanup.push(() => call({ role: "owner", name: "cleanup.expense", method: "DELETE", template: etemplate, path: epath }));
@@ -210,7 +212,7 @@ const groups = {
             fields: ["amount", "billable", "categoryId", "date", "notes", "projectId", "taskId", "userId", "changeFields"]
                 .map((f) => ({ write: f, read: { amount: "total", changeFields: "notes" }[f] ?? f })),
         }];
-        if (ctx.role !== "member") ops.unshift({
+        ops.unshift({
             method: "PUT", template: ctemplate, path: cpath, body: cat, read: catRead,
             fields: ["name", "unit", "priceInCents", "hasUnitPrice"].map((f) => ({ write: f, read: f })),
         }, {
@@ -325,11 +327,14 @@ const groups = {
         const { admin, group } = ctx;
         const filter = { exportType: "JSON_V1", dateRangeStart: "2099-06-01T00:00:00Z", dateRangeEnd: "2099-06-08T00:00:00Z", summaryFilter: { groups: ["USER"] } };
         const body = { name: MARK + "report", isPublic: true, fixedDate: true, visibleToUsers: [admin], visibleToUserGroups: [group] };
-        const made = await call({ role: ctx.role, name: "fixture.report", method: "POST", template: "/shared-reports", path: "/shared-reports", host: REPORTS,
+        let made = await call({ role: ctx.role, name: "fixture.report", method: "POST", template: "/shared-reports", path: "/shared-reports", host: REPORTS,
             body: { ...body, type: "SUMMARY", filter } });
+        const maker = made.status < 300 ? ctx.role : "owner";
+        if (made.status >= 300) made = await call({ role: "owner", name: "fixture.report-owner", method: "POST", template: "/shared-reports", path: "/shared-reports",
+            host: REPORTS, body: { ...body, type: "SUMMARY", filter } });
         if (made.status >= 300) throw new Error("report create " + made.status);
         const id = made.data.id, template = "/shared-reports/{sharedReportId}", path = "/shared-reports/" + id;
-        ctx.cleanup.push(() => call({ role: ctx.role, name: "cleanup.report", method: "DELETE", template, path, host: REPORTS }));
+        ctx.cleanup.push(() => call({ role: maker, name: "cleanup.report", method: "DELETE", template, path, host: REPORTS }));
         return [{
             method: "PUT", template, path, host: REPORTS, body,
             read: { template: "/shared-reports", path: "/shared-reports", find: (data) => (Array.isArray(data) ? data : data?.reports ?? []).find((r) => r.id === id) },
@@ -341,7 +346,7 @@ const groups = {
 async function main() {
     const { values } = parseArgs({ options: { group: { type: "string" }, role: { type: "string" }, out: { type: "string" } } });
     const ws = process.env.CLOCKIFY_WORKSPACE_ID;
-    MARK += values.role + "-" + Date.now().toString(36) + "-";
+    MARK += ({ owner: "o", admin: "a", team_manager: "tm", project_manager: "pm", member: "m" })[values.role] + "-" + Date.now().toString(36) + "-";
     if (ws !== DEVELOPER_WORKSPACE) throw new Error("Not the developer workspace");
     if (!groups[values.group] || !KEYS[values.role] || !values.out) throw new Error("usage: --group <" + Object.keys(groups) + "> --role <role> --out <file>");
     const key = (role) => process.env[KEYS[role]];

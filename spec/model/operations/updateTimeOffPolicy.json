@@ -916,6 +916,64 @@
           "field": "userGroups",
           "onOmit": "cleared"
         }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.name.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/5",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/6",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateTimeOffPolicy.omit.approve.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting approve was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "approve"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/31",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/32",
+              "spec/evidence/recordings/omissions-timeoff-team_manager.json#rows/33"
+            ]
+          }
+        ],
+        "value": {
+          "field": "approve",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

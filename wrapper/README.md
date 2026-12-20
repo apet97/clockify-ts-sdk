@@ -1136,6 +1136,14 @@ There is one for each entity: `clientUpdate`, `customFieldUpdate`,
 `webhookUpdate`. Use `update.changed(record, patch)` and
 `update.body(record, patch)` to preview a change or to send it yourself.
 
+Measured on Clockify, an update that leaves a field out resets or clears it for
+most of these records, even on a `PATCH` (the `clears` claims of each update in
+`behavior()`, from `@apet97/clockify115-sdk/behavior`). There is no builder yet for shared reports, recurring
+scheduling assignments and expenses. When you update one of those, send every
+field you want to keep: a shared report loses `isPublic`, `fixedDate` and its
+visibility lists; an assignment loses `hoursPerDay`, `billable`, `note`,
+`taskId` and `startTime`; an expense loses `billable`, `notes` and `taskId`.
+
 A list in the patch replaces the list. An object is merged. The parts that you
 leave out stay as they are, in the `approve`, `automaticAccrual`,
 `automaticTimeEntryCreation` and `negativeBalance` of a policy and the
