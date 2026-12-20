@@ -1,0 +1,183 @@
+{
+    "source": "recorded from a live delivery on 2026-12-20 in the developer workspace, identifiers, names, emails and token replaced",
+    "context": {
+        "environment": "developer",
+        "plan": "ENTERPRISE_YEAR_2021",
+        "delivery": "workspace webhook (API-created, triggerSourceType WORKSPACE_ID)",
+        "trigger": {
+            "role": "member",
+            "tokenType": "apiKey",
+            "method": "PUT",
+            "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+        },
+        "workspaceSettings": {
+            "onlyAdminsCreateProject": true,
+            "onlyAdminsSeeAllTimeEntries": false,
+            "trackTimeDownToSecond": true,
+            "approvalSettings": {
+                "approvalEnabled": true,
+                "approvalPeriod": "WEEKLY",
+                "approvalRoles": [
+                    "ADMIN",
+                    "TEAM_MANAGER"
+                ]
+            },
+            "timeTrackingMode": "DEFAULT",
+            "weekStart": "MONDAY",
+            "isProjectPublicByDefault": true,
+            "lockTimeEntries": null
+        },
+        "workspaceSettingsNote": "these keys were read before the batch and again after it, unchanged; no full snapshot was kept from before the batch"
+    },
+    "expectedToken": "fixture-token-0b0b0b0b0b0b0b0b0b",
+    "headers": {
+        "Clockify-Signature": "fixture-token-0b0b0b0b0b0b0b0b0b",
+        "Clockify-Webhook-Event-Type": "TIME_ENTRY_UPDATED",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDBi",
+        "Action-Url": "https://developer.clockify.me/tracker"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a30000001010",
+        "description": "zz-liverec-entry2",
+        "userId": "65f7c3a4b8e8a30000001006",
+        "billable": true,
+        "projectId": "65f7c3a4b8e8a30000001003",
+        "timeInterval": {
+            "start": "2025-03-04T09:00:00Z",
+            "end": "2025-03-04T10:30:00Z",
+            "duration": "PT1H30M",
+            "timeZone": "Etc/UTC",
+            "offsetStart": 0,
+            "offsetEnd": 0,
+            "zonedStart": "2025-03-04T09:00:00",
+            "zonedEnd": "2025-03-04T10:30:00"
+        },
+        "workspaceId": "0123456789abcdef01234567",
+        "isLocked": false,
+        "hourlyRate": 1234,
+        "costRate": 567,
+        "customFieldValues": [
+            {
+                "customFieldId": "65f7c3a4b8e8a30000001009",
+                "timeEntryId": "65f7c3a4b8e8a30000001010",
+                "value": null,
+                "name": "fixture-name-1"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a3000000100a",
+                "timeEntryId": "65f7c3a4b8e8a30000001010",
+                "value": null,
+                "name": "fixture-name-2"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a3000000100b",
+                "timeEntryId": "65f7c3a4b8e8a30000001010",
+                "value": "Option 2",
+                "name": "fixture-name-3"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a3000000100c",
+                "timeEntryId": "65f7c3a4b8e8a30000001010",
+                "value": null,
+                "name": "fixture-name-4"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a3000000100d",
+                "timeEntryId": "65f7c3a4b8e8a30000001010",
+                "value": null,
+                "name": "fixture-name-5"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a3000000100e",
+                "timeEntryId": "65f7c3a4b8e8a30000001010",
+                "value": null,
+                "name": "fixture-name-6"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a3000000100f",
+                "timeEntryId": "65f7c3a4b8e8a30000001010",
+                "value": null,
+                "name": "fixture-name-7"
+            }
+        ],
+        "type": "REGULAR",
+        "kioskId": null,
+        "approvalStatus": null,
+        "detailedApprovalStatus": null,
+        "projectCurrency": null,
+        "currentApprovalLevel": null,
+        "currentlyRunning": false,
+        "project": {
+            "name": "zz-liverec-project",
+            "hourlyRate": {
+                "amount": 0
+            },
+            "costRate": null,
+            "clientId": "65f7c3a4b8e8a30000001001",
+            "workspaceId": "0123456789abcdef01234567",
+            "billable": true,
+            "memberships": [
+                {
+                    "userId": "65f7c3a4b8e8a30000001006",
+                    "hourlyRate": {
+                        "amount": 1234
+                    },
+                    "costRate": {
+                        "amount": 567
+                    },
+                    "workspaceNickname": null
+                }
+            ],
+            "estimate": {
+                "estimate": "PT0S",
+                "type": "AUTO"
+            },
+            "color": "#FF5722",
+            "archived": false,
+            "clientName": "zz-liverec-client",
+            "duration": "PT1H31M3S",
+            "note": "rec2",
+            "activeEstimate": "NONE",
+            "timeEstimate": {
+                "includeNonBillable": true,
+                "estimate": 0,
+                "type": "AUTO",
+                "resetOption": null
+            },
+            "budgetEstimate": null,
+            "estimateReset": null,
+            "sourceType": null,
+            "auditMetadata": {
+                "updatedAt": 1797801731000
+            },
+            "accessOnPaidPlan": null,
+            "id": "65f7c3a4b8e8a30000001003",
+            "public": true,
+            "template": false
+        },
+        "task": null,
+        "user": {
+            "id": "65f7c3a4b8e8a30000001006",
+            "name": "fixture-member",
+            "status": "ACTIVE",
+            "hourlyRate": {
+                "amount": 50
+            },
+            "costRate": {
+                "amount": 0
+            }
+        },
+        "tags": [
+            {
+                "name": "zz-liverec-tag2",
+                "workspaceId": "0123456789abcdef01234567",
+                "archived": false,
+                "auditMetadata": {
+                    "updatedAt": 1797801729000
+                },
+                "id": "65f7c3a4b8e8a30000001007"
+            }
+        ]
+    }
+}

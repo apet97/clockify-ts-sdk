@@ -1,0 +1,70 @@
+{
+    "source": "recorded from a live delivery on 2026-12-20 in the developer workspace, identifiers, names, emails and token replaced",
+    "context": {
+        "environment": "developer",
+        "plan": "ENTERPRISE_YEAR_2021",
+        "delivery": "workspace webhook (API-created, triggerSourceType WORKSPACE_ID)",
+        "trigger": {
+            "role": "owner",
+            "tokenType": "apiKey",
+            "method": "PUT",
+            "path": "/workspaces/{workspaceId}/invoices/{invoiceId}"
+        },
+        "workspaceSettings": {
+            "onlyAdminsCreateProject": true,
+            "onlyAdminsSeeAllTimeEntries": false,
+            "trackTimeDownToSecond": true,
+            "approvalSettings": {
+                "approvalEnabled": true,
+                "approvalPeriod": "WEEKLY",
+                "approvalRoles": [
+                    "ADMIN",
+                    "TEAM_MANAGER"
+                ]
+            },
+            "timeTrackingMode": "DEFAULT",
+            "weekStart": "MONDAY",
+            "isProjectPublicByDefault": true,
+            "lockTimeEntries": null
+        },
+        "workspaceSettingsNote": "these keys were read before the batch and again after it, unchanged; no full snapshot was kept from before the batch"
+    },
+    "expectedToken": "fixture-token-151515151515151515",
+    "headers": {
+        "Clockify-Signature": "fixture-token-151515151515151515",
+        "Clockify-Webhook-Event-Type": "INVOICE_UPDATED",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDE1",
+        "Action-Url": "https://developer.clockify.me/invoices"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a30000001019",
+        "number": "ZZREC774090",
+        "status": "UNSENT",
+        "issuedDate": "2026-12-20T00:00:00Z",
+        "dueDate": "2027-01-20T00:00:00Z",
+        "subtotal": 0,
+        "discount": 0.0,
+        "tax": 0.0,
+        "tax2": 0.0,
+        "discountPercent": 0.0,
+        "taxPercent": 0.0,
+        "tax2Percent": 0.0,
+        "discountAmount": 0,
+        "taxAmount": 0,
+        "tax2Amount": 0,
+        "amount": 0,
+        "currency": "USD",
+        "subject": "zz rec",
+        "note": "rec",
+        "clientId": "65f7c3a4b8e8a30000001001",
+        "userId": "65f7c3a4b8e8a30000001004",
+        "items": [],
+        "visibleZeroFields": [],
+        "companyId": null,
+        "recurringSettingsId": null,
+        "recurringStatus": null,
+        "ccEmails": null,
+        "sourceType": "PRODUCTION"
+    }
+}

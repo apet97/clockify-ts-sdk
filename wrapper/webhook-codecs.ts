@@ -4,18 +4,25 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventO
 
 export type PayloadEvidence = "recorded" | "documented" | "constructed" | "unverified";
 
-const fixtures: Partial<Record<WebhookEventName, PayloadEvidence>> = {
-    NEW_TAG: "recorded",
-    NEW_PROJECT: "constructed",
-    NEW_TIME_ENTRY: "recorded",
-    TIMER_STOPPED: "constructed",
-    APPROVAL_REQUEST_STATUS_UPDATED: "constructed",
-};
+// Events with at least one redacted live delivery: tests/fixtures/webhook-events/new-tag.json and
+// new-time-entry.json, and one file per event under spec/evidence/webhook-deliveries (recorded 2026-12-20).
+const recorded: readonly WebhookEventName[] = [
+    "APPROVAL_REQUEST_STATUS_UPDATED", "ASSIGNMENT_CREATED", "ASSIGNMENT_DELETED", "ASSIGNMENT_PUBLISHED",
+    "ASSIGNMENT_UPDATED", "BALANCE_UPDATED", "BILLABLE_RATE_UPDATED", "CLIENT_DELETED", "CLIENT_UPDATED",
+    "COST_RATE_UPDATED", "EXPENSE_CREATED", "EXPENSE_DELETED", "EXPENSE_UPDATED", "INVOICE_UPDATED",
+    "NEW_APPROVAL_REQUEST", "NEW_CLIENT", "NEW_INVOICE", "NEW_PROJECT", "NEW_TAG", "NEW_TASK", "NEW_TIMER_STARTED",
+    "NEW_TIME_ENTRY", "PROJECT_DELETED", "PROJECT_UPDATED", "TAG_DELETED", "TAG_UPDATED", "TASK_DELETED",
+    "TASK_UPDATED", "TIMER_STOPPED", "TIME_ENTRY_DELETED", "TIME_ENTRY_UPDATED", "TIME_OFF_REQUESTED",
+    "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN",
+    "USER_ACTIVATED_ON_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE", "USER_GROUP_CREATED", "USER_GROUP_DELETED",
+    "USER_GROUP_UPDATED",
+];
+const fixtures: Partial<Record<WebhookEventName, PayloadEvidence>> = Object.fromEntries(recorded.map((event) => [event, "recorded"]));
 
 /**
- * Evidence for each event's payload shape. The fixtures under tests/fixtures/webhook-events
- * include two redacted deliveries (new-tag.json and new-time-entry.json) and three examples
- * (new-project.json, timer-stopped.json and approval-request-status-updated.json).
+ * Evidence for each event's payload shape. Every recorded event decodes its redacted delivery in tests;
+ * the remaining events are unverified because no public API call could drive them without inviting,
+ * deleting or renaming a real user, or they have no public trigger (split, restore, time-off start and update).
  */
 export const WEBHOOK_PAYLOAD_EVIDENCE = Object.freeze(
     Object.fromEntries(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => [event, fixtures[event] ?? "unverified"])) as Record<WebhookEventName, PayloadEvidence>,
@@ -90,7 +97,7 @@ const sparseEntry = shape<Payload<"NEW_TIME_ENTRY">>({
     customFieldValues: optional(customFieldValues),
 });
 const projectPayload = shape<Payload<"NEW_PROJECT">>({
-    ...project, hourlyRate: optional(shape({ amount: number, currency: text })),
+    ...project, hourlyRate: optional(shape({ amount: number, currency: maybeText })),
 }, true);
 const tagPayload = shape<Payload<"NEW_TAG">>(tag, true);
 const taskPayload = shape<Payload<"NEW_TASK">>(task, true);
@@ -100,7 +107,7 @@ const client = shape<Payload<"NEW_CLIENT">>({
 const invoice = shape<Payload<"NEW_INVOICE">>({
     id: text, number: text, status: text, issuedDate: text, dueDate: text, subtotal: number, discount: number,
     tax: number, tax2: number, discountAmount: number, taxAmount: number, tax2Amount: number, amount: number,
-    currency: text, subject: text, note: text, clientId: text, clientName: text, clientAddress: text, userId: text,
+    currency: text, subject: text, note: text, clientId: text, clientName: maybeText, clientAddress: maybeText, userId: text,
     items: list(shape({
         order: number, quantity: number, description: text, unitPrice: number, amount: number,
         itemType: nullableText, timeEntryIds: strings,
@@ -110,8 +117,11 @@ const userFields = { id: text, email: text, name: text, profilePicture: maybeTex
 const user = shape<Payload<"USER_UPDATED">>(userFields);
 const approvalFields = shape({
     id: text, workspaceId: text, dateRange, ownerId: maybeText,
-    owner: optional(shape({ userId: text, userName: text, timezone: text, startOfWeek: text })),
-    status: shape({ state: text, updatedBy: text, updatedByUserName: maybeText, updatedAt: text, note: text }),
+    owner: optional(shape({ userId: text, userName: text, timeZone: maybeText, timezone: maybeText, startOfWeek: text })),
+    status: shape({
+        state: text, updatedBy: text, updatedByUserName: maybeText, updatedAt: text,
+        updatedAtTimeZone: optionalNullableText, note: nullableText, currentApprovalLevel: optional(number),
+    }),
 });
 function approval(value: unknown): value is Payload<"NEW_APPROVAL_REQUEST"> {
     if (!approvalFields(value)) return false;
@@ -120,7 +130,10 @@ function approval(value: unknown): value is Payload<"NEW_APPROVAL_REQUEST"> {
 }
 const member = { workspaceId: text, userId: text };
 const timeOff = shape<Payload<"TIME_OFF_REQUESTED">>({
-    ...member, id: text, policyId: text, timeZone: text, halfDay: bool, timeOffPeriod: shape({ period: dateRange }),
+    ...member, id: text, policyId: text, timeZone: text, halfDay: maybeBool,
+    timeOffPeriod: shape({
+        period: dateRange, halfDay: maybeBool, halfDayPeriod: maybeText, halfDayHours: optional(nullable(number)),
+    }),
     note: nullableText, balanceDiff: number, createdAt: text, requesterUserId: text, excludeDays: strings,
     negativeBalanceUsed: number, balanceValueAtRequest: number,
     status: shape({
@@ -128,18 +141,25 @@ const timeOff = shape<Payload<"TIME_OFF_REQUESTED">>({
     }),
 });
 const expenseFields = { ...member, projectId: text, categoryId: text };
-const expense = shape<Payload<"EXPENSE_CREATED">>({
+const expenseBody = {
     ...expenseFields, id: text, date: text, taskId: optionalNullableText, notes: text, quantity: number,
-    billable: bool, fileId: text, total: number, locked: maybeBool,
+    billable: bool, fileId: text, fileUrl: maybeText, total: number, locked: maybeBool,
+};
+const expense = shape<Payload<"EXPENSE_CREATED">>(expenseBody);
+const expenseChange = shape<Payload<"EXPENSE_UPDATED">>({ ...expenseBody, expenseId: maybeText });
+const assignment = shape<Payload<"ASSIGNMENT_CREATED">>({
+    ...member, id: text, projectId: text, taskId: optionalNullableText, period: optional(dateRange),
+    hoursPerDay: optional(number), startTime: optionalNullableText, note: optionalNullableText,
+    excludeDays: optional(strings), includeNonWorkingDays: maybeBool, published: maybeBool, billable: maybeBool,
+    publishedBy: optionalNullableText, assignmentId: maybeText,
 });
-const expenseChange = shape({ ...expenseFields, expenseId: text });
-const assignment = shape({ ...member, projectId: text, assignmentId: text });
 const group = shape({ id: text, name: text, workspaceId: text, userIds: strings, teamManagers: strings });
 const amount = shape({ amount: number });
 const rate = shape<Payload<"COST_RATE_UPDATED">>({
     workspaceId: text, rateChangeSource: text, currency: shape({ id: text, code: text }), amount: number, since: text,
     modifiedEntity: shape({
-        userId: text, hourlyRate: amount, costRate: amount, targetId: text, membershipType: text, membershipStatus: text,
+        userId: text, hourlyRate: nullable(amount), costRate: nullable(amount), targetId: text, membershipType: text,
+        membershipStatus: text,
     }),
 });
 

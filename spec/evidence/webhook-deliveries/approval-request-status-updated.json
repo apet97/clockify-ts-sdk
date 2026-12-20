@@ -1,0 +1,80 @@
+{
+    "source": "recorded from a live delivery on 2026-12-20 in the developer workspace, identifiers, names, emails and token replaced",
+    "context": {
+        "environment": "developer",
+        "plan": "ENTERPRISE_YEAR_2021",
+        "delivery": "workspace webhook (API-created, triggerSourceType WORKSPACE_ID)",
+        "trigger": {
+            "role": "admin",
+            "tokenType": "apiKey",
+            "method": "PATCH",
+            "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}"
+        },
+        "workspaceSettings": {
+            "onlyAdminsCreateProject": true,
+            "onlyAdminsSeeAllTimeEntries": false,
+            "trackTimeDownToSecond": true,
+            "approvalSettings": {
+                "approvalEnabled": true,
+                "approvalPeriod": "WEEKLY",
+                "approvalRoles": [
+                    "ADMIN",
+                    "TEAM_MANAGER"
+                ]
+            },
+            "timeTrackingMode": "DEFAULT",
+            "weekStart": "MONDAY",
+            "isProjectPublicByDefault": true,
+            "lockTimeEntries": null
+        },
+        "workspaceSettingsNote": "these keys were read before the batch and again after it, unchanged; no full snapshot was kept from before the batch"
+    },
+    "expectedToken": "fixture-token-0e0e0e0e0e0e0e0e0e",
+    "headers": {
+        "Clockify-Signature": "fixture-token-0e0e0e0e0e0e0e0e0e",
+        "Clockify-Webhook-Event-Type": "APPROVAL_REQUEST_STATUS_UPDATED",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDBl",
+        "Action-Url": "https://developer.clockify.me/approvals#pending"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a30000001011",
+        "workspaceId": "0123456789abcdef01234567",
+        "dateRange": {
+            "start": "2025-03-03T00:00:00Z",
+            "end": "2025-03-09T23:59:59Z"
+        },
+        "owner": {
+            "userId": "65f7c3a4b8e8a30000001006",
+            "userName": "fixture-member",
+            "timeZone": "Etc/UTC",
+            "startOfWeek": "MONDAY"
+        },
+        "status": {
+            "state": "APPROVED",
+            "updatedBy": "65f7c3a4b8e8a30000001012",
+            "updatedByUserName": "fixture-admin",
+            "updatedAt": "2026-12-20T21:22:45Z",
+            "updatedAtTimeZone": "Etc/UTC",
+            "note": null,
+            "currentApprovalLevel": 1
+        },
+        "statuses": [],
+        "type": "TIMESHEET_AND_EXPENSE",
+        "creator": {
+            "userId": "65f7c3a4b8e8a30000001006",
+            "userTimeZone": "Etc/UTC",
+            "userName": "fixture-member",
+            "userEmail": "fixture-user@example.com"
+        },
+        "timeEntries": [
+            {
+                "id": "65f7c3a4b8e8a30000001010",
+                "projectId": "65f7c3a4b8e8a30000001003"
+            }
+        ],
+        "expenses": [],
+        "timeViewMode": "TIME_SENSITIVE_VIEW",
+        "approvalHistories": []
+    }
+}
