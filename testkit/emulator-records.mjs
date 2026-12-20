@@ -86,6 +86,28 @@ function listedUsers(rows, query, page, workspaceId, modeled) {
     return page(selected);
 }
 
+/** A new project from a template: its client, billability and members, plus the caller, with the name and visibility sent. */
+function projectFromTemplate(body, { state, view, workspace, workspaceId, userId, nextId }, present) {
+    if (!only(body, ["name", "isPublic", "templateProjectId"]) || typeof body.name !== "string" || !body.name.trim() ||
+        typeof body.isPublic !== "boolean") return;
+    const template = find(state.projects, body.templateProjectId);
+    if (template?.template !== true || template.workspaceId !== workspaceId || typeof template.billable !== "boolean" ||
+        !Array.isArray(template.memberships) || template.userGroups?.length ||
+        state.projects.some(row => row.name?.toLowerCase() === body.name.toLowerCase())) return;
+    const currency = workspace.currencies?.find(row => row.isDefault)?.code;
+    if (!currency) return;
+    const blank = { hourlyRate: null, costRate: null };
+    const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
+    if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
+    return () => {
+        const record = { name: body.name, workspaceId, archived: false, public: body.isPublic, memberships,
+            hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable,
+            clientId: template.clientId ?? "", id: nextId(), duration: "PT0S" };
+        view.write("projects", record.id, record);
+        return present(record);
+    };
+}
+
 function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
     const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
     const tasks = table === "tasks";
@@ -149,9 +171,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             return projects ? present(current) : current;
         };
     }
+    if (projects && verb === "createFromTemplate") return projectFromTemplate(body, ctx, present);
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
-    if (projects && !current && administers(role)) fields.push("billable");
+    if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId"] : []));
     if (projects && modeled && current) fields.push("billable", "clientId", "color", "note");
     if (projects && modeled && body.clientId != null && body.clientId !== "" && !find(state.clients, body.clientId)) return;
     if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
@@ -193,8 +216,12 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 record.costRate = null;
             }
             record.template ??= false;
-            record.billable = body.billable ?? (current ? false : measuredProjectBillable(
-                role, body.isPublic, ctx.workspace.workspaceSettings.defaultBillableProjects, ctx.recordedSettings));
+            const setting = ctx.workspace.workspaceSettings.defaultBillableProjects;
+            // Every measured default follows the workspace setting whatever the visibility, so model
+            // decisions read an unmeasured visibility from the measured public one.
+            record.billable = body.billable ?? (current ? false :
+                measuredProjectBillable(role, body.isPublic, setting, ctx.recordedSettings) ??
+                (modeled ? measuredProjectBillable(role, true, setting, ctx.recordedSettings) : undefined));
             if (record.billable === undefined) return;
             if (modeled && body.clientId !== undefined) record.clientId = body.clientId ?? "";
             if (modeled && typeof body.color === "string") record.color = body.color;

@@ -19,6 +19,13 @@ function one(rows, id) {
 
 export function projectRateView(row, ctx) {
     if (!row || administers(ctx.role)) return row;
+    // Under model decisions a non-admin who may not see billable rates sees no rates at all, as on the
+    // workspace's member list: the project's and every member's rates read null.
+    if (ctx.environment?.decisions === "model" && ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates === true) {
+        const blank = { hourlyRate: null, costRate: null };
+        return { ...row, ...("hourlyRate" in row && { hourlyRate: null }), ...("costRate" in row && { costRate: null }),
+            ...(Array.isArray(row.memberships) && { memberships: row.memberships.map(member => ({ ...member, ...blank })) }) };
+    }
     if (row.costRate != null || (row.memberships != null && (!Array.isArray(row.memberships) ||
         row.memberships.some(member => member?.costRate != null || member?.hourlyRate != null)))) return;
     if (row.hourlyRate == null) return row;

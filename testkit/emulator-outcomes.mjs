@@ -44,7 +44,7 @@ function projectFacts(facts, project, userId) {
 }
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
-export function stateFacts({ action, params }, { body, query }, { state, userId }) {
+export function stateFacts({ action, params }, { body, query }, { state, userId, workspace }) {
     const facts = {};
     const entity = action.split(".")[0];
     const self = target => target === undefined ? undefined : target === userId ? "self" : "other";
@@ -75,6 +75,15 @@ export function stateFacts({ action, params }, { body, query }, { state, userId 
             facts.tag = Array.isArray(tags) && tags.length > 0;
             facts.description = has(body?.description ?? entry?.description);
         }
+    } else if (action === "projects.createFromTemplate") {
+        // The template decides the outcome. The model records teamManagerCreation only where only admins
+        // create projects; with that setting off it does not apply, so claims that carry it do not match.
+        const template = find(state.projects, body?.templateProjectId);
+        if (template) {
+            projectFacts(facts, template, userId);
+            facts.template = template.template === true;
+        }
+        if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
     } else if (["projects", "tasks"].includes(entity)) {
         const project = find(state.projects, params.projectId);
         if (project) projectFacts(facts, project, userId);
