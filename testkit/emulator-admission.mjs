@@ -413,7 +413,7 @@ function entryFacts(action, entry, body, ctx) {
         }
     } else if ((!read && (links.task || links.tag)) || (forUser && entry.billable === true)) return;
     if ((update || bulk) && ((entry.projectId ?? null) !== (body.projectId ?? null) ||
-        body.taskId || body.tagIds?.length || body.customFields)) return;
+        body.taskId || body.tagIds?.length || body.customFields?.length)) return;
     return managerFacts(facts, ctx, read ? undefined : entry.userId);
 }
 
