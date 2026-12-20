@@ -1,0 +1,4398 @@
+{
+ "description": "Answers to refused and allowed writes (calendar): an empty body, each required field left out, a well-formed ID that names no record and a malformed ID in the path, an unknown or archived record named in the body, a duplicate name, and the valid write sent with the admin, project manager, team manager and member API keys (rows marked role), recorded on developer.clockify.me. Every record made was removed again, except approval request history.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T23:26:30.276Z",
+ "producer": "scripts/live/write-errors-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "activeBillableHours": true,
+   "adminOnlyPages": [],
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "auditLogSettings": {
+    "auditEnabled": false,
+    "clientAuditing": false,
+    "clientStartedRecording": null,
+    "expensesAuditing": false,
+    "expensesStartedRecording": null,
+    "projectAuditing": false,
+    "projectStartedRecording": null,
+    "tagAuditing": false,
+    "tagStartedRecording": null,
+    "timeEntryAuditing": false,
+    "timeEntryStartedRecording": null
+   },
+   "automaticLock": null,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "canManagerEditUsersTime": false,
+   "canManagerLaunchKiosk": false,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "companyAddress": "",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "decimalFormat": false,
+   "defaultBillableProjects": true,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE",
+    "whoCanCreateTasks": "EVERYONE"
+   },
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "expensesEnabled": true,
+   "favoriteEntriesEnabled": false,
+   "forceDescription": false,
+   "forceProjects": true,
+   "forceTags": false,
+   "forceTasks": false,
+   "highResolutionScreenshots": false,
+   "invoicingEnabled": true,
+   "isCostRateActive": true,
+   "isProjectPublicByDefault": true,
+   "kioskAuthType": null,
+   "kioskAutologinEnabled": false,
+   "kioskEnabled": false,
+   "kioskPhotoCaptureEnabled": false,
+   "kioskProjectsAndTasksEnabled": false,
+   "locationsEnabled": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsCreateTag": false,
+   "onlyAdminsCreateTask": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "onlyAdminsSeeDashboard": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "overtimeCalculationPeriod": "DAILY",
+   "projectFavorites": true,
+   "projectGroupingLabel": "CLIENT",
+   "projectLabel": "project",
+   "projectPickerSpecialFilter": false,
+   "round": {
+    "minutes": "15",
+    "round": "Round to nearest"
+   },
+   "schedulingEnabled": true,
+   "schedulingSettings": {
+    "canSeeBillableAndCostAmount": false,
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS"
+   },
+   "screenshotsEnabled": false,
+   "taskBillableEnabled": false,
+   "taskLabel": "task",
+   "taskRateEnabled": false,
+   "timeApprovalEnabled": true,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "timeRoundingInReports": false,
+   "timeTrackingMode": "DEFAULT",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "trackTimeDownToSecond": true,
+   "weekStart": "MONDAY",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "workingDays": [
+    "FRIDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY",
+    "WEDNESDAY"
+   ]
+  }
+ },
+ "workspaceSettings": {
+  "before": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "after": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "unchanged": true,
+  "changed": []
+ },
+ "rows": [
+  {
+   "case": "empty-body.createHoliday",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createHoliday.sample2",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createHoliday.sample3",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createHoliday.sample4",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createHoliday.sample5",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createHoliday",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createHoliday.sample2",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createHoliday.sample3",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createHoliday.sample4",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createHoliday.sample5",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createHoliday",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createHoliday.sample2",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createHoliday.sample3",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createHoliday.sample4",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createHoliday.sample5",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createHoliday",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createHoliday.sample2",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createHoliday.sample3",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createHoliday.sample4",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createHoliday.sample5",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createHoliday",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createHoliday.sample2",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createHoliday.sample3",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createHoliday.sample4",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createHoliday.sample5",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateHoliday",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateHoliday.sample2",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateHoliday.sample3",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateHoliday.sample4",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateHoliday.sample5",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateHoliday",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateHoliday.sample2",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateHoliday.sample3",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateHoliday.sample4",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateHoliday.sample5",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateHoliday",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateHoliday.sample2",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateHoliday.sample3",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateHoliday.sample4",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateHoliday.sample5",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateHoliday",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateHoliday.sample2",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateHoliday.sample3",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateHoliday.sample4",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateHoliday.sample5",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateHoliday",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateHoliday.sample2",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateHoliday.sample3",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be blank"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateHoliday.sample4",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateHoliday.sample5",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.deleteHoliday",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.deleteHoliday.sample2",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.deleteHoliday.sample3",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.deleteHoliday.sample4",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.deleteHoliday.sample5",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.admin.deleteHoliday",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.admin.deleteHoliday.sample2",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.admin.deleteHoliday.sample3",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.admin.deleteHoliday.sample4",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.admin.deleteHoliday.sample5",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "HOLIDAY with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.project_manager.deleteHoliday",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.project_manager.deleteHoliday.sample2",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.project_manager.deleteHoliday.sample3",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.project_manager.deleteHoliday.sample4",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.project_manager.deleteHoliday.sample5",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.team_manager.deleteHoliday",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.team_manager.deleteHoliday.sample2",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.team_manager.deleteHoliday.sample3",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.team_manager.deleteHoliday.sample4",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.team_manager.deleteHoliday.sample5",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.member.deleteHoliday",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.member.deleteHoliday.sample2",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.member.deleteHoliday.sample3",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.member.deleteHoliday.sample4",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "missing-id.holidayId.member.deleteHoliday.sample5",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "holidayId"
+   }
+  },
+  {
+   "case": "empty-body.createRecurringAssignment",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createRecurringAssignment.sample2",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createRecurringAssignment.sample3",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createRecurringAssignment.sample4",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createRecurringAssignment.sample5",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createRecurringAssignment",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createRecurringAssignment.sample2",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createRecurringAssignment.sample3",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createRecurringAssignment.sample4",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createRecurringAssignment.sample5",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User id is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createRecurringAssignment",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createRecurringAssignment.sample2",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createRecurringAssignment.sample3",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Project id is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createRecurringAssignment.sample4",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createRecurringAssignment.sample5",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createRecurringAssignment",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createRecurringAssignment.sample2",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createRecurringAssignment.sample3",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createRecurringAssignment.sample4",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createRecurringAssignment.sample5",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createRecurringAssignment",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Project id is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createRecurringAssignment.sample2",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createRecurringAssignment.sample3",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createRecurringAssignment.sample4",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createRecurringAssignment.sample5",
+   "operationId": "createRecurringAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateRecurringAssignment",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateRecurringAssignment.sample2",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateRecurringAssignment.sample3",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateRecurringAssignment.sample4",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateRecurringAssignment.sample5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateRecurringAssignment",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateRecurringAssignment.sample2",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateRecurringAssignment.sample3",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateRecurringAssignment.sample4",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateRecurringAssignment.sample5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateRecurringAssignment",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateRecurringAssignment.sample2",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateRecurringAssignment.sample3",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateRecurringAssignment.sample4",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateRecurringAssignment.sample5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateRecurringAssignment",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateRecurringAssignment.sample2",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateRecurringAssignment.sample3",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateRecurringAssignment.sample4",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateRecurringAssignment.sample5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateRecurringAssignment",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateRecurringAssignment.sample2",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateRecurringAssignment.sample3",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateRecurringAssignment.sample4",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateRecurringAssignment.sample5",
+   "operationId": "updateRecurringAssignment",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeRecurringPeriod",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeRecurringPeriod.sample2",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeRecurringPeriod.sample3",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeRecurringPeriod.sample4",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.changeRecurringPeriod.sample5",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeRecurringPeriod",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeRecurringPeriod.sample2",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeRecurringPeriod.sample3",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeRecurringPeriod.sample4",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.changeRecurringPeriod.sample5",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": null,
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeRecurringPeriod",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeRecurringPeriod.sample2",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeRecurringPeriod.sample3",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeRecurringPeriod.sample4",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.changeRecurringPeriod.sample5",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeRecurringPeriod",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeRecurringPeriod.sample2",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeRecurringPeriod.sample3",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeRecurringPeriod.sample4",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.changeRecurringPeriod.sample5",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeRecurringPeriod",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeRecurringPeriod.sample2",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeRecurringPeriod.sample3",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeRecurringPeriod.sample4",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.changeRecurringPeriod.sample5",
+   "operationId": "changeRecurringPeriod",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.copyScheduledAssignment",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.copyScheduledAssignment.sample2",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.copyScheduledAssignment.sample3",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.copyScheduledAssignment.sample4",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.copyScheduledAssignment.sample5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.copyScheduledAssignment",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.copyScheduledAssignment.sample2",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.copyScheduledAssignment.sample3",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.copyScheduledAssignment.sample4",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.copyScheduledAssignment.sample5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.copyScheduledAssignment",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.copyScheduledAssignment.sample2",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.copyScheduledAssignment.sample3",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.copyScheduledAssignment.sample4",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.copyScheduledAssignment.sample5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.copyScheduledAssignment",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.copyScheduledAssignment.sample2",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.copyScheduledAssignment.sample3",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.copyScheduledAssignment.sample4",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.copyScheduledAssignment.sample5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.copyScheduledAssignment",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.copyScheduledAssignment.sample2",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.copyScheduledAssignment.sample3",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.copyScheduledAssignment.sample4",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.copyScheduledAssignment.sample5",
+   "operationId": "copyScheduledAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.publishAssignments",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.publishAssignments.sample2",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.publishAssignments.sample3",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.publishAssignments.sample4",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.publishAssignments.sample5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.publishAssignments",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.publishAssignments.sample2",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.publishAssignments.sample3",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.publishAssignments.sample4",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.publishAssignments.sample5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.publishAssignments",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.publishAssignments.sample2",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.publishAssignments.sample3",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.publishAssignments.sample4",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.publishAssignments.sample5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.publishAssignments",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.publishAssignments.sample2",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.publishAssignments.sample3",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.publishAssignments.sample4",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.publishAssignments.sample5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.publishAssignments",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.publishAssignments.sample2",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.publishAssignments.sample3",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.publishAssignments.sample4",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.publishAssignments.sample5",
+   "operationId": "publishAssignments",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.deleteRecurringAssignment",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.deleteRecurringAssignment.sample2",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.deleteRecurringAssignment.sample3",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.deleteRecurringAssignment.sample4",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.deleteRecurringAssignment.sample5",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.admin.deleteRecurringAssignment",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.admin.deleteRecurringAssignment.sample2",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.admin.deleteRecurringAssignment.sample3",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.admin.deleteRecurringAssignment.sample4",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.admin.deleteRecurringAssignment.sample5",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.project_manager.deleteRecurringAssignment",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.project_manager.deleteRecurringAssignment.sample2",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.project_manager.deleteRecurringAssignment.sample3",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.project_manager.deleteRecurringAssignment.sample4",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.project_manager.deleteRecurringAssignment.sample5",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.team_manager.deleteRecurringAssignment",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.team_manager.deleteRecurringAssignment.sample2",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.team_manager.deleteRecurringAssignment.sample3",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.team_manager.deleteRecurringAssignment.sample4",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.team_manager.deleteRecurringAssignment.sample5",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.member.deleteRecurringAssignment",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.member.deleteRecurringAssignment.sample2",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.member.deleteRecurringAssignment.sample3",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.member.deleteRecurringAssignment.sample4",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  },
+  {
+   "case": "missing-id.assignmentId.member.deleteRecurringAssignment.sample5",
+   "operationId": "deleteRecurringAssignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "assignmentId"
+   }
+  }
+ ]
+}

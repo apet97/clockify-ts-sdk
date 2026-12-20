@@ -48,98 +48,23 @@ export function claimsFor(file, data) {
 const sdkAction = new Map(catalog.map((op) => [op.operationId, op.sdk.replace(/^client\./, "")]));
 const unstable = new Set(["createExpense", "updateExpense"]);
 // Clockify picks one violation at random when a body breaks several rules. Five samples per role and probe
-// (scripts/live/write-refusals-probe.mjs --minimal --all-roles --repeat 5, 2026-12-21) never varied the status or code but
-// gave more than one message for these operation|probe|field|role groups, so they keep no single message claim until
-// the claim value can hold the set of answers.
-const varyingMessages = new Set([
-    "addInvoiceItem|empty-body||admin",
-    "addInvoiceItem|empty-body||member",
-    "addInvoiceItem|empty-body||owner",
-    "addInvoiceItem|empty-body||project_manager",
-    "addInvoiceItem|empty-body||team_manager",
-    "addInvoice|empty-body||admin",
-    "addInvoice|empty-body||member",
-    "addInvoice|empty-body||owner",
-    "addInvoice|empty-body||project_manager",
-    "addInvoice|empty-body||team_manager",
-    "createBalanceAssignment|empty-body||admin",
-    "createBalanceAssignment|empty-body||member",
-    "createBalanceAssignment|empty-body||owner",
-    "createBalanceAssignment|empty-body||project_manager",
-    "createBalanceAssignment|empty-body||team_manager",
-    "createExpense|empty-body||admin",
-    "createExpense|empty-body||member",
-    "createExpense|empty-body||owner",
-    "createExpense|empty-body||project_manager",
-    "createExpense|empty-body||team_manager",
-    "createHoliday|empty-body||admin",
-    "createHoliday|empty-body||member",
-    "createHoliday|empty-body||owner",
-    "createHoliday|empty-body||project_manager",
-    "createHoliday|empty-body||team_manager",
-    "createRecurringAssignment|empty-body||admin",
-    "createRecurringAssignment|empty-body||member",
-    "createRecurringAssignment|empty-body||owner",
-    "createRecurringAssignment|empty-body||project_manager",
-    "createRecurringAssignment|empty-body||team_manager",
-    "createTimeOffPolicy|empty-body||admin",
-    "createTimeOffPolicy|empty-body||member",
-    "createTimeOffPolicy|empty-body||owner",
-    "createTimeOffPolicy|empty-body||project_manager",
-    "createTimeOffPolicy|empty-body||team_manager",
-    "createWebhook|empty-body||admin",
-    "createWebhook|empty-body||member",
-    "createWebhook|empty-body||owner",
-    "createWebhook|empty-body||project_manager",
-    "createWebhook|empty-body||team_manager",
-    "giveUserManagerRole|empty-body||admin",
-    "giveUserManagerRole|empty-body||member",
-    "giveUserManagerRole|empty-body||owner",
-    "giveUserManagerRole|empty-body||project_manager",
-    "giveUserManagerRole|empty-body||team_manager",
-    "importInvoiceItems|empty-body||member",
-    "importInvoiceItems|empty-body||owner",
-    "importInvoiceItems|empty-body||project_manager",
-    "importInvoiceItems|empty-body||team_manager",
-    "publishAssignments|empty-body||admin",
-    "publishAssignments|empty-body||owner",
-    "publishAssignments|empty-body||project_manager",
-    "publishAssignments|empty-body||team_manager",
-    "removeUserManagerRole|empty-body||admin",
-    "removeUserManagerRole|empty-body||member",
-    "removeUserManagerRole|empty-body||owner",
-    "removeUserManagerRole|empty-body||project_manager",
-    "removeUserManagerRole|empty-body||team_manager",
-    "updateExpense|empty-body||admin",
-    "updateExpense|empty-body||member",
-    "updateExpense|empty-body||owner",
-    "updateExpense|empty-body||project_manager",
-    "updateExpense|empty-body||team_manager",
-    "updateHoliday|empty-body||admin",
-    "updateHoliday|empty-body||member",
-    "updateHoliday|empty-body||project_manager",
-    "updateHoliday|empty-body||team_manager",
-    "updateInvoice|empty-body||admin",
-    "updateInvoice|empty-body||member",
-    "updateInvoice|empty-body||owner",
-    "updateInvoice|empty-body||project_manager",
-    "updateInvoice|empty-body||team_manager",
-    "updateRecurringAssignment|empty-body||admin",
-    "updateRecurringAssignment|empty-body||member",
-    "updateRecurringAssignment|empty-body||owner",
-    "updateRecurringAssignment|empty-body||project_manager",
-    "updateRecurringAssignment|empty-body||team_manager",
-    "updateTimeOffPolicy|empty-body||admin",
-    "updateTimeOffPolicy|empty-body||member",
-    "updateTimeOffPolicy|empty-body||owner",
-    "updateTimeOffPolicy|empty-body||project_manager",
-    "updateTimeOffPolicy|empty-body||team_manager",
-    "updateWebhook|empty-body||admin",
-    "updateWebhook|empty-body||member",
-    "updateWebhook|empty-body||owner",
-    "updateWebhook|empty-body||project_manager",
-    "updateWebhook|empty-body||team_manager",
-]);
+// (scripts/live/write-refusals-probe.mjs --minimal --all-roles --repeat 5, spec/evidence/samples/write-refusals-repeat-*.json)
+// never varied the status or code, but some operation|probe|field|role groups gave more than one message. Those keep no
+// single message claim and no twin answer until the claim value can hold the set of answers.
+export function varyingMessageGroups(samples) {
+    const seen = new Map();
+    for (const data of samples) {
+        for (const row of data.rows) {
+            if (!row.entity?.probe) continue;
+            const key = [row.operationId, row.entity.probe, row.entity.field ?? "", row.role ?? data.context.role].join("|");
+            seen.set(key, (seen.get(key) ?? new Set()).add(row.response?.message ?? ""));
+        }
+    }
+    return new Set([...seen].filter(([, messages]) => messages.size > 1).map(([key]) => key));
+}
+const samplesDir = new URL("spec/evidence/samples/", root);
+const varyingMessages = varyingMessageGroups(readdirSync(samplesDir).filter((n) => /^write-refusals-repeat-[a-z]+\.json$/.test(n))
+    .map((n) => JSON.parse(readFileSync(new URL(n, samplesDir), "utf8"))));
 const AREAS = ["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"];
 // Clockify picks one of several violations at random when a body has more than one, so an operation whose owner and
 // admin answers to the same empty body differ has no single answer and stays out of the table.
