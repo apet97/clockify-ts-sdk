@@ -40,12 +40,280 @@
     ],
     "lag": [
       {
-        "id": "updateTimeOffPolicy.lag",
+        "id": "updateTimeOffPolicy.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/688",
+              "spec/evidence/recordings/lag-more.json#rows/689",
+              "spec/evidence/recordings/lag-more.json#rows/690",
+              "spec/evidence/recordings/lag-more.json#rows/691",
+              "spec/evidence/recordings/lag-more.json#rows/692",
+              "spec/evidence/recordings/lag-more.json#rows/693",
+              "spec/evidence/recordings/lag-more.json#rows/694",
+              "spec/evidence/recordings/lag-more.json#rows/698",
+              "spec/evidence/recordings/lag-more.json#rows/699",
+              "spec/evidence/recordings/lag-more.json#rows/700",
+              "spec/evidence/recordings/lag-more.json#rows/702",
+              "spec/evidence/recordings/lag-more.json#rows/705",
+              "spec/evidence/recordings/lag-more.json#rows/709",
+              "spec/evidence/recordings/lag-more.json#rows/710",
+              "spec/evidence/recordings/lag-more.json#rows/711",
+              "spec/evidence/recordings/lag-more.json#rows/713",
+              "spec/evidence/recordings/lag-more.json#rows/718",
+              "spec/evidence/recordings/lag-more.json#rows/720",
+              "spec/evidence/recordings/lag-more.json#rows/724",
+              "spec/evidence/recordings/lag-more.json#rows/725"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.by-id.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/682",
+              "spec/evidence/recordings/lag-more-admin.json#rows/683",
+              "spec/evidence/recordings/lag-more-admin.json#rows/684",
+              "spec/evidence/recordings/lag-more-admin.json#rows/685",
+              "spec/evidence/recordings/lag-more-admin.json#rows/686",
+              "spec/evidence/recordings/lag-more-admin.json#rows/687",
+              "spec/evidence/recordings/lag-more-admin.json#rows/688",
+              "spec/evidence/recordings/lag-more-admin.json#rows/689",
+              "spec/evidence/recordings/lag-more-admin.json#rows/690",
+              "spec/evidence/recordings/lag-more-admin.json#rows/691",
+              "spec/evidence/recordings/lag-more-admin.json#rows/692",
+              "spec/evidence/recordings/lag-more-admin.json#rows/697",
+              "spec/evidence/recordings/lag-more-admin.json#rows/698",
+              "spec/evidence/recordings/lag-more-admin.json#rows/704",
+              "spec/evidence/recordings/lag-more-admin.json#rows/712",
+              "spec/evidence/recordings/lag-more-admin.json#rows/713",
+              "spec/evidence/recordings/lag-more-admin.json#rows/714",
+              "spec/evidence/recordings/lag-more-admin.json#rows/715",
+              "spec/evidence/recordings/lag-more-admin.json#rows/717",
+              "spec/evidence/recordings/lag-more-admin.json#rows/719"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/688",
+              "spec/evidence/recordings/lag-more.json#rows/689",
+              "spec/evidence/recordings/lag-more.json#rows/690",
+              "spec/evidence/recordings/lag-more.json#rows/691",
+              "spec/evidence/recordings/lag-more.json#rows/692",
+              "spec/evidence/recordings/lag-more.json#rows/693",
+              "spec/evidence/recordings/lag-more.json#rows/694",
+              "spec/evidence/recordings/lag-more.json#rows/695",
+              "spec/evidence/recordings/lag-more.json#rows/703",
+              "spec/evidence/recordings/lag-more.json#rows/704",
+              "spec/evidence/recordings/lag-more.json#rows/707",
+              "spec/evidence/recordings/lag-more.json#rows/708",
+              "spec/evidence/recordings/lag-more.json#rows/710",
+              "spec/evidence/recordings/lag-more.json#rows/711",
+              "spec/evidence/recordings/lag-more.json#rows/712",
+              "spec/evidence/recordings/lag-more.json#rows/713",
+              "spec/evidence/recordings/lag-more.json#rows/716",
+              "spec/evidence/recordings/lag-more.json#rows/717",
+              "spec/evidence/recordings/lag-more.json#rows/723",
+              "spec/evidence/recordings/lag-more.json#rows/726"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/682",
+              "spec/evidence/recordings/lag-more-admin.json#rows/683",
+              "spec/evidence/recordings/lag-more-admin.json#rows/684",
+              "spec/evidence/recordings/lag-more-admin.json#rows/685",
+              "spec/evidence/recordings/lag-more-admin.json#rows/686",
+              "spec/evidence/recordings/lag-more-admin.json#rows/687",
+              "spec/evidence/recordings/lag-more-admin.json#rows/688",
+              "spec/evidence/recordings/lag-more-admin.json#rows/689",
+              "spec/evidence/recordings/lag-more-admin.json#rows/690",
+              "spec/evidence/recordings/lag-more-admin.json#rows/691",
+              "spec/evidence/recordings/lag-more-admin.json#rows/694",
+              "spec/evidence/recordings/lag-more-admin.json#rows/695",
+              "spec/evidence/recordings/lag-more-admin.json#rows/699",
+              "spec/evidence/recordings/lag-more-admin.json#rows/702",
+              "spec/evidence/recordings/lag-more-admin.json#rows/703",
+              "spec/evidence/recordings/lag-more-admin.json#rows/706",
+              "spec/evidence/recordings/lag-more-admin.json#rows/708",
+              "spec/evidence/recordings/lag-more-admin.json#rows/710",
+              "spec/evidence/recordings/lag-more-admin.json#rows/711",
+              "spec/evidence/recordings/lag-more-admin.json#rows/720"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/688",
+              "spec/evidence/recordings/lag-more.json#rows/689",
+              "spec/evidence/recordings/lag-more.json#rows/690",
+              "spec/evidence/recordings/lag-more.json#rows/691",
+              "spec/evidence/recordings/lag-more.json#rows/692",
+              "spec/evidence/recordings/lag-more.json#rows/693",
+              "spec/evidence/recordings/lag-more.json#rows/694",
+              "spec/evidence/recordings/lag-more.json#rows/696",
+              "spec/evidence/recordings/lag-more.json#rows/697",
+              "spec/evidence/recordings/lag-more.json#rows/701",
+              "spec/evidence/recordings/lag-more.json#rows/706",
+              "spec/evidence/recordings/lag-more.json#rows/710",
+              "spec/evidence/recordings/lag-more.json#rows/711",
+              "spec/evidence/recordings/lag-more.json#rows/713",
+              "spec/evidence/recordings/lag-more.json#rows/714",
+              "spec/evidence/recordings/lag-more.json#rows/715",
+              "spec/evidence/recordings/lag-more.json#rows/719",
+              "spec/evidence/recordings/lag-more.json#rows/721",
+              "spec/evidence/recordings/lag-more.json#rows/722",
+              "spec/evidence/recordings/lag-more.json#rows/727"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/682",
+              "spec/evidence/recordings/lag-more-admin.json#rows/683",
+              "spec/evidence/recordings/lag-more-admin.json#rows/684",
+              "spec/evidence/recordings/lag-more-admin.json#rows/685",
+              "spec/evidence/recordings/lag-more-admin.json#rows/686",
+              "spec/evidence/recordings/lag-more-admin.json#rows/687",
+              "spec/evidence/recordings/lag-more-admin.json#rows/688",
+              "spec/evidence/recordings/lag-more-admin.json#rows/689",
+              "spec/evidence/recordings/lag-more-admin.json#rows/690",
+              "spec/evidence/recordings/lag-more-admin.json#rows/691",
+              "spec/evidence/recordings/lag-more-admin.json#rows/693",
+              "spec/evidence/recordings/lag-more-admin.json#rows/696",
+              "spec/evidence/recordings/lag-more-admin.json#rows/700",
+              "spec/evidence/recordings/lag-more-admin.json#rows/701",
+              "spec/evidence/recordings/lag-more-admin.json#rows/705",
+              "spec/evidence/recordings/lag-more-admin.json#rows/707",
+              "spec/evidence/recordings/lag-more-admin.json#rows/709",
+              "spec/evidence/recordings/lag-more-admin.json#rows/716",
+              "spec/evidence/recordings/lag-more-admin.json#rows/718",
+              "spec/evidence/recordings/lag-more-admin.json#rows/721"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [

@@ -1,0 +1,2356 @@
+{
+ "description": "Read-after-write visibility, recorded on developer.clockify.me with one member API key (fixtures by the owner). Each write was repeated 10 times; after it answered, each read path was probed at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms until it showed the change. Read rows keep the probed record only. Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:45:49.171Z",
+ "producer": "scripts/live/lag-probe.mjs",
+ "context": {
+  "role": "member",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "sha256:c9972ae75538fa57": {
+    "activeBillableHours": true,
+    "adminOnlyPages": [],
+    "approvalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "auditLogSettings": {
+     "auditEnabled": false,
+     "clientAuditing": false,
+     "clientStartedRecording": null,
+     "expensesAuditing": false,
+     "expensesStartedRecording": null,
+     "projectAuditing": false,
+     "projectStartedRecording": null,
+     "tagAuditing": false,
+     "tagStartedRecording": null,
+     "timeEntryAuditing": false,
+     "timeEntryStartedRecording": null
+    },
+    "automaticLock": null,
+    "breakSettings": {
+     "breaksEnabled": true,
+     "defaultBreakEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "canManagerEditUsersTime": false,
+    "canManagerLaunchKiosk": false,
+    "canSeeTimeSheet": true,
+    "canSeeTracker": true,
+    "companyAddress": "",
+    "currencyFormat": "VALUE_SPACE_CURRENCY",
+    "customLabels": {
+     "projectGroupingLabel": "project",
+     "projectLabel": "project",
+     "taskLabel": "task"
+    },
+    "decimalFormat": false,
+    "defaultBillableProjects": true,
+    "durationFormat": "FULL",
+    "entityCreationPermissions": {
+     "whoCanCreateProjectsAndClients": "ADMINS",
+     "whoCanCreateTags": "EVERYONE",
+     "whoCanCreateTasks": "EVERYONE"
+    },
+    "expenseApprovalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "expensesEnabled": true,
+    "favoriteEntriesEnabled": false,
+    "forceDescription": false,
+    "forceProjects": true,
+    "forceTags": false,
+    "forceTasks": false,
+    "highResolutionScreenshots": false,
+    "invoicingEnabled": true,
+    "isCostRateActive": true,
+    "isProjectPublicByDefault": true,
+    "kioskAuthType": null,
+    "kioskAutologinEnabled": false,
+    "kioskEnabled": false,
+    "kioskPhotoCaptureEnabled": false,
+    "kioskProjectsAndTasksEnabled": false,
+    "locationsEnabled": true,
+    "lockTimeEntries": null,
+    "lockTimeZone": "Europe/Belgrade",
+    "multiFactorEnabled": false,
+    "numberFormat": "PERIOD_COMMA",
+    "onlyAdminsCanChangeBillableStatus": false,
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeAllTimeEntries": false,
+    "onlyAdminsSeeBillableRates": true,
+    "onlyAdminsSeeDashboard": false,
+    "onlyAdminsSeeProjectStatus": false,
+    "onlyAdminsSeePublicProjectsEntries": false,
+    "overtimeCalculationPeriod": "DAILY",
+    "projectFavorites": true,
+    "projectGroupingLabel": "CLIENT",
+    "projectLabel": "project",
+    "projectPickerSpecialFilter": false,
+    "round": {
+     "minutes": "15",
+     "round": "Round to nearest"
+    },
+    "schedulingEnabled": true,
+    "schedulingSettings": {
+     "canSeeBillableAndCostAmount": false,
+     "enabled": true,
+     "everyoneCanSeeAllAssignments": false,
+     "whoCanCreateAssignments": "ADMINS"
+    },
+    "screenshotsEnabled": false,
+    "taskBillableEnabled": false,
+    "taskLabel": "task",
+    "taskRateEnabled": false,
+    "timeApprovalEnabled": true,
+    "timeOff": {
+     "active": true,
+     "regularUserCanSeeOtherUsersTimeOff": false,
+     "showDefaultPoliciesMessageToUsers": []
+    },
+    "timeRoundingInReports": false,
+    "timeTrackingMode": "DEFAULT",
+    "timeViewMode": "TIME_SENSITIVE_VIEW",
+    "trackTimeDownToSecond": true,
+    "weekStart": "MONDAY",
+    "whitelistedForAggregateView": false,
+    "workCapacity": "PT8H",
+    "workingDays": [
+     "FRIDAY",
+     "MONDAY",
+     "THURSDAY",
+     "TUESDAY",
+     "WEDNESDAY"
+    ]
+   }
+  }
+ },
+ "batches": {
+  "groups.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "groups.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "groups.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "groups.addUser": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "groups.removeUser": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "holidays.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "holidays.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "holidays.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "webhooks.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "webhooks.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "webhooks.token": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "webhooks.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  }
+ },
+ "rows": [
+  {
+   "case": "groups.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-t8lalo"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-t8lalo"
+   }
+  },
+  {
+   "case": "groups.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-ckr3pc"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-ckr3pc"
+   }
+  },
+  {
+   "case": "groups.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-334t37"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-334t37"
+   }
+  },
+  {
+   "case": "groups.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-cnoqb3"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-cnoqb3"
+   }
+  },
+  {
+   "case": "groups.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-bgn81f"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-bgn81f"
+   }
+  },
+  {
+   "case": "groups.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-8wkcf4"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-8wkcf4"
+   }
+  },
+  {
+   "case": "groups.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-mjuucs"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-mjuucs"
+   }
+  },
+  {
+   "case": "groups.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-o5qd9l"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-o5qd9l"
+   }
+  },
+  {
+   "case": "groups.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-s5de0z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-s5de0z"
+   }
+  },
+  {
+   "case": "groups.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-group-c0kvrf"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-group-c0kvrf"
+   }
+  },
+  {
+   "case": "holidays.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-m9msov",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-m9msov"
+   }
+  },
+  {
+   "case": "holidays.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-vrtv5c",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-vrtv5c"
+   }
+  },
+  {
+   "case": "holidays.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-vyvl3f",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-vyvl3f"
+   }
+  },
+  {
+   "case": "holidays.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-w4btep",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-w4btep"
+   }
+  },
+  {
+   "case": "holidays.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-jrmw4a",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-jrmw4a"
+   }
+  },
+  {
+   "case": "holidays.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-sk1lx0",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-sk1lx0"
+   }
+  },
+  {
+   "case": "holidays.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-v6y2wy",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-v6y2wy"
+   }
+  },
+  {
+   "case": "holidays.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-x8sirn",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-x8sirn"
+   }
+  },
+  {
+   "case": "holidays.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-4bl4a0",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-4bl4a0"
+   }
+  },
+  {
+   "case": "holidays.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-holiday-qtz7dc",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000002"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ACTIVE"
+     },
+     "color": "#9C27B0",
+     "automaticTimeEntryCreation": {
+      "enabled": false,
+      "defaultEntities": {}
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-holiday-qtz7dc"
+   }
+  },
+  {
+   "case": "webhooks.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  },
+  {
+   "case": "webhooks.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-lag-1797806237480-h",
+     "url": "https://example.com/zz-measure-lag",
+     "triggerSourceType": "WORKSPACE_ID",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "webhookEvent": "NEW_CLIENT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237480-h"
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "scenario": "groups.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.addUser",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "groups.removeUser",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/user-groups",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "holidays.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/holidays",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.token",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "webhooks.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/webhooks",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  }
+ ]
+}

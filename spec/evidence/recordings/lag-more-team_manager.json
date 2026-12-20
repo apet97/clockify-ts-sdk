@@ -1,0 +1,5550 @@
+{
+ "description": "Read-after-write visibility, recorded on developer.clockify.me with one team_manager API key (fixtures by the owner). Each write was repeated 10 times; after it answered, each read path was probed at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms until it showed the change. Read rows keep the probed record only. Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:45:24.517Z",
+ "producer": "scripts/live/lag-probe.mjs",
+ "context": {
+  "role": "team_manager",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "sha256:c9972ae75538fa57": {
+    "activeBillableHours": true,
+    "adminOnlyPages": [],
+    "approvalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "auditLogSettings": {
+     "auditEnabled": false,
+     "clientAuditing": false,
+     "clientStartedRecording": null,
+     "expensesAuditing": false,
+     "expensesStartedRecording": null,
+     "projectAuditing": false,
+     "projectStartedRecording": null,
+     "tagAuditing": false,
+     "tagStartedRecording": null,
+     "timeEntryAuditing": false,
+     "timeEntryStartedRecording": null
+    },
+    "automaticLock": null,
+    "breakSettings": {
+     "breaksEnabled": true,
+     "defaultBreakEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "canManagerEditUsersTime": false,
+    "canManagerLaunchKiosk": false,
+    "canSeeTimeSheet": true,
+    "canSeeTracker": true,
+    "companyAddress": "",
+    "currencyFormat": "VALUE_SPACE_CURRENCY",
+    "customLabels": {
+     "projectGroupingLabel": "project",
+     "projectLabel": "project",
+     "taskLabel": "task"
+    },
+    "decimalFormat": false,
+    "defaultBillableProjects": true,
+    "durationFormat": "FULL",
+    "entityCreationPermissions": {
+     "whoCanCreateProjectsAndClients": "ADMINS",
+     "whoCanCreateTags": "EVERYONE",
+     "whoCanCreateTasks": "EVERYONE"
+    },
+    "expenseApprovalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "expensesEnabled": true,
+    "favoriteEntriesEnabled": false,
+    "forceDescription": false,
+    "forceProjects": true,
+    "forceTags": false,
+    "forceTasks": false,
+    "highResolutionScreenshots": false,
+    "invoicingEnabled": true,
+    "isCostRateActive": true,
+    "isProjectPublicByDefault": true,
+    "kioskAuthType": null,
+    "kioskAutologinEnabled": false,
+    "kioskEnabled": false,
+    "kioskPhotoCaptureEnabled": false,
+    "kioskProjectsAndTasksEnabled": false,
+    "locationsEnabled": true,
+    "lockTimeEntries": null,
+    "lockTimeZone": "Europe/Belgrade",
+    "multiFactorEnabled": false,
+    "numberFormat": "PERIOD_COMMA",
+    "onlyAdminsCanChangeBillableStatus": false,
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeAllTimeEntries": false,
+    "onlyAdminsSeeBillableRates": true,
+    "onlyAdminsSeeDashboard": false,
+    "onlyAdminsSeeProjectStatus": false,
+    "onlyAdminsSeePublicProjectsEntries": false,
+    "overtimeCalculationPeriod": "DAILY",
+    "projectFavorites": true,
+    "projectGroupingLabel": "CLIENT",
+    "projectLabel": "project",
+    "projectPickerSpecialFilter": false,
+    "round": {
+     "minutes": "15",
+     "round": "Round to nearest"
+    },
+    "schedulingEnabled": true,
+    "schedulingSettings": {
+     "canSeeBillableAndCostAmount": false,
+     "enabled": true,
+     "everyoneCanSeeAllAssignments": false,
+     "whoCanCreateAssignments": "ADMINS"
+    },
+    "screenshotsEnabled": false,
+    "taskBillableEnabled": false,
+    "taskLabel": "task",
+    "taskRateEnabled": false,
+    "timeApprovalEnabled": true,
+    "timeOff": {
+     "active": true,
+     "regularUserCanSeeOtherUsersTimeOff": false,
+     "showDefaultPoliciesMessageToUsers": []
+    },
+    "timeRoundingInReports": false,
+    "timeTrackingMode": "DEFAULT",
+    "timeViewMode": "TIME_SENSITIVE_VIEW",
+    "trackTimeDownToSecond": true,
+    "weekStart": "MONDAY",
+    "whitelistedForAggregateView": false,
+    "workCapacity": "PT8H",
+    "workingDays": [
+     "FRIDAY",
+     "MONDAY",
+     "THURSDAY",
+     "TUESDAY",
+     "WEDNESDAY"
+    ]
+   }
+  }
+ },
+ "batches": {
+  "projects.estimate": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "projects.template": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "projects.memberships": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "projects.assignUsers": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "projects.userHourlyRate": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "projects.userCostRate": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "customFields.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "customFields.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "customFields.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "projectCustomFields.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "projectCustomFields.remove": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "expenseCategories.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "expenseCategories.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "expenseCategories.archive": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "expenseCategories.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.status": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.duplicate": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.addItem": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.deleteItem": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.addPayment": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "invoices.deletePayment": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "policies.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "policies.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "policies.status": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "policies.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "balances.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "requests.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "requests.createForUser": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "requests.status": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "requests.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "assignments.create": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "assignments.update": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "assignments.period": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "assignments.copy": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  },
+  "assignments.delete": {
+   "before": "sha256:c9972ae75538fa57",
+   "after": "sha256:c9972ae75538fa57"
+  }
+ },
+ "rows": [
+  {
+   "case": "customFields.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-fwkwzp",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-fwkwzp"
+   }
+  },
+  {
+   "case": "customFields.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-hzw8xi",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-hzw8xi"
+   }
+  },
+  {
+   "case": "customFields.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-nhy61d",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-nhy61d"
+   }
+  },
+  {
+   "case": "customFields.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-3qhxyr",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-3qhxyr"
+   }
+  },
+  {
+   "case": "customFields.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-th57ie",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-th57ie"
+   }
+  },
+  {
+   "case": "customFields.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-xfyuof",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-xfyuof"
+   }
+  },
+  {
+   "case": "customFields.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-rofu2a",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-rofu2a"
+   }
+  },
+  {
+   "case": "customFields.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-po6wxf",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-po6wxf"
+   }
+  },
+  {
+   "case": "customFields.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-xyut5m",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-xyut5m"
+   }
+  },
+  {
+   "case": "customFields.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "re-lag-1797806237341-cf-3m6bgy",
+     "type": "TXT"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "re-lag-1797806237341-cf-3m6bgy"
+   }
+  },
+  {
+   "case": "expenseCategories.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-1mi6vu"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-1mi6vu"
+   }
+  },
+  {
+   "case": "expenseCategories.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-deuerb"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-deuerb"
+   }
+  },
+  {
+   "case": "expenseCategories.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-kv5yw6"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-kv5yw6"
+   }
+  },
+  {
+   "case": "expenseCategories.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-a3ssds"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-a3ssds"
+   }
+  },
+  {
+   "case": "expenseCategories.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-hlaybh"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-hlaybh"
+   }
+  },
+  {
+   "case": "expenseCategories.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-rfl23u"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-rfl23u"
+   }
+  },
+  {
+   "case": "expenseCategories.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-mcskkk"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-mcskkk"
+   }
+  },
+  {
+   "case": "expenseCategories.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-53b4sn"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-53b4sn"
+   }
+  },
+  {
+   "case": "expenseCategories.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-2al4xv"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-2al4xv"
+   }
+  },
+  {
+   "case": "expenseCategories.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-cat-j44uxw"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-cat-j44uxw"
+   }
+  },
+  {
+   "case": "invoices.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-q0xywo",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-hqo2nt",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-bgooft",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-co1q24",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-0180e3",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-22e2bp",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-gwjt7g",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-wn0avw",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-nenytd",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "invoices.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "806237341-inv-cl2gmz",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "policies.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-344hx4",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-344hx4"
+   }
+  },
+  {
+   "case": "policies.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-ahxn6v",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-ahxn6v"
+   }
+  },
+  {
+   "case": "policies.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-e5ir6z",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-e5ir6z"
+   }
+  },
+  {
+   "case": "policies.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-dx3yj2",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-dx3yj2"
+   }
+  },
+  {
+   "case": "policies.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-9i7cue",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-9i7cue"
+   }
+  },
+  {
+   "case": "policies.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-mr70ew",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-mr70ew"
+   }
+  },
+  {
+   "case": "policies.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-rndc7b",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-rndc7b"
+   }
+  },
+  {
+   "case": "policies.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-nfc5vt",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-nfc5vt"
+   }
+  },
+  {
+   "case": "policies.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-b95d8m",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-b95d8m"
+   }
+  },
+  {
+   "case": "policies.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-lag-1797806237341-policy-6ocer1",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": true,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": "name",
+    "value": "zz-measure-lag-1797806237341-policy-6ocer1"
+   }
+  },
+  {
+   "case": "assignments.create#0",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#2",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#3",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#4",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#5",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#6",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#7",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#8",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  },
+  {
+   "case": "assignments.create#9",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-03T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "response": {
+    "id": null
+   },
+   "probe": {
+    "write": true,
+    "change": "created",
+    "id": null,
+    "field": null,
+    "value": null
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "scenario": "projects.estimate",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.estimate",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.template",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.memberships",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.assignUsers",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userHourlyRate",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projects.userCostRate",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "customFields.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/custom-fields",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "projectCustomFields.remove",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.archive",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "expenseCategories.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/expenses/categories",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.status",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.duplicate",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addItem",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deleteItem",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.addPayment",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "invoices.deletePayment",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/invoices",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.status",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "policies.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "balances.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.create",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.createForUser",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.status",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "requests.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/time-off/policies",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.update",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.period",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.copy",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 0,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 1,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 2,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 3,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 4,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 5,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 6,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 7,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 8,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "scenario": "assignments.delete",
+   "rep": 9,
+   "prerequisite": {
+    "method": "POST",
+    "path": "/projects",
+    "status": 403,
+    "code": 501,
+    "message": "Access Denied"
+   }
+  }
+ ]
+}

@@ -361,6 +361,9 @@ function probedItem(row,id) {
     return r && typeof r==="object" && r.id===id ? r : null;
 }
 
+// The owner's claim keeps the plain id; another role's names the role.
+export const lagClaimId=(operationId,read,role)=>operationId+".lag."+read+(role==="owner"?"":"."+role);
+
 export function lagShown(write,read) {
     const {change,id,field,value}=write.probe;
     if(change==="deleted")return read.status<300 ? probedItem(read,id)===null : read.status===404 || read.status===400;
@@ -401,7 +404,7 @@ export function lagSummary(operationId,read,rows,all) {
 
 export function verifyLag(corpus,op,c) {
     const {rows,fail}=cited(corpus,c,"lag");
-    if(!op || c.id!==op.operationId+".lag."+c.value.read)fail("unexpected lag claim id");
+    if(!op || c.id!==lagClaimId(op.operationId,c.value.read,c.context.role))fail("unexpected lag claim id");
     const {run}=rows[0];
     const {request,settings,state,...context}=c.context;
     if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");

@@ -40,12 +40,96 @@
     ],
     "lag": [
       {
-        "id": "deleteInvoicePayment.lag",
+        "id": "deleteInvoicePayment.lag.list",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/628",
+              "spec/evidence/recordings/lag-more.json#rows/629",
+              "spec/evidence/recordings/lag-more.json#rows/630",
+              "spec/evidence/recordings/lag-more.json#rows/631",
+              "spec/evidence/recordings/lag-more.json#rows/632",
+              "spec/evidence/recordings/lag-more.json#rows/633",
+              "spec/evidence/recordings/lag-more.json#rows/634",
+              "spec/evidence/recordings/lag-more.json#rows/635",
+              "spec/evidence/recordings/lag-more.json#rows/636",
+              "spec/evidence/recordings/lag-more.json#rows/637",
+              "spec/evidence/recordings/lag-more.json#rows/638",
+              "spec/evidence/recordings/lag-more.json#rows/639",
+              "spec/evidence/recordings/lag-more.json#rows/640",
+              "spec/evidence/recordings/lag-more.json#rows/641",
+              "spec/evidence/recordings/lag-more.json#rows/642",
+              "spec/evidence/recordings/lag-more.json#rows/643",
+              "spec/evidence/recordings/lag-more.json#rows/644",
+              "spec/evidence/recordings/lag-more.json#rows/645",
+              "spec/evidence/recordings/lag-more.json#rows/646",
+              "spec/evidence/recordings/lag-more.json#rows/647"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/622",
+              "spec/evidence/recordings/lag-more-admin.json#rows/623",
+              "spec/evidence/recordings/lag-more-admin.json#rows/624",
+              "spec/evidence/recordings/lag-more-admin.json#rows/625",
+              "spec/evidence/recordings/lag-more-admin.json#rows/626",
+              "spec/evidence/recordings/lag-more-admin.json#rows/627",
+              "spec/evidence/recordings/lag-more-admin.json#rows/628",
+              "spec/evidence/recordings/lag-more-admin.json#rows/629",
+              "spec/evidence/recordings/lag-more-admin.json#rows/630",
+              "spec/evidence/recordings/lag-more-admin.json#rows/631",
+              "spec/evidence/recordings/lag-more-admin.json#rows/632",
+              "spec/evidence/recordings/lag-more-admin.json#rows/633",
+              "spec/evidence/recordings/lag-more-admin.json#rows/634",
+              "spec/evidence/recordings/lag-more-admin.json#rows/635",
+              "spec/evidence/recordings/lag-more-admin.json#rows/636",
+              "spec/evidence/recordings/lag-more-admin.json#rows/637",
+              "spec/evidence/recordings/lag-more-admin.json#rows/638",
+              "spec/evidence/recordings/lag-more-admin.json#rows/639",
+              "spec/evidence/recordings/lag-more-admin.json#rows/640",
+              "spec/evidence/recordings/lag-more-admin.json#rows/641"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
