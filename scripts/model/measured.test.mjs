@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {answers,clearsOutcome,deliveryGroups,fits,omittedFrom,pagingStatement,pagingValue,readValue,redeliveryStatement,redeliverySummary,repeatStatement,repeatValue,verifyMeasuredOutcome,verifyMeasuredRepeat} from "./measured.mjs";
+import {answers,clearsOutcome,deliveryGroups,fits,omittedFrom,pagingStatement,pagingValue,probeStatements,readValue,redeliveryStatement,redeliverySummary,repeatStatement,repeatValue,verifyMeasuredOutcome,verifyMeasuredRepeat} from "./measured.mjs";
 
 const logs=(path,items)=>({row:{operationId:"getWebhookLogs",status:200,request:{path},response:items}});
 const item=(event,at,statusCode)=>({webhookEventStatusId:event,respondedAt:at,statusCode});
@@ -200,4 +200,22 @@ test("a template's placeholders stand only for the run's own names, IDs and inst
     assert.ok(!fits("a.b","axb"));
     assert.ok(answers(oneOf,twoWays[1]) && !answers(oneOf,sent("Other")));
     assert.ok(answers({status:400,code:501},twoWays[0]));
+});
+
+test("a message claim over repeated sends lists every answer and cites every send", () => {
+    const record={pool:"measured",feature:"outcomes"};
+    const send=message=>({row:{operationId:"createHoliday",method:"POST",status:400,role:"admin",plan:"ENTERPRISE",tokenType:"apiKey",
+        environment:"developer",entity:{probe:"empty-body"},request:{path:"/holidays",body:{}},response:{code:501,message}},record,run:{recordedAt:"2026-12-21T00:00:00Z"}});
+    const rows=[send("must not be null"),send("must not be blank"),send("must not be null")];
+    const corpus={cite:location=>rows[Number(location.split("/").at(-1))]};
+    const claim=(value,count=rows.length)=>({id:"createHoliday.empty-body-admin.message",family:"errors",subject:"message",label:"observed",
+        statement:probeStatements["empty-body"][1],context:{role:"admin",plan:"ENTERPRISE",tokenType:"apiKey",environment:"developer",state:{probe:"empty-body"}},
+        value,evidence:[{kind:"recording",rows:Array.from({length:count},(_,i)=>"f.json#rows/"+i)}]});
+    const answers=[{status:400,code:501,message:"must not be null"},{status:400,code:501,message:"must not be blank"}];
+    assert.ok(verifyMeasuredOutcome(corpus,{operationId:"createHoliday"},claim({oneOf:answers,samples:3})));
+    assert.throws(()=>verifyMeasuredOutcome(corpus,{operationId:"createHoliday"},claim({oneOf:answers,samples:5})),/sample count/);
+    assert.throws(()=>verifyMeasuredOutcome(corpus,{operationId:"createHoliday"},claim({oneOf:[answers[0],{...answers[1],message:"x"}],samples:3})),/disagrees/);
+    assert.throws(()=>verifyMeasuredOutcome(corpus,{operationId:"createHoliday"},claim({oneOf:[...answers,{status:400,code:501,message:"must not be empty"}],samples:3})),/disagrees/);
+    rows.push({...send("must not be null"),row:{...send("must not be null").row,request:{path:"/holidays",body:{name:"a"}}}});
+    assert.throws(()=>verifyMeasuredOutcome(corpus,{operationId:"createHoliday"},claim({oneOf:answers,samples:4},4)),/not repeats/);
 });

@@ -456,6 +456,197 @@
             ]
           }
         ]
+      },
+      {
+        "id": "importInvoiceItems.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "importInvoiceItems.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [to]. Values that represent [to] can't be null and can't be empty. Please make sure that the [to] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [to] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project filter is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Import expenses is required."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/75",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/76",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/77",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/78",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/79"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "importInvoiceItems.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "importInvoiceItems.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project filter is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Import expenses is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [timeEntryGroupType]. This field can't be empty and can't be null. Make sure that every value representing: [timeEntryGroupType] must be from the following set: SINGLE_ITEM, GROUPED, DETAILED."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/85",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/86",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/87",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/88",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/89"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "importInvoiceItems.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "importInvoiceItems.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [to]. Values that represent [to] can't be null and can't be empty. Please make sure that the [to] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [to] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project filter is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [timeEntryGroupType]. This field can't be empty and can't be null. Make sure that every value representing: [timeEntryGroupType] must be from the following set: SINGLE_ITEM, GROUPED, DETAILED."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/90",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/91",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/92",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/93",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "importInvoiceItems.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "importInvoiceItems.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Import expenses is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [from]. Values that represent [from] can't be null and can't be empty. Please make sure that the [from] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [from] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/95",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/96",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/97",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/98",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/99"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

@@ -16,6 +16,33 @@ const routes = new Map(catalog.map((op) => [op.method + " " + op.path, op.operat
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 const slug = (text) => text.replace(/[^A-Za-z0-9_-]+/g, "-");
 
+// Clockify picks one violation at random when a body breaks several rules. Five sends per role and probe
+// (scripts/live/write-refusals-probe.mjs --minimal --all-roles --repeat 5, spec/evidence/samples/write-refusals-repeat-*.json)
+// never varied the status or code. Where they gave more than one message, the message claim lists every answer seen and
+// cites every send.
+const samplesDir = "spec/evidence/samples/";
+export const SAMPLE_FILES = readdirSync(new URL(samplesDir, root)).filter((n) => /^write-refusals-repeat-[a-z]+\.json$/.test(n)).sort()
+    .map((n) => samplesDir + n);
+const answerOf = (row) => ({ status: row.status, code: row.response?.code ?? null, message: row.response?.message ?? null });
+const groupKey = (operationId, state, role) => [operationId, state.probe, state.field ?? "", role].join("|");
+export function sampledGroups(samples) {
+    const groups = new Map();
+    for (const [file, data] of samples) {
+        for (const [index, row] of data.rows.entries()) {
+            if (!row.entity?.probe) continue;
+            const operationId = routes.get(row.method + " " + row.path);
+            const key = groupKey(operationId, row.entity, row.role ?? data.context.role);
+            const group = groups.get(key) ?? { rows: [], answers: [] };
+            group.rows.push(`${file}#rows/${index}`);
+            const answer = answerOf(row);
+            if (!group.answers.some((a) => JSON.stringify(a) === JSON.stringify(answer))) group.answers.push(answer);
+            groups.set(key, group);
+        }
+    }
+    return new Map([...groups].filter(([, g]) => g.answers.length > 1));
+}
+const varying = sampledGroups(SAMPLE_FILES.map((file) => [file, JSON.parse(read(file))]));
+
 export function claimsFor(file, data) {
     const out = new Map();
     for (const [index, row] of data.rows.entries()) {
@@ -32,8 +59,11 @@ export function claimsFor(file, data) {
         const list = out.get(operationId) ?? [];
         list.push({ id: base + ".outcome", family: "errors", subject: "outcome", statement, context, label: "observed",
             value: { status: row.status, ...(code !== undefined && { code }) }, evidence });
-        if (row.status >= 300 && typeof row.response?.message === "string" &&
-            !varyingMessages.has([operationId, state.probe, state.field ?? "", role].join("|"))) {
+        const sampled = varying.get(groupKey(operationId, state, role));
+        if (sampled) {
+            list.push({ id: base + ".message", family: "errors", subject: "message", of: base + ".outcome", statement: message, context, label: "observed",
+                value: { oneOf: sampled.answers, samples: sampled.rows.length }, evidence: [{ kind: "recording", rows: sampled.rows }] });
+        } else if (row.status >= 300 && typeof row.response?.message === "string") {
             list.push({ id: base + ".message", family: "errors", subject: "message", of: base + ".outcome", statement: message, context, label: "observed",
                 value: { template: row.response.message }, evidence });
         }
@@ -42,49 +72,21 @@ export function claimsFor(file, data) {
     return out;
 }
 
-// The twin answers an owner's write whose body is an empty object the way Clockify did (testkit/emulator.mjs), for each
-// operation with exactly one measured answer. Expense create and update are left out: their multipart bodies are
-// validated in no fixed order (two runs named different missing fields).
+// The twin answers an owner's write whose body is an empty object the way Clockify did (testkit/emulator.mjs): the one
+// answer, or the first of several. Expense create and update are left out: their multipart bodies were validated in no
+// fixed order across separate runs as well.
 const sdkAction = new Map(catalog.map((op) => [op.operationId, op.sdk.replace(/^client\./, "")]));
 const unstable = new Set(["createExpense", "updateExpense"]);
-// Clockify picks one violation at random when a body breaks several rules. Five samples per role and probe
-// (scripts/live/write-refusals-probe.mjs --minimal --all-roles --repeat 5, spec/evidence/samples/write-refusals-repeat-*.json)
-// never varied the status or code, but some operation|probe|field|role groups gave more than one message. Those keep no
-// single message claim and no twin answer until the claim value can hold the set of answers.
-export function varyingMessageGroups(samples) {
-    const seen = new Map();
-    for (const data of samples) {
-        for (const row of data.rows) {
-            if (!row.entity?.probe) continue;
-            const key = [row.operationId, row.entity.probe, row.entity.field ?? "", row.role ?? data.context.role].join("|");
-            seen.set(key, (seen.get(key) ?? new Set()).add(row.response?.message ?? ""));
-        }
-    }
-    return new Set([...seen].filter(([, messages]) => messages.size > 1).map(([key]) => key));
-}
-const samplesDir = new URL("spec/evidence/samples/", root);
-const varyingMessages = varyingMessageGroups(readdirSync(samplesDir).filter((n) => /^write-refusals-repeat-[a-z]+\.json$/.test(n))
-    .map((n) => JSON.parse(readFileSync(new URL(n, samplesDir), "utf8"))));
 const AREAS = ["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"];
-// Clockify picks one of several violations at random when a body has more than one, so an operation whose owner and
-// admin answers to the same empty body differ has no single answer and stays out of the table.
 export function twinTable(recordings) {
-    const seen = new Map();
+    const table = {};
     for (const data of recordings) {
         for (const row of data.rows) {
-            const role = row.role ?? data.context.role;
-            if (row.entity?.probe !== "empty-body" || !["owner", "admin"].includes(role)) continue;
+            if (row.entity?.probe !== "empty-body" || (row.role ?? data.context.role) !== "owner" || row.status < 400) continue;
             const operationId = routes.get(row.method + " " + row.path);
-            if (unstable.has(operationId) || varyingMessages.has([operationId, "empty-body", "", role].join("|"))) continue;
-            const answer = { status: row.status, code: row.response?.code ?? null, message: row.response?.message ?? null };
-            seen.set(operationId, [...(seen.get(operationId) ?? []), answer]);
+            if (unstable.has(operationId)) continue;
+            table[sdkAction.get(operationId)] = varying.get(groupKey(operationId, row.entity, "owner"))?.answers[0] ?? answerOf(row);
         }
-    }
-    const table = {};
-    for (const [operationId, answers] of seen) {
-        const [first] = answers;
-        if (first.status < 400 || answers.some((a) => JSON.stringify(a) !== JSON.stringify(first))) continue;
-        table[sdkAction.get(operationId)] = first;
     }
     return Object.fromEntries(Object.entries(table).sort(([a], [b]) => a.localeCompare(b)));
 }
@@ -92,6 +94,12 @@ export function twinTable(recordings) {
 function main(files) {
     const ledger = JSON.parse(read("spec/evidence/live-probe-ledger.json"));
     const pins = JSON.parse(read("scripts/twin/baseline-inputs.json"));
+    for (const file of SAMPLE_FILES) {
+        const text = read(file);
+        const entry = { cassette: file, sha256: sha(text), feature: "outcomes", pool: "measured", calls: JSON.parse(text).rows.length };
+        ledger.additional = [...ledger.additional.filter((r) => r.cassette !== file), entry].sort((a, b) => a.cassette.localeCompare(b.cassette));
+        pins[file] = sha(text);
+    }
     for (const file of files) {
         const text = read(file);
         const data = JSON.parse(text);
@@ -106,10 +114,28 @@ function main(files) {
         for (const [operationId, claims] of claimsFor(file, data)) {
             const path = `spec/model/operations/${operationId}.json`;
             const model = JSON.parse(read(path));
-            const kept = model.claims.errors.filter((c) => !c.evidence.some((e) => e.rows?.some((r) => r.startsWith(file + "#"))));
+            const ids = new Set(claims.map((c) => c.id));
+            const kept = model.claims.errors.filter((c) => !c.evidence.some((e) => e.rows?.some((r) => r.startsWith(file + "#"))) &&
+                !(ids.has(c.id) && c.evidence.some((e) => e.rows?.some((r) => r.startsWith(samplesDir)))));
             const seen = new Set(kept.map((c) => c.id));
             for (const c of claims) if (seen.has(c.id)) throw new Error("Duplicate claim id " + c.id);
             model.claims.errors = [...kept, ...claims];
+            write(path, model);
+        }
+    }
+    // A varying group no area recording has a row for (the owner's empty expense bodies were left out of the full matrix)
+    // takes its outcome from its first send.
+    const covered = new Set(files.flatMap((file) => [...claimsFor(file, JSON.parse(read(file))).values()].flat().map((c) => c.id)));
+    for (const file of SAMPLE_FILES) {
+        const data = JSON.parse(read(file));
+        for (const [operationId, claims] of claimsFor(file, data)) {
+            const fresh = claims.filter((c) => !covered.has(c.id) && (c.subject === "message" ? c.value.oneOf : claims.some((m) => m.of === c.id && m.value.oneOf)));
+            if (!fresh.length) continue;
+            fresh.forEach((c) => covered.add(c.id));
+            const path = `spec/model/operations/${operationId}.json`;
+            const model = JSON.parse(read(path));
+            const ids = new Set(fresh.map((c) => c.id));
+            model.claims.errors = [...model.claims.errors.filter((c) => !ids.has(c.id)), ...fresh];
             write(path, model);
         }
     }

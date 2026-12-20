@@ -1643,6 +1643,241 @@
             ]
           }
         ]
+      },
+      {
+        "id": "createExpense.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User ID is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Amount is required"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User ID is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Amount is required"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User ID is required"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/10",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/11",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/12",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/13",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User ID is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Amount is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User ID is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/20",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/21",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/22",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/23",
+              "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/24"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

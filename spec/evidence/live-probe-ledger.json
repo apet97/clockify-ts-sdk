@@ -9795,6 +9795,55 @@
       "feature": "omissions",
       "pool": "measured",
       "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/samples/write-refusals-repeat-approvals.json",
+      "sha256": "b2ffa8c25333dd7f2e6afb5211c626750f377cb1b510ba2edcfb3e916982ddb1",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 175
+    },
+    {
+      "cassette": "spec/evidence/samples/write-refusals-repeat-calendar.json",
+      "sha256": "901d56089f92d309785280dd87539e684dd346a69aa3f2f96ec376dc20ae9e7f",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 225
+    },
+    {
+      "cassette": "spec/evidence/samples/write-refusals-repeat-config.json",
+      "sha256": "d5ac1a818e7c06372a1a04ea9795b45629db0acb34c0572a1a6e73193a5cdeb7",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 300
+    },
+    {
+      "cassette": "spec/evidence/samples/write-refusals-repeat-expenses.json",
+      "sha256": "617819d44d89a68a9fd1327ef78e2f8fe03e7baaa26a7d4476780e09ef61f7bf",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 175
+    },
+    {
+      "cassette": "spec/evidence/samples/write-refusals-repeat-invoices.json",
+      "sha256": "24c442327aa04f5fa82194bff0bb40bf223e3000cd288e53f16631fb7ab9fd6c",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 250
+    },
+    {
+      "cassette": "spec/evidence/samples/write-refusals-repeat-people.json",
+      "sha256": "63a7cee4aa1211af33066ea0583c646d8129719848cb9960b7e42b04988e9f6d",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 350
+    },
+    {
+      "cassette": "spec/evidence/samples/write-refusals-repeat-timeoff.json",
+      "sha256": "b12696a9c33dc145f7d7ab1d1f067e4eedb51ca361f9ae4688fb086690269831",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 300
     }
   ]
 }

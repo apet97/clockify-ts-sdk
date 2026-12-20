@@ -542,6 +542,241 @@
             ]
           }
         ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/175",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/176",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/177",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/178",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/179"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/180",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/181",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/182",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/183",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/184"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/185",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/186",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/187",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/188",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/189"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/190",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/191",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/192",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/193",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/194"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/195",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/196",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/197",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/198",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/199"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

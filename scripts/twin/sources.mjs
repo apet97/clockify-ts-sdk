@@ -31,6 +31,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
         ["paging", "nulls"].map(kind => `spec/evidence/recordings/reads-role-${role}-${kind}.json`)),
     ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-writes-${role}.json`),
     ...["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"].map((area) => `spec/evidence/recordings/write-errors-${area}.json`),
+    // scripts/live/write-refusals-probe.mjs --repeat 5: every send of each refused request.
+    ...readdirSync(new URL("spec/evidence/samples/", root)).filter(name => /^write-refusals-repeat-[a-z]+\.json$/.test(name)).sort().map(name => "spec/evidence/samples/" + name),
     // scripts/live/repeat-probe.mjs: one recording per batch; scripts/live/lag-probe.mjs: one recording per area and role.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(?:repeats-[a-z0-9-]+|lag-[a-z_-]+)\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
     // scripts/live/update-omission-probe.mjs: one recording per group and role.

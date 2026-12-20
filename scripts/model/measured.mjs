@@ -115,8 +115,18 @@ const sameRequest=(a,b)=>equal(a.request,b.request) && a.operationId===b.operati
 
 export function verifyMeasuredOutcome(corpus,op,c) {
     const {rows,fail}=cited(corpus,c,"outcomes");
-    const variants=c.value?.oneOf;
-    if(variants ? rows.length<2 || rows.length!==c.value.samples : rows.length!==1)fail("expected one deciding row, or every sample of a one-of answer");
+    // Repeated sends of one request that got more than one answer: the claim lists every answer seen and cites every send.
+    // m-errors2: a message claim lists every answer seen; m-errors: an outcome claim lists one-of variants.
+    const sampled=c.subject==="message" && Array.isArray(c.value?.oneOf);
+    const variants=sampled?undefined:c.value?.oneOf;
+    if(sampled) {
+        const sent=({method,request,role})=>JSON.stringify([method,request?.path,request?.body,role]);
+        const answers=rows.map(({row})=>JSON.stringify({status:row.status,code:row.response?.code??null,message:row.response?.message??null}));
+        const listed=c.value.oneOf.map(a=>JSON.stringify({status:a.status,code:a.code??null,message:a.message??null}));
+        if(rows.length<2 || c.value.samples!==rows.length)fail("the sample count disagrees with the cited rows");
+        if(rows.some(o=>sent(o.row)!==sent(rows[0].row) || !equal(contextOf(o),c.context)))fail("the cited rows are not repeats of one request");
+        if(new Set(listed).size!==listed.length || !equal([...new Set(answers)].sort(),[...listed].sort()))fail("disagrees with the cited rows");
+    } else if(variants ? rows.length<2 || rows.length!==c.value.samples : rows.length!==1)fail("expected one deciding row, or every sample of a one-of answer");
     const [obs]=rows;
     if(!op || rows.some(o=>o.row.operationId!==op.operationId))fail("row of another operation");
     if(rows.some(o=>!equal(contextOf(o),c.context)))fail("unverified context");
@@ -146,7 +156,7 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     } else if(c.subject==="outcome") {
         if(c.statement!==statement || !equal(c.value,outcome(obs.row)))fail("disagrees with the cited row");
     } else if(c.subject==="message") {
-        if(c.statement!==message || !fits(c.value?.template,obs.row.response?.message))fail("disagrees with the cited row");
+        if(c.statement!==message || (!sampled && !fits(c.value?.template,obs.row.response?.message)))fail("disagrees with the cited row");
     } else fail("unsupported measured subject");
     return scanned(c,rows);
 }
