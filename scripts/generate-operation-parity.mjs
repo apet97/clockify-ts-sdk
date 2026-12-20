@@ -36,16 +36,10 @@ if (!goSurface.catalogPresent) {
     console.warn("GOCLMCP sibling absent. Using the tool selection verified " + goSurface.verifiedAt + ".");
 }
 
-function readOverrides() {
+/** One list of the overrides file, by the field that identifies an entry. */
+function overrideList(field, key) {
     if (!fs.existsSync(overridesPath)) return new Map();
-    const raw = readJson(overridesPath);
-    return new Map((raw.overrides ?? []).map((item) => [item.operationId, item]));
-}
-
-function readCliLeafExclusions() {
-    if (!fs.existsSync(overridesPath)) return new Map();
-    const raw = readJson(overridesPath);
-    return new Map((raw.cliLeafExclusions ?? []).map((item) => [item.path, item]));
+    return new Map((readJson(overridesPath)[field] ?? []).map((item) => [item[key], item]));
 }
 
 function exactOnlyReason(override, tsMcp, exactOperation) {
@@ -56,8 +50,8 @@ function exactOnlyReason(override, tsMcp, exactOperation) {
 
 function build({ inventory, receipt }) {
     const tsTools = readTsMcpTools();
-    const overrides = readOverrides();
-    const cliLeafExclusions = readCliLeafExclusions();
+    const overrides = overrideList("overrides", "operationId");
+    const cliLeafExclusions = overrideList("cliLeafExclusions", "path");
     const cliRows = scanCliLeafCallSites({ root });
     for (const row of cliRows) {
         if (row.calls.length === 0 && !cliLeafExclusions.has(row.path)) {
@@ -77,10 +71,10 @@ function build({ inventory, receipt }) {
         const inferredTsMcp = candidates.find((name) => tsTools.has(name)) ?? null;
         const sdk = sdkByOperation.get(op.operationId);
         const exactOperation = exactOperationName(sdk);
-        const tsMcp = Object.prototype.hasOwnProperty.call(override, "tsMcp") ? override.tsMcp : inferredTsMcp;
+        const tsMcp = Object.hasOwn(override, "tsMcp") ? override.tsMcp : inferredTsMcp;
         const goMcp = goSurface.lookup(op.operationId, candidates, override.goMcp);
         const inferredCli = cliByClientPath.get(sdk) ?? null;
-        const cli = Object.prototype.hasOwnProperty.call(override, "cli") ? override.cli : inferredCli;
+        const cli = Object.hasOwn(override, "cli") ? override.cli : inferredCli;
         return {
             method: op.method,
             path: op.path,
@@ -135,9 +129,7 @@ function build({ inventory, receipt }) {
     };
 }
 
-function jsonFor(value) {
-    return `${JSON.stringify(value, null, 2)}\n`;
-}
+const jsonFor = (value) => JSON.stringify(value, null, 2) + "\n";
 
 const inventory = readJson(openapiPath);
 const receipt = readJson(receiptPath);
@@ -169,12 +161,8 @@ if (args.has("--write")) {
 
 if (args.has("--check")) {
     const currentJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, "utf8") : "";
-    const stale = [];
     if (withoutGoMcpProvenance(currentJson) !== withoutGoMcpProvenance(expectedJson)) {
-        stale.push("spec/surface/operation-parity.json");
-    }
-    if (stale.length > 0) {
-        console.error(`Operation parity drift: ${stale.join(", ")}. Run make operation-parity.`);
+        console.error("Operation parity drift: spec/surface/operation-parity.json. Run make operation-parity.");
         process.exit(1);
     }
     console.log("operation parity is current");
