@@ -387,6 +387,8 @@ function minuteReport(verb, input, { entry, user, tag, project }, page) {
             timeInterval: { start: minuteStart, end: minuteEnd, timeZone: entry.timeInterval.timeZone, duration: 60 },
             projectId: entry.projectId, taskId: entry.taskId, billable: false, isLocked: false, approvalRequestId: null,
             currency: "USD", type: "REGULAR", ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
+            // A row with a project names the project's client, an empty string when it has none.
+            ...(project && { clientId: project.clientId ?? "" }),
             ...(!hidden && { amount: 0, costAmount: 0, profitAmount: 0, costRate: 0, ...(amountShown !== "PROFIT" && { rate: 0 }) }),
         };
         return { totals: [total], timeentries: page([detail]) };

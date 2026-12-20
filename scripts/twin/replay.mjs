@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { emulatorRoles } from "../../testkit/emulator-controls.mjs";
 import { lockProfile } from "../../testkit/fixtures.mjs";
-import { project, projection } from "./projection.mjs";
+import { project, projection, unretained } from "./projection.mjs";
 import { compare } from "./score.mjs";
 import { observe } from "./seed.mjs";
 
@@ -108,6 +108,7 @@ export async function replay(record, run, accept, seedFrom) {
             if (target && row.entity?.subject === "self" && !known.has(target)) known.set(target, engine.actorId(row.role));
             const input = inputFor(row, known);
             const mode = projection(record, input, run.settings);
+            mode.unretained = unretained(run.recordedAt, mode.reports);
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);
