@@ -5,8 +5,10 @@
 // not archived. Developer workspace, one owner API key. Every record it makes is named zz-measure-m-errors-… and removed
 // again; the workspace rates are read first and restored if any request changed them.
 //
-// Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/write-errors-probe.mjs --workspace <id> --out <file>
-// The key is read from the environment only and never written.
+// Usage: CLOCKIFY_DEV_API_KEY=… [CLOCKIFY_ROLE_API_KEY=… --role admin|team_manager|project_manager|member]
+//        node scripts/live/write-errors-probe.mjs --workspace <id> --out <file>
+// The owner key makes and removes the records; with --role every recorded call is sent with the role's key instead.
+// Keys are read from the environment only and never written.
 import { existsSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { parseArgs } from "node:util";
@@ -18,7 +20,7 @@ import catalog from "../../spec/surface/operation-parity.json" with { type: "jso
 const BASE = "https://developer.clockify.me/api/v1";
 const WORKSPACE = "69bda6b317a0c5babe34b4ff";
 const BAD = malformedIds[1];
-const PREFIX = "zz-measure-m-errors-";
+let PREFIX = "zz-measure-m-errors-";
 const routes = new Map(catalog.operations.map((op) => [op.operationId, op]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // While another run changes workspace settings it holds this lock; no write is sent until it is gone.
@@ -26,7 +28,17 @@ const SETTINGS_LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.
 const RATE_HEADERS = ["retry-after", "x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "ratelimit", "ratelimit-policy"];
 
 async function main() {
-    const { values } = parseArgs({ options: { workspace: { type: "string" }, out: { type: "string" } } });
+    const { values } = parseArgs({ options: { workspace: { type: "string" }, out: { type: "string" }, role: { type: "string" },
+        repeat: { type: "string" } } });
+    // A refused request is sent this many times in all, each answer kept: Clockify picks one answer at random when a
+    // request breaks several rules. An accepted request is never repeated, so nothing is made twice.
+    const repeat = Math.max(1, Number(values.repeat ?? 1));
+    const role = values.role ?? "owner";
+    if (!["owner", "admin", "team_manager", "project_manager", "member"].includes(role)) throw new Error("unknown role " + role);
+    const roleKey = role === "owner" ? process.env.CLOCKIFY_DEV_API_KEY : process.env.CLOCKIFY_ROLE_API_KEY;
+    if (!roleKey) throw new Error("CLOCKIFY_ROLE_API_KEY is required with --role");
+    // Each role's run keeps its own names, so runs side by side never clean up each other's records.
+    if (values.role) PREFIX += role.replace("_", "-") + "-";
     const key = process.env.CLOCKIFY_DEV_API_KEY;
     if (!key || !values.workspace || !values.out) throw new Error("usage: CLOCKIFY_DEV_API_KEY=… --workspace <id> --out <file>");
     const ws = values.workspace;
@@ -34,22 +46,25 @@ async function main() {
     const redact = redactor(ws);
     redact(ws);
     const headers = { "X-Api-Key": key, "Content-Type": "application/json" };
+    const roleHeaders = { "X-Api-Key": roleKey, "Content-Type": "application/json" };
     while (existsSync(SETTINGS_LOCK)) await sleep(2000);
     const info = await fetch(`${BASE}/workspaces/${ws}`, { headers }).then((r) => r.json());
     if (info?.id !== ws) throw new Error("The key does not open the named workspace");
     const plan = String(info.featureSubscriptionType).split("_")[0];
-    const me = await fetch(`${BASE}/user`, { headers }).then((r) => r.json());
+    const me = await fetch(`${BASE}/user`, { headers: roleHeaders }).then((r) => r.json());
+    const roleInfo = await fetch(`${BASE}/workspaces/${ws}`, { headers: roleHeaders }).then((r) => r.json());
+    if (roleInfo?.id !== ws) throw new Error("The role key does not open the named workspace");
     // The refusals below are read under the workspace settings of this run, kept before and after it.
     const settingsBefore = info.workspaceSettings;
     const rows = [], throttled = [];
 
     // One request. Writes assert the workspace. A 429 is kept whole and waited out (Retry-After, else 1 s doubling to 10 s).
-    async function send(method, path, query, body) {
+    async function send(method, path, query, body, as = headers) {
         if (method !== "GET" && !path.startsWith(`/workspaces/${WORKSPACE}`)) throw new Error("write outside the developer workspace");
         while (method !== "GET" && existsSync(SETTINGS_LOCK)) await sleep(2000);
         const url = `${BASE}${path}${query ? "?" + new URLSearchParams(query) : ""}`;
         for (let wait = 1000; ; wait = Math.min(wait * 2, 10_000)) {
-            const response = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+            const response = await fetch(url, { method, headers: as, body: body === undefined ? undefined : JSON.stringify(body) });
             const text = await response.text();
             if (response.status !== 429) return { response, text };
             const kept = Object.fromEntries(RATE_HEADERS.filter((h) => response.headers.has(h)).map((h) => [h, response.headers.get(h)]));
@@ -71,7 +86,7 @@ async function main() {
         let path = op.path.replace("{workspaceId}", ws);
         for (const [k, v] of Object.entries(params ?? {})) path = path.replace(`{${k}}`, v);
         if (/\{/.test(path)) throw new Error("unfilled path " + path);
-        const { response, text } = await send(op.method, path, query, body);
+        const { response, text } = await send(op.method, path, query, body, roleHeaders);
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch { data = null; }
         rows.push(redact({ case: name, operationId, method: op.method, path: op.path, status: response.status,
@@ -80,6 +95,16 @@ async function main() {
                 refusal(data) ?? (text ? { text: text.slice(0, 200) } : null),
             ...(entity && { entity }) }));
         await sleep(10);
+        for (let n = 2; response.status >= 400 && n <= repeat; n++) {
+            const again = await send(op.method, path, query, body, roleHeaders);
+            let more = null;
+            try { more = again.text ? JSON.parse(again.text) : null; } catch { more = null; }
+            rows.push(redact({ case: name + ".repeat" + n, operationId, method: op.method, path: op.path, status: again.response.status,
+                request: { path, ...(query && { query }), ...(body !== undefined && { body }) },
+                response: again.response.status < 300 ? (more?.id ? { id: more.id } : null) :
+                    refusal(more) ?? (again.text ? { text: again.text.slice(0, 200) } : null),
+                ...(entity && { entity }) }));
+        }
         return { status: response.status, data };
     }
 
@@ -96,8 +121,8 @@ async function main() {
         const clientA = keep("clients", await raw("POST", "/clients", { name: name("client-a") })).data;
         const clientB = keep("clients", await raw("POST", "/clients", { name: name("client-b") })).data;
         await raw("PUT", `/clients/${clientB.id}`, { name: clientB.name, archived: true });
-        const projectP = keep("projects", await raw("POST", "/projects", { name: name("project-p"), isPublic: false })).data;
-        const projectQ = keep("projects", await raw("POST", "/projects", { name: name("project-q"), isPublic: false })).data;
+        const projectP = keep("projects", await raw("POST", "/projects", { name: name("project-p"), isPublic: role !== "owner" })).data;
+        const projectQ = keep("projects", await raw("POST", "/projects", { name: name("project-q"), isPublic: role !== "owner" })).data;
         const taskT = (await raw("POST", `/projects/${projectP.id}/tasks`, { name: name("task-t") })).data;
         const taskD = (await raw("POST", `/projects/${projectP.id}/tasks`, { name: name("task-d") })).data;
         await raw("PUT", `/projects/${projectP.id}/tasks/${taskD.id}`, { name: taskD.name, status: "DONE" });
@@ -326,7 +351,7 @@ async function main() {
         environment: "developer",
         recordedAt: new Date().toISOString(),
         producer: "scripts/live/write-errors-probe.mjs",
-        context: { role: "owner", plan, tokenType: "apiKey", workspaceSettings: settingsBefore, workspaceSettingsAfter: settingsAfter, settingsChanged: changed },
+        context: { role, plan, tokenType: "apiKey", workspaceSettings: settingsBefore, workspaceSettingsAfter: settingsAfter, settingsChanged: changed },
         rows,
         ...(throttled.length && { throttled }),
     }, null, 1) + "\n");

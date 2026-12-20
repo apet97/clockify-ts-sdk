@@ -22,7 +22,11 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
     "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json",
     "spec/evidence/recordings/settings-variation.json", "spec/evidence/recordings/write-errors.json",
+    "spec/evidence/recordings/write-errors-admin.json", "spec/evidence/recordings/write-errors-member.json",
+    "spec/evidence/recordings/write-errors-project-manager.json", "spec/evidence/recordings/write-errors-team-manager.json",
     ...["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"].map((area) => `spec/evidence/recordings/write-errors-${area}.json`),
+    // scripts/live/write-refusals-probe.mjs --repeat 5: every send of each refused request.
+    ...readdirSync(new URL("spec/evidence/samples/", root)).filter(name => /^write-refusals-repeat-[a-z]+\.json$/.test(name)).sort().map(name => "spec/evidence/samples/" + name),
     // scripts/live/repeat-probe.mjs: one recording per batch.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^repeats-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";

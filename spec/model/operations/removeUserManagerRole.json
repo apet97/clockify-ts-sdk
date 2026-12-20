@@ -96,6 +96,50 @@
         ]
       },
       {
+        "id": "removeUserManagerRole.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "removeUserManagerRole.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/250",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/251",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/252",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/253",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/254"
+            ]
+          }
+        ]
+      },
+      {
         "id": "removeUserManagerRole.empty-body-admin.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -119,6 +163,50 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-people.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "removeUserManagerRole.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "removeUserManagerRole.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/255",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/256",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/257",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/258",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/259"
             ]
           }
         ]
@@ -152,6 +240,50 @@
         ]
       },
       {
+        "id": "removeUserManagerRole.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "removeUserManagerRole.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/260",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/261",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/262",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/263",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/264"
+            ]
+          }
+        ]
+      },
+      {
         "id": "removeUserManagerRole.empty-body-team_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -180,6 +312,50 @@
         ]
       },
       {
+        "id": "removeUserManagerRole.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "removeUserManagerRole.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/265",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/266",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/267",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/268",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/269"
+            ]
+          }
+        ]
+      },
+      {
         "id": "removeUserManagerRole.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -203,6 +379,50 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-people.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "removeUserManagerRole.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "removeUserManagerRole.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/270",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/271",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/272",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/273",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/274"
             ]
           }
         ]

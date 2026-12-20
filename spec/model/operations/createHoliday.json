@@ -431,6 +431,50 @@
         ]
       },
       {
+        "id": "createHoliday.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
         "id": "createHoliday.empty-body-admin.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -454,6 +498,50 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/9"
             ]
           }
         ]
@@ -487,6 +575,50 @@
         ]
       },
       {
+        "id": "createHoliday.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/10",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/11",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/12",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/13",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
         "id": "createHoliday.empty-body-team_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -515,6 +647,50 @@
         ]
       },
       {
+        "id": "createHoliday.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
         "id": "createHoliday.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -538,6 +714,50 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/20",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/21",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/22",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/23",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/24"
             ]
           }
         ]

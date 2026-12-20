@@ -120,6 +120,8 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
             [400, "Tag with name 'zz-measure-m-errors-tag-g' already exists", "name_reserved_after_delete"],
             [400, "Task with name 'zz-measure-m-errors-task-t' already exists", "name_reserved_after_delete"],
             [400, "zz-measure-m-errors-project-p project for client  already exists.", "name_reserved_after_delete"],
+            [400, "User group with name 'zz-group' already exists", "name_reserved_after_delete"],
+            [400, "Custom field with name 'zz-field' already exists", "name_reserved_after_delete"],
             [400, "Cannot delete an active client", "active_resource_delete_blocked"],
             [400, "Cannot delete an active project", "active_resource_delete_blocked"],
             [400, "Client doesn't belong to Workspace", "not_found"],

@@ -277,10 +277,10 @@ export const MATCHERS = deep([
         "statuses": [
             400
         ],
-        "pattern": "(?:client|tag|task) with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.",
+        "pattern": "with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.",
         "flags": "i",
         "sample": "Tag with name 'Sprint' already exists",
-        "claim": "postWorkspacesWorkspaceIdTags.duplicate-name.message",
+        "claim": "text.duplicate-name",
         "source": 27
     },
     {

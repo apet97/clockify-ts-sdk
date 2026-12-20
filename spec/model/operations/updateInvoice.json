@@ -484,6 +484,60 @@
         ]
       },
       {
+        "id": "updateInvoice.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateInvoice.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Currency is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Invoice number is required"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/25",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/26",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/27",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/28",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/29"
+            ]
+          }
+        ]
+      },
+      {
         "id": "updateInvoice.empty-body-admin.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -507,6 +561,55 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-invoices.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateInvoice.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateInvoice.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Invoice number is required"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/30",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/31",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/32",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/33",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/34"
             ]
           }
         ]
@@ -540,6 +643,50 @@
         ]
       },
       {
+        "id": "updateInvoice.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateInvoice.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Invoice number is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Currency is required"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
         "id": "updateInvoice.empty-body-team_manager.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -568,6 +715,55 @@
         ]
       },
       {
+        "id": "updateInvoice.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateInvoice.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Invoice number is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Currency is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/40",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/41",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/42",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/43",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/44"
+            ]
+          }
+        ]
+      },
+      {
         "id": "updateInvoice.empty-body-member.outcome",
         "family": "errors",
         "subject": "outcome",
@@ -591,6 +787,55 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-invoices.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateInvoice.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateInvoice.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Invoice number is required"
+            }
+          ],
+          "samples": 5
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/45",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/46",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/47",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/48",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/49"
             ]
           }
         ]

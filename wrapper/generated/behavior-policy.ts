@@ -20,7 +20,7 @@ export const errorsMatchSdkPlanFallback = /* @__PURE__ */ deepFreeze({"id":"sdk.
 export const errorsMatchSdkDelete = /* @__PURE__ */ deepFreeze({"id":"sdk.delete","input":"detail","statuses":[400],"pattern":"cannot delete an active (project|task|client)|(?:policy|category) must be archived (?:in order )?to be deleted","flags":"i","sample":"Cannot delete an active client","claim":"text.active-delete","source":4});
 
 /** Item `sdk.duplicate` of policy `errors.match`. */
-export const errorsMatchSdkDuplicate = /* @__PURE__ */ deepFreeze({"id":"sdk.duplicate","input":"detail","statuses":[400],"pattern":"(?:client|tag|task) with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.","flags":"i","sample":"Tag with name 'Sprint' already exists","claim":"postWorkspacesWorkspaceIdTags.duplicate-name.message","source":27});
+export const errorsMatchSdkDuplicate = /* @__PURE__ */ deepFreeze({"id":"sdk.duplicate","input":"detail","statuses":[400],"pattern":"with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.","flags":"i","sample":"Tag with name 'Sprint' already exists","claim":"text.duplicate-name","source":27});
 
 /** Item `sdk.manual` of policy `errors.match`. */
 export const errorsMatchSdkManual = /* @__PURE__ */ deepFreeze({"id":"sdk.manual","input":"detail","statuses":[403],"pattern":"manual time tracking disabled","flags":"i","sample":"Manual time tracking disabled","claim":"text.manual","source":5});

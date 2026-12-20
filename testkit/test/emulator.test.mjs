@@ -386,6 +386,64 @@ test("an owner's write past a measured input limit or with a taken name answers 
     assert.notEqual((await submit(member, "/tags", { name: "x".repeat(101) })).status, 400);
 });
 
+test("an owner's write that names no record, leaves out the name, reuses a name or deletes an active record answers the measured refusal", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const project = e.fixtures.projects.public.id;
+    const missing = "64b7f0c0000000000000dead";
+    const client = await json(submit(e, "/clients", { name: "Acme" }), 201);
+    const archived = await json(submit(e, "/clients", { name: "Old" }), 201);
+    await json(submit(e, "/clients/" + archived.id, { name: "Old", archived: true }, "PUT"), 200);
+    const tag = await json(submit(e, "/tags", { name: "Sprint" }), 201);
+    const shelved = await json(submit(e, "/tags", { name: "Shelved" }), 201);
+    await json(submit(e, "/tags/" + shelved.id, { name: "Shelved", archived: true }, "PUT"), 200);
+    const task = await json(submit(e, "/projects/" + project + "/tasks", { name: "Plan" }), 201);
+    const cases = [
+        ["/clients", {}, "POST", "Client name is required"],
+        ["/clients", { name: "Acme" }, "POST", "Client with name 'Acme' already exists"],
+        ["/clients/" + missing, { name: "x" }, "PUT", "Client doesn't belong to Workspace"],
+        ["/clients/" + client.id, undefined, "DELETE", "Cannot delete an active client"],
+        ["/tags", { name: "" }, "POST", "Tag name is required"],
+        ["/tags", { name: "Sprint" }, "POST", "Tag with name 'Sprint' already exists"],
+        ["/tags/not-an-id", undefined, "DELETE", "Tag doesn't belong to Workspace"],
+        ["/projects", {}, "POST", "Project name is required"],
+        ["/projects", { name: "x", clientId: missing }, "POST", "Client doesn't belong to Workspace"],
+        ["/projects", { name: "x", clientId: archived.id }, "POST", "You can not create entities for archived client."],
+        ["/projects/" + project, { name: "x", clientId: archived.id }, "PUT", "Can't set archived client."],
+        ["/projects/" + missing, undefined, "DELETE", "Project doesn't belong to Workspace"],
+        ["/projects/" + project, undefined, "DELETE", "Cannot delete an active project"],
+        ["/projects/" + missing + "/tasks", { name: "x" }, "POST", "Project doesn't belong to Workspace"],
+        ["/projects/" + project + "/tasks", {}, "POST", "Task name is required"],
+        ["/projects/" + project + "/tasks", { name: "Plan" }, "POST", "Task with name 'Plan' already exists"],
+        ["/projects/" + project + "/tasks/" + missing, undefined, "DELETE", "Task doesn't belong to Project"],
+        ["/time-entries", { ...minute, projectId: missing }, "POST", "Project doesn't belong to Workspace"],
+        ["/time-entries", { ...minute, tagIds: [missing] }, "POST", "Tag doesn't belong to Workspace"],
+        ["/time-entries", { ...minute, tagIds: [shelved.id] }, "POST", "You can not create entities for archived tag"],
+    ];
+    for (const [route, body, method, message] of cases) {
+        const response = method === "DELETE" ? e.fetch(path(e, route), { method }) : submit(e, route, body, method);
+        assert.deepEqual(await json(response, 400), { code: 501, message }, method + " " + route);
+    }
+    assert.equal((await e.fetch(path(e, "/projects/" + project + "/tasks/" + missing), { method: "PUT",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "x" }) })).status, 404);
+    assert.equal((await json(get(e, "/tags/" + tag.id), 200)).name, "Sprint");
+    assert.equal((await json(get(e, "/projects/" + project + "/tasks/" + task.id), 200)).name, "Plan");
+    assert.equal((await e.fetch(path(e, "/tags/" + tag.id), { method: "DELETE" })).status, 200);
+    // An admin got the owner's answers; every role got the name and entry-reference checks before its role refusal.
+    const admin = createClockifyEmulator({ role: "admin", rateLimit: false });
+    const held = await json(submit(admin, "/clients", { name: "Acme" }), 201);
+    assert.deepEqual(await json(admin.fetch(path(admin, "/clients/" + held.id), { method: "DELETE" }), 400),
+        { code: 501, message: "Cannot delete an active client" });
+    for (const role of ["team_manager", "project_manager", "member"]) {
+        const local = createClockifyEmulator({ role, rateLimit: false });
+        for (const [route, message] of [["/clients", "Client name is required"], ["/tags", "Tag name is required"],
+            ["/projects", "Project name is required"]]) {
+            assert.deepEqual(await json(submit(local, route, {}), 400), { code: 501, message }, role + " " + route);
+        }
+        assert.deepEqual(await json(submit(local, "/time-entries", { ...minute, tagIds: [missing] }), 400),
+            { code: 501, message: "Tag doesn't belong to Workspace" }, role);
+    }
+});
+
 test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {
     for (const role of ["owner", "team_manager", "project_manager", "member"]) {
         const e = createClockifyEmulator({ role, scenarios: ["approved"] });
