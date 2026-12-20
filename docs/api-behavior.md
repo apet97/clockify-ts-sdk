@@ -154,7 +154,7 @@ other 4xx all leave the result uncertain (AM-4): `runWrite` reports such a 429 a
 
 `isClockifyRateLimitBody` recognizes Clockify's own 429: a complete UTF-8 JSON body within 64 KiB whose `message` is
 exactly `Too many requests!` or `Too many requests`. Clockify's own rate limit refuses a write before applying it
-(`rate.apiKey.applied` and `rate.addon.applied` are observed `no`, decided 2026-12-20). The owner measured it in
+(`rate.apiKey.applied` and `rate.addon.applied` are owner-stated `no`, decided 2026-12-20). The owner measured it in
 production on app.clockify.me in a Trial workspace with an API key: on 2026-11-18, 300 creates at 50 a
 second drew 182 answers of 429 with `{"message":"Too many requests!","code":429,"rateLimitCode":null,"customMessage":"You have reached limit of 20 requests per second allowed on Trial plan."}`
 and no `Retry-After`, and a listing 20 s later held none of them; on 2026-11-19 a complete list 15 s after 300 more
@@ -162,8 +162,10 @@ creates held all 130 accepted entries and none of the 170 refused ones. Clockify
 exclamation mark for add-ons; the add-on response body remains unmeasured and is taken as the same refusal.
 So `runWrite` sends a write that Clockify refused this way again after a pause, at most
 10 retries: the refusal's `Retry-After` (at most 60 s), or else 1 s
-doubled per resend up to ten times that pause. `beforeResend` runs before each resend (check a job's fence
-there). When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
+doubled per resend up to ten times that pause, plus a random jitter of up to half that pause, so writers
+refused together do not resend at once (pass `random` to fix it in tests). `beforeResend` runs before each resend (check a job's fence
+there). Every other writer uses the same loop, `resendRefusedWrite`: plan `apply` and `reconcile` (within the write deadline, and
+`beforeSend` again before each resend), the CLI batch command, the MCP server's write tools and the add-on SDK's client. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
 may come from something in front of Clockify after the write was applied, so it is never resent; nor is a timeout or
 a 5xx. A call whose earlier attempt was ambiguous stays uncertain whatever the later 429 says.
 
@@ -172,8 +174,9 @@ opt-in on the client or in its retry policy repeats only an operation with obser
 that a repeat is harmless, and none has it today. A custom list of statuses cannot override this rule.
 The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
 An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
-The CLI batch command retries only reads after a 429. A write answered 429 or another 4xx is `unknown`; the batch
-never resends it and stops.
+The CLI batch command retries only reads after a 429, and resends a write only after Clockify's own refusal, as above; a
+write refused every time is `rejected` and stops the batch. A write answered with another 429 or another 4xx is `unknown`;
+the batch never resends it and stops.
 
 An empty 404 from `workspaces.addLimitedUsersWithInfo` is uncertain. On 2026-10-26, a production
 probe received that response after Clockify added the member. Check the workspace membership before taking action.
