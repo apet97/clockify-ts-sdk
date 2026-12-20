@@ -4,7 +4,7 @@ import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
-import { assertNever } from "./entry-shapes.mjs";
+import { assertNever, isoDuration } from "./entry-shapes.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
@@ -196,7 +196,54 @@ const events = {
     "scheduling.updateRecurring": "ASSIGNMENT_UPDATED", "scheduling.deleteRecurring": "ASSIGNMENT_DELETED",
     "invoices.create": "NEW_INVOICE", "invoices.update": "INVOICE_UPDATED",
     "memberProfiles.update": "USER_UPDATED", "users.updateUserCustomFieldValue": "USER_UPDATED",
+    "scheduling.publish": "ASSIGNMENT_PUBLISHED", "balances.update": "BALANCE_UPDATED",
+    "timeOff.submit": "TIME_OFF_REQUESTED", "timeOff.submitForUser": "TIME_OFF_REQUESTED",
+    "timeOff.withdraw": "TIME_OFF_REQUEST_WITHDRAWN",
+    // Changes below come from act(): Clockify's app makes them, or the twin does not model their REST reply.
+    "timeOff.changeTimeOffRequestStatus": "TIME_OFF_REQUEST_APPROVED", "timeOff.update": "TIME_OFF_REQUEST_UPDATED",
+    "timeOff.start": "TIME_OFF_REQUEST_STARTED",
+    "approvals.submit": "NEW_APPROVAL_REQUEST", "approvals.updateStatus": "APPROVAL_REQUEST_STATUS_UPDATED",
+    "workspaces.addUser": "USERS_INVITED_TO_WORKSPACE", "workspaces.addLimitedUsers": "LIMITED_USERS_ADDED_TO_WORKSPACE",
+    "workspaces.joinUser": "USER_JOINED_WORKSPACE", "workspaces.updateUserStatus": "USER_ACTIVATED_ON_WORKSPACE",
+    "workspaces.removeMember": "USER_DELETED_FROM_WORKSPACE", "workspaces.changeUserEmail": "USER_EMAIL_CHANGED",
+    "timeEntries.restore": "TIME_ENTRY_RESTORED", "timeEntries.split": "TIME_ENTRY_SPLIT", "expenses.restore": "EXPENSE_RESTORED",
 };
+
+/** The changes act() makes, each as a workspace user makes it in Clockify. */
+export const ADDON_EMULATOR_CHANGES = Object.freeze([
+    "approvals.submit", "approvals.updateStatus", "timeOff.changeTimeOffRequestStatus", "timeOff.update", "timeOff.start",
+    "workspaces.addUser", "workspaces.addLimitedUsers", "workspaces.joinUser", "workspaces.updateUserStatus",
+    "workspaces.removeMember", "workspaces.changeUserEmail", "timeEntries.restore", "timeEntries.split", "expenses.restore",
+]);
+
+const userPayload = (local, id) => {
+    const { name, email } = local.state.users.find(user => user.id === id) ?? {};
+    return { id, name: name ?? "", email: email ?? "", workspaceId: local.workspaceId };
+};
+
+function approvalPayload(local, event, row) {
+    const { owner, ...rest } = row;
+    // NEW_APPROVAL_REQUEST names the owner in full; the constructed status update keeps the flat ownerId.
+    return event === "NEW_APPROVAL_REQUEST" ? { ...rest, workspaceId: local.workspaceId, owner } :
+        { ...rest, workspaceId: local.workspaceId, ownerId: owner.userId };
+}
+
+function timeOffPayload(local, row) {
+    const user = local.state.users.find(item => item.id === row.userId);
+    const { start, end } = row.timeOffPeriod?.period ?? {};
+    return {
+        id: row.id, workspaceId: local.workspaceId, userId: row.userId, policyId: row.policyId,
+        timeZone: user?.settings?.timeZone ?? "UTC", halfDay: row.timeOffPeriod?.halfDay ?? false,
+        timeOffPeriod: { period: { start, end: end ?? start } }, note: row.note || null, balanceDiff: row.balanceDiff ?? 0,
+        createdAt: row.createdAt ?? new Date(local.now()).toISOString(), requesterUserId: row.requesterUserId ?? row.userId,
+        excludeDays: [], negativeBalanceUsed: 0, balanceValueAtRequest: row.balanceValueAtRequest ?? 0,
+        status: {
+            statusType: row.status?.statusType ?? "PENDING", changedByUserId: row.status?.changedByUserId ?? null,
+            changedByUserName: row.status?.changedByUserName ?? null, changedAt: row.status?.changedAt ?? null,
+            note: row.status?.note ?? null,
+        },
+    };
+}
 
 function ratePayload(local, params, project, change) {
     const member = params.userId && project.memberships.find(row => row.userId === params.userId);
@@ -238,6 +285,22 @@ function entryPayload(local, row) {
 
 function eventPayload(local, event, { action, params }, row, body) {
     if (action.startsWith("timeEntries.")) return entryPayload(local, row);
+    if (action.startsWith("approvals.")) return approvalPayload(local, event, row);
+    if (action.startsWith("timeOff.")) return timeOffPayload(local, row);
+    if (event === "BALANCE_UPDATED") {
+        return { workspaceId: local.workspaceId, userId: row.userId, value: String(body.value ?? ""), note: body.note ?? "",
+            updatedBy: local.userId };
+    }
+    if (event === "USERS_INVITED_TO_WORKSPACE") {
+        return { workspaceId: local.workspaceId, inviter: userPayload(local, local.userId), invitedUserEmails: row.map(user => user.email) };
+    }
+    if (event === "LIMITED_USERS_ADDED_TO_WORKSPACE") {
+        return { workspaceId: local.workspaceId, inviter: userPayload(local, local.userId), invitedUserNames: row.map(user => user.name) };
+    }
+    if (action.startsWith("workspaces.")) {
+        const user = { id: row.id, name: row.name ?? "", email: row.email ?? "", workspaceId: local.workspaceId };
+        return event === "USER_EMAIL_CHANGED" ? { ...user, oldEmail: row.oldEmail } : user;
+    }
     if (event === "BILLABLE_RATE_UPDATED") return ratePayload(local, params, row, body.hourlyRate ?? body);
     if (event === "COST_RATE_UPDATED") return ratePayload(local, params, row, body.costRate ?? body);
     if (action.startsWith("projects.")) return { ...row, hourlyRate: row.hourlyRate ?? undefined };
@@ -255,26 +318,31 @@ function eventPayload(local, event, { action, params }, row, body) {
             subtotal: 0, discount: 0, tax: 0, tax2: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0,
         };
     }
-    if (event === "USER_UPDATED") {
-        const { id, name, email } = local.state.users.find(user => user.id === params.userId);
-        return { id, name: name ?? "", email: email ?? "" };
-    }
+    // Every add-on delivery is checked against its workspace, so user payloads carry it as well.
+    if (event === "USER_UPDATED") return userPayload(local, params.userId);
     if (action.startsWith("userGroups.")) return { ...row, workspaceId: local.workspaceId, teamManagers: row.teamManagers ?? [] };
     return row;
 }
+
+const published = (row, { start, end } = {}) =>
+    Date.parse(row.period?.start) <= Date.parse(end) && Date.parse(row.period?.end) >= Date.parse(start);
 
 function notifications(local, hooks, route, response, body) {
     const { action } = route;
     if (!hooks.length || !events[action]) return [];
     const names = [events[action]];
     if (names[0] === "NEW_TIME_ENTRY" && response?.timeInterval?.end === null) names[0] = "NEW_TIMER_STARTED";
+    if (action === "timeOff.changeTimeOffRequestStatus" && body?.status === "REJECTED") names[0] = "TIME_OFF_REQUEST_REJECTED";
+    if (action === "workspaces.updateUserStatus" && body?.status === "INACTIVE") names[0] = "USER_DEACTIVATED_ON_WORKSPACE";
     if (action === "projects.update") {
         if (body.hourlyRate) names.push("BILLABLE_RATE_UPDATED");
         if (body.costRate) names.push("COST_RATE_UPDATED");
     }
     const targets = hooks.filter(hook => names.includes(hook.event));
     if (!targets.length) return [];
-    const rows = Array.isArray(response) ? response : [response];
+    const rows = action === "balances.update" ? (body?.userIds ?? []).map(userId => ({ userId })) :
+        action === "scheduling.publish" ? local.state.assignments.filter(row => row.published && published(row, body)) :
+        Array.isArray(response) && !action.startsWith("workspaces.add") ? response : [response];
     return rows.flatMap(row => targets.map(hook => ({
         hook, payload: JSON.stringify(eventPayload(local, hook.event, route, row, body)),
     })));
@@ -300,13 +368,19 @@ export function emulateAddon(options) {
         return { event, path };
     });
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
+    let commit;
+    const trash = new Map();
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
         operationPath, refusal, send,
         installation: token => tokens.identify(token) === "installation",
         notifications: (...args) => notifications(local, ...args),
+        connect: deliver => commit = deliver,
         snapshot({ action, params }) {
-            if (action === "timeEntries.delete") return local.state.entries.find(row => row.id === params.timeEntryId);
-            if (action === "expenses.delete") return local.state.expenses.find(row => row.id === params.expenseId);
+            const row = action === "timeEntries.delete" ? local.state.entries.find(item => item.id === params.timeEntryId) :
+                action === "expenses.delete" ? local.state.expenses.find(item => item.id === params.expenseId) : undefined;
+            // Clockify keeps a deleted entry or expense where the user can restore it.
+            if (row) trash.set(row.id, structuredClone(row));
+            return row;
         },
         discovery: path => path === jwksPath ? Response.json(tokens.jwks) : undefined,
         get subscriptions() { return status === "ACTIVE" ? installation.hooks : []; },
@@ -430,8 +504,126 @@ export function emulateAddon(options) {
         return send(matches[0], JSON.stringify(payload), idempotencyKey);
     }
 
+    /** Make a change as the workspace user does in Clockify's app, then deliver the webhooks it causes. */
+    async function act(change, input = {}) {
+        if (!ADDON_EMULATOR_CHANGES.includes(change)) throw new TypeError(`Choose a change: ${ADDON_EMULATOR_CHANGES.join(", ")}.`);
+        const { state } = local;
+        const at = new Date(local.now()).toISOString();
+        const known = (row, what) => {
+            if (!row) throw new TypeError(`Unknown ${what}.`);
+            return row;
+        };
+        const member = id => known(state.users.find(user => user.id === id), "user");
+        const caller = member(userId);
+        const newId = () => randomBytes(idBytes).toString("hex");
+        const one = (value, allowed, what) => {
+            if (!allowed.includes(value)) throw new TypeError(`Supply ${what}: ${allowed.join(" or ")}.`);
+            return value;
+        };
+        let row;
+        switch (change) {
+            case "approvals.submit": {
+                const owner = member(input.userId ?? userId);
+                const start = new Date(input.start ?? local.now());
+                start.setUTCHours(0, 0, 0, 0);
+                start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+                const end = new Date(start.getTime() + 7 * 86_400_000 - 1000);
+                row = { id: newId(), workspaceId, dateRange: { start: start.toISOString().replace(".000Z", "Z"), end: end.toISOString().replace(".000Z", "Z") },
+                    owner: { userId: owner.id, userName: owner.name ?? "", timezone: owner.settings?.timeZone ?? "UTC",
+                        startOfWeek: owner.settings?.weekStart ?? "MONDAY" },
+                    status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "" } };
+                state.approvals.push(row);
+                break;
+            }
+            case "approvals.updateStatus":
+                row = known(state.approvals.find(item => item.id === input.approvalRequestId), "approval request");
+                row.status = { state: one(input.state, ["APPROVED", "REJECTED", "WITHDRAWN_APPROVAL"], "a state"), updatedBy: userId,
+                    updatedByUserName: caller.name ?? "", updatedAt: at, note: input.note ?? "" };
+                break;
+            case "timeOff.changeTimeOffRequestStatus":
+            case "timeOff.update":
+            case "timeOff.start":
+                row = known(state.timeOffRequests.find(item => item.id === input.requestId), "time-off request");
+                if (change === "timeOff.update") {
+                    if (input.note !== undefined) row.note = String(input.note);
+                    if (input.period) row.timeOffPeriod = { ...row.timeOffPeriod, period: { ...input.period } };
+                } else if (change === "timeOff.start") {
+                    if (row.status?.statusType !== "APPROVED") throw new TypeError("Only an approved time-off request starts.");
+                    // The request starts when its period does: move the clock there if it lies ahead.
+                    const ahead = Date.parse(row.timeOffPeriod?.period?.start) - local.now();
+                    if (ahead > 0) await local.advance(ahead);
+                } else {
+                    row.status = { ...row.status, statusType: one(input.status, ["APPROVED", "REJECTED"], "a status"),
+                        changedByUserId: userId, changedByUserName: caller.name ?? "", changedAt: at, note: input.note ?? null };
+                }
+                break;
+            case "workspaces.addUser":
+            case "workspaces.addLimitedUsers": {
+                const limited = change === "workspaces.addLimitedUsers";
+                const values = known(Array.isArray(limited ? input.names : input.emails) && (limited ? input.names : input.emails).length ?
+                    (limited ? input.names : input.emails) : undefined, limited ? "names" : "emails");
+                row = values.map(value => {
+                    const id = newId();
+                    return { id, name: limited ? String(value) : String(value).split("@")[0], email: limited ? "" : String(value),
+                        status: limited ? "LIMITED" : "PENDING_EMAIL_VERIFICATION", roles: [], settings: { timeZone: "UTC" } };
+                });
+                state.users.push(...row);
+                break;
+            }
+            case "workspaces.joinUser":
+            case "workspaces.updateUserStatus":
+                row = member(input.userId);
+                if (row.id === userId) throw new TypeError("Choose another member than the caller.");
+                row.status = change === "workspaces.joinUser" ? "ACTIVE" : one(input.status, ["ACTIVE", "INACTIVE"], "a status");
+                break;
+            case "workspaces.changeUserEmail":
+                row = member(input.userId ?? userId);
+                row.oldEmail = row.email;
+                row.email = String(known(input.email, "email"));
+                break;
+            case "workspaces.removeMember": {
+                const removed = member(input.userId);
+                if (removed.id === userId) throw new TypeError("Choose another member than the caller.");
+                state.users.splice(state.users.indexOf(removed), 1);
+                row = removed;
+                break;
+            }
+            case "timeEntries.restore":
+            case "expenses.restore": {
+                const table = change === "expenses.restore" ? "expenses" : "entries";
+                const id = change === "expenses.restore" ? input.expenseId : input.timeEntryId;
+                row = known(trash.get(id), "deleted record");
+                if (state[table].some(item => item.id === id)) throw new TypeError("The record is not deleted.");
+                trash.delete(id);
+                state[table].push(row);
+                break;
+            }
+            case "timeEntries.split": {
+                const entry = known(state.entries.find(item => item.id === input.timeEntryId), "time entry");
+                const { start, end } = entry.timeInterval;
+                const cut = Date.parse(input.at ?? new Date((Date.parse(start) + Date.parse(end)) / 2).toISOString());
+                if (!end || !(cut > Date.parse(start) && cut < Date.parse(end))) throw new TypeError("Split a stopped entry inside its interval.");
+                const iso = ms => new Date(ms).toISOString().replace(".000Z", "Z");
+                const second = { ...structuredClone(entry), id: newId(),
+                    timeInterval: { ...entry.timeInterval, start: iso(cut), duration: isoDuration(iso(cut), end) } };
+                entry.timeInterval = { ...entry.timeInterval, end: iso(cut), duration: isoDuration(start, iso(cut)) };
+                state.entries.push(second);
+                // One delivery, for the entry that was split; the new entry also comes back in the record.
+                row = entry;
+                await commit({ action: change, params: input }, structuredClone(row), input);
+                return { change, record: structuredClone([entry, second]) };
+                break;
+            }
+            default: return assertNever(change);
+        }
+        const record = structuredClone(row);
+        if (change === "workspaces.changeUserEmail") delete row.oldEmail;
+        await commit({ action: change, params: input }, record, input);
+        return { change, record };
+    }
+
     return {
-        ...local, addonId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook,
+        ...local, addonId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook, act,
         get jwksUrl() { return new URL(jwksPath, urls.backendUrl).href; },
         get authToken() { return installation.authToken; },
         get url() { return urls.backendUrl; },

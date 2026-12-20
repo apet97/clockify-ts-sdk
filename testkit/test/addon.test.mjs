@@ -1034,6 +1034,73 @@ test("each automatic named record and user delivery decodes as the event on its 
     assert.equal(user.id, id);
 });
 
+test("app-only changes and time-off writes deliver decodable payloads that carry the workspace", async () => {
+    const events = ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED", "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_UPDATED",
+        "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_STARTED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN",
+        "BALANCE_UPDATED", "USERS_INVITED_TO_WORKSPACE", "USER_JOINED_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE",
+        "USER_ACTIVATED_ON_WORKSPACE", "USER_EMAIL_CHANGED", "USER_DELETED_FROM_WORKSPACE", "LIMITED_USERS_ADDED_TO_WORKSPACE",
+        "TIME_ENTRY_SPLIT", "TIME_ENTRY_RESTORED", "TIME_ENTRY_DELETED"];
+    const local = emulateAddon({ manifest: { key, webhooks: events.map(event => ({ event, path: "/" })) },
+        rateLimit: false, decisions: "model", handler: async request => {
+            seen.push([request.headers.get("clockify-webhook-event-type"), await request.json()]);
+            return new Response(null, { status: 200 });
+        } });
+    const seen = [];
+    const rest = async (path, init) => {
+        const response = await local.fetch(root(local) + path, init);
+        assert.ok(response.ok, path + " returned " + response.status);
+        return response.status === 204 ? null : response.json();
+    };
+    try {
+        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
+        const { record: approval } = await local.act("approvals.submit");
+        await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
+        const policy = await rest("/time-off/policies", write({ name: "Leave", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
+        const leave = period => rest("/time-off/policies/" + policy.id + "/requests", write({ timeOffPeriod: { period } }));
+        const approved = await leave({ start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" });
+        await local.act("timeOff.update", { requestId: approved.id, note: "Trip" });
+        await local.act("timeOff.changeTimeOffRequestStatus", { requestId: approved.id, status: "APPROVED" });
+        await local.act("timeOff.start", { requestId: approved.id });
+        const rejected = await leave({ start: "2027-01-04T00:00:00Z", end: "2027-01-04T00:00:00Z" });
+        await local.act("timeOff.changeTimeOffRequestStatus", { requestId: rejected.id, status: "REJECTED" });
+        const withdrawn = await leave({ start: "2027-01-05T00:00:00Z", end: "2027-01-05T00:00:00Z" });
+        await rest("/time-off/policies/" + policy.id + "/requests/" + withdrawn.id, { method: "DELETE" });
+        await rest("/time-off/balance/policy/" + policy.id, write({ userIds: [local.userId], value: 3, note: "Carry-over" }, "PATCH"));
+        const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
+        await local.act("workspaces.joinUser", { userId: invited.id });
+        await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "INACTIVE" });
+        await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "ACTIVE" });
+        await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
+        await local.act("workspaces.removeMember", { userId: invited.id });
+        await local.act("workspaces.addLimitedUsers", { names: ["Kiosk"] });
+        const { record: halves } = await local.act("timeEntries.split", { timeEntryId: entry.id });
+        assert.deepEqual(halves.map(row => row.timeInterval.duration), ["PT30M", "PT30M"]);
+        await rest("/time-entries/" + entry.id, { method: "DELETE" });
+        await local.act("timeEntries.restore", { timeEntryId: entry.id });
+        assert.ok(local.state.entries.some(row => row.id === entry.id));
+        await assert.rejects(local.act("timeEntries.restore", { timeEntryId: entry.id }), /Unknown deleted record/);
+        await assert.rejects(local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "DONE" }), /Supply a state/);
+        assert.deepEqual(seen.map(([event]) => event), ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED",
+            "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_UPDATED", "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_STARTED",
+            "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_WITHDRAWN", "BALANCE_UPDATED",
+            "USERS_INVITED_TO_WORKSPACE", "USER_JOINED_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE", "USER_ACTIVATED_ON_WORKSPACE",
+            "USER_EMAIL_CHANGED", "USER_DELETED_FROM_WORKSPACE", "LIMITED_USERS_ADDED_TO_WORKSPACE", "TIME_ENTRY_SPLIT",
+            "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED"]);
+        for (const [event, payload] of seen) {
+            const decoded = decodeWebhookPayload(event, payload, { workspaceId: local.workspaceId });
+            assert.ok(decoded.ok, event + " " + JSON.stringify(payload));
+        }
+        const byEvent = Object.fromEntries(seen);
+        assert.equal(byEvent.USER_EMAIL_CHANGED.oldEmail, "new@example.com");
+        assert.equal(byEvent.BALANCE_UPDATED.value, "3");
+        assert.equal(byEvent.TIME_OFF_REQUEST_APPROVED.status.changedByUserId, local.userId);
+        assert.deepEqual(byEvent.USERS_INVITED_TO_WORKSPACE.invitedUserEmails, ["new@example.com"]);
+        await assert.rejects(local.act("tags.create"), /Choose a change/);
+    } finally {
+        await local.close();
+    }
+});
+
 test("currency and time zone switches change the workspace, the caller profile and the viewer token", async () => {
     const local = emulateAddon({ manifest, currency: "EUR", timeZone: "Europe/Belgrade" });
     try {
