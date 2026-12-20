@@ -113,9 +113,10 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
         "",
         "These values come from the behaviour model (`spec/model/behavior-model.json`); the SDK applies them at runtime.",
         "",
-        "- Never send a write again after Clockify answered it, including a 429 (AM-4). Automatic repeats after a 429 are "+
-            value("retry.after429")+"; a repeated PUT or DELETE needs per-operation evidence, and no operation has it. An answered write is",
-        "  `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.",
+        "- Never send a write again after Clockify answered it (AM-4), with one exception: Clockify's own 429 (`message` \"Too many requests!\" or",
+        "  \"Too many requests\") refuses a write before applying it, and `runWrite` sends it again after a pause, at most "+value("retry.refusedWrites")+" times.",
+        "  Transport repeats after a 429 are "+value("retry.after429")+"; a repeated PUT or DELETE needs per-operation evidence, and no operation has it.",
+        "  Any other answered write is `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.",
         "- Reads retry at most "+value("retry.transport")+" times on HTTP "+value("retry.statuses").join(", ")+", backing off from "+
             ms(value("retry.initial"))+" up to "+ms(value("retry.cap"))+" and honouring a server hint.",
         "  Add-on workspace calls use "+value("addon.peerRetries")+" retries. Add-on limit: "+addonLimit.limit+" requests per "+

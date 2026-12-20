@@ -3,11 +3,12 @@ import {
     classifyClockifyError,
     classifyWriteOutcome,
     ClockifyResponseDecodeError,
+    isClockifyRateLimitRefusal,
     promoteApiError,
     RateLimitError,
     type ClockifyErrorCode,
 } from "./errors.js";
-import { deadlines, lag as lagPolicy } from "./generated/behavior-policy.js";
+import { deadlines, lag as lagPolicy, retry } from "./generated/behavior-policy.js";
 import { assertNever } from "./internal/assert-never.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
 import { createClockifyLag, type ClockifyLag } from "./lag.js";
@@ -18,10 +19,26 @@ import type { ResponseAwarePromise } from "./with-response.js";
 
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 
-/** A write is refused only when it provably never left the SDK. A reply from Clockify is never proof (AM-4). */
-export type WriteRefusalReason = { readonly kind: "not-sent" };
+/**
+ * A write is refused when it provably never left the SDK, or when Clockify refused every send for its own rate
+ * limit: a 429 whose body `message` is "Too many requests!" or "Too many requests" is answered before the write
+ * is applied (`rate.apiKey.applied`, `rate.addon.applied`). Any other reply is not proof (AM-4).
+ */
+export type WriteRefusalReason =
+    | { readonly kind: "not-sent" }
+    | {
+        readonly kind: "rate-limited";
+        /** Sends Clockify refused, the first one included. */
+        readonly sends: number;
+        /** The wait the last refusal asked for. */
+        readonly retryAfterMs?: number;
+    };
 
-/** rate-limited: any 429, whatever its message. error-reply: another 4xx answer. Neither proves the write was not applied. */
+/**
+ * rate-limited: a 429 without Clockify's own rate-limit message, which may come from something in front of
+ * Clockify, or one after an earlier ambiguous attempt. error-reply: another 4xx answer. Neither proves the write
+ * was not applied.
+ */
 export type PossiblyCommittedCause =
     | "timeout" | "io" | "server-error" | "redirect" | "body-too-large"
     | "rate-limited" | "error-reply" | "missing-id" | "unreadable-response";
@@ -45,7 +62,7 @@ type Uncertain = {
     readonly error: unknown;
 };
 
-/** An unsent request has status code zero. No uncertain result permits a repeat. */
+/** An unsent request has status code zero, a rate-limit refusal 429. No uncertain result permits a repeat. */
 export type WriteOutcome<T> = Created<T> | Refused | Uncertain;
 
 export type ReadbackOutcome<T> =
@@ -62,6 +79,19 @@ export interface WriteOptions<T> {
     /** Search by the original marker. Return absent only after a complete search. */
     readonly readBack?: ReadBack<T>;
     readonly lag?: ClockifyLag;
+    /**
+     * How often a write that Clockify refused for its own rate limit is sent again. Defaults to
+     * `retry.refusedWrites` (10); 0 sends it once. Each resend waits the refusal's Retry-After (at most
+     * `retry.cap`), or else `retry.refusedWritePause` doubled per resend up to `retry.refusedWriteCap` times it.
+     */
+    readonly rateLimitRetries?: number;
+    /**
+     * Runs after each pause, before the write is sent again: check a job's fence or lease here. What it throws
+     * ends runWrite with that error; nothing was applied, because Clockify refused the earlier send.
+     */
+    readonly beforeResend?: () => void | Promise<void>;
+    /** Ends a pause before a resend. The outcome is then the refusal. */
+    readonly signal?: AbortSignal;
     /** Measure the time since the uncertain answer for an entry created in this run. */
     readonly settlement?:
         | { readonly kind: "standard" }
@@ -185,7 +215,47 @@ async function rawFailure(response: Response): Promise<Refused | Uncertain> {
     return failure(new ClockifyApiError({ statusCode, rawResponse: response, body }));
 }
 
-/** Runs a typed write once. Only an uncertain answer starts a supplied marker search. */
+/** The pause before resending a write Clockify refused for its rate limit, the first resend being 0. */
+export function refusalPauseMs(resend: number, retryAfterMs?: number): number {
+    if (retryAfterMs !== undefined && Number.isFinite(retryAfterMs) && retryAfterMs >= 0) return Math.min(retryAfterMs, retry.cap);
+    return retry.refusedWritePause * Math.min(2 ** resend, retry.refusedWriteCap);
+}
+
+function pause(ms: number, signal: AbortSignal | undefined): Promise<boolean> {
+    if (signal?.aborted) return Promise.resolve(false);
+    return new Promise((resolve) => {
+        const done = (sent: boolean) => {
+            clearTimeout(timer);
+            signal?.removeEventListener("abort", stop);
+            resolve(sent);
+        };
+        const stop = () => { done(false); };
+        const timer = setTimeout(() => { done(true); }, ms);
+        signal?.addEventListener("abort", stop, { once: true });
+    });
+}
+
+async function sendOnce<T>(write: Write<T>, options: WriteOptions<T>): Promise<WriteOutcome<T>> {
+    try {
+        const pending = write();
+        const { data, rawResponse } = "withRawResponse" in pending
+            ? await pending.withRawResponse()
+            : { data: await pending, rawResponse: undefined };
+        if (data instanceof Response && !data.ok) return await rawFailure(data);
+        const extractId = rawResponse?.expectsId === true
+            ? typeof options.extractId === "function" ? options.extractId : entityId
+            : options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);
+        return checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);
+    } catch (error) {
+        return failure(error);
+    }
+}
+
+/**
+ * Runs a typed write. A write Clockify refused for its own rate limit is sent again after a pause, at most
+ * `rateLimitRetries` times, with `beforeResend` before each resend; no other answer is ever resent. Only an
+ * uncertain answer starts a supplied marker search.
+ */
 export function runWrite<T>(write: Write<T>, options?: WriteOptions<T> & { readBack?: never }): Promise<WriteOutcome<T>>;
 export function runWrite<T>(
     write: Write<T>,
@@ -196,22 +266,22 @@ export async function runWrite<T>(
     write: Write<T>,
     options: WriteOptions<T> = {},
 ): Promise<WriteOutcome<T> | ReadbackOutcome<T>> {
+    const retries = options.rateLimitRetries ?? retry.refusedWrites;
+    if (!Number.isSafeInteger(retries) || retries < 0) throw new RangeError("rateLimitRetries must be a whole number of at least 0.");
     let outcome: WriteOutcome<T>;
-    try {
-        const pending = write();
-        const { data, rawResponse } = "withRawResponse" in pending
-            ? await pending.withRawResponse()
-            : { data: await pending, rawResponse: undefined };
-        if (data instanceof Response && !data.ok) {
-            outcome = await rawFailure(data);
-        } else {
-            const extractId = rawResponse?.expectsId === true
-                ? typeof options.extractId === "function" ? options.extractId : entityId
-                : options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);
-            outcome = checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);
-        }
-    } catch (error) {
-        outcome = failure(error);
+    for (let sends = 1; ; sends++) {
+        outcome = await sendOnce(write, options);
+        if (outcome.status !== "possibly-committed" || outcome.cause !== "rate-limited" || !isClockifyRateLimitRefusal(outcome.error)) break;
+        // Clockify's own rate limit refused this send before applying it: the write may be sent again.
+        const { retryAfterMs, error } = outcome;
+        const refused: Refused = {
+            status: "refused",
+            reason: { kind: "rate-limited", sends, ...(retryAfterMs === undefined ? {} : { retryAfterMs }) },
+            statusCode: 429,
+            error,
+        };
+        if (sends > retries || !(await pause(refusalPauseMs(sends - 1, retryAfterMs), options.signal))) return refused;
+        await options.beforeResend?.();
     }
 
     if (outcome.status === "possibly-committed" && options.readBack) {

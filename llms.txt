@@ -52,8 +52,10 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 
 These values come from the behaviour model (`spec/model/behavior-model.json`); the SDK applies them at runtime.
 
-- Never send a write again after Clockify answered it, including a 429 (AM-4). Automatic repeats after a 429 are reads-only; a repeated PUT or DELETE needs per-operation evidence, and no operation has it. An answered write is
-  `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.
+- Never send a write again after Clockify answered it (AM-4), with one exception: Clockify's own 429 (`message` "Too many requests!" or
+  "Too many requests") refuses a write before applying it, and `runWrite` sends it again after a pause, at most 10 times.
+  Transport repeats after a 429 are reads-only; a repeated PUT or DELETE needs per-operation evidence, and no operation has it.
+  Any other answered write is `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.
 - Reads retry at most 2 times on HTTP 408, 429, 500, 502, 503, 504, backing off from 1 s up to 60 s and honouring a server hint.
   Add-on workspace calls use 0 retries. Add-on limit: 50 requests per 1 s per workspace.
 - Paginate with `iterAll` or `iterPages` (from `iter`), never one page. Walks start at page 1, request 50 rows (cap 200) and stop after 5000 pages.

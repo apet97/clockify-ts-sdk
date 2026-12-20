@@ -666,7 +666,67 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "A rate response does not establish that the server ignored a write."
+      "reason": "A transport resends only a read after a 429. A write that Clockify refused with its own rate-limit message is resent by runWrite (retry.refusedWrites), never by a transport."
+    },
+    {
+      "id": "retry.refusedWrites",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "2d1070715df33259cf3c6baa4e8e2e6cf1c94b3bdcf4aaa3413a85d253ae2c21"
+        }
+      ],
+      "value": 10,
+      "unit": "retries",
+      "usedBy": [
+        "write outcomes"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "Clockify's own rate limit refuses a write before applying it, so the write is sent again after a pause, at most this many times. A 429 with another body is never resent."
+    },
+    {
+      "id": "retry.refusedWritePause",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "52eb9fce66fb0d68c7c275486898f97afc53b0ee1cde1eeaeecdbad3b71ddf66"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "write outcomes"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "The first pause before a refused write is sent again when the refusal names no Retry-After. It doubles per resend."
+    },
+    {
+      "id": "retry.refusedWriteCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "52eb9fce66fb0d68c7c275486898f97afc53b0ee1cde1eeaeecdbad3b71ddf66"
+        }
+      ],
+      "value": 10,
+      "unit": "multiplier",
+      "usedBy": [
+        "write outcomes"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "The doubling pause before a refused write is sent again stops at this many times the first pause."
     },
     {
       "id": "lag.notFoundPause",
@@ -1008,6 +1068,11 @@
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
           "hash": "1815afd7c2a2550e37c077dd328eb1b18364800abbb729bd1028077f855801d2"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "9ef64a28b6ea6dd9c17cbb9dfd97aa2d02078620a39980e39fe8eb794c10af94"
         }
       ],
       "value": 60000,

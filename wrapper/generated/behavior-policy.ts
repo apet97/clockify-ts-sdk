@@ -200,8 +200,14 @@ export const addon = /* @__PURE__ */ deepFreeze({
 });
 
 export const retry = /* @__PURE__ */ deepFreeze({
-    /** A rate response does not establish that the server ignored a write. Unit: methods. Policy `retry.after429`. */
+    /** A transport resends only a read after a 429. A write that Clockify refused with its own rate-limit message is resent by runWrite (retry.refusedWrites), never by a transport. Unit: methods. Policy `retry.after429`. */
     "after429": "reads-only",
+    /** Clockify's own rate limit refuses a write before applying it, so the write is sent again after a pause, at most this many times. A 429 with another body is never resent. Unit: retries. Policy `retry.refusedWrites`. */
+    "refusedWrites": 10,
+    /** The first pause before a refused write is sent again when the refusal names no Retry-After. It doubles per resend. Unit: milliseconds. Policy `retry.refusedWritePause`. */
+    "refusedWritePause": 1000,
+    /** The doubling pause before a refused write is sent again stops at this many times the first pause. Unit: multiplier. Policy `retry.refusedWriteCap`. */
+    "refusedWriteCap": 10,
     /** Bound retries after the initial request. Unit: retries. Policy `retry.transport`. */
     "transport": 2,
     /** Classify potentially transient read responses. Unit: statuses. Policy `retry.statuses`. */

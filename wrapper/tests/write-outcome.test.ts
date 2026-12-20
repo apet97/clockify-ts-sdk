@@ -93,14 +93,81 @@ describe("runWrite", () => {
         expect(write).toHaveBeenCalledTimes(2);
     });
 
-    it.each(["Too many requests!", "Too many requests"])("keeps Clockify's 429 and delay (%s) as uncertain", async (message) => {
+    it.each(["Too many requests!", "Too many requests"])("reports Clockify's own 429 (%s) and its delay as a refusal when no resend is allowed", async (message) => {
         const error = new RateLimitError({
             statusCode: 429, body: { message }, rawResponse: new Response(null, { headers: { "Retry-After": "3" } }),
         });
         const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(error);
-        await expect(runWrite(write)).resolves.toEqual({
-            status: "possibly-committed", cause: "rate-limited", retryAfterMs: 3000, statusCode: 429, error,
+        await expect(runWrite(write, { rateLimitRetries: 0 })).resolves.toEqual({
+            status: "refused", reason: { kind: "rate-limited", sends: 1, retryAfterMs: 3000 }, statusCode: 429, error,
         });
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it.each(["Too many requests!", "Too many requests"])("sends a write Clockify refused for its rate limit (%s) again, checking before each resend", async (message) => {
+        vi.useFakeTimers();
+        try {
+            const refusal = () => new ClockifyApiError({ statusCode: 429, body: { message, code: 429 } });
+            const write = vi.fn<() => Promise<typeof tag>>()
+                .mockRejectedValueOnce(refusal()).mockRejectedValueOnce(refusal()).mockResolvedValueOnce(tag);
+            const beforeResend = vi.fn();
+            const pending = runWrite(write, { beforeResend });
+            await vi.advanceTimersByTimeAsync(999);
+            expect(write).toHaveBeenCalledOnce();
+            await vi.advanceTimersByTimeAsync(1);
+            expect(write).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(2_000);
+            await expect(pending).resolves.toEqual({ status: "created", value: tag });
+            expect(write).toHaveBeenCalledTimes(3);
+            expect(beforeResend).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("doubles the pause up to ten times its base, honours Retry-After up to the cap and stops after ten resends", async () => {
+        const { refusalPauseMs } = await import("../write-outcome.js");
+        expect([0, 1, 2, 3, 4, 9].map((n) => refusalPauseMs(n))).toEqual([1_000, 2_000, 4_000, 8_000, 10_000, 10_000]);
+        expect(refusalPauseMs(5, 3_000)).toBe(3_000);
+        expect(refusalPauseMs(0, 600_000)).toBe(60_000);
+        vi.useFakeTimers();
+        try {
+            const error = new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests!" } });
+            const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(error);
+            const pending = runWrite(write);
+            await vi.runAllTimersAsync();
+            await expect(pending).resolves.toEqual({
+                status: "refused", reason: { kind: "rate-limited", sends: 11 }, statusCode: 429, error,
+            });
+            expect(write).toHaveBeenCalledTimes(11);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("stops at the fence: what beforeResend throws ends the write without another send", async () => {
+        const fenced = new Error("lease lost");
+        const write = vi.fn<() => Promise<typeof tag>>()
+            .mockRejectedValue(new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests" } }));
+        const ac = new AbortController();
+        await expect(runWrite(write, { beforeResend: () => { throw fenced; }, rateLimitRetries: 1, signal: ac.signal, readBack: async () => absent }))
+            .rejects.toBe(fenced);
+        expect(write).toHaveBeenCalledOnce();
+        ac.abort();
+        await expect(runWrite(write, { signal: ac.signal })).resolves.toMatchObject({ status: "refused", reason: { kind: "rate-limited", sends: 1 } });
+        expect(write).toHaveBeenCalledTimes(2);
+        expect(() => runWrite(write, { rateLimitRetries: -1 })).rejects.toThrow(RangeError);
+    });
+
+    it.each([
+        ["a 429 with another message", new ClockifyApiError({ statusCode: 429, body: { message: "Rate exceeded" } })],
+        ["a 429 without a body", new RateLimitError({ statusCode: 429 })],
+        ["a 429 with Clockify's text as plain text", new ClockifyApiError({ statusCode: 429, body: "Too many requests!" })],
+        ["a 503", new ClockifyApiError({ statusCode: 503, body: { message: "Too many requests!" } })],
+        ["a timeout", new ClockifyApiTimeoutError("timeout", { statusCode: 429 })],
+    ] as const)("never resends after %s", async (_name, error) => {
+        const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(error);
+        await expect(runWrite(write)).resolves.toMatchObject({ status: "possibly-committed" });
         expect(write).toHaveBeenCalledOnce();
     });
 
@@ -299,12 +366,12 @@ describe("response evidence for a write", () => {
         [503, "busy", "possibly-committed"],
         [429, '{"message":"proxy"}', "possibly-committed"],
         [429, '{"message":"Too many requests!"}'.padEnd(65_537), "possibly-committed"],
-        [429, '{"message":"Too many requests!"}', "possibly-committed"],
+        [429, '{"message":"Too many requests!"}', "refused"],
         [400, "invalid", "possibly-committed"],
     ] as const)("classifies a raw HTTP %i using bounded evidence", async (status, body, expected) => {
         const response = new Response(body, { status });
         const client = createClockifyClient({ apiKey: "k", fetch: async () => response });
-        const result = await runWrite(() => client.fetch("/sample", { method: "DELETE" }), { extractId: false });
+        const result = await runWrite(() => client.fetch("/sample", { method: "DELETE" }), { extractId: false, rateLimitRetries: 0 });
         expect(result).toMatchObject({ status: expected, statusCode: status });
         expect(response.bodyUsed).toBe(false);
         await response.body?.cancel();
