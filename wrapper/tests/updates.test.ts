@@ -1244,12 +1244,12 @@ describe("project memberships body", () => {
 describe("fields a replace-style PUT resets when omitted (spec/evidence/recordings/omit-defaults.json)", () => {
     // Measured on the developer workspace: each field below changed when an update left it out.
     const cases: [string, Entity["update"], Json, string[]][] = [
-        ["project", projectUpdate, { billable: true, public: false, archived: false }, ["billable"]],
+        ["project", projectUpdate, { name: "p", billable: true, public: false, archived: false }, ["billable"]],
         ["tag", tagUpdate, { name: "t", archived: true }, ["archived"]],
-        ["client", clientUpdate, { name: "c", email: "e", address: "a", note: "n", archived: true }, ["email", "address", "note", "archived"]],
-        ["task", taskUpdate, { name: "t", assigneeIds: ["a"], billable: true, status: "ACTIVE" }, ["assigneeIds"]],
+        ["client", clientUpdate, { name: "c", email: "e", address: "a", note: "n", ccEmails: [], archived: true }, ["email", "address", "note", "archived"]],
+        ["task", taskUpdate, { name: "t", assigneeId: null, assigneeIds: ["a"], userGroupIds: [], budgetEstimate: 0, estimate: "PT0S", billable: true, status: "ACTIVE" }, ["assigneeIds"]],
         ["time entry", timeEntryUpdate, {
-            description: "d", billable: true, projectId: "p", taskId: "k", tagIds: ["g"],
+            description: "d", billable: true, projectId: "p", taskId: "k", tagIds: ["g"], type: "REGULAR", customFieldValues: [],
             timeInterval: { start: "2026-01-01T09:00:00Z", end: "2026-01-01T10:00:00Z" },
         }, ["description", "taskId", "tagIds", "end"]],
     ];
@@ -1260,7 +1260,7 @@ describe("fields a replace-style PUT resets when omitted (spec/evidence/recordin
 });
 
 describe("Free-plan project updates (owner-stated, updateProject.free-plan-public)", () => {
-    const project = { billable: false, public: false, archived: false };
+    const project = { name: "p", billable: false, public: false, archived: false };
     it("sends isPublic: true on FREE when the caller did not set it, also when the project reads as private", () => {
         expect(projectUpdate.body(project, { archived: true }, { plan: "FREE" })).toMatchObject({ archived: true, isPublic: true });
         expect(projectUpdate.body(project, { isPublic: true }, { plan: "FREE_2024" })).toMatchObject({ isPublic: true });

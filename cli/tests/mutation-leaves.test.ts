@@ -252,7 +252,7 @@ const cases: readonly MutationCase[] = [
                 expected: { workspaceId: WORKSPACE_ID, projectId: "project-1" },
             },
         ],
-        failureAt: 1,
+        failureAt: 2,
     },
     {
         name: "clients create",
