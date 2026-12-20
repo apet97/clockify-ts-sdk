@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
+import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
@@ -430,6 +431,11 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedReplace = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             replaceRefusal(route, request.body, seed);
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
+        // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
+        const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
+            method !== "GET" && inputRefusal(route.action, request.body, state, route.params);
+        if (limited) return finish(budget.allow() ? json(limited.status, limited.body, {}, "observed") : quota(), prediction);
+        if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
