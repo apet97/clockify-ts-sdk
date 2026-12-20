@@ -328,3 +328,25 @@ test("recorded decisions answer project and entry updates that change fields", a
     assert.equal(saved.billable, true);
     assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value: "T-1" }]);
 });
+
+test("entries on a private project read back for their owner and refuse non-members", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const ws = "/workspaces/" + e.workspaceId;
+    const send = (actor, path, method = "GET", body) =>
+        actor.fetch(ws + path, { method, ...(body && { body: JSON.stringify(body) }) });
+    const project = await (await call(e, "/projects", "POST", { name: "Private work", isPublic: false })).json();
+    const member = e.state.users.find(user => user.id !== e.userId && !(user.roles ?? []).length);
+    const outsider = { ...structuredClone(member), id: "0000000000000000000000b3", email: "outsider@example.test", name: "Outsider" };
+    e.state.users.push(outsider);
+    e.state.projects.find(row => row.id === project.id).memberships
+        .push({ userId: member.id, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null });
+    const entry = (start) => ({ start, end: start.replace(":00:00Z", ":01:00Z"), description: "Private", projectId: project.id });
+    const actor = e.asUser(member.id, { settings: e.settings });
+    const created = await send(actor, "/time-entries", "POST", entry("2026-11-12T11:00:00Z"));
+    assert.equal(created.status, 201);
+    const own = await created.json();
+    assert.equal((await send(actor, "/time-entries/" + own.id)).status, 200);
+    assert.equal((await send(e, "/time-entries/" + own.id)).status, 200);
+    const refused = await send(e.asUser(outsider.id, { settings: e.settings }), "/time-entries", "POST", entry("2026-11-12T12:00:00Z"));
+    assert.equal(refused.status, 400);
+});

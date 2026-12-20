@@ -37,6 +37,26 @@ export function modelDecision(action, { role, plan, facts = {} }) {
 
 const has = value => value !== undefined && value !== null && value !== "";
 
+/**
+ * Entry requests on private projects that recorded decisions hand to the model: the caller's own entries (and,
+ * for an administrator, anyone's) read back as recorded for every other project state, and a new entry of the
+ * caller's own on a private project, which the recordings admit for project members (201) and refuse for others
+ * (400).
+ */
+export function privateEntryFallback({ action, params }, { body }, { state, userId, role }) {
+    const privateProject = id => find(state.projects, id)?.public === false;
+    if (["timeEntries.get", "timeEntries.getMultipleTimeEntries"].includes(action)) {
+        const ids = action === "timeEntries.get" ? [params.timeEntryId] : body?.timeEntryIds;
+        const entries = Array.isArray(ids) ? ids.map(id => find(state.entries, id)) : [];
+        return entries.length > 0 && entries.every(Boolean) && entries.some(entry => privateProject(entry.projectId)) &&
+            entries.every(entry => entry.userId === userId || administers(role));
+    }
+    if (action === "timeEntries.create" || (action === "timeEntries.createForUser" && params.userId === userId)) {
+        return Boolean(body && typeof body === "object" && privateProject(body.projectId));
+    }
+    return false;
+}
+
 /** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
@@ -69,13 +89,16 @@ function holidayDecision({ action }, { body }, { role }) {
  * with 400 when a forced one is missing, and saved when none is and nothing else could refuse it. Anything else
  * is left to the model.
  */
-function entryDecision({ action, params }, { body }, { state, userId }, settings) {
+function entryDecision({ action, params }, { body }, { state, userId, role }, settings) {
     if (!["timeEntries.create", "timeEntries.createForUser"].includes(action) || !body || typeof body !== "object") return;
     if (action === "timeEntries.createForUser" && params.userId !== userId) return;
     if (body.type !== undefined && body.type !== "REGULAR") return;
     const project = has(body.projectId) ? find(state.projects, body.projectId) : undefined;
-    if (has(body.projectId) && (!project || project.archived !== false ||
-        (!project.public && !project.memberships?.some(row => row.userId === userId)))) return;
+    // A private project refuses a new entry from a non-administrator who is not its member, as recorded for
+    // members and both manager roles.
+    if (project && project.public === false && project.archived === false && !administers(role) &&
+        !project.memberships?.some(row => row.userId === userId)) return { status: 400, code: 501 };
+    if (has(body.projectId) && (!project || project.archived !== false)) return;
     if (has(body.taskId) && (!project || find(state.tasks, body.taskId)?.projectId !== project.id ||
         find(state.tasks, body.taskId)?.status !== "ACTIVE")) return;
     const tags = body.tagIds ?? [];

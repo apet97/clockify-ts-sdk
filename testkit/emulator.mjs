@@ -5,7 +5,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
-import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
+import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
@@ -389,8 +389,9 @@ export function createClockifyEmulator(options = {}, addon) {
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
         // outside timer-only tracking, whose edit refusals the model does not hold.
-        const modelUpdate = environment.decisions !== "model" && fullUpdates.has(route.action) && prediction.http === null &&
-            wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode);
+        const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
+            ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
+                privateEntryFallback(route, request, local));
         if ((environment.decisions === "model" || modelUpdate) && prediction.http === null &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };
