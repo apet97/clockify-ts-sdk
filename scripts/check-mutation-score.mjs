@@ -77,13 +77,21 @@ function readJson(relPath, label) {
 }
 
 const CONTRACT_PATH = "scripts/contracts/mutation-score-contract.json";
+const PACKAGE_IDS = ["wrapper", "mcp", "cli"];
+const WIRING = {
+    makeTarget: "mutation",
+    checker: "scripts/check-mutation-score.mjs",
+    qualityGate: "make mutation",
+    inventoryId: "mutation",
+    auditId: "mutation",
+};
 
-function sameValues(actual, expected) {
-    return (
-        Array.isArray(actual) &&
-        actual.length === expected.length &&
-        actual.every((value, index) => value === expected[index])
-    );
+function checkWiring(wiring, label) {
+    for (const [key, expected] of Object.entries(WIRING)) {
+        if ((wiring ?? {})[key] !== expected) {
+            fail(`${label}.${key}`, `must be ${JSON.stringify(expected)}`);
+        }
+    }
 }
 
 function git(args) {
@@ -123,11 +131,12 @@ function shallowRepository() {
         );
         return null;
     }
-    if (!new Set(["true", "false"]).has(result.stdout.trim())) {
+    const state = result.stdout.trim();
+    if (state !== "true" && state !== "false") {
         fail("ratchet.history", "git returned an invalid shallow-repository state");
         return null;
     }
-    return result.stdout.trim() === "true";
+    return state === "true";
 }
 
 function readRatchetHistory() {
@@ -197,7 +206,7 @@ function assertMonotonic(label, current, prior, baselineLabel) {
     }
 }
 
-function floorObject(value) {
+function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
@@ -213,18 +222,7 @@ function contractFloorSnapshot(contractValue, label) {
         fail(`${label}.packages`, "must contain at least one governed package");
         return null;
     }
-    const historicalWiring = contractValue.wiring ?? {};
-    for (const [key, expected] of [
-        ["makeTarget", "mutation"],
-        ["checker", "scripts/check-mutation-score.mjs"],
-        ["qualityGate", "make mutation"],
-        ["inventoryId", "mutation"],
-        ["auditId", "mutation"],
-    ]) {
-        if (historicalWiring[key] !== expected) {
-            fail(`${label}.wiring.${key}`, `must be ${JSON.stringify(expected)}`);
-        }
-    }
+    checkWiring(contractValue.wiring, `${label}.wiring`);
 
     const packages = new Map();
     for (const [index, pkg] of contractValue.packages.entries()) {
@@ -239,7 +237,7 @@ function contractFloorSnapshot(contractValue, label) {
         }
         safeRelativePath(`${label}.${id}.report`, pkg.report);
         const globalFloor = floorValue(pkg.globalFloor, `${label}.${id}.globalFloor`);
-        if (!floorObject(pkg.moduleFloors)) {
+        if (!isPlainObject(pkg.moduleFloors)) {
             fail(`${label}.${id}.moduleFloors`, "must be an object");
             continue;
         }
@@ -266,14 +264,14 @@ const LEGACY_MODULE_REPLACEMENT = Object.freeze({
     floor: 70,
 });
 
-function isLegacyModuleReplacement({ revision, packageId, filePath, priorFloor, current }) {
+function isLegacyModuleReplacement(revision, packageId, filePath, priorFloor, next) {
     const replacement = LEGACY_MODULE_REPLACEMENT;
     return (
         revision === replacement.revision &&
         packageId === replacement.packageId &&
         filePath === replacement.removedPath &&
         priorFloor === replacement.floor &&
-        current?.moduleFloors.get(replacement.replacementPath) === replacement.floor
+        next.moduleFloors.get(replacement.replacementPath) === replacement.floor
     );
 }
 
@@ -304,13 +302,7 @@ function assertCompleteHistoryRatchet(history, worktreeContract) {
                 if (!next.moduleFloors.has(filePath)) {
                     if (
                         revision != null &&
-                        isLegacyModuleReplacement({
-                            revision,
-                            packageId,
-                            filePath,
-                            priorFloor,
-                            current: next,
-                        })
+                        isLegacyModuleReplacement(revision, packageId, filePath, priorFloor, next)
                     ) {
                         retiredModules.set(
                             `${packageId}:${filePath}`,
@@ -389,24 +381,13 @@ if (contract == null) {
 
 if (contract.ratchet !== "monotonic-up") fail("ratchet", 'must be "monotonic-up"');
 
-const wiring = contract.wiring ?? {};
-for (const [key, expected] of [
-    ["makeTarget", "mutation"],
-    ["checker", "scripts/check-mutation-score.mjs"],
-    ["qualityGate", "make mutation"],
-    ["inventoryId", "mutation"],
-    ["auditId", "mutation"],
-]) {
-    if (wiring[key] !== expected) fail(`wiring.${key}`, `must be ${JSON.stringify(expected)}`);
-}
+checkWiring(contract.wiring, "wiring");
 
 if (!Array.isArray(contract.packages)) {
     fail("packages", "must be an ordered array containing wrapper, mcp, cli");
 } else if (
-    !sameValues(
-        contract.packages.map((pkg) => pkg?.id),
-        ["wrapper", "mcp", "cli"],
-    )
+    contract.packages.length !== PACKAGE_IDS.length ||
+    contract.packages.some((pkg, index) => pkg?.id !== PACKAGE_IDS[index])
 ) {
     fail("packages", "must contain exactly the ordered package ids wrapper, mcp, cli");
 }
