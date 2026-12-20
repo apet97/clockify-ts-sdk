@@ -1,4 +1,4 @@
-export function blankComments(text) {
+function blankComments(text) {
     const out = text.split("");
     let state = "code";
     const templateStack = [];

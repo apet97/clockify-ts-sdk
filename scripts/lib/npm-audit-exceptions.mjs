@@ -16,7 +16,7 @@ function sanitizeDiagnosticText(value) {
         .slice(0, 2_000);
 }
 
-export function validateAuditReport(report) {
+function validateAuditReport(report) {
     const failures = [];
     if (!isRecord(report)) {
         failures.push("report: top-level value must be a JSON object");
@@ -41,7 +41,7 @@ export function validateAuditReport(report) {
     return failures;
 }
 
-export function parseAuditReport(stdout) {
+function parseAuditReport(stdout) {
     if (typeof stdout !== "string" || stdout.trim() === "") {
         return { report: null, failures: ["report: npm returned empty stdout"] };
     }
@@ -55,7 +55,7 @@ export function parseAuditReport(stdout) {
     return { report: failures.length === 0 ? report : null, failures };
 }
 
-export function auditCommandDiagnostics(result) {
+function auditCommandDiagnostics(result) {
     return {
         status: Number.isInteger(result?.status) ? result.status : null,
         signal: typeof result?.signal === "string" ? result.signal : null,

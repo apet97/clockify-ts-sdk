@@ -95,7 +95,7 @@ export class ReleaseBoundaryError extends Error {
     }
 }
 
-export const TRUSTED_PUBLISHING_MIN_NPM = "11.5.1";
+const TRUSTED_PUBLISHING_MIN_NPM = "11.5.1";
 
 function versionAtLeast(actual, minimum) {
     const parse = (value) => String(value ?? "").trim().split(".").map((part) => Number.parseInt(part, 10));
