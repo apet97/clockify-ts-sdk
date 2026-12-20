@@ -36,6 +36,9 @@ const DATE_RANGE_TYPES = [
 ] as const;
 const REPORT_EXPORT_TYPES = ["JSON", "JSON_V1"] as const;
 const REPORT_PAGE_SIZE_MAX = policy.paging.reportCap;
+// Clockify answers an attendance pageSize above 201 with 400 "Maximum page size is 201" (observed claim
+// generateAttendanceReport.pageSize, spec/evidence/recordings/reports.json).
+const ATTENDANCE_PAGE_SIZE_MAX = 201;
 const CONTAINS_TYPES = ["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"] as const;
 const ENTITY_STATUSES = ["ACTIVE", "ARCHIVED", "ALL"] as const;
 const USER_STATUSES = ["ALL", "ACTIVE_WITH_PENDING", "ACTIVE", "PENDING", "INACTIVE"] as const;
@@ -277,7 +280,7 @@ const attendanceFilterSchema = z
         hasTimeOff: z.boolean().optional(),
         overtimeFilters: z.array(compareFilterSchema).optional(),
         page: zNumberLike(z.number().int().min(1)).optional(),
-        pageSize: zNumberLike(z.number().int().min(1).max(REPORT_PAGE_SIZE_MAX)).optional(),
+        pageSize: zNumberLike(z.number().int().min(1).max(ATTENDANCE_PAGE_SIZE_MAX)).optional(),
         sortColumn: z
             .enum([
                 "USER",

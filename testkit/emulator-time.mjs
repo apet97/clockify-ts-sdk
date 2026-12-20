@@ -114,6 +114,16 @@ function totalProjection(clock, entries, resource, samples, apply) {
 }
 
 /**
+ * The twin's default read lag per resource: the slowest read-after-write
+ * visibility measured live for an owner API key (observed `*.lag.*` claims in
+ * spec/model/operations, recorded by scripts/live/lag-probe.mjs). Every
+ * create, update and delete of these resources showed on the first single,
+ * list and filtered read, so the default is no lag. A test keeps these values
+ * equal to the claims.
+ */
+export const measuredVisibilityMs = Object.freeze({ tags: 0, clients: 0, projects: 0, tasks: 0, timeEntries: 0 });
+
+/**
  * Writes update primary state immediately. Keep a separate view for delayed
  * reads so two writes to the same ID become visible in commit order.
  */

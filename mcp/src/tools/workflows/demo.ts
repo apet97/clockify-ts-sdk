@@ -7,6 +7,7 @@ import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk
 
 import { isRecord } from "../../is-record.js";
 import { dispatchedWrite, errorResult, PartialWorkflowError, replacedFields, successResult, unchangedSincePreview } from "../../result.js";
+import { workspacePlan } from "../../workspace-diagnostics.js";
 import { collectPagedList } from "../paging.js";
 import { projectAsRead } from "../projects.js";
 
@@ -51,7 +52,7 @@ class DemoSeedConflict extends Error {
 }
 
 
-function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string): ClockifyApi.UpdateProjectsRequest {
+function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string, plan: string | undefined): ClockifyApi.UpdateProjectsRequest {
     const name = value.name;
     if (typeof name !== "string" || name.length === 0) {
         throw new Error("cannot archive demo project: current name is missing or invalid");
@@ -59,7 +60,7 @@ function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string): Clocki
     return {
         workspaceId,
         projectId: idOf(value),
-        ...projectUpdate.body(value, { name, archived: true }),
+        ...projectUpdate.body(value, { name, archived: true }, { plan }),
     };
 }
 
@@ -399,10 +400,11 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
         value: tag,
         request: { workspaceId: ctx.workspaceId, tagId: idOf(tag) },
     }));
+    const plan = await workspacePlan(ctx.workspaceAccess, ctx.workspaceId);
     const projectPlans = projects.map((project) => ({
         value: project,
         baseline: replacedFields(projectAsRead, project, { archived: true }),
-        updateRequest: demoProjectUpdateRequest(project, ctx.workspaceId),
+        updateRequest: demoProjectUpdateRequest(project, ctx.workspaceId, plan),
         deleteRequest: { workspaceId: ctx.workspaceId, projectId: idOf(project) },
     }));
     const clientPlans: Array<{

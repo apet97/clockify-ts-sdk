@@ -151,6 +151,8 @@ describe("a read", () => {
 });
 
 const update = { workspaceId: "workspace", tagId: "tag", name: "example", archived: false };
+/** A PUT the model observed applying its change again on a repeat (repeats-timeoff.json): never sent twice. */
+const unsafeUpdate = { workspaceId: "workspace", balanceAssignmentId: "a", userId: "u", policyId: "p", balanceChange: 2, note: "example" } as never;
 const policy = { retryableMethods: ["PUT", "DELETE"], initialDelayMs: 0, maxRetries: 1 };
 const mutationOptions = { retryMutationMethods: true, maxRetries: 2 };
 
@@ -205,13 +207,45 @@ describe("the generated retry loop", () => {
         await expect(response.json()).resolves.toEqual(CLOCKIFY_REFUSAL);
     });
 
-    it("sends an opted-in typed PUT once with the current model evidence", async () => {
+    it("sends an opted-in tag update again: the model observed that repeating it changes nothing", async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>()
+            .mockImplementationOnce(async () => refused())
+            .mockImplementationOnce(async () => reply(200, { id: "tag", name: "example" }));
+        const client = new ClockifyApiClient({ apiKey: "k", fetch, ...mutationOptions });
+        await expect(client.tags.update(update)).resolves.toMatchObject({ id: "tag" });
+        expect(fetch).toHaveBeenCalledTimes(2);
+        // Without the opt-in the transport sends it once; runWrite's own resend after Clockify's refusal is off here.
+        const once = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => refused());
+        const outcome = await runWrite(() => new ClockifyApiClient({ apiKey: "k", fetch: once, maxRetries: 2 }).tags.update(update), { rateLimitRetries: 0 });
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "rate-limited", sends: 1 }, statusCode: 429 });
+        expect(once).toHaveBeenCalledOnce();
+    });
+
+    it("never sends a write again that the model observed changing the state on a repeat", async () => {
         const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => refused());
         const client = new ClockifyApiClient({ apiKey: "k", fetch, ...mutationOptions });
-        // The transport never resends; runWrite's own resend after Clockify's refusal is off here.
-        const outcome = await runWrite(() => client.tags.update(update), { rateLimitRetries: 0 });
-        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "rate-limited", sends: 1, retryAfterMs: 0 }, statusCode: 429 });
-        expect(fetch).toHaveBeenCalledOnce();
+        // DELETE by order removes the next item when repeated; PUT balanceChange applies the change again.
+        // The transport never repeats them; runWrite's own resend after Clockify's refusal is off here.
+        const once = { rateLimitRetries: 0 };
+        await runWrite(() => client.invoiceItems.delete({ workspaceId: "w", invoiceId: "i", order: "1" } as never), once);
+        await runWrite(() => client.balanceAssignment.updateBalanceAssignment(
+            { workspaceId: "w", balanceAssignmentId: "a", userId: "u", policyId: "p", balanceChange: 2 } as never), once);
+        await runWrite(() => client.timeEntries.create({ workspaceId: "w", start: "2026-01-01T00:00:00Z" } as never), once);
+        expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it("reads a repeated write as possibly committed when the repeat never connects", async () => {
+        const refusedConnection = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+        const fetch = vi.fn<typeof globalThis.fetch>()
+            .mockImplementationOnce(async () => refused())
+            .mockImplementationOnce(async () => { throw new TypeError("fetch failed", { cause: refusedConnection }); });
+        const client = new ClockifyApiClient({ apiKey: "k", fetch, maxRetries: 1, retryMutationMethods: true });
+        const outcome = await runWrite(() => client.tags.update(update));
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(outcome.status).toBe("possibly-committed");
+        const first = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => { throw new TypeError("fetch failed", { cause: refusedConnection }); });
+        const never = await runWrite(() => new ClockifyApiClient({ apiKey: "k", fetch: first, maxRetries: 0, retryMutationMethods: true }).tags.update(update));
+        expect(never.status).toBe("refused");
     });
 
     it("sends an isolated observed-safe PUT twice with the matching token, once with any other", async () => {
@@ -300,10 +334,11 @@ describe("nested generated and composed budgets", () => {
             return refused();
         });
         const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: policy });
-        const outcome = await runWrite(() => client.tags.update(update, mutationOptions), { rateLimitRetries: 0 });
-        expect(outcome).toMatchObject({ status: "refused", statusCode: 429, reason: { kind: "rate-limited" } });
+        // The transport never repeats an unsafe write; runWrite's own resend after Clockify's refusal is off here.
+        const outcome = await runWrite(() => client.balanceAssignment.updateBalanceAssignment(unsafeUpdate, mutationOptions), { rateLimitRetries: 0 });
+        expect(outcome).toMatchObject({ status: "refused", statusCode: 429, reason: { kind: "rate-limited", sends: 1 } });
         expect(fetch).toHaveBeenCalledOnce();
-        expect(bodies[0]).toContain(update.name);
+        expect(bodies[0]).toContain('"balanceChange":2');
     });
 
     it.each([
@@ -335,7 +370,7 @@ describe("nested generated and composed budgets", () => {
     ] as const)("sends a write once when %s is the only answer", async (_, last, cause) => {
         const fetch = vi.fn<typeof globalThis.fetch>().mockImplementationOnce(last).mockResolvedValueOnce(reply(200));
         const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: policy });
-        const result = await runWrite(() => client.tags.update(update, mutationOptions));
+        const result = await runWrite(() => client.balanceAssignment.updateBalanceAssignment(unsafeUpdate, mutationOptions));
         expect(result).toMatchObject({ status: "possibly-committed", cause });
         expect(fetch).toHaveBeenCalledOnce();
     });
@@ -347,7 +382,7 @@ describe("nested generated and composed budgets", () => {
             ? new Promise<Response>(() => {})
             : new Response(new ReadableStream({ cancel }), { status: 429 }));
         const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: policy });
-        const result = runWrite(() => client.tags.update(update, { ...mutationOptions, timeoutInSeconds: 1 }));
+        const result = runWrite(() => client.balanceAssignment.updateBalanceAssignment(unsafeUpdate, { ...mutationOptions, timeoutInSeconds: 1 }));
         await vi.runAllTimersAsync();
         await expect(result).resolves.toMatchObject({ status: "possibly-committed", cause: "timeout" });
         expect(fetch).toHaveBeenCalledOnce();
@@ -361,7 +396,7 @@ describe("nested generated and composed budgets", () => {
         const client = createClockifyClient({
             apiKey: "k", retryPolicy: policy, fetch: boundedFetch({ fetch: upstream, deadlineMs: 20 }),
         });
-        const result = runWrite(() => client.tags.update(update, mutationOptions));
+        const result = runWrite(() => client.balanceAssignment.updateBalanceAssignment(unsafeUpdate, mutationOptions));
         await vi.advanceTimersByTimeAsync(20);
         await expect(result).resolves.toMatchObject({ status: "possibly-committed", cause: "timeout", statusCode: status });
         expect(upstream).toHaveBeenCalledOnce();
@@ -373,7 +408,7 @@ describe("nested generated and composed budgets", () => {
             new ReadableStream({ start: (stream) => stream.error(lost) }), { status: 400 },
         ));
         const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: policy });
-        const result = await runWrite(() => client.tags.update(update, mutationOptions));
+        const result = await runWrite(() => client.balanceAssignment.updateBalanceAssignment(unsafeUpdate, mutationOptions));
         expect(result).toMatchObject({ status: "possibly-committed", cause: "io", statusCode: 400 });
         expect(fetch).toHaveBeenCalledOnce();
     });
@@ -392,7 +427,7 @@ describe("nested generated and composed budgets", () => {
         const client = createClockifyClient({
             apiKey: "k", retryPolicy: policy, fetch: boundedFetch({ fetch: upstream, maxResponseBytes: 10 }),
         });
-        const result = await runWrite(() => client.tags.update(update, mutationOptions));
+        const result = await runWrite(() => client.balanceAssignment.updateBalanceAssignment(unsafeUpdate, mutationOptions));
         expect(result).toMatchObject({ status: "possibly-committed", cause: "body-too-large", statusCode: 429 });
         expect(upstream).toHaveBeenCalledOnce();
     });

@@ -90,6 +90,84 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "listWorkspaceCustomFields.measured-null.:item.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].description",
+        "statement": "response[].description was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "listWorkspaceCustomFields.measured-null.:item.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].workspaceDefaultValue",
+        "statement": "response[].workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "listWorkspaceCustomFields.measured-null.:item.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].placeholder",
+        "statement": "response[].placeholder was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/13"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

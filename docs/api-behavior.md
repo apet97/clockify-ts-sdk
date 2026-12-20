@@ -69,6 +69,31 @@ with the named scope present. The original refusal still establishes the scope r
 | `sharedReports.list` | `REPORTS_READ` | 403 |
 | `sharedReports.create` | `REPORTS_WRITE` | 403 |
 
+**Measured** on 2026-12-20 ([recording](../spec/evidence/recordings/addon-scopes-partial.json)): a token whose manifest
+declared nine scopes (`CLIENT_READ`, `EXPENSE_READ`, `PROJECT_READ`, `REPORTS_READ`, `TAG_WRITE`, `TASK_READ`,
+`TIME_ENTRY_READ`, `USER_READ`, `WORKSPACE_READ`) called 174 of the 175 official operations once, with placeholder IDs
+and an empty JSON body for writes (`getAuditLogs` was not called: the token names no audit-log URL).
+
+- No scope refusal named a declared scope, and every 401 that named a scope named the one recorded for that operation
+  (46 operations; 11 more answered `API is not accessible.`). Ten reads answered 200, so none of them needs any of
+the 21 undeclared scopes:
+  `users.getCurrentUser`, `users.list`, `users.filterWorkspaceUsers`, `users.findUserTeamManagers` (`USER_READ`),
+  `workspaces.get`, `clients.list`, `projects.list`, `expenses.list`, `expenseCategories.list` and
+  `timeEntries.listInProgress`. `TAG_WRITE` alone was enough to create a tag but not to list tags: `tags.list`
+  answered 401 naming `TAG_READ` ([recording](../spec/evidence/recordings/addon-token.json), `reinstall`). A write
+  scope does not grant its read scope; declare both when the add-on reads what it writes.
+- Uninstalling revokes the installation token at once (401, code 4017, `Token is not valid`). A reinstall issues a
+  new token with a new `addonId` but the same add-on user (`user`, `sub`); the old token stays revoked.
+- **Validation runs before the scope check.** For 66 operations whose scope was not declared, an empty or invalid
+  request answered 400 with a validation message (`Client name is required`, `The periodStart parameter is
+  required.`, ...) instead of the scope refusal. A valid body to `clients.create` and `projects.create` with the same
+  token answered 401 naming `CLIENT_WRITE` and `PROJECT_WRITE`, and nothing was stored. A 400 therefore says nothing
+  about scopes: test scopes with a request that would succeed.
+- Clockify still answers a missing scope with **401**, code 401, never 403. The four 403 answers were `Access Denied`
+  (`scheduling.deleteRecurring`, `scheduling.changeRecurringPeriod`, `timeOff.withdraw`, scopes not declared) and
+  `You don't have a permission for that action` for `sharedReports.list` with `REPORTS_READ` declared.
+- `files.uploadImage`, `expenses.create` and `expenses.update` answered 415 to a JSON body before any scope check.
+
 Use `scopesForOperations` from `@apet97/clockify115-sdk/addon-scopes` to plan a manifest. Inspect its
 `unreachable` and `unverified` lists too. `operationsForScopes` matches an array of scope names to operations
 with those requirements. Neither lookup grants access. The `OperationPolicy` type maps each operation to its
@@ -169,9 +194,22 @@ there). Every other writer uses the same loop, `resendRefusedWrite`: plan `apply
 may come from something in front of Clockify after the write was applied, so it is never resent; nor is a timeout or
 a 5xx. A call whose earlier attempt was ambiguous stays uncertain whatever the later 429 says.
 
+**Measured** for add-ons on 2026-12-20 ([recording](../spec/evidence/recordings/addon-token.json), `rate`): one
+installation token in the developer workspace drew no 429 either. Reads in one-second stages up to 300 (at most 193
+answered within one second), two bursts of 300 reads, and 450 marked tag creates (150 of them dispatched within 764 ms)
+were all answered 2xx; every create was stored and removed again. The API key of each of the five roles, 300 reads
+dispatched at once, drew none either. Clockify documents 50 requests a second for an add-on on one workspace; the
+developer host does not refuse above it at these rates, so the SDK and the add-on kit keep pacing to the documented
+limit. The client host was loaded by other jobs, so later runs dispatched slower than planned (`dispatchMs`); the
+answers to a burst arrived over several seconds, none of them a refusal.
+
 The SDK retries reads by default. Its transports never send a write again after an answer, a 429 included: a PUT or DELETE
 opt-in on the client or in its retry policy repeats only an operation with observed evidence
-that a repeat is harmless, and none has it today. A custom list of statuses cannot override this rule.
+that a repeat is harmless. Since the repeat measurements of 2026-12-20 that is the PUT and DELETE operations whose
+`repeatSafe` claim for an API key is observed `safe` (for example tag, client and time entry updates and deletes); a write
+measured `unsafe` (a time-off balance assignment update, an invoice item delete) is never repeated. A repeated write whose
+later attempt fails classifies as `possibly-committed`, because an earlier attempt may have applied it.
+A custom list of statuses cannot override this rule.
 The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
 An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
 The CLI batch command retries only reads after a 429, and resends a write only after Clockify's own refusal, as above; a

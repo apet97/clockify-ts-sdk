@@ -154,7 +154,7 @@ describe("createClockifyClient", () => {
         },
     );
 
-    it("sends an opted-in typed PUT once after Clockify's 429 (AM-4)", async () => {
+    it("sends an opted-in typed PUT measured unsafe once after Clockify's 429 (AM-4)", async () => {
         vi.useFakeTimers();
         try {
             const requests: Request[] = [];
@@ -174,18 +174,22 @@ describe("createClockifyClient", () => {
                 retryMutationMethods: true,
             });
 
-            const outcome = client.tags.update({
+            // Repeating this PUT applies balanceChange again (repeatSafe observed unsafe).
+            const outcome = client.balanceAssignment.updateBalanceAssignment({
                 workspaceId: "workspace",
-                tagId: "tag",
-                name: "same body",
-                archived: false,
-            });
+                balanceAssignmentId: "a",
+                userId: "u",
+                policyId: "p",
+                balanceChange: 1,
+                note: "same body",
+            } as never);
             const settled = outcome.then(() => undefined, (error: unknown) => error);
             await vi.runAllTimersAsync();
             await expect(settled).resolves.toMatchObject({ statusCode: 429 });
 
             expect(requests).toHaveLength(1);
-            expect(bodies).toEqual([JSON.stringify({ archived: false, name: "same body" })]);
+            expect(bodies).toHaveLength(1);
+            expect(bodies[0]).toContain('"note":"same body"');
             expect(dispatch.mock.calls.every(([, init]) => init === undefined)).toBe(true);
         } finally {
             vi.clearAllTimers();
@@ -1551,7 +1555,7 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
         expect(calls).toEqual(["POST"]);
     });
 
-    it("sends a PUT once on Clockify's 429 even when retryMutationMethods is explicitly true (AM-4)", async () => {
+    it("sends a PUT measured unsafe once on Clockify's 429 even when retryMutationMethods is explicitly true (AM-4)", async () => {
         vi.useFakeTimers();
         try {
             const { dispatch, calls } = unstableDispatch(rateLimitRefusal);
@@ -1562,12 +1566,13 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
                 retryMutationMethods: true,
             });
 
-            const outcome = client.tags.update({
+            const outcome = client.balanceAssignment.updateBalanceAssignment({
                 workspaceId: "workspace",
-                tagId: "tag",
-                name: "x",
-                archived: false,
-            });
+                balanceAssignmentId: "a",
+                userId: "u",
+                policyId: "p",
+                balanceChange: 1,
+            } as never);
             const settled = outcome.then(() => undefined, (error: unknown) => error);
             await vi.runAllTimersAsync();
             await expect(settled).resolves.toMatchObject({ statusCode: 429 });
@@ -1579,14 +1584,15 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
         }
     });
 
-    it("sends a DELETE once on Clockify's 429 when retryMutationMethods is set per-request (AM-4)", async () => {
+    it("sends a DELETE measured unsafe once on Clockify's 429 when retryMutationMethods is set per-request (AM-4)", async () => {
         vi.useFakeTimers();
         try {
             const { dispatch, calls } = unstableDispatch(rateLimitRefusal);
             const client = new ClockifyApiClient({ apiKey: "secret", fetch: dispatch, maxRetries: 1 });
 
-            const outcome = client.tags.delete(
-                { workspaceId: "workspace", tagId: "tag" },
+            // A repeated delete by order removes the next invoice item (repeatSafe observed unsafe).
+            const outcome = client.invoiceItems.delete(
+                { workspaceId: "workspace", invoiceId: "invoice", order: "1" } as never,
                 { retryMutationMethods: true },
             );
             const settled = outcome.then(() => undefined, (error: unknown) => error);

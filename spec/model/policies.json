@@ -137,6 +137,11 @@
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
           "hash": "b05d0b2657f400b8dcca58e7f92bba7ab3ad3f9d57a1e81413bc8f4f739229aa"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "hash": "a009c26ac82ac8017a4a9e0c84289bb39f6b16f920b2c8a9330c9c735fe8fa75"
         }
       ],
       "value": [
@@ -213,6 +218,18 @@
           "sample": "Cannot delete an active client",
           "claim": "text.active-delete",
           "source": 4
+        },
+        {
+          "id": "sdk.duplicate",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "(?:client|tag|task) with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.",
+          "flags": "i",
+          "sample": "Tag with name 'Sprint' already exists",
+          "claim": "postWorkspacesWorkspaceIdTags.duplicate-name.message",
+          "source": 27
         },
         {
           "id": "sdk.manual",
@@ -538,7 +555,8 @@
         "text.required-description",
         "text.member-status",
         "text.invoice-status",
-        "text.incomplete"
+        "text.incomplete",
+        "postWorkspacesWorkspaceIdTags.duplicate-name.message"
       ],
       "reason": "Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect. Callers read the generated matchers, keeping the ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard."
     },
@@ -1647,9 +1665,16 @@
         "iterPages"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "debt.page-size",
+        "getWorkspacesWorkspaceIdTags.pageSize",
+        "getWorkspacesWorkspaceIdClients.pageSize",
+        "getWorkspaceProjects.pageSize",
+        "findTasksOnProject.pageSize",
+        "findAllGroupsOnWorkspace.pageSize",
+        "getExpenseCategories.pageSize",
+        "getWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize"
       ],
-      "reason": "Set a default request size for generic walks."
+      "reason": "Request the server's measured default page size of 50 for generic walks."
     },
     {
       "id": "paging.cap",
@@ -1666,9 +1691,19 @@
         "iterPages"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "debt.page-size",
+        "getTimeOffPolicies.pageSize",
+        "getApprovalRequests.pageSize",
+        "getWorkspaceExpenses.pageSize",
+        "getProjectTotals.pageSize",
+        "getUserCapacityTotal.pageSize",
+        "getBalancesForPolicy.pageSize",
+        "getBalanceForUser.pageSize",
+        "getAllTimeOffRequestsOnWorkspace.pageSize",
+        "getScheduledAssignmentsPerProject.pageSize",
+        "getUsersCapacityTotals.pageSize"
       ],
-      "reason": "Bound the size accepted by the generic client."
+      "reason": "Bound the size accepted by the generic client at the lowest measured server maximum: 200, where time-off, approval, expense and scheduling-total lists refuse 201; most other lists accept 5000."
     },
     {
       "id": "paging.start",
@@ -1877,9 +1912,10 @@
         "expense list"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "debt.page-size",
+        "getWorkspaceExpenses.pageSize"
       ],
-      "reason": "Bound the expense request size."
+      "reason": "Bound the expense request size at the measured server maximum of 200."
     },
     {
       "id": "paging.expenseLimit",

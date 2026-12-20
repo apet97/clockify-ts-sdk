@@ -1,0 +1,2330 @@
+{
+ "description": "The second input-limits batch: remaining in-scope writes at and past their limits, recorded on developer.clockify.me with one owner API key. entity.input names the measured case; a 2xx answer keeps what was stored for the probed fields, long text as its length. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:51:12.773Z",
+ "producer": "scripts/live/input-limits-more-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "before": {
+    "featureSubscriptionType": "ENTERPRISE_YEAR_2021",
+    "workspaceSettings": {
+     "timeRoundingInReports": false,
+     "onlyAdminsSeeBillableRates": true,
+     "activeBillableHours": true,
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsSeeDashboard": false,
+     "defaultBillableProjects": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "round": {
+      "round": "Round to nearest",
+      "minutes": "15"
+     },
+     "projectFavorites": true,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "projectPickerSpecialFilter": false,
+     "forceProjects": true,
+     "forceTasks": false,
+     "forceTags": false,
+     "forceDescription": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "trackTimeDownToSecond": true,
+     "projectGroupingLabel": "CLIENT",
+     "adminOnlyPages": [],
+     "automaticLock": null,
+     "onlyAdminsCreateTag": false,
+     "timeApprovalEnabled": true,
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "screenshotsEnabled": false,
+     "highResolutionScreenshots": false,
+     "locationsEnabled": true,
+     "onlyAdminsCreateTask": false,
+     "timeTrackingMode": "DEFAULT",
+     "taskBillableEnabled": false,
+     "taskRateEnabled": false,
+     "invoicingEnabled": true,
+     "expensesEnabled": true,
+     "schedulingEnabled": true,
+     "companyAddress": "",
+     "canManagerEditUsersTime": false,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "auditLogSettings": {
+      "timeEntryStartedRecording": null,
+      "projectStartedRecording": null,
+      "clientStartedRecording": null,
+      "tagStartedRecording": null,
+      "expensesStartedRecording": null,
+      "auditEnabled": false,
+      "timeEntryAuditing": false,
+      "projectAuditing": false,
+      "clientAuditing": false,
+      "tagAuditing": false,
+      "expensesAuditing": false
+     },
+     "schedulingSettings": {
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS",
+      "canSeeBillableAndCostAmount": false
+     },
+     "kioskEnabled": false,
+     "kioskAuthType": null,
+     "kioskProjectsAndTasksEnabled": false,
+     "kioskAutologinEnabled": false,
+     "canManagerLaunchKiosk": false,
+     "kioskPhotoCaptureEnabled": false,
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "favoriteEntriesEnabled": false,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "weekStart": "MONDAY",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "overtimeCalculationPeriod": "DAILY",
+     "decimalFormat": false,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateTasks": "EVERYONE",
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE"
+     },
+     "projectLabel": "project",
+     "taskLabel": "task",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ],
+     "isCostRateActive": true,
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "isProjectPublicByDefault": true
+    },
+    "currencies": [
+     {
+      "id": "000000000000000000000020",
+      "code": "USD",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "after": {
+    "featureSubscriptionType": "ENTERPRISE_YEAR_2021",
+    "workspaceSettings": {
+     "timeRoundingInReports": false,
+     "onlyAdminsSeeBillableRates": true,
+     "activeBillableHours": true,
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsSeeDashboard": false,
+     "defaultBillableProjects": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "round": {
+      "round": "Round to nearest",
+      "minutes": "15"
+     },
+     "projectFavorites": true,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "projectPickerSpecialFilter": false,
+     "forceProjects": true,
+     "forceTasks": false,
+     "forceTags": false,
+     "forceDescription": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "trackTimeDownToSecond": true,
+     "projectGroupingLabel": "CLIENT",
+     "adminOnlyPages": [],
+     "automaticLock": null,
+     "onlyAdminsCreateTag": false,
+     "timeApprovalEnabled": true,
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "screenshotsEnabled": false,
+     "highResolutionScreenshots": false,
+     "locationsEnabled": true,
+     "onlyAdminsCreateTask": false,
+     "timeTrackingMode": "DEFAULT",
+     "taskBillableEnabled": false,
+     "taskRateEnabled": false,
+     "invoicingEnabled": true,
+     "expensesEnabled": true,
+     "schedulingEnabled": true,
+     "companyAddress": "",
+     "canManagerEditUsersTime": false,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "auditLogSettings": {
+      "timeEntryStartedRecording": null,
+      "projectStartedRecording": null,
+      "clientStartedRecording": null,
+      "tagStartedRecording": null,
+      "expensesStartedRecording": null,
+      "auditEnabled": false,
+      "timeEntryAuditing": false,
+      "projectAuditing": false,
+      "clientAuditing": false,
+      "tagAuditing": false,
+      "expensesAuditing": false
+     },
+     "schedulingSettings": {
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS",
+      "canSeeBillableAndCostAmount": false
+     },
+     "kioskEnabled": false,
+     "kioskAuthType": null,
+     "kioskProjectsAndTasksEnabled": false,
+     "kioskAutologinEnabled": false,
+     "canManagerLaunchKiosk": false,
+     "kioskPhotoCaptureEnabled": false,
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "favoriteEntriesEnabled": false,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "weekStart": "MONDAY",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "overtimeCalculationPeriod": "DAILY",
+     "decimalFormat": false,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateTasks": "EVERYONE",
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE"
+     },
+     "projectLabel": "project",
+     "taskLabel": "task",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ],
+     "isCostRateActive": true,
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "isProjectPublicByDefault": true
+    },
+    "currencies": [
+     {
+      "id": "000000000000000000000020",
+      "code": "USD",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "changed": false
+  }
+ },
+ "rows": [
+  {
+   "case": "client",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-cl"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "client.update-name-101",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-clu101-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client name cannot be longer than 100."
+   },
+   "entity": {
+    "input": "name-length-101"
+   }
+  },
+  {
+   "case": "client.update-note-3001",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-cl",
+     "note": "zz-measure-m-limits-mxwdr03t-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client note cannot be longer than 3000."
+   },
+   "entity": {
+    "input": "note-length-3001"
+   }
+  },
+  {
+   "case": "client.update-cc-4",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-cl",
+     "ccEmails": [
+      "a@example.com",
+      "b@example.com",
+      "c@example.com",
+      "d@example.com"
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Number of additional emails must be less than 3"
+   },
+   "entity": {
+    "input": "cc-emails-4"
+   }
+  },
+  {
+   "case": "client.update-padded",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "name": "  zz-measure-m-limits-mxwdr03t-clpadu  "
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-m-limits-mxwdr03t-clpadu"
+   },
+   "entity": {
+    "input": "name-padded"
+   }
+  },
+  {
+   "case": "project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-prj",
+     "isPublic": false,
+     "clientId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "project.template-flag",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/template",
+    "body": {
+     "isTemplate": "yes"
+    }
+   },
+   "response": {
+    "code": 3002,
+    "message": "JSON parse error: Cannot deserialize value of type `boolean` from String \"yes\": only \"true\"/\"True\"/\"TRUE\" or \"false\"/\"False\"/\"FALSE\" recognized"
+   },
+   "entity": {
+    "input": "template-flag-not-boolean"
+   }
+  },
+  {
+   "case": "project.user-cost-negative",
+   "operationId": "updateProjectUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/users/000000000000000000000004/cost-rate",
+    "body": {
+     "amount": -1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount has to be a positive value."
+   },
+   "entity": {
+    "input": "rate-negative"
+   }
+  },
+  {
+   "case": "project.user-cost-decimal",
+   "operationId": "updateProjectUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/users/000000000000000000000004/cost-rate",
+    "body": {
+     "amount": 7.777
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "memberships": [
+     {
+      "userId": "000000000000000000000004",
+      "hourlyRate": null,
+      "costRate": {
+       "amount": 7,
+       "currency": "USD"
+      },
+      "targetId": "000000000000000000000003",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ]
+   },
+   "entity": {
+    "input": "rate-decimal"
+   }
+  },
+  {
+   "case": "project.memberships-negative",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000004",
+       "hourlyRate": {
+        "amount": -5
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount has to be a positive value."
+   },
+   "entity": {
+    "input": "rate-negative"
+   }
+  },
+  {
+   "case": "project.memberships-empty",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/memberships",
+    "body": {
+     "memberships": []
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "memberships": []
+   },
+   "entity": {
+    "input": "bulk-size-0"
+   }
+  },
+  {
+   "case": "project.members-unknown",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/memberships",
+    "body": {
+     "userIds": [
+      "000000000000000000000005"
+     ],
+     "remove": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "User doesn't belong to Workspace"
+   },
+   "entity": {
+    "input": "unknown-user"
+   }
+  },
+  {
+   "case": "project.from-template-missing",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-pft251-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "templateProjectId": "000000000000000000000003"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project name has to be between 2 and 250 characters long"
+   },
+   "entity": {
+    "input": "name-length-251"
+   }
+  },
+  {
+   "case": "task",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/tasks",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-t"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "task.cost-negative",
+   "operationId": "updateTaskCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/tasks/000000000000000000000006/cost-rate",
+    "body": {
+     "amount": -1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount has to be a positive value."
+   },
+   "entity": {
+    "input": "rate-negative"
+   }
+  },
+  {
+   "case": "task.cost-decimal",
+   "operationId": "updateTaskCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/tasks/000000000000000000000006/cost-rate",
+    "body": {
+     "amount": 3.333
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "input": "rate-decimal"
+   }
+  },
+  {
+   "case": "field",
+   "operationId": "createWorkspaceCustomField",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-fld",
+     "type": "NUMBER",
+     "entityType": "TIMEENTRY",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-limits-mxwdr03t-fld"
+   }
+  },
+  {
+   "case": "field.project-default-text",
+   "operationId": "updateProjectCustomField",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/custom-fields/000000000000000000000007",
+    "body": {
+     "defaultValue": "not-a-number",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "zz-measure-m-limits-mxwdr03t-fld custom field expects NUMBER"
+   },
+   "entity": {
+    "input": "number-field-text-value"
+   }
+  },
+  {
+   "case": "field.user",
+   "operationId": "createWorkspaceCustomField",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-ufld",
+     "type": "TXT",
+     "entityType": "USER",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008",
+    "name": "zz-measure-m-limits-mxwdr03t-ufld"
+   }
+  },
+  {
+   "case": "field.user-value-3001",
+   "operationId": "updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/custom-field/000000000000000000000008/value",
+    "body": {
+     "value": "zz-measure-m-limits-mxwdr03t-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "response": {
+    "value": {
+     "length": 3001
+    }
+   },
+   "entity": {
+    "input": "value-length-3001"
+   }
+  },
+  {
+   "case": "field.user-value-clear",
+   "operationId": "updateUserCustomFieldValue",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000004/custom-field/000000000000000000000008/value",
+    "body": {
+     "value": ""
+    }
+   },
+   "response": {}
+  },
+  {
+   "case": "entry-for-user.base",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": {
+     "projectId": "000000000000000000000003",
+     "description": "zz-measure-m-limits-mxwdr03t-e",
+     "start": "2024-02-01T08:00:00Z",
+     "end": "2024-02-01T09:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000009",
+    "timeInterval.start": "2024-02-01T08:00:00Z",
+    "timeInterval.end": "2024-02-01T09:00:00Z",
+    "timeInterval.duration": "PT1H"
+   }
+  },
+  {
+   "case": "entry-for-user.description-3001",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": {
+     "projectId": "000000000000000000000003",
+     "description": "zz-measure-m-limits-mxwdr03t-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "start": "2024-02-01T09:00:00Z",
+     "end": "2024-02-01T09:10:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Description must be less than 3000 characters long"
+   },
+   "entity": {
+    "input": "description-length-3001"
+   }
+  },
+  {
+   "case": "entry-for-user.negative",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": {
+     "projectId": "000000000000000000000003",
+     "description": "zz-measure-m-limits-mxwdr03t-e",
+     "start": "2024-02-01T10:00:00Z",
+     "end": "2024-02-01T09:50:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Start datetime 2024-02-01T10:00:00Z is greater than end datetime 2024-02-01T09:50:00Z."
+   },
+   "entity": {
+    "input": "duration-negative"
+   }
+  },
+  {
+   "case": "entry-for-user.over-999h",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": {
+     "projectId": "000000000000000000000003",
+     "description": "zz-measure-m-limits-mxwdr03t-e",
+     "start": "2024-01-01T00:00:00Z",
+     "end": "2024-02-15T00:00:00Z"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry cannot have duration more than 999 hours."
+   },
+   "entity": {
+    "input": "duration-over-999h"
+   }
+  },
+  {
+   "case": "entry-for-user.offset",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": {
+     "projectId": "000000000000000000000003",
+     "description": "zz-measure-m-limits-mxwdr03t-e",
+     "start": "2024-02-01T13:00:00+03:00",
+     "end": "2024-02-01T13:30:00+03:00"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000010",
+    "timeInterval.start": "2024-02-01T10:00:00Z",
+    "timeInterval.end": "2024-02-01T10:30:00Z",
+    "timeInterval.duration": "PT30M"
+   },
+   "entity": {
+    "input": "date-time-offset"
+   }
+  },
+  {
+   "case": "entry.duplicate",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries/000000000000000000000009/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000011",
+    "timeInterval.start": "2024-02-01T08:00:00Z",
+    "timeInterval.end": "2024-02-01T09:00:00Z",
+    "description": "zz-measure-m-limits-mxwdr03t-e"
+   },
+   "entity": {
+    "input": "duplicate-entry"
+   }
+  },
+  {
+   "case": "entry.duplicate-unknown",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries/000000000000000000000012/duplicate"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "input": "unknown-entry"
+   }
+  },
+  {
+   "case": "entries.replace-desc-3001",
+   "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000009",
+      "start": "2024-02-01T08:00:00Z",
+      "end": "2024-02-01T09:00:00Z",
+      "projectId": "000000000000000000000003",
+      "description": "zz-measure-m-limits-mxwdr03t-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "response": {
+    "code": 501,
+    "message": "size must be between 0 and 3000"
+   },
+   "entity": {
+    "input": "description-length-3001"
+   }
+  },
+  {
+   "case": "entries.replace-negative",
+   "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000009",
+      "start": "2024-02-01T08:00:00Z",
+      "end": "2024-02-01T07:00:00Z",
+      "projectId": "000000000000000000000003",
+      "description": "zz-measure-m-limits-mxwdr03t-e"
+     }
+    ]
+   },
+   "response": {
+    "code": 501,
+    "message": "Start datetime 2024-02-01T08:00:00Z is greater than end datetime 2024-02-01T07:00:00Z."
+   },
+   "entity": {
+    "input": "duration-negative"
+   }
+  },
+  {
+   "case": "entries.stop-none-running",
+   "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+    "body": {
+     "end": "2024-02-01"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "input": "date-only"
+   }
+  },
+  {
+   "case": "category",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-cat"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "category.update-251",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000013",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-cu251-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name cannot be longer than 250."
+   },
+   "entity": {
+    "input": "name-length-251"
+   }
+  },
+  {
+   "case": "category.update-padded",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000013",
+    "body": {
+     "name": "  zz-measure-m-limits-mxwdr03t-cat  "
+    }
+   },
+   "response": {
+    "id": "000000000000000000000013",
+    "name": "zz-measure-m-limits-mxwdr03t-cat"
+   },
+   "entity": {
+    "input": "name-padded"
+   }
+  },
+  {
+   "case": "category.status-text",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000013/status",
+    "body": {
+     "archived": "yes"
+    }
+   },
+   "response": {
+    "code": 3002,
+    "message": "JSON parse error: Cannot deserialize value of type `java.lang.Boolean` from String \"yes\": only \"true\" or \"false\" recognized"
+   },
+   "entity": {
+    "input": "archived-not-boolean"
+   }
+  },
+  {
+   "case": "expense",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {
+     "categoryId": "000000000000000000000013",
+     "projectId": "000000000000000000000003",
+     "userId": "000000000000000000000004",
+     "date": "2024-02-01T00:00:00Z",
+     "amount": "10",
+     "notes": "zz-measure-m-limits-mxwdr03t-x"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000014"
+   }
+  },
+  {
+   "case": "expense.update-amount-negative",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000014",
+    "body": {
+     "categoryId": "000000000000000000000013",
+     "projectId": "000000000000000000000003",
+     "userId": "000000000000000000000004",
+     "date": "2024-02-01T00:00:00Z",
+     "amount": "-1",
+     "notes": "zz-measure-m-limits-mxwdr03t-x",
+     "changeFields": "AMOUNT"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000014",
+    "total": -100,
+    "notes": "zz-measure-m-limits-mxwdr03t-x",
+    "date": "2024-02-01T00:00:00Z"
+   },
+   "entity": {
+    "input": "amount-negative"
+   }
+  },
+  {
+   "case": "expense.update-amount-decimal",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000014",
+    "body": {
+     "categoryId": "000000000000000000000013",
+     "projectId": "000000000000000000000003",
+     "userId": "000000000000000000000004",
+     "date": "2024-02-01T00:00:00Z",
+     "amount": "2.345",
+     "notes": "zz-measure-m-limits-mxwdr03t-x",
+     "changeFields": "AMOUNT"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000014",
+    "total": 235,
+    "notes": "zz-measure-m-limits-mxwdr03t-x",
+    "date": "2024-02-01T00:00:00Z"
+   },
+   "entity": {
+    "input": "amount-decimal"
+   }
+  },
+  {
+   "case": "expense.update-notes-3001",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000014",
+    "body": {
+     "categoryId": "000000000000000000000013",
+     "projectId": "000000000000000000000003",
+     "userId": "000000000000000000000004",
+     "date": "2024-02-01T00:00:00Z",
+     "amount": "10",
+     "notes": "zz-measure-m-limits-mxwdr03t-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "changeFields": "NOTES"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Expense note cannot be longer than 3000 characters"
+   },
+   "entity": {
+    "input": "notes-length-3001"
+   }
+  },
+  {
+   "case": "expense.update-date-only",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000014",
+    "body": {
+     "categoryId": "000000000000000000000013",
+     "projectId": "000000000000000000000003",
+     "userId": "000000000000000000000004",
+     "date": "2024-02-01",
+     "amount": "10",
+     "notes": "zz-measure-m-limits-mxwdr03t-x",
+     "changeFields": "DATE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "input": "date-only"
+   }
+  },
+  {
+   "case": "invoice",
+   "operationId": "addInvoice",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-measure-m-limits-mxwdr03t-inv",
+     "issuedDate": "2024-02-01T00:00:00Z",
+     "dueDate": "2024-02-28T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015"
+   }
+  },
+  {
+   "case": "invoice.update-currency-101",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU",
+     "number": "zz-measure-m-limits-mxwdr03t-inv",
+     "issuedDate": "2024-02-01T00:00:00Z",
+     "dueDate": "2024-02-28T00:00:00Z",
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "discountPercent": 0
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Currency has to be between 1 and 100 characters long."
+   },
+   "entity": {
+    "input": "currency-length-101"
+   }
+  },
+  {
+   "case": "invoice.update-number-empty",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "",
+     "issuedDate": "2024-02-01T00:00:00Z",
+     "dueDate": "2024-02-28T00:00:00Z",
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "discountPercent": 0
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Invoice number is required"
+   },
+   "entity": {
+    "input": "number-empty"
+   }
+  },
+  {
+   "case": "invoice.update-tax-over-100",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-measure-m-limits-mxwdr03t-inv",
+     "issuedDate": "2024-02-01T00:00:00Z",
+     "dueDate": "2024-02-28T00:00:00Z",
+     "taxPercent": 150,
+     "tax2Percent": 0,
+     "discountPercent": 0
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tax must be a value between -100 and 100."
+   },
+   "entity": {
+    "input": "tax-over-100"
+   }
+  },
+  {
+   "case": "invoice.update-tax-negative",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-measure-m-limits-mxwdr03t-inv",
+     "issuedDate": "2024-02-01T00:00:00Z",
+     "dueDate": "2024-02-28T00:00:00Z",
+     "taxPercent": -5,
+     "tax2Percent": 0,
+     "discountPercent": 0
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "number": "zz-measure-m-limits-mxwdr03t-inv",
+    "currency": "USD",
+    "tax": -500,
+    "discount": 0
+   },
+   "entity": {
+    "input": "tax-negative"
+   }
+  },
+  {
+   "case": "invoice.update-discount-decimal",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-measure-m-limits-mxwdr03t-inv",
+     "issuedDate": "2024-02-01T00:00:00Z",
+     "dueDate": "2024-02-28T00:00:00Z",
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "discountPercent": 12.345
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "number": "zz-measure-m-limits-mxwdr03t-inv",
+    "currency": "USD",
+    "tax": 0,
+    "discount": 1234.5
+   },
+   "entity": {
+    "input": "discount-decimal"
+   }
+  },
+  {
+   "case": "invoice.update-note-long",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-measure-m-limits-mxwdr03t-inv",
+     "issuedDate": "2024-02-01T00:00:00Z",
+     "dueDate": "2024-02-28T00:00:00Z",
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "discountPercent": 0,
+     "note": "zz-measure-m-limits-mxwdr03t-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "number": "zz-measure-m-limits-mxwdr03t-inv",
+    "currency": "USD",
+    "tax": 0,
+    "discount": 0
+   },
+   "entity": {
+    "input": "note-length-20001"
+   }
+  },
+  {
+   "case": "invoice.update-due-before-issued",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-measure-m-limits-mxwdr03t-inv",
+     "issuedDate": "2024-02-28T00:00:00Z",
+     "dueDate": "2024-02-01T00:00:00Z",
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "discountPercent": 0
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "number": "zz-measure-m-limits-mxwdr03t-inv",
+    "currency": "USD",
+    "tax": 0,
+    "discount": 0
+   },
+   "entity": {
+    "input": "due-before-issued"
+   }
+  },
+  {
+   "case": "invoice.duplicate",
+   "operationId": "duplicateInvoice",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "number": "zz-measure-m-limits-mxwdr03t-inv-1"
+   },
+   "entity": {
+    "input": "duplicate-invoice"
+   }
+  },
+  {
+   "case": "invoice.import-reversed",
+   "operationId": "importInvoiceItems",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015/items/import",
+    "body": {
+     "from": "2024-02-28T00:00:00Z",
+     "to": "2024-02-01T00:00:00Z",
+     "importExpenses": false,
+     "roundTimeEntryDuration": false,
+     "timeEntryGroupType": "DETAILED",
+     "timeEntryFieldsForDetailedGroup": [
+      "DESCRIPTION"
+     ],
+     "projectFilter": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "amount": 0
+   },
+   "entity": {
+    "input": "date-range-reversed"
+   }
+  },
+  {
+   "case": "invoice.status-unknown",
+   "operationId": "changeInvoiceStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015/status",
+    "body": {
+     "invoiceStatus": "SETTLED"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+   },
+   "entity": {
+    "input": "status-unknown"
+   }
+  },
+  {
+   "case": "holiday",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-hol",
+     "datePeriod": {
+      "startDate": "2031-02-03",
+      "endDate": "2031-02-03"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "holiday.reversed",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-holrev",
+     "datePeriod": {
+      "startDate": "2031-02-05",
+      "endDate": "2031-02-03"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Start datetime 2031-02-05 is greater than end datetime 2031-02-03."
+   },
+   "entity": {
+    "input": "date-range-reversed"
+   }
+  },
+  {
+   "case": "holiday.color",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-holcol",
+     "datePeriod": {
+      "startDate": "2031-02-03",
+      "endDate": "2031-02-03"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     },
+     "color": "red"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Color not valid"
+   },
+   "entity": {
+    "input": "color-invalid"
+   }
+  },
+  {
+   "case": "holiday.update-101",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000017",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-holu101-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "datePeriod": {
+      "startDate": "2031-02-03",
+      "endDate": "2031-02-03"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "length must be between 2 and 50"
+   },
+   "entity": {
+    "input": "name-length-101"
+   }
+  },
+  {
+   "case": "holiday.update-50",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000017",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-holu50-xxxxxxxxxxxxxx",
+     "datePeriod": {
+      "startDate": "2031-02-03",
+      "endDate": "2031-02-03"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000017",
+    "name": "zz-measure-m-limits-mxwdr03t-holu50-xxxxxxxxxxxxxx"
+   },
+   "entity": {
+    "input": "name-length-50"
+   }
+  },
+  {
+   "case": "holiday.update-51",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000017",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-holu51-xxxxxxxxxxxxxxx",
+     "datePeriod": {
+      "startDate": "2031-02-03",
+      "endDate": "2031-02-03"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "length must be between 2 and 50"
+   },
+   "entity": {
+    "input": "name-length-51"
+   }
+  },
+  {
+   "case": "holiday.update-1",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000017",
+    "body": {
+     "name": "z",
+     "datePeriod": {
+      "startDate": "2031-02-03",
+      "endDate": "2031-02-03"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "length must be between 2 and 50"
+   },
+   "entity": {
+    "input": "name-length-1"
+   }
+  },
+  {
+   "case": "policy",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-pol",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": false,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": false,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018"
+   }
+  },
+  {
+   "case": "policy.update-name-101",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000018",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-polu101-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "allowNegativeBalance": false,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": false,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     },
+     "allowHalfDay": false,
+     "archived": false,
+     "hasExpiration": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy name must be between 2 and 100 characters long"
+   },
+   "entity": {
+    "input": "name-length-101"
+   }
+  },
+  {
+   "case": "policy.update-color",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000018",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-pol",
+     "allowNegativeBalance": false,
+     "everyoneIncludingNew": false,
+     "color": "#12345",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": false,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     },
+     "allowHalfDay": false,
+     "archived": false,
+     "hasExpiration": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Color not valid"
+   },
+   "entity": {
+    "input": "color-invalid"
+   }
+  },
+  {
+   "case": "policy.update-negative-balance",
+   "operationId": "updateTimeOffPolicy",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000018",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-pol",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": false,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     },
+     "allowHalfDay": false,
+     "archived": false,
+     "hasExpiration": false,
+     "negativeBalance": {
+      "amount": -3,
+      "period": "MONTH",
+      "timeUnit": "DAYS"
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount can't be less than 0"
+   },
+   "entity": {
+    "input": "negative-balance-amount-negative"
+   }
+  },
+  {
+   "case": "policy.status-unknown",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000018",
+    "body": {
+     "status": "PAUSED"
+    }
+   },
+   "response": {
+    "code": 3002,
+    "message": "JSON parse error: Cannot deserialize value of type `PolicyStatus` from String \"PAUSED\": not one of the values accepted for Enum class: [ALL, ARCHIVED, ACTIVE]"
+   },
+   "entity": {
+    "input": "status-unknown"
+   }
+  },
+  {
+   "case": "balance.over-10000",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+    "body": {
+     "note": "zz-measure-m-limits-mxwdr03t-bal",
+     "userIds": [
+      "000000000000000000000004"
+     ],
+     "value": 10001
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Value cannot be larger than 10000"
+   },
+   "entity": {
+    "input": "balance-over-10000"
+   }
+  },
+  {
+   "case": "balance.decimal",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+    "body": {
+     "note": "zz-measure-m-limits-mxwdr03t-bal",
+     "userIds": [
+      "000000000000000000000004"
+     ],
+     "value": 1.25
+    }
+   },
+   "response": null,
+   "entity": {
+    "input": "balance-decimal"
+   }
+  },
+  {
+   "case": "balance.empty-users",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+    "body": {
+     "note": "zz-measure-m-limits-mxwdr03t-bal",
+     "userIds": [],
+     "value": 1
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "input": "bulk-size-0"
+   }
+  },
+  {
+   "case": "balance.assign-over-10000",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {
+     "policyId": "000000000000000000000018",
+     "userIds": [
+      "000000000000000000000004"
+     ],
+     "balance": 10001,
+     "note": "zz-measure-m-limits-mxwdr03t-bal"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Value cannot be larger than 10000"
+   },
+   "entity": {
+    "input": "balance-over-10000"
+   }
+  },
+  {
+   "case": "balance.assign-empty-users",
+   "operationId": "createBalanceAssignment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+    "body": {
+     "policyId": "000000000000000000000018",
+     "userIds": [],
+     "balance": 1,
+     "note": "zz-measure-m-limits-mxwdr03t-bal"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be empty"
+   },
+   "entity": {
+    "input": "bulk-size-0"
+   }
+  },
+  {
+   "case": "balance.assignment-update-unknown",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000019/user/000000000000000000000004/policy/000000000000000000000018",
+    "body": {
+     "balanceChange": 10001,
+     "note": "zz-measure-m-limits-mxwdr03t-bal"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Value cannot be larger than 10000"
+   },
+   "entity": {
+    "input": "balance-over-10000"
+   }
+  },
+  {
+   "case": "balance.restore",
+   "operationId": "updateBalance",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+    "body": {
+     "note": "zz-measure-m-limits-mxwdr03t-bal",
+     "userIds": [
+      "000000000000000000000004"
+     ],
+     "value": 0
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000014"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "operationId": "deleteInvoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "operationId": "deleteInvoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000016"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000009"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000010"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000011"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000013/status",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000013"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.project-archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003"
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-gone",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.field-inactive",
+   "operationId": "updateWorkspaceCustomField",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-gone",
+     "type": "TXT",
+     "status": "INACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "cleanup.field",
+   "operationId": "deleteWorkspaceCustomField",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000007"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.field-inactive",
+   "operationId": "updateWorkspaceCustomField",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000008",
+    "body": {
+     "name": "zz-measure-m-limits-mxwdr03t-gone",
+     "type": "TXT",
+     "status": "INACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.field",
+   "operationId": "deleteWorkspaceCustomField",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000008"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.policy-archive",
+   "operationId": "changeTimeOffPolicyStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000018",
+    "body": {
+     "status": "ARCHIVED"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018"
+   }
+  },
+  {
+   "case": "cleanup.policy",
+   "operationId": "deleteTimeOffPolicy",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000018"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.holiday",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000017"
+   },
+   "response": {
+    "id": "000000000000000000000017"
+   }
+  }
+ ]
+}

@@ -310,20 +310,18 @@
       "context": {
         "tokenType": "apiKey"
       },
-      "statement": "Whether a write answered with Clockify's own rate-limit message changed stored state.",
+      "statement": "Whether a write changed stored state.",
       "of": "rate.apiKey.status",
-      "label": "owner-stated",
-      "value": {
-        "applied": "no"
-      },
+      "label": "unknown",
       "evidence": [
         {
           "kind": "report",
-          "source": "owner production measurement, app.clockify.me",
-          "date": "2026-11-19",
-          "detail": "app.clockify.me, Trial workspace, workspace API key. 300 creates at 50 a second gave 118 answers of 201 and 182 of 429 with the body {\"message\":\"Too many requests!\",\"code\":429,...} and no Retry-After (2026-11-18); a listing 20 s later held none of the 182. Repeated on 2026-11-19 with a complete window: 130 answers of 201 and 170 of 429; the listing 15 s later held all 130 created entries and none of the 170 refused ones. The add-on token was not measured: its documented message \"Too many requests\" is taken as the same refusal. A 429 with any other body is outside this claim."
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-12-20",
+          "detail": "A production Trial API-key probe on 2026-11-19 reported 429 and no entries found after 15 seconds; it was not registered. On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 from 400 concurrent marked creates (about 63 a second, all stored) or 600 concurrent reads (213 in one second). No add-on observation."
         }
-      ]
+      ],
+      "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
     },
     {
       "id": "rate.addon.status",
@@ -339,7 +337,7 @@
           "kind": "report",
           "source": "docs/api-behavior.md#write-outcomes",
           "date": "2026-12-20",
-          "detail": "A production Trial API-key probe on 2026-11-19 reported 429 and no entries found after 15 seconds; it was not registered. On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 from 400 concurrent marked creates (about 63 a second, all stored) or 600 concurrent reads (213 in one second). No add-on observation."
+          "detail": "On 2026-12-20 one add-on installation token in the developer workspace (ENTERPRISE) drew no 429: reads in one-second stages up to 300 (at most 193 answered in one second), two bursts of 300 reads and 450 marked tag creates (150 dispatched in 764 ms) were all answered 2xx and every create was stored (spec/evidence/recordings/addon-token.json). No add-on 429 observed."
         }
       ],
       "wanted": "Record this part of an unprovoked rate-limit response using this token type."
@@ -381,7 +379,7 @@
           "kind": "report",
           "source": "docs/api-behavior.md#write-outcomes",
           "date": "2026-12-20",
-          "detail": "A production Trial API-key probe on 2026-11-19 reported 429 and no entries found after 15 seconds; it was not registered. On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 from 400 concurrent marked creates (about 63 a second, all stored) or 600 concurrent reads (213 in one second). No add-on observation."
+          "detail": "On 2026-12-20 one add-on installation token in the developer workspace (ENTERPRISE) drew no 429: reads in one-second stages up to 300 (at most 193 answered in one second), two bursts of 300 reads and 450 marked tag creates (150 dispatched in 764 ms) were all answered 2xx and every create was stored (spec/evidence/recordings/addon-token.json). No add-on 429 observed."
         }
       ],
       "wanted": "Record this part of an unprovoked rate-limit response using this token type."
@@ -415,20 +413,18 @@
       "context": {
         "tokenType": "addon"
       },
-      "statement": "Whether a write answered with Clockify's own rate-limit message changed stored state.",
+      "statement": "Whether a write changed stored state.",
       "of": "rate.addon.status",
-      "label": "owner-stated",
-      "value": {
-        "applied": "no"
-      },
+      "label": "unknown",
       "evidence": [
         {
           "kind": "report",
-          "source": "owner production measurement, app.clockify.me",
-          "date": "2026-11-19",
-          "detail": "app.clockify.me, Trial workspace, workspace API key. 300 creates at 50 a second gave 118 answers of 201 and 182 of 429 with the body {\"message\":\"Too many requests!\",\"code\":429,...} and no Retry-After (2026-11-18); a listing 20 s later held none of the 182. Repeated on 2026-11-19 with a complete window: 130 answers of 201 and 170 of 429; the listing 15 s later held all 130 created entries and none of the 170 refused ones. The add-on token was not measured: its documented message \"Too many requests\" is taken as the same refusal. A 429 with any other body is outside this claim."
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-12-20",
+          "detail": "On 2026-12-20 one add-on installation token in the developer workspace (ENTERPRISE) drew no 429: reads in one-second stages up to 300 (at most 193 answered in one second), two bursts of 300 reads and 450 marked tag creates (150 dispatched in 764 ms) were all answered 2xx and every create was stored (spec/evidence/recordings/addon-token.json). No add-on 429 observed."
         }
-      ]
+      ],
+      "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
     },
     {
       "id": "debt.evidence-currency",
@@ -514,29 +510,99 @@
     {
       "id": "data.earned-time",
       "family": "effect",
-      "statement": "Whether billable time requires the EARNED option.",
-      "context": {},
-      "label": "unknown",
-      "evidence": [],
-      "wanted": "Change only the requested amount mode in paired reports."
+      "statement": "totalBillableTime is reported only when amountShown is EARNED; COST, PROFIT and HIDE_AMOUNT report 0.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "kind": "note",
+        "pattern": {
+          "EARNED": true,
+          "COST": false,
+          "PROFIT": false,
+          "HIDE_AMOUNT": false
+        }
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/reports.json#rows/15",
+            "spec/evidence/recordings/reports.json#rows/16",
+            "spec/evidence/recordings/reports.json#rows/17",
+            "spec/evidence/recordings/reports.json#rows/18"
+          ]
+        }
+      ]
     },
     {
       "id": "data.range-bounds",
       "family": "effect",
-      "statement": "Whether report bounds are instants or workspace wall times.",
-      "context": {},
-      "label": "unknown",
-      "evidence": [],
-      "wanted": "Read entries straddling a bound with two reported zone offsets."
+      "statement": "Report bounds are wall-clock times in the request timeZone (a trailing Z is read as wall-clock digits); both ends are inclusive; a bound with another offset is refused.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "kind": "note",
+        "pattern": {
+          "bounds": "request-zone-wall-clock",
+          "start": "inclusive",
+          "end": "inclusive",
+          "otherOffset": "refused"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/reports.json#rows/15",
+            "spec/evidence/recordings/reports.json#rows/24",
+            "spec/evidence/recordings/reports.json#rows/25",
+            "spec/evidence/recordings/reports.json#rows/26",
+            "spec/evidence/recordings/reports.json#rows/27",
+            "spec/evidence/recordings/reports.json#rows/28",
+            "spec/evidence/recordings/reports.json#rows/29"
+          ]
+        }
+      ]
     },
     {
       "id": "data.entry-rounding",
       "family": "effect",
-      "statement": "Whether rounding occurs per entry before addition.",
-      "context": {},
-      "label": "unknown",
-      "evidence": [],
-      "wanted": "Compare two fractional entries separately and together against their report."
+      "statement": "With rounding on, each entry's duration is rounded to the workspace step before the totals are added, an exact half rounds up, and the amount is computed from the rounded durations.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "kind": "note",
+        "pattern": {
+          "round": "nearest",
+          "step": "15",
+          "perEntry": true,
+          "ties": "up",
+          "amountFrom": "rounded"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/reports.json#rows/21"
+          ]
+        }
+      ]
     },
     {
       "id": "data.currency-count",
@@ -550,20 +616,61 @@
     {
       "id": "data.range-crossing",
       "family": "effect",
-      "statement": "How a report counts an entry crossing a boundary.",
-      "context": {},
-      "label": "unknown",
-      "evidence": [],
-      "wanted": "Place marked entries just across both ends of the reporting interval."
+      "statement": "An entry belongs to the report range by its start and counts with its whole duration, even when it ends after the range.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "kind": "note",
+        "pattern": {
+          "by": "start",
+          "counted": "whole"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/reports.json#rows/15",
+            "spec/evidence/recordings/reports.json#rows/24",
+            "spec/evidence/recordings/reports.json#rows/25",
+            "spec/evidence/recordings/reports.json#rows/26",
+            "spec/evidence/recordings/reports.json#rows/27",
+            "spec/evidence/recordings/reports.json#rows/28"
+          ]
+        }
+      ]
     },
     {
       "id": "data.multi-tag",
       "family": "effect",
-      "statement": "How an entry with multiple tags is grouped and counted.",
-      "context": {},
-      "label": "unknown",
-      "evidence": [],
-      "wanted": "Compare a two-tag entry by tag, in the total and on the records path."
+      "statement": "Grouped by tag, an entry with two tags forms one group whose _id lists both tag IDs, and it is counted once in the totals.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "kind": "note",
+        "pattern": {
+          "group": "combined",
+          "counted": "once"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/reports.json#rows/19"
+          ]
+        }
+      ]
     },
     {
       "id": "data.rounding-ties",
@@ -640,11 +747,32 @@
     {
       "id": "data.lag",
       "family": "lag",
-      "statement": "Report visibility delay after an entry write.",
-      "context": {},
-      "label": "unknown",
-      "evidence": [],
-      "wanted": "Time repeated complete reads of a bounded report after a marked write."
+      "statement": "Detailed and summary reports read right after an entry create, edit and delete already showed the change on the first read.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "read": "report",
+        "symptom": "stale",
+        "seenUpToMs": 0
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/reports.json#rows/145",
+            "spec/evidence/recordings/reports.json#rows/146",
+            "spec/evidence/recordings/reports.json#rows/148",
+            "spec/evidence/recordings/reports.json#rows/149",
+            "spec/evidence/recordings/reports.json#rows/151",
+            "spec/evidence/recordings/reports.json#rows/152"
+          ]
+        }
+      ]
     },
     {
       "id": "data.entry-flags",
@@ -1069,6 +1197,39 @@
           "source": "docs/api-behavior.md#webhooks",
           "date": "2026-12-19",
           "detail": "The owner stated that Clockify redelivers a failed webhook for up to 24 hours and then stops, and that how often it redelivers within that window is unknown. Not measured."
+        }
+      ]
+    },
+    {
+      "id": "data.report-amounts",
+      "family": "effect",
+      "statement": "Report money is in minor units of the rate (hourly rate amount × hours), not rounded in totalAmount or a detailed row's earnedAmount; amountByCurrency and a detailed row's amount are rounded to a whole minor unit, a half up; PROFIT is EARNED minus COST.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "kind": "note",
+        "pattern": {
+          "unit": "minor",
+          "rowAmount": "rounded-half-up",
+          "totalAmount": "unrounded",
+          "amountByCurrency": "rounded",
+          "profit": "earned-minus-cost"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/reports.json#rows/15",
+            "spec/evidence/recordings/reports.json#rows/16",
+            "spec/evidence/recordings/reports.json#rows/17",
+            "spec/evidence/recordings/reports.json#rows/33"
+          ]
         }
       ]
     }

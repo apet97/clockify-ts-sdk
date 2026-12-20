@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { createCaller, createPacedClient, createRecorder, groupsOf, mergeMatrix, PROBE_CASES, ProbeStop, PROFILES, readEnvironment, ROLE_KEYS, ROLES, workspaceFingerprint } from "./role-access-probe.mjs";
+import { createCaller, DEVELOPER_HOSTS, createPacedClient, createRecorder, groupsOf, mergeMatrix, PROBE_CASES, ProbeStop, PROFILES, readEnvironment, ROLE_KEYS, ROLES, workspaceFingerprint } from "./role-access-probe.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ID = "5f0c1a2b3c4d5e6f7a8b9c0d";
@@ -36,7 +36,7 @@ test("a case without its prerequisite has no status, and a string code is not a 
     const recorder = createRecorder({ role: "team_manager", profile: "a", plan: "TRIAL" });
     assert.equal(recorder.record(sample, null, "prerequisite_missing").status, null);
     assert.equal(recorder.record(sample, { status: 400, body: { code: "x" } }).code, null);
-    assert.throws(() => createRecorder({ role: "admin", profile: "a", plan: "TRIAL" }), /unknown role/);
+    assert.throws(() => createRecorder({ role: "viewer", profile: "a", plan: "TRIAL" }), /unknown role/);
     assert.throws(() => createRecorder({ role: "member", profile: "z", plan: "TRIAL" }), /unknown profile/);
 });
 
@@ -129,7 +129,7 @@ test("every profile names groups that exist, and profile a runs all but the grou
         if (profile.groups !== "all") for (const group of profile.groups) assert.equal(groups.has(group), true, id + " " + group);
         if (!"fghi".includes(id)) assert.ok(groupsOf(id).includes("identity"));
     }
-    assert.deepEqual([...ROLES], ["owner", "member", "project_manager", "team_manager"]);
+    assert.deepEqual([...ROLES], ["owner", "member", "project_manager", "team_manager", "admin"]);
 });
 
 test("the sharing cases make, read and delete one shared report of the role itself, on the reports host", async () => {
@@ -897,7 +897,17 @@ test("the team manager role sends the key of its own account", () => {
     assert.equal(ROLE_KEYS.team_manager, "CLOCKIFY_TEAM_MANAGER_API_KEY");
     const env = { CLOCKIFY_ROLES_WORKSPACE_ID: ID, CLOCKIFY_ROLE_PROBE_ACK: "1", CLOCKIFY_OWNER_API_KEY: "o", CLOCKIFY_MEMBER_API_KEY: "m", CLOCKIFY_MANAGER_API_KEY: "p", CLOCKIFY_TEAM_MANAGER_API_KEY: "t" };
     const { keys } = readEnvironment(env, { rolePin: pinOf(ID) });
-    assert.deepEqual(keys, { owner: "o", member: "m", manager: "p", team_manager: "t" });
+    assert.deepEqual(keys, { owner: "o", member: "m", manager: "p", team_manager: "t", admin: "" });
+    assert.equal(readEnvironment({ ...env, CLOCKIFY_ADMIN_API_KEY: "a" }, { rolePin: pinOf(ID) }).keys.admin, "a");
+});
+
+test("the developer workspace passes by its own pin and answers on the developer hosts", () => {
+    const env = { CLOCKIFY_ROLES_WORKSPACE_ID: ID, CLOCKIFY_ROLE_PROBE_ACK: "1", CLOCKIFY_OWNER_API_KEY: "o" };
+    const other = { algorithm: "sha256", workspaceIdSha256: "0".repeat(64) };
+    assert.equal(readEnvironment(env, { rolePin: other, developerPin: pinOf(ID) }).developer, true);
+    assert.equal(readEnvironment(env, { rolePin: pinOf(ID), developerPin: other }).developer, false);
+    assert.throws(() => readEnvironment(env, { rolePin: other, developerPin: other }), (error) => error instanceof ProbeStop && error.reason === "not_the_pinned_role_test_workspace");
+    assert.equal(DEVELOPER_HOSTS.api, "https://developer.clockify.me/api/v1");
 });
 
 test("the caller sends nothing to another workspace and allows the global reads of the account", async () => {

@@ -1,0 +1,3745 @@
+{
+ "description": "What a replace-style PUT does to the fields it leaves out, recorded on developer.clockify.me with all five role keys (owner, admin, team manager, project manager of the project, member): a project PUT of {archived: true} alone, tag, client and task PUTs of the name alone, and a time-entry PUT of start, end and projectId alone on each role's own entry, with a read-back after each accepted update. Refusals are recorded as sent. Rows with a role field were sent with that role's API key; the rest with the owner's. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:42:23.441Z",
+ "producer": "scratchpad probe (live-roles branch), raw rows projected and redacted",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "workspaceSettings": {
+  "atStart": {
+   "weekStart": "MONDAY",
+   "timeTrackingMode": "DEFAULT",
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsCreateTag": false,
+   "onlyAdminsCreateTask": false,
+   "isProjectPublicByDefault": true,
+   "lockTimeEntries": null,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "timeRoundingInReports": false,
+   "round": {
+    "minutes": "15",
+    "round": "Round to nearest"
+   },
+   "onlyAdminsSeeBillableRates": true,
+   "projectFavorites": true,
+   "trackTimeDownToSecond": true,
+   "canSeeTimeSheet": true,
+   "defaultBillableProjects": true,
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "durationFormat": "FULL"
+  },
+  "unchangedAtEnd": true,
+  "settingsLockSeen": false
+ },
+ "rows": [
+  {
+   "case": "tag.create",
+   "operationId": "postWorkspacesWorkspaceIdTags",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": false
+   }
+  },
+  {
+   "case": "project.client",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-pclient"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "name": "zz-measure-liveroles-omit5-pclient",
+    "note": null,
+    "archived": false
+   }
+  },
+  {
+   "case": "client.create",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": null,
+    "address": null,
+    "note": null,
+    "archived": false
+   }
+  },
+  {
+   "case": "task.project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-taskproject",
+     "isPublic": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "name": "zz-measure-liveroles-omit5-taskproject",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "billable": true,
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": null
+   }
+  },
+  {
+   "case": "entry.project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-entryproject",
+     "isPublic": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "billable": true
+   }
+  },
+  {
+   "case": "tag.restore.owner",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "client.restore.owner",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client",
+     "email": "zz-omit@example.com",
+     "address": "Omit street 1",
+     "note": "zz-measure-liveroles-omit5-note",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.create",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-project",
+     "clientId": "000000000000000000000003",
+     "isPublic": false,
+     "billable": true,
+     "color": "#E91E63",
+     "note": "zz-measure-liveroles-omit5-note",
+     "hourlyRate": {
+      "amount": 4321
+     },
+     "costRate": {
+      "amount": 1234
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000008",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "entry.task",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000006/tasks",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-etask"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000009",
+    "billable": true,
+    "projectId": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "task.memberships",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000010"
+      },
+      {
+       "userId": "000000000000000000000011"
+      },
+      {
+       "userId": "000000000000000000000012"
+      },
+      {
+       "userId": "000000000000000000000013"
+      }
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "name": "zz-measure-liveroles-omit5-taskproject",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000005",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000005",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000005",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000005",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#009688",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "tag.before.owner",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "client.before.owner",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "entry.tag",
+   "operationId": "postWorkspacesWorkspaceIdTags",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-etag"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000014"
+   }
+  },
+  {
+   "case": "project.memberships",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000010"
+      },
+      {
+       "userId": "000000000000000000000011"
+      },
+      {
+       "userId": "000000000000000000000012"
+      },
+      {
+       "userId": "000000000000000000000013"
+      }
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000003",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-liveroles-omit5-pclient",
+    "note": "zz-measure-liveroles-omit5-note",
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "task.grant-pm",
+   "operationId": "giveUserManagerRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000012/roles",
+    "body": {
+     "role": "PROJECT_MANAGER",
+     "entityId": "000000000000000000000005"
+    }
+   },
+   "response": [
+    {
+     "id": null
+    }
+   ]
+  },
+  {
+   "case": "tag.name-only",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag-owner"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag-owner",
+    "archived": false
+   },
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "client.name-only",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client-owner"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client-owner",
+    "email": null,
+    "address": null,
+    "note": null,
+    "archived": false
+   },
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "project.grant-pm",
+   "operationId": "giveUserManagerRole",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000012/roles",
+    "body": {
+     "role": "PROJECT_MANAGER",
+     "entityId": "000000000000000000000007"
+    }
+   },
+   "response": [
+    {
+     "id": null
+    }
+   ]
+  },
+  {
+   "case": "tag.readback.name-only.owner",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag-owner",
+    "archived": false
+   }
+  },
+  {
+   "case": "entry.create.owner",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+    "body": {
+     "start": "2025-04-02T09:00:00Z",
+     "end": "2025-04-02T10:00:00Z",
+     "billable": true,
+     "description": "zz-measure-liveroles-omit5-entry",
+     "projectId": "000000000000000000000006",
+     "taskId": "000000000000000000000009",
+     "tagIds": [
+      "000000000000000000000014"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-02T09:00:00Z",
+     "end": "2025-04-02T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "task.create",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task",
+     "assigneeIds": [
+      "000000000000000000000013"
+     ],
+     "estimate": "PT2H",
+     "billable": true,
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "client.readback.name-only.owner",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client-owner",
+    "email": null,
+    "address": null,
+    "note": null,
+    "archived": false
+   }
+  },
+  {
+   "case": "tag.restore.admin",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.restore.owner",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-project",
+     "clientId": "000000000000000000000003",
+     "isPublic": false,
+     "billable": true,
+     "color": "#E91E63",
+     "note": "zz-measure-liveroles-omit5-note",
+     "hourlyRate": {
+      "amount": 4321
+     },
+     "costRate": {
+      "amount": 1234
+     },
+     "archived": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "entry.before.owner",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000015",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-02T09:00:00Z",
+     "end": "2025-04-02T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "client.restore.admin",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client",
+     "email": "zz-omit@example.com",
+     "address": "Omit street 1",
+     "note": "zz-measure-liveroles-omit5-note",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "task.restore.owner",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task",
+     "assigneeIds": [
+      "000000000000000000000013"
+     ],
+     "estimate": "PT2H",
+     "billable": true,
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "tag.before.admin",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.before.owner",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "client.before.admin",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "task.before.owner",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "entry.required-only",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000015",
+    "body": {
+     "start": "2025-04-02T09:00:00Z",
+     "end": "2025-04-02T10:00:00Z",
+     "projectId": "000000000000000000000006"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "description": null,
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": [],
+    "timeInterval": {
+     "start": "2025-04-02T09:00:00Z",
+     "end": "2025-04-02T10:00:00Z"
+    }
+   },
+   "entity": {
+    "omitted": "all-but-required"
+   }
+  },
+  {
+   "case": "tag.name-only",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag-admin"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag-admin",
+    "archived": false
+   },
+   "role": "admin",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "project.archive-only",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": false,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": true,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   },
+   "entity": {
+    "omitted": "all-but-archived"
+   }
+  },
+  {
+   "case": "client.name-only",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client-admin"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client-admin",
+    "email": null,
+    "address": null,
+    "note": null,
+    "archived": false
+   },
+   "role": "admin",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "entry.readback.required-only.owner",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000015",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000015",
+    "description": "",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": [],
+    "timeInterval": {
+     "start": "2025-04-02T09:00:00Z",
+     "end": "2025-04-02T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "task.name-only",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task-owner"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task-owner",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   },
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "tag.readback.name-only.admin",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag-admin",
+    "archived": false
+   }
+  },
+  {
+   "case": "project.readback.archive-only.owner",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": false,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": true,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "client.readback.name-only.admin",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client-admin",
+    "email": null,
+    "address": null,
+    "note": null,
+    "archived": false
+   }
+  },
+  {
+   "case": "task.readback.name-only.owner",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task-owner",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "tag.restore.tm",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "entry.create.admin",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+    "body": {
+     "start": "2025-04-03T09:00:00Z",
+     "end": "2025-04-03T10:00:00Z",
+     "billable": true,
+     "description": "zz-measure-liveroles-omit5-entry",
+     "projectId": "000000000000000000000006",
+     "taskId": "000000000000000000000009",
+     "tagIds": [
+      "000000000000000000000014"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000017",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-03T09:00:00Z",
+     "end": "2025-04-03T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "project.restore.admin",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-project",
+     "clientId": "000000000000000000000003",
+     "isPublic": false,
+     "billable": true,
+     "color": "#E91E63",
+     "note": "zz-measure-liveroles-omit5-note",
+     "hourlyRate": {
+      "amount": 4321
+     },
+     "costRate": {
+      "amount": 1234
+     },
+     "archived": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "client.restore.tm",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client",
+     "email": "zz-omit@example.com",
+     "address": "Omit street 1",
+     "note": "zz-measure-liveroles-omit5-note",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "task.restore.admin",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task",
+     "assigneeIds": [
+      "000000000000000000000013"
+     ],
+     "estimate": "PT2H",
+     "billable": true,
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "tag.before.tm",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.before.admin",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "entry.before.admin",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000017",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000017",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-03T09:00:00Z",
+     "end": "2025-04-03T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "client.before.tm",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "task.before.admin",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "project.archive-only",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": false,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": true,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   },
+   "role": "admin",
+   "entity": {
+    "omitted": "all-but-archived"
+   }
+  },
+  {
+   "case": "tag.name-only",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag-tm"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "team_manager",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "client.name-only",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client-tm"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "team_manager",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "entry.required-only",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000017",
+    "body": {
+     "start": "2025-04-03T09:00:00Z",
+     "end": "2025-04-03T10:00:00Z",
+     "projectId": "000000000000000000000006"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000017",
+    "description": null,
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": [],
+    "timeInterval": {
+     "start": "2025-04-03T09:00:00Z",
+     "end": "2025-04-03T10:00:00Z"
+    }
+   },
+   "role": "admin",
+   "entity": {
+    "omitted": "all-but-required"
+   }
+  },
+  {
+   "case": "task.name-only",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task-admin"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task-admin",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   },
+   "role": "admin",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "tag.readback.name-only.tm",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.readback.archive-only.admin",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": false,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": true,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "client.readback.name-only.tm",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "entry.readback.required-only.admin",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000017",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000017",
+    "description": "",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": [],
+    "timeInterval": {
+     "start": "2025-04-03T09:00:00Z",
+     "end": "2025-04-03T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "task.readback.name-only.admin",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task-admin",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "tag.restore.pm",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "client.restore.pm",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client",
+     "email": "zz-omit@example.com",
+     "address": "Omit street 1",
+     "note": "zz-measure-liveroles-omit5-note",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.restore.tm",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-project",
+     "clientId": "000000000000000000000003",
+     "isPublic": false,
+     "billable": true,
+     "color": "#E91E63",
+     "note": "zz-measure-liveroles-omit5-note",
+     "hourlyRate": {
+      "amount": 4321
+     },
+     "costRate": {
+      "amount": 1234
+     },
+     "archived": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "tag.before.pm",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "client.before.pm",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "task.restore.tm",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task",
+     "assigneeIds": [
+      "000000000000000000000013"
+     ],
+     "estimate": "PT2H",
+     "billable": true,
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "project.before.tm",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "tag.name-only",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag-pm"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "project_manager",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "entry.create.tm",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000011/time-entries",
+    "body": {
+     "start": "2025-04-04T09:00:00Z",
+     "end": "2025-04-04T10:00:00Z",
+     "billable": true,
+     "description": "zz-measure-liveroles-omit5-entry",
+     "projectId": "000000000000000000000006",
+     "taskId": "000000000000000000000009",
+     "tagIds": [
+      "000000000000000000000014"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-04T09:00:00Z",
+     "end": "2025-04-04T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "tag.readback.name-only.pm",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "task.before.tm",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "client.name-only",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client-pm"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "project_manager",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "project.archive-only",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "team_manager",
+   "entity": {
+    "omitted": "all-but-archived"
+   }
+  },
+  {
+   "case": "entry.before.tm",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-04T09:00:00Z",
+     "end": "2025-04-04T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "tag.restore.member",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "client.readback.name-only.pm",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.readback.archive-only.tm",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "task.name-only",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task-tm"
+    }
+   },
+   "response": {
+    "code": 403,
+    "message": "You don't have permission to perform this action."
+   },
+   "role": "team_manager",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "tag.before.member",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "client.restore.member",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client",
+     "email": "zz-omit@example.com",
+     "address": "Omit street 1",
+     "note": "zz-measure-liveroles-omit5-note",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.restore.pm",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-project",
+     "clientId": "000000000000000000000003",
+     "isPublic": false,
+     "billable": true,
+     "color": "#E91E63",
+     "note": "zz-measure-liveroles-omit5-note",
+     "hourlyRate": {
+      "amount": 4321
+     },
+     "costRate": {
+      "amount": 1234
+     },
+     "archived": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "entry.required-only",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "body": {
+     "start": "2025-04-04T09:00:00Z",
+     "end": "2025-04-04T10:00:00Z",
+     "projectId": "000000000000000000000006"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018",
+    "description": null,
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": null,
+    "timeInterval": {
+     "start": "2025-04-04T09:00:00Z",
+     "end": "2025-04-04T10:00:00Z"
+    }
+   },
+   "role": "team_manager",
+   "entity": {
+    "omitted": "all-but-required"
+   }
+  },
+  {
+   "case": "task.readback.name-only.tm",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "tag.name-only",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-tag-member"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "member",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "client.before.member",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "entry.readback.required-only.tm",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018",
+    "description": "",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": [],
+    "timeInterval": {
+     "start": "2025-04-04T09:00:00Z",
+     "end": "2025-04-04T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "tag.readback.name-only.member",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-liveroles-omit5-tag",
+    "archived": true
+   }
+  },
+  {
+   "case": "project.before.pm",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "task.restore.pm",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task",
+     "assigneeIds": [
+      "000000000000000000000013"
+     ],
+     "estimate": "PT2H",
+     "billable": true,
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "client.name-only",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-client-member"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "member",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "task.before.pm",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "project.archive-only",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": false,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": null,
+    "costRate": null,
+    "archived": true,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   },
+   "role": "project_manager",
+   "entity": {
+    "omitted": "all-but-archived"
+   }
+  },
+  {
+   "case": "client.readback.name-only.member",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-liveroles-omit5-client",
+    "email": "zz-omit@example.com",
+    "address": "Omit street 1",
+    "note": "zz-measure-liveroles-omit5-note",
+    "archived": true
+   }
+  },
+  {
+   "case": "entry.create.pm",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000012/time-entries",
+    "body": {
+     "start": "2025-04-05T09:00:00Z",
+     "end": "2025-04-05T10:00:00Z",
+     "billable": true,
+     "description": "zz-measure-liveroles-omit5-entry",
+     "projectId": "000000000000000000000006",
+     "taskId": "000000000000000000000009",
+     "tagIds": [
+      "000000000000000000000014"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-05T09:00:00Z",
+     "end": "2025-04-05T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "project.readback.archive-only.pm",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": false,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": true,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "task.name-only",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task-pm"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task-pm",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   },
+   "role": "project_manager",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "entry.before.pm",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000019",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-05T09:00:00Z",
+     "end": "2025-04-05T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "task.readback.name-only.pm",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task-pm",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "project.restore.member",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-project",
+     "clientId": "000000000000000000000003",
+     "isPublic": false,
+     "billable": true,
+     "color": "#E91E63",
+     "note": "zz-measure-liveroles-omit5-note",
+     "hourlyRate": {
+      "amount": 4321
+     },
+     "costRate": {
+      "amount": 1234
+     },
+     "archived": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "entry.required-only",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000019",
+    "body": {
+     "start": "2025-04-05T09:00:00Z",
+     "end": "2025-04-05T10:00:00Z",
+     "projectId": "000000000000000000000006"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "description": null,
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": null,
+    "timeInterval": {
+     "start": "2025-04-05T09:00:00Z",
+     "end": "2025-04-05T10:00:00Z"
+    }
+   },
+   "role": "project_manager",
+   "entity": {
+    "omitted": "all-but-required"
+   }
+  },
+  {
+   "case": "project.before.member",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "task.restore.member",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task",
+     "assigneeIds": [
+      "000000000000000000000013"
+     ],
+     "estimate": "PT2H",
+     "billable": true,
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "entry.readback.required-only.pm",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000019",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "description": "",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": [],
+    "timeInterval": {
+     "start": "2025-04-05T09:00:00Z",
+     "end": "2025-04-05T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "project.archive-only",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "role": "member",
+   "entity": {
+    "omitted": "all-but-archived"
+   }
+  },
+  {
+   "case": "task.before.member",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "entry.create.member",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+    "body": {
+     "start": "2025-04-06T09:00:00Z",
+     "end": "2025-04-06T10:00:00Z",
+     "billable": true,
+     "description": "zz-measure-liveroles-omit5-entry",
+     "projectId": "000000000000000000000006",
+     "taskId": "000000000000000000000009",
+     "tagIds": [
+      "000000000000000000000014"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-06T09:00:00Z",
+     "end": "2025-04-06T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "project.readback.archive-only.member",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "task.name-only",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-task-member"
+    }
+   },
+   "response": {
+    "code": 403,
+    "message": "You don't have permission to perform this action."
+   },
+   "role": "member",
+   "entity": {
+    "omitted": "all-but-name"
+   }
+  },
+  {
+   "case": "project.restore.end",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-liveroles-omit5-project",
+     "clientId": "000000000000000000000003",
+     "isPublic": false,
+     "billable": true,
+     "color": "#E91E63",
+     "note": "zz-measure-liveroles-omit5-note",
+     "hourlyRate": {
+      "amount": 4321
+     },
+     "costRate": {
+      "amount": 1234
+     },
+     "archived": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-liveroles-omit5-project",
+    "clientId": "000000000000000000000003",
+    "public": false,
+    "billable": true,
+    "color": "#E91E63",
+    "note": "zz-measure-liveroles-omit5-note",
+    "hourlyRate": {
+     "amount": 4321,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 1234,
+     "currency": "USD"
+    },
+    "archived": false,
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000010",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000011",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000012",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     },
+     {
+      "userId": "000000000000000000000013",
+      "hourlyRate": null,
+      "costRate": null,
+      "membershipType": "PROJECT"
+     }
+    ]
+   }
+  },
+  {
+   "case": "entry.before.member",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000020",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "description": "zz-measure-liveroles-omit5-entry",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": "000000000000000000000009",
+    "tagIds": [
+     "000000000000000000000014"
+    ],
+    "timeInterval": {
+     "start": "2025-04-06T09:00:00Z",
+     "end": "2025-04-06T10:00:00Z"
+    }
+   }
+  },
+  {
+   "case": "entry.required-only",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000020",
+    "body": {
+     "start": "2025-04-06T09:00:00Z",
+     "end": "2025-04-06T10:00:00Z",
+     "projectId": "000000000000000000000006"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "description": null,
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": null,
+    "timeInterval": {
+     "start": "2025-04-06T09:00:00Z",
+     "end": "2025-04-06T10:00:00Z"
+    }
+   },
+   "role": "member",
+   "entity": {
+    "omitted": "all-but-required"
+   }
+  },
+  {
+   "case": "task.readback.name-only.member",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000005/tasks/000000000000000000000016"
+   },
+   "response": {
+    "id": "000000000000000000000016",
+    "name": "zz-measure-liveroles-omit5-task",
+    "projectId": "000000000000000000000005",
+    "assigneeIds": [
+     "000000000000000000000013"
+    ],
+    "estimate": "PT2H",
+    "billable": true,
+    "status": "ACTIVE",
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "entry.readback.required-only.member",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000020",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "description": "",
+    "billable": true,
+    "projectId": "000000000000000000000006",
+    "taskId": null,
+    "tagIds": [],
+    "timeInterval": {
+     "start": "2025-04-06T09:00:00Z",
+     "end": "2025-04-06T10:00:00Z"
+    }
+   }
+  }
+ ]
+}

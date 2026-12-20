@@ -155,10 +155,44 @@
       {
         "id": "getWorkspaceProjects.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: a request without page-size returned 50 rows; page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "defaultSize": 50,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/48",
+              "spec/evidence/recordings/reads-paging.json#rows/49",
+              "spec/evidence/recordings/reads-paging.json#rows/50",
+              "spec/evidence/recordings/reads-paging.json#rows/51",
+              "spec/evidence/recordings/reads-paging.json#rows/52",
+              "spec/evidence/recordings/reads-paging.json#rows/53",
+              "spec/evidence/recordings/reads-paging.json#rows/54",
+              "spec/evidence/recordings/reads-paging.json#rows/55"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -179,6 +213,188 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getWorkspaceProjects.measured-null.:item.memberships:item.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].memberships[].hourlyRate",
+        "statement": "response[].memberships[].hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].memberships[].hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceProjects.measured-null.:item.memberships:item.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].memberships[].costRate",
+        "statement": "response[].memberships[].costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].memberships[].costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceProjects.measured-null.:item.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].costRate",
+        "statement": "response[].costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceProjects.measured-null.:item.timeEstimate.resetOption",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].timeEstimate.resetOption",
+        "statement": "response[].timeEstimate.resetOption was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].timeEstimate.resetOption",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceProjects.measured-null.:item.budgetEstimate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].budgetEstimate",
+        "statement": "response[].budgetEstimate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].budgetEstimate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceProjects.measured-null.:item.estimateReset",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].estimateReset",
+        "statement": "response[].estimateReset was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].estimateReset",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceProjects.measured-null.:item.budgetEstimate.resetOption",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].budgetEstimate.resetOption",
+        "statement": "response[].budgetEstimate.resetOption was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].budgetEstimate.resetOption",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/2"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

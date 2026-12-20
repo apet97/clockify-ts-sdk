@@ -334,6 +334,29 @@ describe("project templates and estimates", () => {
         });
     });
 
+    it("carries the stored estimates and settings a partial PATCH would turn off or clear", async () => {
+        const calls: Calls = {};
+        const ctx = context(calls);
+        (ctx.client as unknown as { projects: { get: () => Promise<unknown> } }).projects.get = async () => ({
+            id: PROJECT,
+            timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false },
+            budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, resetOption: null, includeExpenses: true },
+        });
+        const client = await connect(ctx);
+        await callGuarded(client, {
+            name: "clockify_projects_estimates_update",
+            arguments: { projectId: PROJECT, timeEstimate: "PT40H" },
+        });
+        expect(calls.estimate?.[0]).toEqual({
+            workspaceId: "ws-1",
+            projectId: PROJECT,
+            body: {
+                timeEstimate: { estimate: "PT40H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false },
+                budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, includeExpenses: true },
+            },
+        });
+    });
+
     it("rejects an estimate update with neither estimate", async () => {
         const calls: Calls = {};
         const client = await connect(context(calls));

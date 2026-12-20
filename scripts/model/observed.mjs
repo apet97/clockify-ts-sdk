@@ -75,7 +75,8 @@ export function verifyFact(c,expected,model) {
     if(c.label==="observed")for(const alternative of c.conflict??[c]) {
         const refs=alternative.evidence.filter(e=>e.kind==="recording").flatMap(e=>e.rows);
         if(refs.length!==1)throw new Error("Expected one deciding row for "+c.id);
-        const purpose=c.context.environment==="developer"?"addon-outcome":c.subject==="outcome"?"outcome":
+        // Developer-workspace add-on outcomes come from the scope recording; developer matrix rows are API-key outcomes.
+        const purpose=c.context.environment==="developer" && c.context.tokenType==="addon"?"addon-outcome":c.subject==="outcome"?"outcome":
             c.subject==="nullable"?"presence":"single";
         const obs=corpus.cite(refs[0],purpose);
         checkContext(c.context,names,obs);
