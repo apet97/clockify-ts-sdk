@@ -149,7 +149,7 @@ function signer(context, seconds, ttlOf) {
     function jwt(kind, claims) {
         const iat = seconds();
         const exp = iat + ttlOf(kind);
-        const input = header + "." + encode({ ...context, iat, exp, jti: randomUUID(), ...claims });
+        const input = header + "." + encode({ ...context(), iat, exp, jti: randomUUID(), ...claims });
         const token = input + "." + sign("RSA-SHA256", Buffer.from(input), privateKey).toString("base64url");
         switch (kind) {
             case "signature": return token;
@@ -328,7 +328,7 @@ export function emulateAddon(options) {
     const epoch = local.now();
     const seconds = () => Math.floor((Date.now() + local.now() - epoch) / 1000);
     const ttlOf = kind => tokenTtlSeconds ?? (kind === "installation" ? installationTtlSeconds : viewerTtlSeconds);
-    const tokens = signer({ ...ids, iss: issuer, sub: key, type: "addon" }, seconds, ttlOf);
+    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");
     const installationToken = () => tokens.jwt("installation", { ...signedServices(urls), user: addonUserId });
@@ -347,7 +347,7 @@ export function emulateAddon(options) {
         if (token === null) return;
         const kind = tokens.identify(token);
         if (kind === "invalid") return { status: 401, body: { code: 4017, message: "Invalid or expired add-on token." } };
-        const message = scopeRefusal(action, scopes, addonId);
+        const message = scopeRefusal(action, scopes, ids.addonId);
         if (message) return { status: 401, body: { code: 401, message } };
         if (kind === "installation" && action === "sharedReports.create") {
             return { status: 403, body: { code: 403, message: "You don't have a permission for that action" } };
@@ -388,6 +388,9 @@ export function emulateAddon(options) {
 
     async function sendLifecycle(type, data = {}) {
         if (type === "INSTALLED" && (status === "DELETED" || tokens.identify(installation.authToken) === "invalid")) {
+            // Measured 2026-12-20: a reinstall after uninstall gets a new addonId (the only per-install ID in the
+            // INSTALLED body and token); the add-on's own user and sub stay.
+            if (status === "DELETED") ids.addonId = randomBytes(idBytes).toString("hex");
             installation = issueInstallation();
         }
         const target = installation;
@@ -449,7 +452,8 @@ export function emulateAddon(options) {
     }
 
     return {
-        ...local, addonId, addonUserId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook,
+        ...local, addonUserId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook,
+        get addonId() { return ids.addonId; },
         get jwksUrl() { return new URL(jwksPath, urls.backendUrl).href; },
         get authToken() { return installation.authToken; },
         get url() { return urls.backendUrl; },

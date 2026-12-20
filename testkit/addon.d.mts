@@ -64,6 +64,7 @@ export interface WebhookOptions {
 }
 
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
+    /** Changes when INSTALLED follows DELETED, as a reinstall does on Clockify; the add-on user stays. */
     readonly addonId: string;
     /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. */
     readonly addonUserId: string;

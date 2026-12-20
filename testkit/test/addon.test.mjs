@@ -778,6 +778,34 @@ test("a delayed settings or status response cannot restore deleted subscriptions
     }
 });
 
+test("a reinstall after uninstall gets a new addonId and token for the same add-on user; the old token stays revoked", async () => {
+    // Measured on developer.clockify.me on 2026-12-20 (spec/evidence/recordings/addon-token.json, reinstall).
+    const bodies = [];
+    const local = emulateAddon({ manifest, async handler(request) {
+        if (new URL(request.url).pathname.endsWith("/install")) bodies.push(await request.json());
+        return new Response();
+    } });
+    try {
+        await local.sendLifecycle("INSTALLED");
+        const first = { addonId: local.addonId, token: bodies[0].authToken };
+        assert.ok((await local.sendLifecycle("DELETED")).ok);
+        assert.equal((await call(local, "/tags", { headers: auth(first.token) })).status, 401);
+        await local.sendLifecycle("INSTALLED");
+        const second = bodies[1];
+        assert.notEqual(local.addonId, first.addonId);
+        assert.equal(second.addonId, local.addonId);
+        assert.equal(second.addonUserId, bodies[0].addonUserId);
+        const claims = fromBase64(second.authToken.split(".")[1]);
+        assert.equal(claims.addonId, local.addonId);
+        assert.equal(claims.user, local.addonUserId);
+        assert.equal(claims.sub, fromBase64(first.token.split(".")[1]).sub);
+        assert.equal((await call(local, "/tags", { headers: auth(first.token) })).status, 401);
+        assert.equal((await call(local, "/tags", { headers: auth(second.authToken) })).status, 200);
+    } finally {
+        await local.close();
+    }
+});
+
 test("dispatch aborts the handler and loopback fetch with TimeoutError before rejecting", async t => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     let signal;
