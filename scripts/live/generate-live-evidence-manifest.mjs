@@ -139,7 +139,7 @@ function pushProbeDocumented(operationKey) {
 function liveProbe(proofKind) {
     return async (operationKey, argsForShape, exec) => {
         try {
-            const { data, status } = await exec();
+            const { data, status } = await withResponse(exec(argsForShape));
             const row = pushRow(operationKey, {
                 status: "live-success",
                 proofKind,
@@ -260,19 +260,17 @@ async function cleanupTimeEntry(timeEntryId) {
 }
 
 async function tierAReadOnly() {
-    await liveReadOnly("GET /user", { self: "string" }, () =>
-        withResponse(client.users.getCurrentUser()),
-    );
-    await liveReadOnly("GET /workspaces", {}, () =>
-        withResponse(client.workspaces.list()),
-    );
-    await liveReadOnly("GET /workspaces/{workspaceId}", { workspaceId }, () =>
-        withResponse(client.workspaces.get({ workspaceId })),
+    await liveReadOnly("GET /user", { self: "string" }, () => client.users.getCurrentUser());
+    await liveReadOnly("GET /workspaces", {}, () => client.workspaces.list());
+    await liveReadOnly(
+        "GET /workspaces/{workspaceId}",
+        { workspaceId },
+        (args) => client.workspaces.get(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/approval-requests",
         { workspaceId, statuses: ["PENDING"] },
-        () => withResponse(client.approvals.list({ workspaceId, statuses: ["PENDING"] })),
+        (args) => client.approvals.list(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/audit-log",
@@ -284,81 +282,47 @@ async function tierAReadOnly() {
             page: 1,
             "page-size": PROBE_PAGE_SIZE,
         },
-        () =>
-            withResponse(
-                client.auditLogReport.search({
-                    workspaceId,
-                    actions: ["CREATE_PROJECT"],
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                    page: 1,
-                    "page-size": PROBE_PAGE_SIZE,
-                }),
-            ),
+        (args) => client.auditLogReport.search(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/clients",
         { workspaceId },
-        () => withResponse(client.clients.list({ workspaceId })),
+        (args) => client.clients.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/custom-fields",
         { workspaceId },
-        () => withResponse(client.customFields.listForWorkspace({ workspaceId })),
+        (args) => client.customFields.listForWorkspace(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/entities/created",
         { workspaceId, type: ["PROJECTS"], start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.entityChangesExperimental.listCreated({
-                    workspaceId,
-                    type: ["PROJECTS"],
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.entityChangesExperimental.listCreated(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/entities/deleted",
         { workspaceId, type: ["PROJECTS"], start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.entityChangesExperimental.listDeleted({
-                    workspaceId,
-                    type: ["PROJECTS"],
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.entityChangesExperimental.listDeleted(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/entities/updated",
         { workspaceId, type: ["PROJECTS"], start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.entityChangesExperimental.listUpdated({
-                    workspaceId,
-                    type: ["PROJECTS"],
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.entityChangesExperimental.listUpdated(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/expenses",
         { workspaceId },
-        () => withResponse(client.expenses.list({ workspaceId })),
+        (args) => client.expenses.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/expenses/categories",
         { workspaceId },
-        () => withResponse(client.expenseCategories.list({ workspaceId })),
+        (args) => client.expenseCategories.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/holidays",
         { workspaceId },
-        () => withResponse(client.holidays.list({ workspaceId })),
+        (args) => client.holidays.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/holidays/in-period",
@@ -368,53 +332,42 @@ async function tierAReadOnly() {
             start: FAR_FUTURE_DATE,
             end: FAR_FUTURE_DATE_END,
         },
-        () =>
-            withResponse(
-                client.holidays.listInPeriod({
-                    workspaceId,
-                    "assigned-to": testUserId,
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.holidays.listInPeriod(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/invoices",
         { workspaceId },
-        () => withResponse(client.invoices.list({ workspaceId })),
+        (args) => client.invoices.list(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/invoices/info",
         { workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE },
-        () => withResponse(client.invoices.filter({ workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE })),
+        (args) => client.invoices.filter(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/invoices/settings",
         { workspaceId },
-        () => withResponse(client.invoiceSettings.get({ workspaceId })),
+        (args) => client.invoiceSettings.get(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/projects",
         { workspaceId },
-        () => withResponse(client.projects.list({ workspaceId })),
+        (args) => client.projects.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/projects/{projectId}",
         { workspaceId, projectId: testProjectId },
-        () => withResponse(client.projects.get({ workspaceId, projectId: testProjectId })),
+        (args) => client.projects.get(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/projects/{projectId}/custom-fields",
         { workspaceId, projectId: testProjectId },
-        () =>
-            withResponse(
-                client.customFields.listForProject({ workspaceId, projectId: testProjectId }),
-            ),
+        (args) => client.customFields.listForProject(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/projects/{projectId}/tasks",
         { workspaceId, projectId: testProjectId },
-        () => withResponse(client.tasks.list({ workspaceId, projectId: testProjectId })),
+        (args) => client.tasks.list(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/reports/attendance",
@@ -425,16 +378,7 @@ async function tierAReadOnly() {
             timeZone: "UTC",
             attendanceFilter: { page: 1, pageSize: REPORT_PROBE_PAGE_SIZE },
         },
-        () =>
-            withResponse(
-                client.reports.attendance({
-                    workspaceId,
-                    dateRangeStart: PAST_UTC_MONTH_START,
-                    dateRangeEnd: PAST_UTC_MONTH_END,
-                    timeZone: "UTC",
-                    attendanceFilter: { page: 1, pageSize: REPORT_PROBE_PAGE_SIZE },
-                }),
-            ),
+        (args) => client.reports.attendance(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/reports/detailed",
@@ -444,27 +388,12 @@ async function tierAReadOnly() {
             dateRangeEnd: FAR_FUTURE_DATE_END,
             detailedFilter: {},
         },
-        () =>
-            withResponse(
-                client.reports.detailed({
-                    workspaceId,
-                    dateRangeStart: FAR_FUTURE_DATE,
-                    dateRangeEnd: FAR_FUTURE_DATE_END,
-                    detailedFilter: {},
-                }),
-            ),
+        (args) => client.reports.detailed(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/reports/expenses/detailed",
         { workspaceId, dateRangeStart: FAR_FUTURE_DATE, dateRangeEnd: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.expenseReport.generateDetailedReportV1({
-                    workspaceId,
-                    dateRangeStart: FAR_FUTURE_DATE,
-                    dateRangeEnd: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.expenseReport.generateDetailedReportV1(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/reports/summary",
@@ -474,15 +403,7 @@ async function tierAReadOnly() {
             dateRangeEnd: FAR_FUTURE_DATE_END,
             summaryFilter: { groups: ["USER"] },
         },
-        () =>
-            withResponse(
-                client.reports.summary({
-                    workspaceId,
-                    dateRangeStart: FAR_FUTURE_DATE,
-                    dateRangeEnd: FAR_FUTURE_DATE_END,
-                    summaryFilter: { groups: ["USER"] },
-                }),
-            ),
+        (args) => client.reports.summary(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/reports/weekly",
@@ -492,160 +413,102 @@ async function tierAReadOnly() {
             dateRangeEnd: FAR_FUTURE_DAY_END,
             weeklyFilter: { group: "USER", subgroup: "TIME" },
         },
-        () =>
-            withResponse(
-                client.reports.weekly({
-                    workspaceId,
-                    dateRangeStart: FAR_FUTURE_DAY_START,
-                    dateRangeEnd: FAR_FUTURE_DAY_END,
-                    weeklyFilter: { group: "USER", subgroup: "TIME" },
-                }),
-            ),
+        (args) => client.reports.weekly(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/scheduling/assignments/all",
         { workspaceId, start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.scheduling.list({
-                    workspaceId,
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.scheduling.list(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/scheduling/assignments/projects/totals",
         { workspaceId, start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END, pageSize: PROBE_PAGE_SIZE },
-        () =>
-            withResponse(
-                client.scheduling.listPerProject({
-                    workspaceId,
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                    pageSize: PROBE_PAGE_SIZE,
-                }),
-            ),
+        (args) => client.scheduling.listPerProject(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
         { workspaceId, projectId: testProjectId, start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.scheduling.listOnProject({
-                    workspaceId,
-                    projectId: testProjectId,
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.scheduling.listOnProject(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
         { workspaceId, start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.scheduling.getUsersCapacityFiltered({
-                    workspaceId,
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.scheduling.getUsersCapacityFiltered(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
         { workspaceId, userId: testUserId, start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END },
-        () =>
-            withResponse(
-                client.scheduling.getUserCapacity({
-                    workspaceId,
-                    userId: testUserId,
-                    start: FAR_FUTURE_DATE,
-                    end: FAR_FUTURE_DATE_END,
-                }),
-            ),
+        (args) => client.scheduling.getUserCapacity(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/shared-reports",
         { workspaceId },
-        () => withResponse(client.sharedReports.list({ workspaceId })),
+        (args) => client.sharedReports.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/tags",
         { workspaceId },
-        () => withResponse(client.tags.list({ workspaceId, page: 1, "page-size": PROBE_PAGE_SIZE })),
+        () => client.tags.list({ workspaceId, page: 1, "page-size": PROBE_PAGE_SIZE }),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/time-entries/status/in-progress",
         { workspaceId },
-        () => withResponse(client.timeEntries.listInProgress({ workspaceId })),
+        (args) => client.timeEntries.listInProgress(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/time-off/balance/user/{userId}",
         { workspaceId, userId: testUserId, page: 1, "page-size": PROBE_PAGE_SIZE },
-        () =>
-            withResponse(
-                client.balances.getForUser({
-                    workspaceId,
-                    userId: testUserId,
-                    page: 1,
-                    "page-size": PROBE_PAGE_SIZE,
-                }),
-            ),
+        (args) => client.balances.getForUser(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/time-off/policies",
         { workspaceId, status: "ACTIVE" },
-        () => withResponse(client.timeOffPolicies.list({ workspaceId, status: "ACTIVE" })),
+        (args) => client.timeOffPolicies.list(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/time-off/requests",
         { workspaceId, statuses: ["ALL"], page: 1, pageSize: PROBE_PAGE_SIZE },
-        () =>
-            withResponse(
-                client.timeOff.list({ workspaceId, statuses: ["ALL"], page: 1, pageSize: PROBE_PAGE_SIZE }),
-            ),
+        (args) => client.timeOff.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/user-groups",
         { workspaceId },
-        () => withResponse(client.userGroups.list({ workspaceId })),
+        (args) => client.userGroups.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/user/{userId}/time-entries",
         { workspaceId, userId: testUserId },
-        () => withResponse(client.timeEntries.listForUser({ workspaceId, userId: testUserId })),
+        (args) => client.timeEntries.listForUser(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/users",
         { workspaceId },
-        () => withResponse(client.users.list({ workspaceId })),
+        (args) => client.users.list(args),
     );
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/users/info",
         { workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE },
-        () =>
-            withResponse(client.users.filterWorkspaceUsers({ workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE })),
+        (args) => client.users.filterWorkspaceUsers(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/users/{userId}/managers",
         { workspaceId, userId: testUserId },
-        () => withResponse(client.users.findUserTeamManagers({ workspaceId, userId: testUserId })),
+        (args) => client.users.findUserTeamManagers(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/webhooks",
         { workspaceId },
-        () => withResponse(client.webhooks.list({ workspaceId })),
+        (args) => client.webhooks.list(args),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/addons/{addonId}/webhooks",
         { workspaceId, addonId: "0".repeat(24) },
-        () => withResponse(client.webhooks.listForAddon({ workspaceId, addonId: "0".repeat(24) })),
+        () => client.webhooks.listForAddon({ workspaceId, addonId: "0".repeat(24) }),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/member-profile/{userId}",
         { workspaceId, userId: testUserId },
-        () => withResponse(client.memberProfiles.get({ workspaceId, userId: testUserId })),
+        (args) => client.memberProfiles.get(args),
     );
 }
 
@@ -654,7 +517,7 @@ async function tierBTags() {
     const tag = await liveMutation(
         "POST /workspaces/{workspaceId}/tags",
         { workspaceId, name: tagName },
-        () => withResponse(client.tags.create({ workspaceId, name: tagName })),
+        (args) => client.tags.create(args),
     );
     if (!tag?.id) {
         for (const key of [
@@ -673,17 +536,17 @@ async function tierBTags() {
     await liveMutation(
         "GET /workspaces/{workspaceId}/tags/{tagId}",
         { workspaceId, tagId },
-        () => withResponse(client.tags.get({ workspaceId, tagId })),
+        (args) => client.tags.get(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/tags/{tagId}",
         { workspaceId, tagId, name: `${tagName}-updated` },
-        () => withResponse(client.tags.update({ workspaceId, tagId, name: `${tagName}-updated` })),
+        (args) => client.tags.update(args),
     );
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/tags/{tagId}",
         { workspaceId, tagId },
-        () => withResponse(client.tags.delete({ workspaceId, tagId })),
+        (args) => client.tags.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/tags/{tagId}")) {
         retireCleanup(`tag ${tagId}`);
@@ -706,7 +569,7 @@ async function tierBProjects() {
     const project = await liveMutation(
         "POST /workspaces/{workspaceId}/projects",
         { workspaceId, name: projectName },
-        () => withResponse(client.projects.create({ workspaceId, name: projectName })),
+        (args) => client.projects.create(args),
     );
     if (!project?.id) {
         for (const key of [
@@ -742,13 +605,11 @@ async function tierBProjects() {
         "POST /workspaces/{workspaceId}/projects/from-template",
         { workspaceId, name: name("projects", "tmpl"), templateProjectId: projectId },
         () =>
-            withResponse(
-                client.projects.createFromTemplate({
-                    workspaceId,
-                    name: name("projects", "tmpl"),
-                    templateProjectId: projectId,
-                }),
-            ),
+            client.projects.createFromTemplate({
+                workspaceId,
+                name: name("projects", "tmpl"),
+                templateProjectId: projectId,
+            }),
     );
     if (templateProject?.id) {
         const templateProjectId = templateProject.id;
@@ -770,72 +631,36 @@ async function tierBProjects() {
             projectId,
             timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true },
         },
-        () =>
-            withResponse(
-                client.projects.updateEstimate({
-                    workspaceId,
-                    projectId,
-                    timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true },
-                }),
-            ),
+        (args) => client.projects.updateEstimate(args),
     );
 
     await liveMutation(
         "POST /workspaces/{workspaceId}/projects/{projectId}/memberships",
         { workspaceId, projectId, userIds: [testUserId] },
-        () =>
-            withResponse(
-                client.projects.setMembers({ workspaceId, projectId, userIds: [testUserId] }),
-            ),
+        (args) => client.projects.setMembers(args),
     );
 
     await liveMutation(
         "PATCH /workspaces/{workspaceId}/projects/{projectId}/memberships",
         { workspaceId, projectId, memberships: [{ userId: testUserId }] },
-        () =>
-            withResponse(
-                client.projects.updateMemberships({
-                    workspaceId,
-                    projectId,
-                    memberships: [{ userId: testUserId }],
-                }),
-            ),
+        (args) => client.projects.updateMemberships(args),
     );
 
     await liveMutation(
         "PATCH /workspaces/{workspaceId}/projects/{projectId}/template",
         { workspaceId, projectId, isTemplate: false },
-        () =>
-            withResponse(
-                client.projects.updateTemplate({ workspaceId, projectId, isTemplate: false }),
-            ),
+        (args) => client.projects.updateTemplate(args),
     );
 
     await liveMutation(
         "PUT /workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
         { workspaceId, projectId, userId: testUserId, amount: 100 },
-        () =>
-            withResponse(
-                client.projects.updateUserCostRate({
-                    workspaceId,
-                    projectId,
-                    userId: testUserId,
-                    amount: 100,
-                }),
-            ),
+        (args) => client.projects.updateUserCostRate(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
         { workspaceId, projectId, userId: testUserId, amount: 100 },
-        () =>
-            withResponse(
-                client.projects.updateUserHourlyRate({
-                    workspaceId,
-                    projectId,
-                    userId: testUserId,
-                    amount: 100,
-                }),
-            ),
+        (args) => client.projects.updateUserHourlyRate(args),
     );
 
     let customFieldId;
@@ -861,27 +686,12 @@ async function tierBProjects() {
         await liveMutation(
             "PATCH /workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
             { workspaceId, projectId, customFieldId, status: "VISIBLE" },
-            () =>
-                withResponse(
-                    client.customFields.updateForProject({
-                        workspaceId,
-                        projectId,
-                        customFieldId,
-                        status: "VISIBLE",
-                    }),
-                ),
+            (args) => client.customFields.updateForProject(args),
         );
         await liveMutation(
             "DELETE /workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
             { workspaceId, projectId, customFieldId },
-            () =>
-                withResponse(
-                    client.customFields.removeFromProject({
-                        workspaceId,
-                        projectId,
-                        customFieldId,
-                    }),
-                ),
+            (args) => client.customFields.removeFromProject(args),
         );
         try {
             await withResponse(
@@ -905,15 +715,7 @@ async function tierBProjects() {
     await liveMutation(
         "PUT /workspaces/{workspaceId}/projects/{projectId}",
         { workspaceId, projectId, name: projectName, note: "clockify115-live-evidence-probe" },
-        () =>
-            withResponse(
-                client.projects.update({
-                    workspaceId,
-                    projectId,
-                    name: projectName,
-                    note: "clockify115-live-evidence-probe",
-                }),
-            ),
+        (args) => client.projects.update(args),
     );
 
     try {
@@ -927,7 +729,7 @@ async function tierBProjects() {
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/projects/{projectId}",
         { workspaceId, projectId },
-        () => withResponse(client.projects.delete({ workspaceId, projectId })),
+        (args) => client.projects.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/projects/{projectId}")) {
         retireCleanup(`project ${projectId}`);
@@ -961,7 +763,7 @@ async function tierBClients() {
     const clientRecord = await liveMutation(
         "POST /workspaces/{workspaceId}/clients",
         { workspaceId, name: clientName },
-        () => withResponse(client.clients.create({ workspaceId, name: clientName })),
+        (args) => client.clients.create(args),
     );
     if (!clientRecord?.id) {
         for (const key of [
@@ -987,20 +789,12 @@ async function tierBClients() {
     await liveMutation(
         "GET /workspaces/{workspaceId}/clients/{clientId}",
         { workspaceId, clientId },
-        () => withResponse(client.clients.get({ workspaceId, clientId })),
+        (args) => client.clients.get(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/clients/{clientId}",
         { workspaceId, clientId, name: clientName, note: "clockify115-live-evidence-probe" },
-        () =>
-            withResponse(
-                client.clients.update({
-                    workspaceId,
-                    clientId,
-                    name: clientName,
-                    note: "clockify115-live-evidence-probe",
-                }),
-            ),
+        (args) => client.clients.update(args),
     );
 
     try {
@@ -1018,7 +812,7 @@ async function tierBClients() {
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/clients/{clientId}",
         { workspaceId, clientId },
-        () => withResponse(client.clients.delete({ workspaceId, clientId })),
+        (args) => client.clients.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/clients/{clientId}")) {
         retireCleanup(`client ${clientId}`);
@@ -1078,10 +872,7 @@ async function tierBTasks() {
     const task = await liveMutation(
         "POST /workspaces/{workspaceId}/projects/{projectId}/tasks",
         { workspaceId, projectId: taskProjectId, name: taskName },
-        () =>
-            withResponse(
-                client.tasks.create({ workspaceId, projectId: taskProjectId, name: taskName }),
-            ),
+        (args) => client.tasks.create(args),
     );
     if (!task?.id) {
         for (const key of [
@@ -1117,46 +908,22 @@ async function tierBTasks() {
     await liveMutation(
         "GET /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
         { workspaceId, projectId: taskProjectId, taskId },
-        () => withResponse(client.tasks.get({ workspaceId, projectId: taskProjectId, taskId })),
+        (args) => client.tasks.get(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
         { workspaceId, projectId: taskProjectId, taskId, name: `${taskName}-updated` },
-        () =>
-            withResponse(
-                client.tasks.update({
-                    workspaceId,
-                    projectId: taskProjectId,
-                    taskId,
-                    name: `${taskName}-updated`,
-                }),
-            ),
+        (args) => client.tasks.update(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
         { workspaceId, projectId: taskProjectId, taskId, amount: 100 },
-        () =>
-            withResponse(
-                client.tasks.updateCostRate({
-                    workspaceId,
-                    projectId: taskProjectId,
-                    taskId,
-                    amount: 100,
-                }),
-            ),
+        (args) => client.tasks.updateCostRate(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
         { workspaceId, projectId: taskProjectId, taskId, amount: 100 },
-        () =>
-            withResponse(
-                client.tasks.updateBillableRate({
-                    workspaceId,
-                    projectId: taskProjectId,
-                    taskId,
-                    amount: 100,
-                }),
-            ),
+        (args) => client.tasks.updateBillableRate(args),
     );
 
     try {
@@ -1176,7 +943,7 @@ async function tierBTasks() {
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
         { workspaceId, projectId: taskProjectId, taskId },
-        () => withResponse(client.tasks.delete({ workspaceId, projectId: taskProjectId, taskId })),
+        (args) => client.tasks.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}")) {
         retireCleanup(`task ${taskId}`);
@@ -1210,15 +977,7 @@ async function tierBCustomFieldsWorkspace() {
     const field = await liveMutation(
         "POST /workspaces/{workspaceId}/custom-fields",
         { workspaceId, name: fieldName, type: "TXT", entityType: "TIMEENTRY" },
-        () =>
-            withResponse(
-                client.customFields.createForWorkspace({
-                    workspaceId,
-                    name: fieldName,
-                    type: "TXT",
-                    entityType: "TIMEENTRY",
-                }),
-            ),
+        (args) => client.customFields.createForWorkspace(args),
     );
     if (!field?.id) {
         for (const key of [
@@ -1238,20 +997,12 @@ async function tierBCustomFieldsWorkspace() {
     await liveMutation(
         "PUT /workspaces/{workspaceId}/custom-fields/{customFieldId}",
         { workspaceId, customFieldId, name: `${fieldName}-updated`, type: "TXT" },
-        () =>
-            withResponse(
-                client.customFields.updateForWorkspace({
-                    workspaceId,
-                    customFieldId,
-                    name: `${fieldName}-updated`,
-                    type: "TXT",
-                }),
-            ),
+        (args) => client.customFields.updateForWorkspace(args),
     );
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/custom-fields/{customFieldId}",
         { workspaceId, customFieldId },
-        () => withResponse(client.customFields.deleteForWorkspace({ workspaceId, customFieldId })),
+        (args) => client.customFields.deleteForWorkspace(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/custom-fields/{customFieldId}")) {
         retireCleanup(`custom field ${customFieldId}`);
@@ -1308,17 +1059,7 @@ async function tierBTimeEntries() {
             billable: true,
             description: timeEntryDescription,
         },
-        () =>
-            withResponse(
-                client.timeEntries.create({
-                    workspaceId,
-                    projectId: testProjectId,
-                    start,
-                    end,
-                    billable: true,
-                    description: timeEntryDescription,
-                }),
-            ),
+        (args) => client.timeEntries.create(args),
     );
     if (!entry?.id) {
         for (const key of [
@@ -1336,14 +1077,7 @@ async function tierBTimeEntries() {
         await liveReadOnly(
             "POST /workspaces/{workspaceId}/time-entries/batch",
             { workspaceId, timeEntryIds: [timeEntryId], hydrated: false },
-            () =>
-                withResponse(
-                    client.timeEntries.getMultipleTimeEntries({
-                        workspaceId,
-                        timeEntryIds: [timeEntryId],
-                        hydrated: false,
-                    }),
-                ),
+            (args) => client.timeEntries.getMultipleTimeEntries(args),
         );
         familyKeys.push(
             "GET /workspaces/{workspaceId}/time-entries/{timeEntryId}",
@@ -1354,7 +1088,7 @@ async function tierBTimeEntries() {
         await liveMutation(
             "GET /workspaces/{workspaceId}/time-entries/{timeEntryId}",
             { workspaceId, timeEntryId },
-            () => withResponse(client.timeEntries.get({ workspaceId, timeEntryId })),
+            (args) => client.timeEntries.get(args),
         );
         await liveMutation(
             "PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}",
@@ -1366,29 +1100,12 @@ async function tierBTimeEntries() {
                 end,
                 description: `${timeEntryDescription}-updated`,
             },
-            () =>
-                withResponse(
-                    client.timeEntries.update({
-                        workspaceId,
-                        timeEntryId,
-                        projectId: testProjectId,
-                        start,
-                        end,
-                        description: `${timeEntryDescription}-updated`,
-                    }),
-                ),
+            (args) => client.timeEntries.update(args),
         );
         await liveMutation(
             "PATCH /workspaces/{workspaceId}/time-entries/invoiced",
             { workspaceId, timeEntryIds: [timeEntryId], invoiced: true },
-            () =>
-                withResponse(
-                    client.timeEntries.markInvoiced({
-                        workspaceId,
-                        timeEntryIds: [timeEntryId],
-                        invoiced: true,
-                    }),
-                ),
+            (args) => client.timeEntries.markInvoiced(args),
         );
         try {
             await withResponse(
@@ -1406,7 +1123,7 @@ async function tierBTimeEntries() {
         await liveMutation(
             "DELETE /workspaces/{workspaceId}/time-entries/{timeEntryId}",
             { workspaceId, timeEntryId },
-            () => withResponse(client.timeEntries.delete({ workspaceId, timeEntryId })),
+            (args) => client.timeEntries.delete(args),
         );
         if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/time-entries/{timeEntryId}")) {
             retireCleanup(`time entry ${timeEntryId}`);
@@ -1432,18 +1149,7 @@ async function tierBTimeEntries() {
             billable: true,
             description: userTimeEntryDescription,
         },
-        () =>
-            withResponse(
-                client.timeEntries.createForUser({
-                    workspaceId,
-                    userId: testUserId,
-                    projectId: testProjectId,
-                    start,
-                    end,
-                    billable: true,
-                    description: userTimeEntryDescription,
-                }),
-            ),
+        (args) => client.timeEntries.createForUser(args),
     );
     if (userEntry?.id) {
         createdIds.push(userEntry.id);
@@ -1451,14 +1157,7 @@ async function tierBTimeEntries() {
         const duplicated = await liveMutation(
             "POST /workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
             { workspaceId, userId: testUserId, timeEntryId: userEntry.id },
-            () =>
-                withResponse(
-                    client.timeEntries.duplicate({
-                        workspaceId,
-                        userId: testUserId,
-                        timeEntryId: userEntry.id,
-                    }),
-                ),
+            (args) => client.timeEntries.duplicate(args),
         );
         if (Array.isArray(duplicated) ? duplicated[0]?.id : duplicated?.id) {
             const duplicatedId = Array.isArray(duplicated) ? duplicated[0].id : duplicated.id;
@@ -1486,20 +1185,18 @@ async function tierBTimeEntries() {
                 })),
             },
             () =>
-                withResponse(
-                    client.timeEntries.startTimer({
-                        workspaceId,
-                        userId: testUserId,
-                        body: createdIds.map((id) => ({
-                            id,
-                            start,
-                            end,
-                            projectId: testProjectId,
-                            billable: true,
-                            description: userTimeEntryDescription,
-                        })),
-                    }),
-                ),
+                client.timeEntries.startTimer({
+                    workspaceId,
+                    userId: testUserId,
+                    body: createdIds.map((id) => ({
+                        id,
+                        start,
+                        end,
+                        projectId: testProjectId,
+                        billable: true,
+                        description: userTimeEntryDescription,
+                    })),
+                }),
         );
     } else {
         pushDocumented("PUT /workspaces/{workspaceId}/user/{userId}/time-entries");
@@ -1528,13 +1225,11 @@ async function tierBTimeEntries() {
             "PATCH /workspaces/{workspaceId}/user/{userId}/time-entries",
             { workspaceId, userId: testUserId, end: new Date().toISOString() },
             () =>
-                withResponse(
-                    client.timeEntries.updateForUser({
-                        workspaceId,
-                        userId: testUserId,
-                        end: new Date().toISOString(),
-                    }),
-                ),
+                client.timeEntries.updateForUser({
+                    workspaceId,
+                    userId: testUserId,
+                    end: new Date().toISOString(),
+                }),
         );
     } else {
         pushDocumented("PATCH /workspaces/{workspaceId}/user/{userId}/time-entries");
@@ -1545,14 +1240,7 @@ async function tierBTimeEntries() {
         await liveMutation(
             "DELETE /workspaces/{workspaceId}/user/{userId}/time-entries",
             { workspaceId, userId: testUserId, "time-entry-ids": createdIds },
-            () =>
-                withResponse(
-                    client.timeEntries.deleteMany({
-                        workspaceId,
-                        userId: testUserId,
-                        "time-entry-ids": createdIds,
-                    }),
-                ),
+            (args) => client.timeEntries.deleteMany(args),
         );
         if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/user/{userId}/time-entries")) {
             for (const id of createdIds) retireCleanup(`time entry ${id}`);
@@ -1594,7 +1282,7 @@ async function tierBExpenses() {
     const category = await liveMutation(
         "POST /workspaces/{workspaceId}/expenses/categories",
         { workspaceId, name: categoryName },
-        () => withResponse(client.expenseCategories.create({ workspaceId, name: categoryName })),
+        (args) => client.expenseCategories.create(args),
     );
     if (!category?.id) {
         for (const key of [
@@ -1620,14 +1308,7 @@ async function tierBExpenses() {
     await liveMutation(
         "PUT /workspaces/{workspaceId}/expenses/categories/{categoryId}",
         { workspaceId, categoryId, name: `${categoryName}-updated` },
-        () =>
-            withResponse(
-                client.expenseCategories.update({
-                    workspaceId,
-                    categoryId,
-                    name: `${categoryName}-updated`,
-                }),
-            ),
+        (args) => client.expenseCategories.update(args),
     );
 
     familyKeys.push(
@@ -1648,16 +1329,14 @@ async function tierBExpenses() {
             notes: "clockify115-live-evidence-probe",
         },
         () =>
-            withResponse(
-                client.expenses.create({
-                    workspaceId,
-                    userId: testUserId,
-                    categoryId,
-                    amount: 100,
-                    date: new Date().toISOString(),
-                    notes: "clockify115-live-evidence-probe",
-                }),
-            ),
+            client.expenses.create({
+                workspaceId,
+                userId: testUserId,
+                categoryId,
+                amount: 100,
+                date: new Date().toISOString(),
+                notes: "clockify115-live-evidence-probe",
+            }),
     );
     if (expense?.id) {
         const expenseId = expense.id;
@@ -1667,7 +1346,7 @@ async function tierBExpenses() {
         await liveMutation(
             "GET /workspaces/{workspaceId}/expenses/{expenseId}",
             { workspaceId, expenseId },
-            () => withResponse(client.expenses.get({ workspaceId, expenseId })),
+            (args) => client.expenses.get(args),
         );
         await liveMutation(
             "PUT /workspaces/{workspaceId}/expenses/{expenseId}",
@@ -1682,24 +1361,22 @@ async function tierBExpenses() {
                 changeFields: ["NOTES"],
             },
             () =>
-                withResponse(
-                    client.expenses.update({
-                        workspaceId,
-                        expenseId,
-                        userId: testUserId,
-                        categoryId,
-                        amount: 100,
-                        date: new Date().toISOString(),
-                        notes: "clockify115-live-evidence-probe-2",
-                        changeFields: ["NOTES"],
-                    }),
-                ),
+                client.expenses.update({
+                    workspaceId,
+                    expenseId,
+                    userId: testUserId,
+                    categoryId,
+                    amount: 100,
+                    date: new Date().toISOString(),
+                    notes: "clockify115-live-evidence-probe-2",
+                    changeFields: ["NOTES"],
+                }),
         );
         pushDocumented("GET /workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}");
         await liveMutation(
             "DELETE /workspaces/{workspaceId}/expenses/{expenseId}",
             { workspaceId, expenseId },
-            () => withResponse(client.expenses.delete({ workspaceId, expenseId })),
+            (args) => client.expenses.delete(args),
         );
         if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/expenses/{expenseId}")) {
             retireCleanup(`expense ${expenseId}`);
@@ -1727,15 +1404,12 @@ async function tierBExpenses() {
     await liveMutation(
         "PATCH /workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
         { workspaceId, categoryId, archived: true },
-        () =>
-            withResponse(
-                client.expenseCategories.archive({ workspaceId, categoryId, archived: true }),
-            ),
+        (args) => client.expenseCategories.archive(args),
     );
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/expenses/categories/{categoryId}",
         { workspaceId, categoryId },
-        () => withResponse(client.expenseCategories.delete({ workspaceId, categoryId })),
+        (args) => client.expenseCategories.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/expenses/categories/{categoryId}")) {
         retireCleanup(`expense category ${categoryId}`);
@@ -1798,27 +1472,25 @@ async function tierBInvoices() {
     familyKeys.push("POST /workspaces/{workspaceId}/invoices");
     const invoice = invoiceClientId
         ? await liveMutation(
-              "POST /workspaces/{workspaceId}/invoices",
-              {
-                  workspaceId,
-                  clientId: invoiceClientId,
-                  number: invoiceNumber,
-                  issuedDate: new Date().toISOString(),
-                  dueDate: FAR_FUTURE_DATE,
-                  currency: "USD",
-              },
-              () =>
-                  withResponse(
-                      client.invoices.create({
-                          workspaceId,
-                          clientId: invoiceClientId,
-                          number: invoiceNumber,
-                          issuedDate: new Date().toISOString(),
-                          dueDate: FAR_FUTURE_DATE,
-                          currency: "USD",
-                      }),
-                  ),
-          )
+            "POST /workspaces/{workspaceId}/invoices",
+            {
+                workspaceId,
+                clientId: invoiceClientId,
+                number: invoiceNumber,
+                issuedDate: new Date().toISOString(),
+                dueDate: FAR_FUTURE_DATE,
+                currency: "USD",
+            },
+            () =>
+                client.invoices.create({
+                    workspaceId,
+                    clientId: invoiceClientId,
+                    number: invoiceNumber,
+                    issuedDate: new Date().toISOString(),
+                    dueDate: FAR_FUTURE_DATE,
+                    currency: "USD",
+                }),
+        )
         : undefined;
     if (!invoiceClientId) {
         pushDocumented("POST /workspaces/{workspaceId}/invoices");
@@ -1854,7 +1526,7 @@ async function tierBInvoices() {
     await liveMutation(
         "GET /workspaces/{workspaceId}/invoices/{invoiceId}",
         { workspaceId, invoiceId },
-        () => withResponse(client.invoices.get({ workspaceId, invoiceId })),
+        (args) => client.invoices.get(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/invoices/{invoiceId}",
@@ -1867,16 +1539,14 @@ async function tierBInvoices() {
             currency: "USD",
         },
         () =>
-            withResponse(
-                client.invoices.update({
-                    workspaceId,
-                    invoiceId,
-                    number: invoiceNumber,
-                    issuedDate: new Date().toISOString(),
-                    dueDate: FAR_FUTURE_DATE,
-                    currency: "USD",
-                }),
-            ),
+            client.invoices.update({
+                workspaceId,
+                invoiceId,
+                number: invoiceNumber,
+                issuedDate: new Date().toISOString(),
+                dueDate: FAR_FUTURE_DATE,
+                currency: "USD",
+            }),
     );
 
     pushProbeDocumented("POST /workspaces/{workspaceId}/invoices/{invoiceId}/items");
@@ -1885,18 +1555,18 @@ async function tierBInvoices() {
     await liveMutation(
         "GET /workspaces/{workspaceId}/invoices/{invoiceId}/payments",
         { workspaceId, invoiceId },
-        () => withResponse(client.invoicePayments.list({ workspaceId, invoiceId })),
+        (args) => client.invoicePayments.list(args),
     );
     await liveMutation(
         "GET /workspaces/{workspaceId}/invoices/{invoiceId}/export",
         { workspaceId, invoiceId, userLocale: "en" },
-        () => withResponse(client.invoices.export({ workspaceId, invoiceId, userLocale: "en" })),
+        (args) => client.invoices.export(args),
     );
 
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/invoices/{invoiceId}",
         { workspaceId, invoiceId },
-        () => withResponse(client.invoices.delete({ workspaceId, invoiceId })),
+        (args) => client.invoices.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/invoices/{invoiceId}")) {
         retireCleanup(`invoice ${invoiceId}`);
@@ -1953,17 +1623,7 @@ async function tierBWebhooks() {
             triggerSourceType: "WORKSPACE_ID",
             triggerSource: [],
         },
-        () =>
-            withResponse(
-                client.webhooks.create({
-                    workspaceId,
-                    name: webhookName,
-                    url: webhookUrl,
-                    webhookEvent: "NEW_PROJECT",
-                    triggerSourceType: "WORKSPACE_ID",
-                    triggerSource: [],
-                }),
-            ),
+        (args) => client.webhooks.create(args),
     );
     if (!webhook?.id) {
         for (const key of familyKeys) pushDocumented(key);
@@ -1978,7 +1638,7 @@ async function tierBWebhooks() {
     await liveMutation(
         "GET /workspaces/{workspaceId}/webhooks/{webhookId}",
         { workspaceId, webhookId },
-        () => withResponse(client.webhooks.get({ workspaceId, webhookId })),
+        (args) => client.webhooks.get(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/webhooks/{webhookId}",
@@ -1991,40 +1651,23 @@ async function tierBWebhooks() {
             triggerSourceType: "WORKSPACE_ID",
             triggerSource: [],
         },
-        () =>
-            withResponse(
-                client.webhooks.update({
-                    workspaceId,
-                    webhookId,
-                    name: webhookUpdatedName,
-                    url: webhookUrl,
-                    webhookEvent: "NEW_PROJECT",
-                    triggerSourceType: "WORKSPACE_ID",
-                    triggerSource: [],
-                }),
-            ),
+        (args) => client.webhooks.update(args),
     );
     await liveMutation(
         "GET /workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
         { workspaceId, webhookId },
-        () =>
-            withResponse(
-                client.webhooks.getWebhookEventStatusesWithLatestLog({ workspaceId, webhookId }),
-            ),
+        (args) => client.webhooks.getWebhookEventStatusesWithLatestLog(args),
     );
     await liveMutation(
         "POST /workspaces/{workspaceId}/webhooks/{webhookId}/logs",
         { workspaceId, webhookId, sortByNewest: true },
-        () =>
-            withResponse(
-                client.webhooks.searchLogs({ workspaceId, webhookId, sortByNewest: true }),
-            ),
+        (args) => client.webhooks.searchLogs(args),
     );
 
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/webhooks/{webhookId}",
         { workspaceId, webhookId },
-        () => withResponse(client.webhooks.delete({ workspaceId, webhookId })),
+        (args) => client.webhooks.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/webhooks/{webhookId}")) {
         retireCleanup(`webhook ${webhookId}`);
@@ -2070,13 +1713,15 @@ async function probeBalanceAssignments(policyId) {
     }
 
     const createBody = { balance: 2, policyId, userIds: [userId], note: name("balance") };
-    await liveMutation(createKey, { workspaceId, ...createBody }, () =>
-        withResponse(client.balanceAssignment.createBalanceAssignment({ workspaceId, ...createBody })),
+    await liveMutation(
+        createKey,
+        { workspaceId, ...createBody },
+        (args) => client.balanceAssignment.createBalanceAssignment(args),
     );
     const assignments = await liveReadOnly(
         readKey,
         readArgs,
-        () => withResponse(client.balanceAssignment.getBalanceAssignmentsForUserAndPolicy(readArgs)),
+        (args) => client.balanceAssignment.getBalanceAssignmentsForUserAndPolicy(args),
     );
     const balanceAssignmentId = Array.isArray(assignments) ? assignments[0]?.id : undefined;
     if (!balanceAssignmentId) {
@@ -2103,11 +1748,15 @@ async function probeBalanceAssignments(policyId) {
         balanceChange: -1,
         note: name("balance-adjust"),
     };
-    await liveMutation(updateKey, updateArgs, () =>
-        withResponse(client.balanceAssignment.updateBalanceAssignment(updateArgs)),
+    await liveMutation(
+        updateKey,
+        updateArgs,
+        (args) => client.balanceAssignment.updateBalanceAssignment(args),
     );
-    await liveMutation(deleteKey, deleteArgs, () =>
-        withResponse(client.balanceAssignment.deleteBalanceAssignment(deleteArgs)),
+    await liveMutation(
+        deleteKey,
+        deleteArgs,
+        (args) => client.balanceAssignment.deleteBalanceAssignment(args),
     );
     if (wasLiveSuccess(deleteKey)) {
         retireCleanup(`balance assignment ${balanceAssignmentId}`);
@@ -2161,7 +1810,7 @@ async function tierBTimeOff() {
     const policy = await liveMutation(
         "POST /workspaces/{workspaceId}/time-off/policies",
         { workspaceId, ...policyBody },
-        () => withResponse(client.timeOffPolicies.create({ workspaceId, ...policyBody })),
+        (args) => client.timeOffPolicies.create(args),
     );
     if (!policy?.id) {
         for (const key of [
@@ -2208,30 +1857,24 @@ async function tierBTimeOff() {
     await liveMutation(
         "GET /workspaces/{workspaceId}/time-off/policies/{policyId}",
         { workspaceId, policyId },
-        () => withResponse(client.timeOffPolicies.get({ workspaceId, policyId })),
+        (args) => client.timeOffPolicies.get(args),
     );
     const policyUpdateBody = { ...policyBody, name: `${policyName}-updated` };
     await liveMutation(
         "PUT /workspaces/{workspaceId}/time-off/policies/{policyId}",
         { workspaceId, policyId, ...policyUpdateBody },
-        () =>
-            withResponse(
-                client.timeOffPolicies.update({ workspaceId, policyId, ...policyUpdateBody }),
-            ),
+        (args) => client.timeOffPolicies.update(args),
     );
     await liveMutation(
         "PATCH /workspaces/{workspaceId}/time-off/policies/{policyId}",
         { workspaceId, policyId, status: "ACTIVE" },
-        () =>
-            withResponse(
-                client.timeOffPolicies.updateStatus({ workspaceId, policyId, status: "ACTIVE" }),
-            ),
+        (args) => client.timeOffPolicies.updateStatus(args),
     );
 
     await liveMutation(
         "GET /workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
         { workspaceId, policyId },
-        () => withResponse(client.balances.listForPolicy({ workspaceId, policyId })),
+        (args) => client.balances.listForPolicy(args),
     );
     pushProbeDocumented("PATCH /workspaces/{workspaceId}/time-off/balance/policy/{policyId}");
 
@@ -2246,15 +1889,7 @@ async function tierBTimeOff() {
             note: requestNote,
             timeOffPeriod: { period: { start: "2099-06-01", days: 1 } },
         },
-        () =>
-            withResponse(
-                client.timeOff.submit({
-                    workspaceId,
-                    policyId,
-                    note: requestNote,
-                    timeOffPeriod: { period: { start: "2099-06-01", days: 1 } },
-                }),
-            ),
+        (args) => client.timeOff.submit(args),
     );
     const requestId = Array.isArray(request) ? request[0]?.id : request?.id;
     if (requestId) {
@@ -2264,7 +1899,7 @@ async function tierBTimeOff() {
         await liveMutation(
             "DELETE /workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
             { workspaceId, policyId, requestId },
-            () => withResponse(client.timeOff.withdraw({ workspaceId, policyId, requestId })),
+            (args) => client.timeOff.withdraw(args),
         );
         if (
             wasLiveSuccess(
@@ -2292,16 +1927,7 @@ async function tierBTimeOff() {
             note: requestForUserNote,
             timeOffPeriod: { period: { start: "2099-06-01", days: 1 } },
         },
-        () =>
-            withResponse(
-                client.timeOff.submitForUser({
-                    workspaceId,
-                    policyId,
-                    userId: testUserId,
-                    note: requestForUserNote,
-                    timeOffPeriod: { period: { start: "2099-06-01", days: 1 } },
-                }),
-            ),
+        (args) => client.timeOff.submitForUser(args),
     );
     const requestForUserId = Array.isArray(requestForUser)
         ? requestForUser[0]?.id
@@ -2338,7 +1964,7 @@ async function tierBTimeOff() {
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/time-off/policies/{policyId}",
         { workspaceId, policyId },
-        () => withResponse(client.timeOffPolicies.delete({ workspaceId, policyId })),
+        (args) => client.timeOffPolicies.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/time-off/policies/{policyId}")) {
         retireCleanup(`time-off policy ${policyId}`);
@@ -2414,17 +2040,7 @@ async function tierBScheduling() {
             end: SCHED_END,
             hoursPerDay: 1,
         },
-        () =>
-            withResponse(
-                client.scheduling.createRecurring({
-                    workspaceId,
-                    userId: testUserId,
-                    projectId: schedulingProjectId,
-                    start: FAR_FUTURE_DATE,
-                    end: SCHED_END,
-                    hoursPerDay: 1,
-                }),
-            ),
+        (args) => client.scheduling.createRecurring(args),
     );
     const assignmentId = Array.isArray(created) ? created[0]?.id : created?.id;
     if (!assignmentId) {
@@ -2456,36 +2072,18 @@ async function tierBScheduling() {
     await liveMutation(
         "PATCH /workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
         { workspaceId, assignmentId, start: FAR_FUTURE_DATE, end: SCHED_END, hoursPerDay: 2 },
-        () =>
-            withResponse(
-                client.scheduling.updateRecurring({
-                    workspaceId,
-                    assignmentId,
-                    start: FAR_FUTURE_DATE,
-                    end: SCHED_END,
-                    hoursPerDay: 2,
-                }),
-            ),
+        (args) => client.scheduling.updateRecurring(args),
     );
     await liveMutation(
         "PUT /workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
         { workspaceId, assignmentId, repeat: true, weeks: 1 },
-        () =>
-            withResponse(
-                client.scheduling.changeRecurringPeriod({
-                    workspaceId,
-                    assignmentId,
-                    repeat: true,
-                    weeks: 1,
-                }),
-            ),
+        (args) => client.scheduling.changeRecurringPeriod(args),
     );
     pushProbeDocumented("PUT /workspaces/{workspaceId}/scheduling/assignments/publish");
     const copied = await liveMutation(
         "POST /workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
         { workspaceId, assignmentId, userId: testUserId },
-        () =>
-            withResponse(client.scheduling.copy({ workspaceId, assignmentId, userId: testUserId })),
+        (args) => client.scheduling.copy(args),
     );
     const copiedId = Array.isArray(copied) ? copied[0]?.id : copied?.id;
     if (copiedId && copiedId !== assignmentId) {
@@ -2510,7 +2108,7 @@ async function tierBScheduling() {
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
         { workspaceId, assignmentId },
-        () => withResponse(client.scheduling.deleteRecurring({ workspaceId, assignmentId })),
+        (args) => client.scheduling.deleteRecurring(args),
     );
     if (
         wasLiveSuccess(
@@ -2574,21 +2172,7 @@ async function tierBSharedReports() {
                 summaryFilter: { groups: ["USER"] },
             },
         },
-        () =>
-            withResponse(
-                client.sharedReports.create({
-                    workspaceId,
-                    name: reportName,
-                    type: "SUMMARY",
-                    isPublic: false,
-                    filter: {
-                        exportType: "JSON_V1",
-                        dateRangeStart: FAR_FUTURE_DATE,
-                        dateRangeEnd: FAR_FUTURE_DATE_END,
-                        summaryFilter: { groups: ["USER"] },
-                    },
-                }),
-            ),
+        (args) => client.sharedReports.create(args),
     );
     if (!report?.id) {
         for (const key of familyKeys) pushDocumented(key);
@@ -2602,25 +2186,18 @@ async function tierBSharedReports() {
     await liveMutation(
         "GET /shared-reports/{sharedReportId}",
         { sharedReportId, exportType: "JSON_V1" },
-        () => withResponse(client.sharedReports.view({ sharedReportId, exportType: "JSON_V1" })),
+        (args) => client.sharedReports.view(args),
     );
 
     await liveMutation(
         "PUT /workspaces/{workspaceId}/shared-reports/{sharedReportId}",
         { workspaceId, sharedReportId, name: `${reportName}-updated` },
-        () =>
-            withResponse(
-                client.sharedReports.update({
-                    workspaceId,
-                    sharedReportId,
-                    name: `${reportName}-updated`,
-                }),
-            ),
+        (args) => client.sharedReports.update(args),
     );
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/shared-reports/{sharedReportId}",
         { workspaceId, sharedReportId },
-        () => withResponse(client.sharedReports.delete({ workspaceId, sharedReportId })),
+        (args) => client.sharedReports.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/shared-reports/{sharedReportId}")) {
         retireCleanup(`shared report ${sharedReportId}`);
@@ -2658,7 +2235,7 @@ async function tierBUserGroups() {
     const group = await liveMutation(
         "POST /workspaces/{workspaceId}/user-groups",
         { workspaceId, name: groupName },
-        () => withResponse(client.userGroups.create({ workspaceId, name: groupName })),
+        (args) => client.userGroups.create(args),
     );
     if (!group?.id) {
         for (const key of familyKeys) pushDocumented(key);
@@ -2672,32 +2249,23 @@ async function tierBUserGroups() {
     await liveMutation(
         "PUT /workspaces/{workspaceId}/user-groups/{groupId}",
         { workspaceId, groupId, name: `${groupName}-updated` },
-        () =>
-            withResponse(
-                client.userGroups.update({ workspaceId, groupId, name: `${groupName}-updated` }),
-            ),
+        (args) => client.userGroups.update(args),
     );
     await liveMutation(
         "POST /workspaces/{workspaceId}/user-groups/{groupId}/users",
         { workspaceId, groupId, userId: testUserId },
-        () =>
-            withResponse(
-                client.userGroups.addMembers({ workspaceId, groupId, userId: testUserId }),
-            ),
+        (args) => client.userGroups.addMembers(args),
     );
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
         { workspaceId, groupId, userId: testUserId },
-        () =>
-            withResponse(
-                client.userGroups.removeMember({ workspaceId, groupId, userId: testUserId }),
-            ),
+        (args) => client.userGroups.removeMember(args),
     );
 
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/user-groups/{groupId}",
         { workspaceId, groupId },
-        () => withResponse(client.userGroups.delete({ workspaceId, groupId })),
+        (args) => client.userGroups.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/user-groups/{groupId}")) {
         retireCleanup(`user group ${groupId}`);
@@ -2738,16 +2306,7 @@ async function tierBHolidays() {
             occursAnnually: false,
             everyoneIncludingNew: true,
         },
-        () =>
-            withResponse(
-                client.holidays.create({
-                    workspaceId,
-                    name: holidayName,
-                    datePeriod,
-                    occursAnnually: false,
-                    everyoneIncludingNew: true,
-                }),
-            ),
+        (args) => client.holidays.create(args),
     );
     if (!holiday?.id) {
         for (const key of familyKeys) pushDocumented(key);
@@ -2768,22 +2327,12 @@ async function tierBHolidays() {
             occursAnnually: false,
             everyoneIncludingNew: true,
         },
-        () =>
-            withResponse(
-                client.holidays.update({
-                    workspaceId,
-                    holidayId,
-                    name: updatedHolidayName,
-                    datePeriod,
-                    occursAnnually: false,
-                    everyoneIncludingNew: true,
-                }),
-            ),
+        (args) => client.holidays.update(args),
     );
     await liveMutation(
         "DELETE /workspaces/{workspaceId}/holidays/{holidayId}",
         { workspaceId, holidayId },
-        () => withResponse(client.holidays.delete({ workspaceId, holidayId })),
+        (args) => client.holidays.delete(args),
     );
     if (wasLiveSuccess("DELETE /workspaces/{workspaceId}/holidays/{holidayId}")) {
         retireCleanup(`holiday ${holidayId}`);
@@ -2873,15 +2422,7 @@ async function tierBUserRoles() {
                 customFieldId: userFieldId,
                 value: "clockify115-live-evidence-probe",
             },
-            () =>
-                withResponse(
-                    client.users.updateUserCustomFieldValue({
-                        workspaceId,
-                        userId: testUserId,
-                        customFieldId: userFieldId,
-                        value: "clockify115-live-evidence-probe",
-                    }),
-                ),
+            (args) => client.users.updateUserCustomFieldValue(args),
         );
         try {
             await withResponse(

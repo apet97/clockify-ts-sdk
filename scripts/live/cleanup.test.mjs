@@ -913,15 +913,15 @@ test("generator keeps ambiguous creates prefix-discoverable and demotes unsafe i
 
     assert.match(
         timeEntries,
-        /client\.timeEntries\.create\(\{[\s\S]{0,500}description: timeEntryDescription/,
+        /description: timeEntryDescription,[\s\S]{0,60}client\.timeEntries\.create\(args\)/,
     );
     assert.match(
         timeEntries,
-        /client\.timeEntries\.createForUser\(\{[\s\S]{0,500}description: userTimeEntryDescription/,
+        /description: userTimeEntryDescription,[\s\S]{0,60}client\.timeEntries\.createForUser\(args\)/,
     );
     assert.match(
         timeEntries,
-        /client\.timeEntries\.duplicate\(\{[\s\S]{0,300}timeEntryId: userEntry\.id/,
+        /timeEntryId: userEntry\.id[\s\S]{0,60}client\.timeEntries\.duplicate\(args\)/,
     );
     assert.match(
         timeEntries,
@@ -931,10 +931,10 @@ test("generator keeps ambiguous creates prefix-discoverable and demotes unsafe i
         timeEntries,
         /client\.timeEntries\.createForUser\(\{[\s\S]{0,500}description: runningTimeEntryDescription/,
     );
-    assert.match(timeOff, /client\.timeOff\.submit\(\{[\s\S]{0,300}note: requestNote/);
+    assert.match(timeOff, /note: requestNote,[\s\S]{0,120}client\.timeOff\.submit\(args\)/);
     assert.match(
         timeOff,
-        /client\.timeOff\.submitForUser\(\{[\s\S]{0,400}note: requestForUserNote/,
+        /note: requestForUserNote,[\s\S]{0,120}client\.timeOff\.submitForUser\(args\)/,
     );
     assert.match(webhooks, /await waitForWebhookVisibility\(webhookId\);/);
     assert.match(
