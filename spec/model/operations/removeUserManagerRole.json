@@ -26,6 +26,106 @@
             "quote": "Remove user's manager role"
           }
         ]
+      },
+      {
+        "id": "removeUserManagerRole.effect.answered.admin",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/57"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "removeUserManagerRole.effect.answered.team_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/58"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "removeUserManagerRole.effect.answered.project_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/59"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "removeUserManagerRole.effect.answered.member",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/60"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

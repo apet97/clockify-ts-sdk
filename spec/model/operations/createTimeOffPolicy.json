@@ -26,6 +26,106 @@
             "quote": "Create a time off policy"
           }
         ]
+      },
+      {
+        "id": "createTimeOffPolicy.effect.answered.team_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffPolicy.effect.answered.project_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffPolicy.effect.answered.member",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffPolicy.effect.answered.admin",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/3"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

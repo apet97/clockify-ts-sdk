@@ -26,6 +26,106 @@
             "quote": "Add user to a workspace"
           }
         ]
+      },
+      {
+        "id": "addUserToWorkspace.effect.answered.admin",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addUserToWorkspace.effect.answered.team_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/50"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addUserToWorkspace.effect.answered.project_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addUserToWorkspace.effect.answered.member",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/52"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

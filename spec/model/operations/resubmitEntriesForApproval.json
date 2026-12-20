@@ -35,6 +35,110 @@
         "label": "unknown",
         "evidence": [],
         "wanted": "Read the type and items before and after resubmitting a rejected approval."
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.answered.admin",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/171"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.answered.team_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/174"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.answered.project_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/179"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.answered.member",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/181"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

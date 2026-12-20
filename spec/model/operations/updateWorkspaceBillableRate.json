@@ -26,6 +26,110 @@
             "quote": "Update workspace billable rate"
           }
         ]
+      },
+      {
+        "id": "updateWorkspaceBillableRate.effect.answered.admin",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWorkspaceBillableRate.effect.answered.team_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWorkspaceBillableRate.effect.answered.project_manager",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/151"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateWorkspaceBillableRate.effect.answered.member",
+        "family": "effect",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "answered",
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/226"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

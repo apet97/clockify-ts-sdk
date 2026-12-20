@@ -475,12 +475,25 @@ export function effectStatement(subject,field) {
         "The recorded write's answer showed the submitted "+field+".";
 }
 
+// "answered" claims what the recorded write with this role key was answered with: its status, and the
+// error code when the answer has one. An operation whose rows show no echoed field still has this claim.
+export const answered=row=>({rule:"answered",status:row.status,
+    ...(Number.isInteger(row.response?.code)?{code:row.response.code}:{})});
+export function answeredStatement({status,code}) {
+    return "The recorded write was answered with status "+status+(code===undefined?"":" and code "+code)+".";
+}
+
 export function verifyMeasuredEffect(corpus,op,c) {
     const {rows,fail}=cited(corpus,c,"effects");
     if(rows.length!==1)fail("expected one write row");
     const [obs]=rows,{row}=obs;
     if(!op || row.operationId!==op.operationId)fail("row of another operation");
     if(!equal(contextOf(obs),c.context))fail("unverified context");
+    if(c.subject==="outcome") {
+        if(!equal(c.value,answered(row)))fail("disagrees with the cited row");
+        if(c.statement!==answeredStatement(c.value))fail("inconsistent statement");
+        return scanned(c,rows);
+    }
     const {rule,from,to}=c.value ?? {};
     const field=typeof from==="string" && from.startsWith("body.")?from.slice(5):undefined;
     if(rule!=="echo" || !field || field.includes(".") || to!==field)fail("unsupported effect value");
