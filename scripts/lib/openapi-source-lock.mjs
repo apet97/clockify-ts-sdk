@@ -51,6 +51,25 @@ function containsPlaceholder(value) {
     return PLACEHOLDER_MARKERS.some((marker) => lowered.includes(marker));
 }
 
+const isUsableText = (value) => isNonEmptyString(value) && !containsPlaceholder(value);
+
+/** A string field that must be present, real, and then match its own format. */
+function checkText(errors, field, value, matches, requirement) {
+    if (!isNonEmptyString(value)) errors.push(`${field}: must be a non-empty string`);
+    else if (containsPlaceholder(value)) errors.push(`${field}: placeholder value is not allowed`);
+    else if (!matches(value)) errors.push(`${field}: ${requirement}`);
+}
+
+function checkPath(errors, field, value) {
+    if (containsPlaceholder(value)) {
+        errors.push(`${field}: placeholder value is not allowed`);
+    } else if (!isRepoRelativeSafePath(value)) {
+        errors.push(
+            `${field}: must be a safe repository-relative path (no absolute path, no parent-directory traversal, no local filesystem path)`,
+        );
+    }
+}
+
 function isRepoRelativeSafePath(value) {
     if (!isNonEmptyString(value)) return false;
     if (/\s/.test(value)) return false;
@@ -80,41 +99,16 @@ export function validateOpenApiSourceLockShape(candidate) {
     }
 
     if ("repositoryUrl" in candidate) {
-        const value = candidate.repositoryUrl;
-        if (!isNonEmptyString(value)) {
-            errors.push("repositoryUrl: must be a non-empty string");
-        } else if (containsPlaceholder(value)) {
-            errors.push("repositoryUrl: placeholder value is not allowed");
-        } else if (ownerRepoFromUrl(value) === null) {
-            errors.push(
-                "repositoryUrl: must be an https://github.com/<owner>/<repo> URL, not a local path, non-HTTPS scheme, or non-GitHub host",
-            );
-        }
+        checkText(errors, "repositoryUrl", candidate.repositoryUrl, (value) => ownerRepoFromUrl(value) !== null,
+            "must be an https://github.com/<owner>/<repo> URL, not a local path, non-HTTPS scheme, or non-GitHub host");
     }
 
     if ("commit" in candidate) {
-        const value = candidate.commit;
-        if (!isNonEmptyString(value)) {
-            errors.push("commit: must be a non-empty string");
-        } else if (containsPlaceholder(value)) {
-            errors.push("commit: placeholder value is not allowed");
-        } else if (!FULL_COMMIT_SHA_RE.test(value)) {
-            errors.push(
-                "commit: must be a full 40-character lowercase hex commit SHA, never a branch name (main), a tag, or a short SHA",
-            );
-        }
+        checkText(errors, "commit", candidate.commit, (value) => FULL_COMMIT_SHA_RE.test(value),
+            "must be a full 40-character lowercase hex commit SHA, never a branch name (main), a tag, or a short SHA");
     }
 
-    if ("sourcePath" in candidate) {
-        const value = candidate.sourcePath;
-        if (containsPlaceholder(value)) {
-            errors.push("sourcePath: placeholder value is not allowed");
-        } else if (!isRepoRelativeSafePath(value)) {
-            errors.push(
-                "sourcePath: must be a safe repository-relative path (no absolute path, no parent-directory traversal, no local filesystem path)",
-            );
-        }
-    }
+    if ("sourcePath" in candidate) checkPath(errors, "sourcePath", candidate.sourcePath);
 
     if ("sourceBytes" in candidate) {
         const value = candidate.sourceBytes;
@@ -124,26 +118,11 @@ export function validateOpenApiSourceLockShape(candidate) {
     }
 
     if ("sourceSha256" in candidate) {
-        const value = candidate.sourceSha256;
-        if (!isNonEmptyString(value)) {
-            errors.push("sourceSha256: must be a non-empty string");
-        } else if (containsPlaceholder(value)) {
-            errors.push("sourceSha256: placeholder value is not allowed");
-        } else if (!HEX_SHA256_RE.test(value)) {
-            errors.push("sourceSha256: must be a 64-character lowercase hex SHA-256 digest");
-        }
+        checkText(errors, "sourceSha256", candidate.sourceSha256, (value) => HEX_SHA256_RE.test(value),
+            "must be a 64-character lowercase hex SHA-256 digest");
     }
 
-    if ("composerPath" in candidate) {
-        const value = candidate.composerPath;
-        if (containsPlaceholder(value)) {
-            errors.push("composerPath: placeholder value is not allowed");
-        } else if (!isRepoRelativeSafePath(value)) {
-            errors.push(
-                "composerPath: must be a safe repository-relative path (no absolute path, no parent-directory traversal, no local filesystem path)",
-            );
-        }
-    }
+    if ("composerPath" in candidate) checkPath(errors, "composerPath", candidate.composerPath);
 
     const hasComposerSha = "composerSha256" in candidate;
     const hasComposerVersion = "composerVersion" in candidate;
@@ -154,32 +133,18 @@ export function validateOpenApiSourceLockShape(candidate) {
         errors.push("composer: must supply exactly one of composerVersion or composerSha256");
     }
 
-    if (hasComposerSha) {
-        const value = candidate.composerSha256;
-        if (!isNonEmptyString(value) || containsPlaceholder(value) || !HEX_SHA256_RE.test(value)) {
-            errors.push("composerSha256: must be a 64-character lowercase hex SHA-256 digest");
-        }
+    if (hasComposerSha && !(isUsableText(candidate.composerSha256) && HEX_SHA256_RE.test(candidate.composerSha256))) {
+        errors.push("composerSha256: must be a 64-character lowercase hex SHA-256 digest");
     }
-
-    if (hasComposerVersion) {
-        const value = candidate.composerVersion;
-        if (!isNonEmptyString(value) || containsPlaceholder(value)) {
-            errors.push("composerVersion: must be a non-empty, non-placeholder string");
-        }
+    if (hasComposerVersion && !isUsableText(candidate.composerVersion)) {
+        errors.push("composerVersion: must be a non-empty, non-placeholder string");
     }
-
-    if ("approvedBy" in candidate) {
-        const value = candidate.approvedBy;
-        if (!isNonEmptyString(value) || containsPlaceholder(value)) {
-            errors.push("approvedBy: must be a non-empty, non-placeholder string");
-        }
+    if ("approvedBy" in candidate && !isUsableText(candidate.approvedBy)) {
+        errors.push("approvedBy: must be a non-empty, non-placeholder string");
     }
-
-    if ("approvedAt" in candidate) {
-        const value = candidate.approvedAt;
-        if (!isNonEmptyString(value) || containsPlaceholder(value) || Number.isNaN(Date.parse(value))) {
-            errors.push("approvedAt: must be a parseable ISO-8601 date-time string");
-        }
+    if ("approvedAt" in candidate &&
+        !(isUsableText(candidate.approvedAt) && !Number.isNaN(Date.parse(candidate.approvedAt)))) {
+        errors.push("approvedAt: must be a parseable ISO-8601 date-time string");
     }
 
     return errors;
