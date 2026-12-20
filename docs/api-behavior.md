@@ -117,9 +117,13 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   jitter. `createRequestPacer` from `@apet97/clockify115-sdk/rate-limit` spaces requests and halves the rate after a 429.
 - An ID that names no record is answered 400 with code 501 and `<Record> doesn't belong to Workspace` (project,
   client, tag, time entry, webhook, invoice; `Task doesn't belong to Project`), also for an update or delete and for an
-  entry naming an unknown `projectId`. The task list of an unknown project is 404 with code 501. Measured on 2026-12-19
-  with the owner's API key ([recording](../spec/evidence/recordings/unknown-ids.json)); a Member, Project manager or
-  Team manager asking for a private project of others gets 403 with code 501 instead.
+  entry naming an unknown `projectId`. Measured on 2026-12-19 with the owner's API key
+  ([recording](../spec/evidence/recordings/unknown-ids.json)); a Member, Project manager or
+  Team manager asking for a private project of others gets 403 with code 501 instead. A malformed ID (`not-an-id`, or
+  24 characters that are not hexadecimal) gets the same 400 and message for a single project, task, client, tag or
+  time entry (2026-12-20, [recording](../spec/evidence/recordings/malformed-ids.json)). The task list of an unknown
+  project answered either 400 `Project doesn't belong to Workspace` or 404 `PROJECT with ID '<id>' not found`, both
+  with code 501, varying between identical requests: map both to "not found".
 - The detailed report showed a new, changed or deleted entry on the first read, within 0.5 s, in nine of nine writes
   ([recording](../spec/evidence/recordings/unknown-ids.json), `reportLag`).
 - `X-Request-Id` is not echoed. `x-amz-cf-id` identifies a response.
@@ -152,7 +156,11 @@ cause `error-reply`.
 exactly `Too many requests!` or `Too many requests`. That match does not make a write a refusal. **Seen elsewhere** in a production probe on 2026-11-19, an API key sent 300
 creates in a Trial workspace. A complete list 15 s later contained all 130 accepted entries and none of the
 170 entries that received 429. The probe saw `{"code":429,"message":"Too many requests!"}`. Clockify documents
-the spelling without the exclamation mark for add-ons. The add-on response body remains unmeasured.
+the spelling without the exclamation mark for add-ons. The add-on response body remains unmeasured. That probe was not
+registered. On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 at all: 400 concurrent
+marked creates (about 63 a second, every one stored) and 600 concurrent reads (213 in one second) were all answered
+2xx (`scripts/live/rate-applied-probe.mjs`). So whether a write answered 429 was applied stays unknown for both token
+types, and no layer resends one.
 
 The SDK retries reads by default. It never sends a write again after an answer, a 429 included: a PUT or DELETE
 opt-in on the client or in its retry policy repeats only an operation with observed evidence

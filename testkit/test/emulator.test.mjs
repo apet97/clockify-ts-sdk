@@ -299,9 +299,18 @@ test("a seeded entry reads back with the recorded duration form", async () => {
     assert.deepEqual(durations, ["PT1H30M", "PT45S"]);
 });
 
-test("an API-key read of a missing entry still abstains", async () => {
+test("an owner's API-key read of a missing or malformed ID answers the measured 400, other roles abstain", async () => {
     const e = createClockifyEmulator();
-    assert.equal((await json(get(e, "/time-entries/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
+    const project = e.fixtures.projects.public.id;
+    for (const id of ["64b7f0c0000000000000dead", "not-an-id"]) {
+        for (const [path, message] of [["/time-entries/", "Time entry doesn't belong to Workspace"],
+            ["/projects/", "Project doesn't belong to Workspace"], ["/clients/", "Client doesn't belong to Workspace"],
+            ["/tags/", "Tag doesn't belong to Workspace"], ["/projects/" + project + "/tasks/", "Task doesn't belong to Project"]]) {
+            assert.deepEqual(await json(get(e, path + id), 400), { code: 501, message }, path);
+        }
+    }
+    const member = createClockifyEmulator({ role: "member" });
+    assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
 });
 
 test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {

@@ -1,0 +1,365 @@
+{
+ "description": "Answers to a GET of one project, task, client, tag or time entry by a malformed ID (a short word, and 24 non-hexadecimal characters) and by a well-formed 24-character hexadecimal ID that names no record, recorded on developer.clockify.me with one owner API key. The project created for the task reads was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T15:31:42.608Z",
+ "producer": "scripts/live/unknown-ids-malformed-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "rows": [
+  {
+   "case": "project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-malformed-mxw07gwm",
+     "isPublic": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "missing.project",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "malformed.0.project",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/not-an-id"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "malformed.1.project",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "missing.project-tasks",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/tasks"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "malformed.0.project-tasks",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/not-an-id/tasks"
+   },
+   "response": {
+    "code": 501,
+    "message": "PROJECT with ID 'not-an-id' not found"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "malformed.1.project-tasks",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "missing.task",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "malformed.0.task",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/not-an-id"
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "malformed.1.task",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "missing.client",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "malformed.0.client",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/not-an-id"
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "malformed.1.client",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "missing.tag",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "malformed.0.tag",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/not-an-id"
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "malformed.1.tag",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "missing.entry",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "malformed.0.entry",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/not-an-id"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "malformed.1.entry",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/zzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

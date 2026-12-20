@@ -8383,6 +8383,13 @@
       "calls": 16
     },
     {
+      "cassette": "spec/evidence/recordings/malformed-ids.json",
+      "sha256": "a2fa3ed95d30aaf16f96e6ef269c950fc10652d33ddaa20f6864796e15894243",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 21
+    },
+    {
       "cassette": "spec/evidence/recordings/unknown-ids.json",
       "sha256": "63f4a46a2983e24a85136e304a683e0f1166d48787a302b5a581d3362e363990",
       "feature": "outcomes",

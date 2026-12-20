@@ -136,6 +136,62 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/malformed-ids.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/malformed-ids.json#rows/17"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

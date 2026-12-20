@@ -53,7 +53,7 @@ export function verifyAuthored(model,transitions,op,c) {
     const {docs}=model;
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
-    if(c.label==="observed" && c.context.state?.missingId===true)return verifyMeasuredOutcome(model.corpus,op,c);
+    if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true))return verifyMeasuredOutcome(model.corpus,op,c);
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
         if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);

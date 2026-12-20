@@ -33,9 +33,20 @@ const maxRequests = 10_000;
 const maxId = Number.MAX_SAFE_INTEGER;
 const heldTables = { timeEntryId: "entries", expenseId: "expenses", clientId: "clients", tagId: "tags",
     projectId: "projects", taskId: "tasks", invoiceId: "invoices" };
+// Measured with the owner's API key: a well-formed or malformed ID that names no record answers 400, code 501,
+// "<Record> doesn't belong to Workspace" (spec/evidence/recordings/unknown-ids.json, malformed-ids.json).
+const absentNames = { timeEntryId: "Time entry", clientId: "Client", tagId: "Tag", projectId: "Project", invoiceId: "Invoice" };
 const heldReads = new Set(["timeEntries.get", "expenses.get", "clients.get", "tags.get", "projects.get", "tasks.get",
     "tasks.list", "customFields.listForProject", "scheduling.listOnProject", "invoices.get", "invoices.export",
     "invoicePayments.list"]);
+
+// The task list of an unknown project was answered this way four times in six, and 404 "PROJECT with ID '…' not found"
+// otherwise (malformed-ids.json, unknown-ids.json#rows/2); add-on tokens saw 400 (addon-scopes.json).
+function absentAnswer(missing) {
+    const message = missing[0] === "taskId" ? "Task doesn't belong to Project" :
+        (absentNames[missing[0]] ?? "Record") + " doesn't belong to Workspace";
+    return json(400, { code: 501, message }, {}, "observed");
+}
 
 class ConnectionClosed extends TypeError {
     code = "ECONNRESET";
@@ -406,8 +417,11 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const { http, status, reason, code } = prediction;
         const held = heldReads.has(route.action) ? Object.keys(route.params).filter(key => key !== "workspaceId") : [];
-        const absent = held.length > 0 && addon?.installation(token) &&
-            held.every(key => !state[heldTables[key]].some(row => row.id === route.params[key]));
+        // What the caller can see: a record created under a read-lag delay is not missing, only not visible yet.
+        const missing = held.filter(key => !seed[heldTables[key]].some(row => row.id === route.params[key]));
+        // An unknown task of a known project is measured too ("Task doesn't belong to Project").
+        const absent = held.length > 0 && (addon?.installation(token) || role === "owner") &&
+            (missing.length === held.length || (route.action === "tasks.get" && missing.join() === "taskId"));
         if (absent && held.some(key => removedIds.has(route.params[key]))) {
             return finish(unknown("No recording shows a read of a deleted record."), prediction);
         }
@@ -433,7 +447,7 @@ export function createClockifyEmulator(options = {}, addon) {
             if (typeof prepared === "string") return finish(unknown(prepared), prediction);
         }
         if (!budget.allow()) return finish(quota(), prediction);
-        if (absent) return finish(json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "observed"));
+        if (absent) return finish(absentAnswer(missing), prediction);
         if (status === "restricted") {
             return finish(json(http, { code, message: reason }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);

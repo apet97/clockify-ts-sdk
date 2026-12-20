@@ -83,7 +83,7 @@ function measuredUnits(data) {
     return data.rows.map(({case:name,method,path,status,request,response,entity})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
-        if(!matchesPath(path,request.path,operationId)) throw new Error("Invalid recorded request path");
+        if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
         return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
             ...(entity?{entity}:{})};
     });

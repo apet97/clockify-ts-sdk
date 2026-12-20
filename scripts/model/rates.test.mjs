@@ -25,7 +25,7 @@ test("the add-on message is documented but the API-key response and numeric fiel
         if(part!=="status")assert.equal(c.of,"rate."+token+".status");
         if(token==="addon" && ["message","cause"].includes(part))continue;
         assert.equal(c.label,"unknown");
-        assert.equal(c.evidence[0].date,"2026-11-19");
+        assert.equal(c.evidence[0].date,"2026-12-20");
         assert.ok(c.wanted);
     }
     checkRates(claims,docs);

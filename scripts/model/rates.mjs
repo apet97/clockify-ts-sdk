@@ -2,8 +2,10 @@ import {isDeepStrictEqual as equal} from "node:util";
 import {dereference,quotation} from "./sources.mjs";
 
 const pointer="/info/description";
-const report={kind:"report",source:"docs/api-behavior.md#write-outcomes",date:"2026-11-19",
-    detail:"An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."};
+const report={kind:"report",source:"docs/api-behavior.md#write-outcomes",date:"2026-12-20",
+    detail:"A production Trial API-key probe on 2026-11-19 reported 429 and no entries found after 15 seconds; it was not registered. "+
+        "On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 from 400 concurrent marked creates "+
+        "(about 63 a second, all stored) or 600 concurrent reads (213 in one second). No add-on observation."};
 const parts={
     status:"The HTTP status for exceeding the limit",
     cause:"The reason for the response",

@@ -5,12 +5,14 @@ import {observe,outcome,support} from "./outcomes.mjs";
 // Observed claims decided by rows of a measured recording (pool "measured")
 // other than the invoice scales:
 //   outcomes    one row answers an operation in a stated state, for example
-//               a well-formed ID that names no record.
+//               a well-formed ID that names no record, or a malformed ID.
 //   redelivery  Clockify's own delivery log for webhooks whose receiver
 //               refused every attempt.
 
 const MISSING_ID_STATEMENT="A well-formed ID that names no record was answered with this status and code.";
 const MISSING_ID_MESSAGE="A well-formed ID that names no record was answered with this message.";
+const MALFORMED_ID_STATEMENT="An ID that is not 24 hexadecimal characters was answered with this status and code.";
+const MALFORMED_ID_MESSAGE="An ID that is not 24 hexadecimal characters was answered with this message.";
 
 function cited(corpus,c,purpose) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
@@ -32,10 +34,11 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     const [obs]=rows;
     if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
     if(!equal(contextOf(obs),c.context))fail("unverified context");
+    const malformed=c.context.state?.malformedId===true;
     if(c.subject==="outcome") {
-        if(c.statement!==MISSING_ID_STATEMENT || !equal(c.value,outcome(obs.row)))fail("disagrees with the cited row");
+        if(c.statement!==(malformed?MALFORMED_ID_STATEMENT:MISSING_ID_STATEMENT) || !equal(c.value,outcome(obs.row)))fail("disagrees with the cited row");
     } else if(c.subject==="message") {
-        if(c.statement!==MISSING_ID_MESSAGE || !equal(c.value,{template:obs.row.response?.message}))fail("disagrees with the cited row");
+        if(c.statement!==(malformed?MALFORMED_ID_MESSAGE:MISSING_ID_MESSAGE) || !equal(c.value,{template:obs.row.response?.message}))fail("disagrees with the cited row");
     } else fail("unsupported measured subject");
     return scanned(c,rows);
 }

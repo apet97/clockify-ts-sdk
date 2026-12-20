@@ -329,8 +329,9 @@ test("an installation reads a never-stored entry or expense as the recorded 400,
         const removed = await call(local, path);
         assert.equal(removed.status, 501, base);
         assert.match((await removed.json()).message, /deleted/, base);
+        // The owner's own read of an ID that names no record answers the measured 400 too (unknown-ids.json).
         const plain = await local.fetch(local.backendUrl + root(local) + base + "/64b7f0c0000000000000dead");
-        assert.equal(plain.status, 501, base);
+        assert.equal(plain.status, 400, base);
     }
 });
 

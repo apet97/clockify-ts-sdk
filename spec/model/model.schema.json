@@ -84,6 +84,7 @@
               "invoiced",
               "kiosk",
               "locked",
+              "malformedId",
               "managed",
               "managedUser",
               "managerBillableEdit",
