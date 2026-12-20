@@ -372,16 +372,212 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createProject.measured-null.memberships:item.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.memberships[].hourlyRate",
+        "statement": "response.memberships[].hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.memberships[].hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.measured-null.memberships:item.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.memberships[].costRate",
+        "statement": "response.memberships[].costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.memberships[].costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.measured-null.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.measured-null.timeEstimate.resetOption",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeEstimate.resetOption",
+        "statement": "response.timeEstimate.resetOption was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeEstimate.resetOption",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.measured-null.budgetEstimate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.budgetEstimate",
+        "statement": "response.budgetEstimate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.budgetEstimate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.measured-null.estimateReset",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.estimateReset",
+        "statement": "response.estimateReset was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.estimateReset",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/6"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
       {
         "id": "createProject.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-projects.json#rows/0",
+              "spec/evidence/recordings/repeats-projects.json#rows/1",
+              "spec/evidence/recordings/repeats-projects.json#rows/2",
+              "spec/evidence/recordings/repeats-projects.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
       }
     ]
   }

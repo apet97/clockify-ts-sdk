@@ -2,73 +2,18 @@
 import type { ClaimContext, OperationBehavior, OperationName } from "../behavior.js";
 import { deepFreeze } from "../internal/deep-freeze.js";
 
-export const MODEL_SOURCES = /* @__PURE__ */ deepFreeze({ official: "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9", registry: "91813cfdaf75daab7782b17594d1004a6db823a37f0de7610d40f14e3119fd07" });
+export const MODEL_SOURCES = /* @__PURE__ */ deepFreeze({ official: "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9", registry: "95fe1336294e738824ba2d72347c96315ba03839872f96e660d8fdb7e66aa721" });
 
-const c0: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}};
-const c1: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}};
-const c2: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}};
-const c3: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}};
-const c4: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}};
-const c5: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"};
-const c6: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}};
-const c7: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}};
-const c8: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}};
-const c9: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}};
-const c10: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}};
-const c11: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}};
-const c12: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}};
-const c13: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}};
-const c14: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}};
-const c15: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}};
-const c16: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}};
-const c17: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}};
-const c18: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}};
-const c19: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}};
-const c20: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}};
-const c21: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}};
-const c22: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"};
-const c23: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}};
-const c24: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}};
-const c25: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}};
-const c26: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"visibility":"public","archived":false,"managed":true,"taskStatus":"ACTIVE"}};
-const c27: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"}};
-const c28: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}};
-const c29: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}};
-const c30: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}};
-const c31: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}};
-const c32: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}};
-const c33: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}};
-const c34: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}};
-const c35: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}};
-const c36: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"}};
-const c37: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}};
-const c38: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}};
-const c39: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}};
-const c40: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}};
-const c41: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}};
-const c42: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}};
-const c43: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}};
-const c44: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}};
-const c45: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}};
-const c46: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}};
-const c47: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceProjects":false,"canSeeTimeSheet":false}};
-const c48: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceProjects":false,"canSeeTimeSheet":false}};
-const c49: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTags":true}};
-const c50: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTags":true},"state":{"mode":"timer"}};
-const c51: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}};
-const c52: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}};
-const c53: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}};
-const c54: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}};
-const c55: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}};
-const c56: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}};
-const c57: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}};
-const c58: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}};
-const c59: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"start"}};
-const c60: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}};
-const c61: ClaimContext = {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}};
-const c62: ClaimContext = {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}};
-const c63: ClaimContext = {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}};
-const c64: ClaimContext = {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}};
+const c0: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"};
+const c1: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"};
+const c2: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}};
+const c3: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}};
+const c4: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}};
+const c5: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}};
+const c6: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"visibility":"public","archived":false,"managed":true,"taskStatus":"ACTIVE"}};
+const c7: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"}};
+const c8: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"}};
+const c9: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"start"}};
 
 /** One compact view per operation. Each item names its claim and label, not its evidence. */
 export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /* @__PURE__ */ deepFreeze<Record<OperationName, OperationBehavior>>({
@@ -129,7 +74,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getWorkspaceInfo.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspaceInfo.pageSize", label: "unknown" }],
         errors: [{ id: "getWorkspaceInfo.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspaceInfo.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspaceInfo.nullability", label: "unknown" }, { id: "getWorkspaceInfo.measured-null.memberships:item.costRate", label: "observed", subject: "nullable", field: "response.memberships[].costRate", value: {"field":"response.memberships[].costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.memberships:item.hourlyRate", label: "observed", subject: "nullable", field: "response.memberships[].hourlyRate", value: {"field":"response.memberships[].hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.lockTimeEntries", label: "observed", subject: "nullable", field: "response.workspaceSettings.lockTimeEntries", value: {"field":"response.workspaceSettings.lockTimeEntries","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.automaticLock", label: "observed", subject: "nullable", field: "response.workspaceSettings.automaticLock", value: {"field":"response.workspaceSettings.automaticLock","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.auditLogSettings.timeEntryStartedRecording", label: "observed", subject: "nullable", field: "response.workspaceSettings.auditLogSettings.timeEntryStartedRecording", value: {"field":"response.workspaceSettings.auditLogSettings.timeEntryStartedRecording","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.auditLogSettings.projectStartedRecording", label: "observed", subject: "nullable", field: "response.workspaceSettings.auditLogSettings.projectStartedRecording", value: {"field":"response.workspaceSettings.auditLogSettings.projectStartedRecording","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.auditLogSettings.clientStartedRecording", label: "observed", subject: "nullable", field: "response.workspaceSettings.auditLogSettings.clientStartedRecording", value: {"field":"response.workspaceSettings.auditLogSettings.clientStartedRecording","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.auditLogSettings.tagStartedRecording", label: "observed", subject: "nullable", field: "response.workspaceSettings.auditLogSettings.tagStartedRecording", value: {"field":"response.workspaceSettings.auditLogSettings.tagStartedRecording","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.auditLogSettings.expensesStartedRecording", label: "observed", subject: "nullable", field: "response.workspaceSettings.auditLogSettings.expensesStartedRecording", value: {"field":"response.workspaceSettings.auditLogSettings.expensesStartedRecording","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.kioskAuthType", label: "observed", subject: "nullable", field: "response.workspaceSettings.kioskAuthType", value: {"field":"response.workspaceSettings.kioskAuthType","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.breakSettings.defaultBreakEntities.projectId", label: "observed", subject: "nullable", field: "response.workspaceSettings.breakSettings.defaultBreakEntities.projectId", value: {"field":"response.workspaceSettings.breakSettings.defaultBreakEntities.projectId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.workspaceSettings.breakSettings.defaultBreakEntities.taskId", label: "observed", subject: "nullable", field: "response.workspaceSettings.breakSettings.defaultBreakEntities.taskId", value: {"field":"response.workspaceSettings.breakSettings.defaultBreakEntities.taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.subdomain.name", label: "observed", subject: "nullable", field: "response.subdomain.name", value: {"field":"response.subdomain.name","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceInfo.measured-null.cakeOrganizationId", label: "observed", subject: "nullable", field: "response.cakeOrganizationId", value: {"field":"response.cakeOrganizationId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspaceInfo.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "webhooks.listForAddon": {
@@ -147,8 +92,8 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getApprovalRequests.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getApprovalRequests.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getApprovalRequests.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getApprovalRequests.pageSize", label: "unknown" }],
-        errors: [{ id: "getApprovalRequests.errors", label: "unknown" }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.admin.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c0] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.admin.message", label: "observed", subject: "message", of: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.admin.outcome", value: {"template":"Access Denied"}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c0] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c1] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.team-manager.message", label: "observed", subject: "message", of: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c1] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c2] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.project-manager.message", label: "observed", subject: "message", of: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c2] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c3] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.member.message", label: "observed", subject: "message", of: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c3] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.owner.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c4] }, { id: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.owner.message", label: "observed", subject: "message", of: "getApprovalRequests.setting-timeApprovalEnabled-false-approvalSettings-approvalEnabled-false.owner.outcome", value: {"template":"Access Denied"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeApprovalEnabled":false,"approvalSettings.approvalEnabled":false}}, seen: [c4] }],
+        pageSize: [{ id: "getApprovalRequests.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
+        errors: [{ id: "getApprovalRequests.errors", label: "unknown" }],
         nullability: [{ id: "getApprovalRequests.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getApprovalRequests.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
@@ -160,7 +105,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "submitApprovalRequest.pageSize", label: "unknown" }],
         errors: [{ id: "submitApprovalRequest.errors", label: "unknown" }],
         nullability: [{ id: "submitApprovalRequest.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "submitApprovalRequest.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "submitApprovalRequest.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "approvals.resubmit": {
         operationId: "resubmitEntriesForApproval",
@@ -170,7 +115,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "resubmitEntriesForApproval.pageSize", label: "unknown" }],
         errors: [{ id: "resubmitEntriesForApproval.errors", label: "unknown" }],
         nullability: [{ id: "resubmitEntriesForApproval.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "resubmitEntriesForApproval.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "resubmitEntriesForApproval.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "approvals.submitForUser": {
         operationId: "submitApprovalRequestForUser",
@@ -180,7 +125,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "submitApprovalRequestForUser.pageSize", label: "unknown" }],
         errors: [{ id: "submitApprovalRequestForUser.errors", label: "unknown" }],
         nullability: [{ id: "submitApprovalRequestForUser.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "submitApprovalRequestForUser.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "submitApprovalRequestForUser.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "approvals.resubmitForUser": {
         operationId: "resubmitEntriesForApprovalForUser",
@@ -190,7 +135,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "resubmitEntriesForApprovalForUser.pageSize", label: "unknown" }],
         errors: [{ id: "resubmitEntriesForApprovalForUser.errors", label: "unknown" }],
         nullability: [{ id: "resubmitEntriesForApprovalForUser.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "resubmitEntriesForApprovalForUser.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "resubmitEntriesForApprovalForUser.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "approvals.submitForUserWithType": {
         operationId: "createApprovalForOtherWithType",
@@ -200,7 +145,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createApprovalForOtherWithType.pageSize", label: "unknown" }],
         errors: [{ id: "createApprovalForOtherWithType.errors", label: "unknown" }],
         nullability: [{ id: "createApprovalForOtherWithType.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createApprovalForOtherWithType.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createApprovalForOtherWithType.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "approvals.submitWithType": {
         operationId: "createApprrovalRequest_1",
@@ -210,7 +155,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createApprrovalRequest_1.pageSize", label: "unknown" }],
         errors: [{ id: "createApprrovalRequest_1.errors", label: "unknown" }],
         nullability: [{ id: "createApprrovalRequest_1.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createApprrovalRequest_1.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createApprrovalRequest_1.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "approvals.updateStatus": {
         operationId: "updateApprovalRequest",
@@ -220,7 +165,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateApprovalRequest.pageSize", label: "unknown" }],
         errors: [{ id: "updateApprovalRequest.errors", label: "unknown" }, { id: "debt.approval-authorization", label: "unknown" }],
         nullability: [{ id: "updateApprovalRequest.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateApprovalRequest.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateApprovalRequest.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":4006}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "auditLogReport.search": {
         operationId: "searchAuditLogs",
@@ -237,20 +182,20 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getWorkspacesWorkspaceIdClients.effect", label: "documented", value: {"kind":"read"} }, { id: "getWorkspacesWorkspaceIdClients.filter.archived.flag", label: "documented", subject: "filter", value: {"rule":"filter","option":"archived","field":"archived","match":"flag"} }, { id: "getWorkspacesWorkspaceIdClients.filter.name", label: "unknown", subject: "filter", field: "name" }],
         clears: [{ id: "getWorkspacesWorkspaceIdClients.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdClients.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspacesWorkspaceIdClients.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWorkspacesWorkspaceIdClients.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"defaultSize":50,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWorkspacesWorkspaceIdClients.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspacesWorkspaceIdClients.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspacesWorkspaceIdClients.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdClients.measured-null.:item.email", label: "observed", subject: "nullable", field: "response[].email", value: {"field":"response[].email","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdClients.measured-null.:item.ccEmails", label: "observed", subject: "nullable", field: "response[].ccEmails", value: {"field":"response[].ccEmails","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdClients.measured-null.:item.address", label: "observed", subject: "nullable", field: "response[].address", value: {"field":"response[].address","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdClients.measured-null.:item.note", label: "observed", subject: "nullable", field: "response[].note", value: {"field":"response[].note","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdClients.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "clients.create": {
         operationId: "postWorkspacesWorkspaceIdClients",
-        effect: [{ id: "postWorkspacesWorkspaceIdClients.effect", label: "documented", value: {"kind":"create"} }, { id: "postWorkspacesWorkspaceIdClients.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c5] }, { id: "postWorkspacesWorkspaceIdClients.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c5] }, { id: "postWorkspacesWorkspaceIdClients.default.archived", label: "unknown", subject: "default", field: "archived" }, { id: "postWorkspacesWorkspaceIdClients.echo.email", label: "unknown", subject: "echo", field: "email" }, { id: "postWorkspacesWorkspaceIdClients.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }],
+        effect: [{ id: "postWorkspacesWorkspaceIdClients.effect", label: "documented", value: {"kind":"create"} }, { id: "postWorkspacesWorkspaceIdClients.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c1] }, { id: "postWorkspacesWorkspaceIdClients.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c1] }, { id: "postWorkspacesWorkspaceIdClients.default.archived", label: "unknown", subject: "default", field: "archived" }, { id: "postWorkspacesWorkspaceIdClients.echo.email", label: "unknown", subject: "echo", field: "email" }, { id: "postWorkspacesWorkspaceIdClients.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }],
         clears: [{ id: "postWorkspacesWorkspaceIdClients.clears", label: "unknown" }],
         lag: [{ id: "postWorkspacesWorkspaceIdClients.lag", label: "unknown" }],
         pageSize: [{ id: "postWorkspacesWorkspaceIdClients.pageSize", label: "unknown" }],
-        errors: [{ id: "postWorkspacesWorkspaceIdClients.errors", label: "unknown" }, { id: "postWorkspacesWorkspaceIdClients.refusal.applied", label: "unknown", subject: "applied", of: "postWorkspacesWorkspaceIdClients.errors" }, { id: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c6] }, { id: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c6] }, { id: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c7] }, { id: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c7] }, { id: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c8] }, { id: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdClients.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c8] }],
-        nullability: [{ id: "postWorkspacesWorkspaceIdClients.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "postWorkspacesWorkspaceIdClients.repeatSafe", label: "unknown" }],
+        errors: [{ id: "postWorkspacesWorkspaceIdClients.errors", label: "unknown" }, { id: "postWorkspacesWorkspaceIdClients.refusal.applied", label: "unknown", subject: "applied", of: "postWorkspacesWorkspaceIdClients.errors" }],
+        nullability: [{ id: "postWorkspacesWorkspaceIdClients.nullability", label: "unknown" }, { id: "postWorkspacesWorkspaceIdClients.measured-null.email", label: "observed", subject: "nullable", field: "response.email", value: {"field":"response.email","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdClients.measured-null.ccEmails", label: "observed", subject: "nullable", field: "response.ccEmails", value: {"field":"response.ccEmails","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdClients.measured-null.address", label: "observed", subject: "nullable", field: "response.address", value: {"field":"response.address","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdClients.measured-null.note", label: "observed", subject: "nullable", field: "response.note", value: {"field":"response.note","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "postWorkspacesWorkspaceIdClients.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "clients.get": {
         operationId: "getWorkspacesWorkspaceIdClientsClientId",
@@ -258,8 +203,8 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "getWorkspacesWorkspaceIdClientsClientId.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdClientsClientId.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspacesWorkspaceIdClientsClientId.pageSize", label: "unknown" }],
-        errors: [{ id: "getWorkspacesWorkspaceIdClientsClientId.errors", label: "unknown" }, { id: "getWorkspacesWorkspaceIdClientsClientId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getWorkspacesWorkspaceIdClientsClientId.missing-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdClientsClientId.missing-id.outcome", value: {"template":"Client doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getWorkspacesWorkspaceIdClientsClientId.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }, { id: "getWorkspacesWorkspaceIdClientsClientId.malformed-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdClientsClientId.malformed-id.outcome", value: {"template":"Client doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }],
-        nullability: [{ id: "getWorkspacesWorkspaceIdClientsClientId.nullability", label: "unknown" }],
+        errors: [{ id: "getWorkspacesWorkspaceIdClientsClientId.errors", label: "unknown" }, { id: "getWorkspacesWorkspaceIdClientsClientId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getWorkspacesWorkspaceIdClientsClientId.missing-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdClientsClientId.missing-id.outcome", value: {"template":"Client doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getWorkspacesWorkspaceIdClientsClientId.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }, { id: "getWorkspacesWorkspaceIdClientsClientId.malformed-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdClientsClientId.malformed-id.outcome", value: {"template":"Client doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }],
+        nullability: [{ id: "getWorkspacesWorkspaceIdClientsClientId.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdClientsClientId.measured-null.email", label: "observed", subject: "nullable", field: "response.email", value: {"field":"response.email","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdClientsClientId.measured-null.ccEmails", label: "observed", subject: "nullable", field: "response.ccEmails", value: {"field":"response.ccEmails","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdClientsClientId.measured-null.address", label: "observed", subject: "nullable", field: "response.address", value: {"field":"response.address","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdClientsClientId.measured-null.note", label: "observed", subject: "nullable", field: "response.note", value: {"field":"response.note","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdClientsClientId.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "clients.update": {
@@ -268,9 +213,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "putWorkspacesWorkspaceIdClientsClientId.clears", label: "unknown" }],
         lag: [{ id: "putWorkspacesWorkspaceIdClientsClientId.lag", label: "unknown" }],
         pageSize: [{ id: "putWorkspacesWorkspaceIdClientsClientId.pageSize", label: "unknown" }],
-        errors: [{ id: "putWorkspacesWorkspaceIdClientsClientId.errors", label: "unknown" }, { id: "putWorkspacesWorkspaceIdClientsClientId.omitted-name.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c11] }, { id: "putWorkspacesWorkspaceIdClientsClientId.omitted-name.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdClientsClientId.omitted-name.outcome", value: {"template":"Client name is required"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c11] }],
-        nullability: [{ id: "putWorkspacesWorkspaceIdClientsClientId.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "putWorkspacesWorkspaceIdClientsClientId.repeatSafe", label: "unknown" }],
+        errors: [{ id: "putWorkspacesWorkspaceIdClientsClientId.errors", label: "unknown" }, { id: "putWorkspacesWorkspaceIdClientsClientId.omitted-name.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c5] }, { id: "putWorkspacesWorkspaceIdClientsClientId.omitted-name.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdClientsClientId.omitted-name.outcome", value: {"template":"Client name is required"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c5] }],
+        nullability: [{ id: "putWorkspacesWorkspaceIdClientsClientId.nullability", label: "unknown" }, { id: "putWorkspacesWorkspaceIdClientsClientId.measured-null.email", label: "observed", subject: "nullable", field: "response.email", value: {"field":"response.email","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "putWorkspacesWorkspaceIdClientsClientId.measured-null.ccEmails", label: "observed", subject: "nullable", field: "response.ccEmails", value: {"field":"response.ccEmails","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "putWorkspacesWorkspaceIdClientsClientId.measured-null.address", label: "observed", subject: "nullable", field: "response.address", value: {"field":"response.address","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "putWorkspacesWorkspaceIdClientsClientId.measured-null.note", label: "observed", subject: "nullable", field: "response.note", value: {"field":"response.note","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "putWorkspacesWorkspaceIdClientsClientId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "clients.delete": {
         operationId: "deleteWorkspacesWorkspaceIdClientsClientId",
@@ -280,7 +225,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteWorkspacesWorkspaceIdClientsClientId.pageSize", label: "unknown" }],
         errors: [{ id: "deleteWorkspacesWorkspaceIdClientsClientId.errors", label: "unknown" }],
         nullability: [{ id: "deleteWorkspacesWorkspaceIdClientsClientId.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdClientsClientId.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdClientsClientId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "workspaces.updateCostRate": {
         operationId: "updateWorkspaceCostRate",
@@ -290,7 +235,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateWorkspaceCostRate.pageSize", label: "unknown" }],
         errors: [{ id: "updateWorkspaceCostRate.errors", label: "unknown" }],
         nullability: [{ id: "updateWorkspaceCostRate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateWorkspaceCostRate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateWorkspaceCostRate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "customFields.listForWorkspace": {
         operationId: "listWorkspaceCustomFields",
@@ -299,7 +244,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "listWorkspaceCustomFields.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "listWorkspaceCustomFields.pageSize", label: "unknown" }],
         errors: [{ id: "listWorkspaceCustomFields.errors", label: "unknown" }],
-        nullability: [{ id: "listWorkspaceCustomFields.nullability", label: "unknown" }],
+        nullability: [{ id: "listWorkspaceCustomFields.nullability", label: "unknown" }, { id: "listWorkspaceCustomFields.measured-null.:item.description", label: "observed", subject: "nullable", field: "response[].description", value: {"field":"response[].description","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "listWorkspaceCustomFields.measured-null.:item.workspaceDefaultValue", label: "observed", subject: "nullable", field: "response[].workspaceDefaultValue", value: {"field":"response[].workspaceDefaultValue","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "listWorkspaceCustomFields.measured-null.:item.placeholder", label: "observed", subject: "nullable", field: "response[].placeholder", value: {"field":"response[].placeholder","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "listWorkspaceCustomFields.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "customFields.createForWorkspace": {
@@ -310,7 +255,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createWorkspaceCustomField.pageSize", label: "unknown" }],
         errors: [{ id: "createWorkspaceCustomField.errors", label: "unknown" }],
         nullability: [{ id: "createWorkspaceCustomField.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createWorkspaceCustomField.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createWorkspaceCustomField.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "customFields.updateForWorkspace": {
         operationId: "updateWorkspaceCustomField",
@@ -320,7 +265,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateWorkspaceCustomField.pageSize", label: "unknown" }],
         errors: [{ id: "updateWorkspaceCustomField.errors", label: "unknown" }],
         nullability: [{ id: "updateWorkspaceCustomField.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateWorkspaceCustomField.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateWorkspaceCustomField.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "customFields.deleteForWorkspace": {
         operationId: "deleteWorkspaceCustomField",
@@ -330,14 +275,14 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteWorkspaceCustomField.pageSize", label: "unknown" }],
         errors: [{ id: "deleteWorkspaceCustomField.errors", label: "unknown" }],
         nullability: [{ id: "deleteWorkspaceCustomField.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteWorkspaceCustomField.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteWorkspaceCustomField.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "entityChangesExperimental.listCreated": {
         operationId: "getCreatedEntityInfo",
         effect: [{ id: "getCreatedEntityInfo.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getCreatedEntityInfo.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getCreatedEntityInfo.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getCreatedEntityInfo.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getCreatedEntityInfo.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"limit","firstPage":1,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getCreatedEntityInfo.errors", label: "unknown" }],
         nullability: [{ id: "getCreatedEntityInfo.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getCreatedEntityInfo.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -347,7 +292,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getDeletedEntityInfo.effect", label: "documented", value: {"kind":"read"} }, { id: "debt.deleted-entries", label: "unknown" }],
         clears: [{ id: "getDeletedEntityInfo.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getDeletedEntityInfo.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getDeletedEntityInfo.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getDeletedEntityInfo.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"limit","largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getDeletedEntityInfo.errors", label: "unknown" }],
         nullability: [{ id: "getDeletedEntityInfo.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getDeletedEntityInfo.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -357,7 +302,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getUpdatedEntityInfo.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getUpdatedEntityInfo.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getUpdatedEntityInfo.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getUpdatedEntityInfo.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getUpdatedEntityInfo.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"limit","largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getUpdatedEntityInfo.errors", label: "unknown" }, { id: "debt.approval-changes", label: "unknown" }],
         nullability: [{ id: "getUpdatedEntityInfo.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getUpdatedEntityInfo.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -367,9 +312,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getWorkspaceExpenses.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getWorkspaceExpenses.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspaceExpenses.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspaceExpenses.pageSize", label: "unknown" }],
-        errors: [{ id: "getWorkspaceExpenses.errors", label: "unknown" }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.owner.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c12] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.owner.message", label: "observed", subject: "message", of: "getWorkspaceExpenses.setting-expensesEnabled-false.owner.outcome", value: {"template":"Access Denied"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c12] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.admin.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c13] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.admin.message", label: "observed", subject: "message", of: "getWorkspaceExpenses.setting-expensesEnabled-false.admin.outcome", value: {"template":"Access Denied"}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c13] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c14] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.project-manager.message", label: "observed", subject: "message", of: "getWorkspaceExpenses.setting-expensesEnabled-false.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c14] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c15] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.team-manager.message", label: "observed", subject: "message", of: "getWorkspaceExpenses.setting-expensesEnabled-false.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c15] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c16] }, { id: "getWorkspaceExpenses.setting-expensesEnabled-false.member.message", label: "observed", subject: "message", of: "getWorkspaceExpenses.setting-expensesEnabled-false.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"expensesEnabled":false}}, seen: [c16] }],
-        nullability: [{ id: "getWorkspaceExpenses.nullability", label: "unknown" }],
+        pageSize: [{ id: "getWorkspaceExpenses.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
+        errors: [{ id: "getWorkspaceExpenses.errors", label: "unknown" }],
+        nullability: [{ id: "getWorkspaceExpenses.nullability", label: "unknown" }, { id: "getWorkspaceExpenses.measured-null.expenses.expenses:item.fileId", label: "observed", subject: "nullable", field: "response.expenses.expenses[].fileId", value: {"field":"response.expenses.expenses[].fileId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceExpenses.measured-null.expenses.expenses:item.fileName", label: "observed", subject: "nullable", field: "response.expenses.expenses[].fileName", value: {"field":"response.expenses.expenses[].fileName","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceExpenses.measured-null.expenses.expenses:item.task", label: "observed", subject: "nullable", field: "response.expenses.expenses[].task", value: {"field":"response.expenses.expenses[].task","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspaceExpenses.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "expenses.create": {
@@ -380,14 +325,14 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createExpense.pageSize", label: "unknown" }],
         errors: [{ id: "createExpense.errors", label: "unknown" }],
         nullability: [{ id: "createExpense.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createExpense.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createExpense.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenseCategories.list": {
         operationId: "getExpenseCategories",
         effect: [{ id: "getExpenseCategories.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getExpenseCategories.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getExpenseCategories.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getExpenseCategories.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getExpenseCategories.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"defaultSize":50,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getExpenseCategories.errors", label: "unknown" }],
         nullability: [{ id: "getExpenseCategories.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getExpenseCategories.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -400,7 +345,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "addExpenseCategory.pageSize", label: "unknown" }],
         errors: [{ id: "addExpenseCategory.errors", label: "unknown" }],
         nullability: [{ id: "addExpenseCategory.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "addExpenseCategory.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "addExpenseCategory.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenseCategories.update": {
         operationId: "updateExpenseCategory",
@@ -410,7 +355,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateExpenseCategory.pageSize", label: "unknown" }],
         errors: [{ id: "updateExpenseCategory.errors", label: "unknown" }],
         nullability: [{ id: "updateExpenseCategory.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateExpenseCategory.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateExpenseCategory.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenseCategories.delete": {
         operationId: "deleteExpenseCategory",
@@ -420,7 +365,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteExpenseCategory.pageSize", label: "unknown" }],
         errors: [{ id: "deleteExpenseCategory.errors", label: "unknown" }],
         nullability: [{ id: "deleteExpenseCategory.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteExpenseCategory.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteExpenseCategory.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenseCategories.archive": {
         operationId: "archiveExpenseCategory",
@@ -430,7 +375,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "archiveExpenseCategory.pageSize", label: "unknown" }],
         errors: [{ id: "archiveExpenseCategory.errors", label: "unknown" }],
         nullability: [{ id: "archiveExpenseCategory.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "archiveExpenseCategory.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "archiveExpenseCategory.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenses.get": {
         operationId: "getExpenseById",
@@ -439,7 +384,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getExpenseById.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getExpenseById.pageSize", label: "unknown" }],
         errors: [{ id: "getExpenseById.errors", label: "unknown" }],
-        nullability: [{ id: "getExpenseById.nullability", label: "unknown" }],
+        nullability: [{ id: "getExpenseById.nullability", label: "unknown" }, { id: "getExpenseById.measured-null.fileId", label: "observed", subject: "nullable", field: "response.fileId", value: {"field":"response.fileId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getExpenseById.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "expenses.update": {
@@ -450,7 +395,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateExpense.pageSize", label: "unknown" }],
         errors: [{ id: "updateExpense.errors", label: "unknown" }],
         nullability: [{ id: "updateExpense.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateExpense.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateExpense.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenses.delete": {
         operationId: "deleteExpense",
@@ -460,7 +405,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteExpense.pageSize", label: "unknown" }],
         errors: [{ id: "deleteExpense.errors", label: "unknown" }],
         nullability: [{ id: "deleteExpense.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteExpense.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteExpense.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":404,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenses.downloadReceipt": {
         operationId: "downloadExpenseReceipt",
@@ -479,7 +424,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getWorkspaceHolidays.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspaceHolidays.pageSize", label: "unknown" }],
         errors: [{ id: "getWorkspaceHolidays.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspaceHolidays.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspaceHolidays.nullability", label: "unknown" }, { id: "getWorkspaceHolidays.measured-null.:item.projectId", label: "observed", subject: "nullable", field: "response[].projectId", value: {"field":"response[].projectId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceHolidays.measured-null.:item.taskId", label: "observed", subject: "nullable", field: "response[].taskId", value: {"field":"response[].taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspaceHolidays.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "holidays.create": {
@@ -490,7 +435,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createHoliday.pageSize", label: "unknown" }],
         errors: [{ id: "createHoliday.errors", label: "unknown" }],
         nullability: [{ id: "createHoliday.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createHoliday.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createHoliday.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "holidays.listInPeriod": {
         operationId: "getWorkspaceHolidaysInPeriod",
@@ -499,7 +444,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getWorkspaceHolidaysInPeriod.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspaceHolidaysInPeriod.pageSize", label: "unknown" }],
         errors: [{ id: "getWorkspaceHolidaysInPeriod.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspaceHolidaysInPeriod.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspaceHolidaysInPeriod.nullability", label: "unknown" }, { id: "getWorkspaceHolidaysInPeriod.measured-null.:item.projectId", label: "observed", subject: "nullable", field: "response[].projectId", value: {"field":"response[].projectId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceHolidaysInPeriod.measured-null.:item.taskId", label: "observed", subject: "nullable", field: "response[].taskId", value: {"field":"response[].taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspaceHolidaysInPeriod.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "holidays.update": {
@@ -510,7 +455,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateHoliday.pageSize", label: "unknown" }],
         errors: [{ id: "updateHoliday.errors", label: "unknown" }],
         nullability: [{ id: "updateHoliday.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateHoliday.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateHoliday.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "holidays.delete": {
         operationId: "deleteHoliday",
@@ -520,7 +465,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteHoliday.pageSize", label: "unknown" }],
         errors: [{ id: "deleteHoliday.errors", label: "unknown" }],
         nullability: [{ id: "deleteHoliday.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteHoliday.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteHoliday.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":404,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "workspaces.updateBillableRate": {
         operationId: "updateWorkspaceBillableRate",
@@ -530,16 +475,16 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateWorkspaceBillableRate.pageSize", label: "unknown" }],
         errors: [{ id: "updateWorkspaceBillableRate.errors", label: "unknown" }],
         nullability: [{ id: "updateWorkspaceBillableRate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateWorkspaceBillableRate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateWorkspaceBillableRate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoices.list": {
         operationId: "getWorkspaceInvoices",
         effect: [{ id: "getWorkspaceInvoices.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getWorkspaceInvoices.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspaceInvoices.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspaceInvoices.pageSize", label: "unknown" }],
-        errors: [{ id: "getWorkspaceInvoices.errors", label: "unknown" }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.owner.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c17] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.owner.message", label: "observed", subject: "message", of: "getWorkspaceInvoices.setting-invoicingEnabled-false.owner.outcome", value: {"template":"Access Denied"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c17] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c18] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.team-manager.message", label: "observed", subject: "message", of: "getWorkspaceInvoices.setting-invoicingEnabled-false.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c18] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c19] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.member.message", label: "observed", subject: "message", of: "getWorkspaceInvoices.setting-invoicingEnabled-false.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c19] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c20] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.project-manager.message", label: "observed", subject: "message", of: "getWorkspaceInvoices.setting-invoicingEnabled-false.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c20] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.admin.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c21] }, { id: "getWorkspaceInvoices.setting-invoicingEnabled-false.admin.message", label: "observed", subject: "message", of: "getWorkspaceInvoices.setting-invoicingEnabled-false.admin.outcome", value: {"template":"Access Denied"}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"invoicingEnabled":false}}, seen: [c21] }],
-        nullability: [{ id: "getWorkspaceInvoices.nullability", label: "unknown" }],
+        pageSize: [{ id: "getWorkspaceInvoices.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
+        errors: [{ id: "getWorkspaceInvoices.errors", label: "unknown" }],
+        nullability: [{ id: "getWorkspaceInvoices.nullability", label: "unknown" }, { id: "getWorkspaceInvoices.measured-null.invoices:item.paid", label: "observed", subject: "nullable", field: "response.invoices[].paid", value: {"field":"response.invoices[].paid","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspaceInvoices.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "invoices.create": {
@@ -550,17 +495,17 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "addInvoice.pageSize", label: "unknown" }],
         errors: [{ id: "addInvoice.errors", label: "unknown" }],
         nullability: [{ id: "addInvoice.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "addInvoice.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "addInvoice.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoices.filter": {
         operationId: "filterInvoices",
         effect: [{ id: "filterInvoices.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "filterInvoices.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "filterInvoices.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "filterInvoices.pageSize", label: "unknown" }],
+        pageSize: [{ id: "filterInvoices.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"pageSize","firstPage":1,"largestAccepted":5001,"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "filterInvoices.errors", label: "unknown" }],
         nullability: [{ id: "filterInvoices.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "filterInvoices.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "filterInvoices.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoiceSettings.get": {
         operationId: "getInvoiceSettings",
@@ -580,7 +525,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateInvoiceSettings.pageSize", label: "unknown" }],
         errors: [{ id: "updateInvoiceSettings.errors", label: "unknown" }],
         nullability: [{ id: "updateInvoiceSettings.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateInvoiceSettings.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateInvoiceSettings.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoices.get": {
         operationId: "getInvoiceById",
@@ -588,19 +533,19 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "getInvoiceById.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getInvoiceById.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getInvoiceById.pageSize", label: "unknown" }],
-        errors: [{ id: "getInvoiceById.errors", label: "unknown" }, { id: "getInvoiceById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getInvoiceById.missing-id.message", label: "observed", subject: "message", of: "getInvoiceById.missing-id.outcome", value: {"template":"Invoice doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }],
-        nullability: [{ id: "getInvoiceById.nullability", label: "unknown" }],
+        errors: [{ id: "getInvoiceById.errors", label: "unknown" }, { id: "getInvoiceById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getInvoiceById.missing-id.message", label: "observed", subject: "message", of: "getInvoiceById.missing-id.outcome", value: {"template":"Invoice doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }],
+        nullability: [{ id: "getInvoiceById.nullability", label: "unknown" }, { id: "getInvoiceById.measured-null.paid", label: "observed", subject: "nullable", field: "response.paid", value: {"field":"response.paid","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getInvoiceById.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "invoices.update": {
         operationId: "updateInvoice",
-        effect: [{ id: "updateInvoice.effect", label: "documented", value: {"kind":"update"} }, { id: "updateInvoice.scale.tax", label: "observed", subject: "scale", field: "tax", value: {"rule":"scale","field":"tax","base":"percent","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c22] }, { id: "updateInvoice.scale.tax2", label: "observed", subject: "scale", field: "tax2", value: {"rule":"scale","field":"tax2","base":"percent","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c22] }, { id: "updateInvoice.scale.discount", label: "observed", subject: "scale", field: "discount", value: {"rule":"scale","field":"discount","base":"percent","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c22] }, { id: "updateInvoice.scale.discountPercent", label: "observed", subject: "scale", field: "discountPercent", value: {"rule":"scale","field":"discountPercent","base":"percent","factor":1}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c22] }],
+        effect: [{ id: "updateInvoice.effect", label: "documented", value: {"kind":"update"} }, { id: "updateInvoice.scale.tax", label: "observed", subject: "scale", field: "tax", value: {"rule":"scale","field":"tax","base":"percent","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "updateInvoice.scale.tax2", label: "observed", subject: "scale", field: "tax2", value: {"rule":"scale","field":"tax2","base":"percent","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "updateInvoice.scale.discount", label: "observed", subject: "scale", field: "discount", value: {"rule":"scale","field":"discount","base":"percent","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "updateInvoice.scale.discountPercent", label: "observed", subject: "scale", field: "discountPercent", value: {"rule":"scale","field":"discountPercent","base":"percent","factor":1}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         clears: [{ id: "updateInvoice.clears", label: "unknown" }],
         lag: [{ id: "updateInvoice.lag", label: "unknown" }],
         pageSize: [{ id: "updateInvoice.pageSize", label: "unknown" }],
         errors: [{ id: "updateInvoice.errors", label: "unknown" }],
         nullability: [{ id: "updateInvoice.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateInvoice.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateInvoice.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoices.delete": {
         operationId: "deleteInvoice",
@@ -610,7 +555,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteInvoice.pageSize", label: "unknown" }],
         errors: [{ id: "deleteInvoice.errors", label: "unknown" }],
         nullability: [{ id: "deleteInvoice.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteInvoice.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteInvoice.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoices.duplicate": {
         operationId: "duplicateInvoice",
@@ -620,7 +565,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "duplicateInvoice.pageSize", label: "unknown" }],
         errors: [{ id: "duplicateInvoice.errors", label: "unknown" }],
         nullability: [{ id: "duplicateInvoice.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "duplicateInvoice.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "duplicateInvoice.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoices.export": {
         operationId: "exportInvoice",
@@ -634,13 +579,13 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
     },
     "invoiceItems.create": {
         operationId: "addInvoiceItem",
-        effect: [{ id: "addInvoiceItem.effect", label: "documented", value: {"kind":"create"} }, { id: "addInvoiceItem.scale.quantity", label: "observed", subject: "scale", field: "quantity", value: {"rule":"scale","field":"quantity","base":"hours","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c22] }, { id: "addInvoiceItem.scale.unitPrice", label: "observed", subject: "scale", field: "unitPrice", value: {"rule":"scale","field":"unitPrice","base":"rate","factor":1}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c22] }],
+        effect: [{ id: "addInvoiceItem.effect", label: "documented", value: {"kind":"create"} }, { id: "addInvoiceItem.scale.quantity", label: "observed", subject: "scale", field: "quantity", value: {"rule":"scale","field":"quantity","base":"hours","factor":100}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "addInvoiceItem.scale.unitPrice", label: "observed", subject: "scale", field: "unitPrice", value: {"rule":"scale","field":"unitPrice","base":"rate","factor":1}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         clears: [{ id: "addInvoiceItem.clears", label: "unknown" }],
         lag: [{ id: "addInvoiceItem.lag", label: "unknown" }],
         pageSize: [{ id: "addInvoiceItem.pageSize", label: "unknown" }],
         errors: [{ id: "addInvoiceItem.errors", label: "unknown" }],
         nullability: [{ id: "addInvoiceItem.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "addInvoiceItem.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "addInvoiceItem.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoiceItems.import": {
         operationId: "importInvoiceItems",
@@ -650,7 +595,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "importInvoiceItems.pageSize", label: "unknown" }],
         errors: [{ id: "importInvoiceItems.errors", label: "unknown" }],
         nullability: [{ id: "importInvoiceItems.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "importInvoiceItems.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "importInvoiceItems.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoiceItems.delete": {
         operationId: "deleteInvoiceItem",
@@ -660,14 +605,14 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteInvoiceItem.pageSize", label: "unknown" }],
         errors: [{ id: "deleteInvoiceItem.errors", label: "unknown" }],
         nullability: [{ id: "deleteInvoiceItem.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteInvoiceItem.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteInvoiceItem.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoicePayments.list": {
         operationId: "getInvoicePayments",
         effect: [{ id: "getInvoicePayments.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getInvoicePayments.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getInvoicePayments.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getInvoicePayments.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getInvoicePayments.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getInvoicePayments.errors", label: "unknown" }],
         nullability: [{ id: "getInvoicePayments.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getInvoicePayments.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -680,7 +625,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "addInvoicePayment.pageSize", label: "unknown" }],
         errors: [{ id: "addInvoicePayment.errors", label: "unknown" }],
         nullability: [{ id: "addInvoicePayment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "addInvoicePayment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "addInvoicePayment.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoicePayments.delete": {
         operationId: "deleteInvoicePayment",
@@ -690,7 +635,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteInvoicePayment.pageSize", label: "unknown" }],
         errors: [{ id: "deleteInvoicePayment.errors", label: "unknown" }],
         nullability: [{ id: "deleteInvoicePayment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteInvoicePayment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteInvoicePayment.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "invoices.updateStatus": {
         operationId: "changeInvoiceStatus",
@@ -700,7 +645,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "changeInvoiceStatus.pageSize", label: "unknown" }],
         errors: [{ id: "changeInvoiceStatus.errors", label: "unknown" }],
         nullability: [{ id: "changeInvoiceStatus.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "changeInvoiceStatus.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "changeInvoiceStatus.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "workspaces.addLimitedUsersWithInfo": {
         operationId: "addLimitedUsersWithInfo",
@@ -719,7 +664,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getMemberProfile.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getMemberProfile.pageSize", label: "unknown" }],
         errors: [{ id: "getMemberProfile.errors", label: "unknown" }, { id: "debt.profile-404", label: "unknown", subject: "cause", of: "getMemberProfile.outcome.7ff7560b870a0ba77fa4", context: {"tokenType":"addon","environment":"developer","state":{"mode":"granted"}} }],
-        nullability: [{ id: "getMemberProfile.nullability", label: "unknown" }],
+        nullability: [{ id: "getMemberProfile.nullability", label: "unknown" }, { id: "getMemberProfile.measured-null.userCustomFieldValues:item.value", label: "observed", subject: "nullable", field: "response.userCustomFieldValues[].value", value: {"field":"response.userCustomFieldValues[].value","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getMemberProfile.measured-null.userCustomFieldValues:item.customField.description", label: "observed", subject: "nullable", field: "response.userCustomFieldValues[].customField.description", value: {"field":"response.userCustomFieldValues[].customField.description","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getMemberProfile.measured-null.userCustomFieldValues:item.customField.placeholder", label: "observed", subject: "nullable", field: "response.userCustomFieldValues[].customField.placeholder", value: {"field":"response.userCustomFieldValues[].customField.placeholder","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getMemberProfile.measured-null.userCustomFieldValues:item.customField.workspaceDefaultValue", label: "observed", subject: "nullable", field: "response.userCustomFieldValues[].customField.workspaceDefaultValue", value: {"field":"response.userCustomFieldValues[].customField.workspaceDefaultValue","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getMemberProfile.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "memberProfiles.update": {
@@ -730,27 +675,27 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateMemberProfile.pageSize", label: "unknown" }],
         errors: [{ id: "updateMemberProfile.errors", label: "unknown" }],
         nullability: [{ id: "updateMemberProfile.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateMemberProfile.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateMemberProfile.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.list": {
         operationId: "getWorkspaceProjects",
         effect: [{ id: "getWorkspaceProjects.effect", label: "documented", value: {"kind":"read"} }, { id: "getWorkspaceProjects.filter.name.equal", label: "documented", subject: "filter", value: {"rule":"filter","option":"name","field":"name","match":"equal"}, context: {"request":{"query":{"strict-name-search":"true"}}} }, { id: "getWorkspaceProjects.filter.name.contains", label: "documented", subject: "filter", value: {"rule":"filter","option":"name","field":"name","match":"contains"}, context: {"request":{"query":{"strict-name-search":"false"}}} }, { id: "getWorkspaceProjects.filter.archived.flag", label: "documented", subject: "filter", value: {"rule":"filter","option":"archived","field":"archived","match":"flag"} }, { id: "getWorkspaceProjects.filter.name", label: "unknown", subject: "filter", field: "name" }],
         clears: [{ id: "getWorkspaceProjects.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspaceProjects.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspaceProjects.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWorkspaceProjects.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"defaultSize":50,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWorkspaceProjects.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspaceProjects.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspaceProjects.nullability", label: "unknown" }, { id: "getWorkspaceProjects.measured-null.:item.memberships:item.hourlyRate", label: "observed", subject: "nullable", field: "response[].memberships[].hourlyRate", value: {"field":"response[].memberships[].hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceProjects.measured-null.:item.memberships:item.costRate", label: "observed", subject: "nullable", field: "response[].memberships[].costRate", value: {"field":"response[].memberships[].costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceProjects.measured-null.:item.costRate", label: "observed", subject: "nullable", field: "response[].costRate", value: {"field":"response[].costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceProjects.measured-null.:item.timeEstimate.resetOption", label: "observed", subject: "nullable", field: "response[].timeEstimate.resetOption", value: {"field":"response[].timeEstimate.resetOption","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceProjects.measured-null.:item.budgetEstimate", label: "observed", subject: "nullable", field: "response[].budgetEstimate", value: {"field":"response[].budgetEstimate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceProjects.measured-null.:item.estimateReset", label: "observed", subject: "nullable", field: "response[].estimateReset", value: {"field":"response[].estimateReset","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspaceProjects.measured-null.:item.budgetEstimate.resetOption", label: "observed", subject: "nullable", field: "response[].budgetEstimate.resetOption", value: {"field":"response[].budgetEstimate.resetOption","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspaceProjects.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "projects.create": {
         operationId: "createProject",
-        effect: [{ id: "createProject.effect", label: "documented", value: {"kind":"create"} }, { id: "createProject.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c5] }, { id: "createProject.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c5] }, { id: "createProject.echo.clientId", label: "unknown", subject: "echo", field: "clientId" }, { id: "createProject.echo.billable", label: "unknown", subject: "echo", field: "billable" }, { id: "createProject.echo.public", label: "unknown", subject: "echo", field: "public" }, { id: "createProject.default.archived", label: "unknown", subject: "default", field: "archived" }, { id: "createProject.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }],
+        effect: [{ id: "createProject.effect", label: "documented", value: {"kind":"create"} }, { id: "createProject.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c1] }, { id: "createProject.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c1] }, { id: "createProject.echo.clientId", label: "unknown", subject: "echo", field: "clientId" }, { id: "createProject.echo.billable", label: "unknown", subject: "echo", field: "billable" }, { id: "createProject.echo.public", label: "unknown", subject: "echo", field: "public" }, { id: "createProject.default.archived", label: "unknown", subject: "default", field: "archived" }, { id: "createProject.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }],
         clears: [{ id: "createProject.clears", label: "unknown" }],
         lag: [{ id: "createProject.lag", label: "unknown" }],
         pageSize: [{ id: "createProject.pageSize", label: "unknown" }],
-        errors: [{ id: "createProject.errors", label: "unknown" }, { id: "createProject.refusal.applied", label: "unknown", subject: "applied", of: "createProject.errors" }, { id: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c8] }, { id: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.message", label: "observed", subject: "message", of: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c8] }, { id: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c7] }, { id: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.message", label: "observed", subject: "message", of: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c7] }, { id: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c6] }, { id: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.message", label: "observed", subject: "message", of: "createProject.setting-entityCreationPermissions-whoCanCreateProjectsAndClients-admins-and-project-managers.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateProjectsAndClients":"ADMINS_AND_PROJECT_MANAGERS"}}, seen: [c6] }],
-        nullability: [{ id: "createProject.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createProject.repeatSafe", label: "unknown" }],
+        errors: [{ id: "createProject.errors", label: "unknown" }, { id: "createProject.refusal.applied", label: "unknown", subject: "applied", of: "createProject.errors" }],
+        nullability: [{ id: "createProject.nullability", label: "unknown" }, { id: "createProject.measured-null.memberships:item.hourlyRate", label: "observed", subject: "nullable", field: "response.memberships[].hourlyRate", value: {"field":"response.memberships[].hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "createProject.measured-null.memberships:item.costRate", label: "observed", subject: "nullable", field: "response.memberships[].costRate", value: {"field":"response.memberships[].costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "createProject.measured-null.costRate", label: "observed", subject: "nullable", field: "response.costRate", value: {"field":"response.costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "createProject.measured-null.timeEstimate.resetOption", label: "observed", subject: "nullable", field: "response.timeEstimate.resetOption", value: {"field":"response.timeEstimate.resetOption","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "createProject.measured-null.budgetEstimate", label: "observed", subject: "nullable", field: "response.budgetEstimate", value: {"field":"response.budgetEstimate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "createProject.measured-null.estimateReset", label: "observed", subject: "nullable", field: "response.estimateReset", value: {"field":"response.estimateReset","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "createProject.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.createFromTemplate": {
         operationId: "createProjectFromTemplate",
@@ -760,7 +705,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createProjectFromTemplate.pageSize", label: "unknown" }],
         errors: [{ id: "createProjectFromTemplate.errors", label: "unknown" }],
         nullability: [{ id: "createProjectFromTemplate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createProjectFromTemplate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createProjectFromTemplate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.get": {
         operationId: "getProjectById",
@@ -768,19 +713,19 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "getProjectById.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getProjectById.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getProjectById.pageSize", label: "unknown" }],
-        errors: [{ id: "getProjectById.errors", label: "unknown" }, { id: "getProjectById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getProjectById.missing-id.message", label: "observed", subject: "message", of: "getProjectById.missing-id.outcome", value: {"template":"Project doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getProjectById.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }, { id: "getProjectById.malformed-id.message", label: "observed", subject: "message", of: "getProjectById.malformed-id.outcome", value: {"template":"Project doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }],
-        nullability: [{ id: "getProjectById.nullability", label: "unknown" }],
+        errors: [{ id: "getProjectById.errors", label: "unknown" }, { id: "getProjectById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getProjectById.missing-id.message", label: "observed", subject: "message", of: "getProjectById.missing-id.outcome", value: {"template":"Project doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getProjectById.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }, { id: "getProjectById.malformed-id.message", label: "observed", subject: "message", of: "getProjectById.malformed-id.outcome", value: {"template":"Project doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }],
+        nullability: [{ id: "getProjectById.nullability", label: "unknown" }, { id: "getProjectById.measured-null.memberships:item.hourlyRate", label: "observed", subject: "nullable", field: "response.memberships[].hourlyRate", value: {"field":"response.memberships[].hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getProjectById.measured-null.memberships:item.costRate", label: "observed", subject: "nullable", field: "response.memberships[].costRate", value: {"field":"response.memberships[].costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getProjectById.measured-null.costRate", label: "observed", subject: "nullable", field: "response.costRate", value: {"field":"response.costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getProjectById.measured-null.timeEstimate.resetOption", label: "observed", subject: "nullable", field: "response.timeEstimate.resetOption", value: {"field":"response.timeEstimate.resetOption","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getProjectById.measured-null.budgetEstimate", label: "observed", subject: "nullable", field: "response.budgetEstimate", value: {"field":"response.budgetEstimate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getProjectById.measured-null.estimateReset", label: "observed", subject: "nullable", field: "response.estimateReset", value: {"field":"response.estimateReset","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
         repeatSafe: [{ id: "getProjectById.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "projects.update": {
         operationId: "updateProject",
         effect: [{ id: "updateProject.effect", label: "documented", value: {"kind":"update"} }],
-        clears: [{ id: "updateProject.clears", label: "unknown" }, { id: "updateProject.omit.billable", label: "observed", value: {"field":"billable","onOmit":"reset","to":false}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"archived":true,"isPublic":true,"billable":{"$exists":false}}}}, seen: [c5] }],
+        clears: [{ id: "updateProject.clears", label: "unknown" }, { id: "updateProject.omit.billable", label: "observed", value: {"field":"billable","onOmit":"reset","to":false}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"archived":true,"isPublic":true,"billable":{"$exists":false}}}}, seen: [c1] }],
         lag: [{ id: "updateProject.lag", label: "unknown" }],
         pageSize: [{ id: "updateProject.pageSize", label: "unknown" }],
         errors: [{ id: "updateProject.errors", label: "unknown" }],
-        nullability: [{ id: "updateProject.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateProject.repeatSafe", label: "unknown" }],
+        nullability: [{ id: "updateProject.nullability", label: "unknown" }, { id: "updateProject.measured-null.memberships:item.hourlyRate", label: "observed", subject: "nullable", field: "response.memberships[].hourlyRate", value: {"field":"response.memberships[].hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "updateProject.measured-null.memberships:item.costRate", label: "observed", subject: "nullable", field: "response.memberships[].costRate", value: {"field":"response.memberships[].costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "updateProject.measured-null.costRate", label: "observed", subject: "nullable", field: "response.costRate", value: {"field":"response.costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "updateProject.measured-null.timeEstimate.resetOption", label: "observed", subject: "nullable", field: "response.timeEstimate.resetOption", value: {"field":"response.timeEstimate.resetOption","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "updateProject.measured-null.budgetEstimate", label: "observed", subject: "nullable", field: "response.budgetEstimate", value: {"field":"response.budgetEstimate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "updateProject.measured-null.estimateReset", label: "observed", subject: "nullable", field: "response.estimateReset", value: {"field":"response.estimateReset","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "updateProject.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.delete": {
         operationId: "deleteProject",
@@ -790,7 +735,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteProject.pageSize", label: "unknown" }],
         errors: [{ id: "deleteProject.errors", label: "unknown" }],
         nullability: [{ id: "deleteProject.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteProject.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteProject.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "customFields.listForProject": {
         operationId: "listProjectCustomFields",
@@ -799,7 +744,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "listProjectCustomFields.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "listProjectCustomFields.pageSize", label: "unknown" }],
         errors: [{ id: "listProjectCustomFields.errors", label: "unknown" }],
-        nullability: [{ id: "listProjectCustomFields.nullability", label: "unknown" }],
+        nullability: [{ id: "listProjectCustomFields.nullability", label: "unknown" }, { id: "listProjectCustomFields.measured-null.:item.description", label: "observed", subject: "nullable", field: "response[].description", value: {"field":"response[].description","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "listProjectCustomFields.measured-null.:item.workspaceDefaultValue", label: "observed", subject: "nullable", field: "response[].workspaceDefaultValue", value: {"field":"response[].workspaceDefaultValue","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "listProjectCustomFields.measured-null.:item.placeholder", label: "observed", subject: "nullable", field: "response[].placeholder", value: {"field":"response[].placeholder","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "listProjectCustomFields.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "customFields.updateForProject": {
@@ -810,7 +755,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateProjectCustomField.pageSize", label: "unknown" }],
         errors: [{ id: "updateProjectCustomField.errors", label: "unknown" }],
         nullability: [{ id: "updateProjectCustomField.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateProjectCustomField.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateProjectCustomField.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "customFields.removeFromProject": {
         operationId: "removeProjectCustomField",
@@ -820,7 +765,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "removeProjectCustomField.pageSize", label: "unknown" }],
         errors: [{ id: "removeProjectCustomField.errors", label: "unknown" }],
         nullability: [{ id: "removeProjectCustomField.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "removeProjectCustomField.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "removeProjectCustomField.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.updateEstimate": {
         operationId: "updateProjectEstimate",
@@ -830,7 +775,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateProjectEstimate.pageSize", label: "unknown" }],
         errors: [{ id: "updateProjectEstimate.errors", label: "unknown" }],
         nullability: [{ id: "updateProjectEstimate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateProjectEstimate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateProjectEstimate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.setMembers": {
         operationId: "assignOrRemoveProjectUsers",
@@ -840,7 +785,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "assignOrRemoveProjectUsers.pageSize", label: "unknown" }],
         errors: [{ id: "assignOrRemoveProjectUsers.errors", label: "unknown" }],
         nullability: [{ id: "assignOrRemoveProjectUsers.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "assignOrRemoveProjectUsers.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "assignOrRemoveProjectUsers.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.updateMemberships": {
         operationId: "updateProjectMemberships",
@@ -850,27 +795,27 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateProjectMemberships.pageSize", label: "unknown" }],
         errors: [{ id: "updateProjectMemberships.errors", label: "unknown" }],
         nullability: [{ id: "updateProjectMemberships.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateProjectMemberships.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateProjectMemberships.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "tasks.list": {
         operationId: "findTasksOnProject",
         effect: [{ id: "findTasksOnProject.effect", label: "documented", value: {"kind":"read"} }, { id: "findTasksOnProject.filter.name.equal", label: "documented", subject: "filter", value: {"rule":"filter","option":"name","field":"name","match":"equal"}, context: {"request":{"query":{"strict-name-search":"true"}}} }, { id: "findTasksOnProject.filter.name.contains", label: "documented", subject: "filter", value: {"rule":"filter","option":"name","field":"name","match":"contains"}, context: {"request":{"query":{"strict-name-search":"false"}}} }, { id: "findTasksOnProject.filter.is-active.flag", label: "documented", subject: "filter", value: {"rule":"filter","option":"is-active","field":"status","match":"flag"} }, { id: "findTasksOnProject.filter.name", label: "unknown", subject: "filter", field: "name" }],
         clears: [{ id: "findTasksOnProject.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "findTasksOnProject.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "findTasksOnProject.pageSize", label: "unknown" }],
-        errors: [{ id: "findTasksOnProject.errors", label: "unknown" }, { id: "findTasksOnProject.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":404,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }],
-        nullability: [{ id: "findTasksOnProject.nullability", label: "unknown" }],
+        pageSize: [{ id: "findTasksOnProject.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"defaultSize":50,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
+        errors: [{ id: "findTasksOnProject.errors", label: "unknown" }, { id: "findTasksOnProject.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":404,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }],
+        nullability: [{ id: "findTasksOnProject.nullability", label: "unknown" }, { id: "findTasksOnProject.measured-null.:item.assigneeId", label: "observed", subject: "nullable", field: "response[].assigneeId", value: {"field":"response[].assigneeId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "findTasksOnProject.measured-null.:item.duration", label: "observed", subject: "nullable", field: "response[].duration", value: {"field":"response[].duration","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "findTasksOnProject.measured-null.:item.hourlyRate", label: "observed", subject: "nullable", field: "response[].hourlyRate", value: {"field":"response[].hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "findTasksOnProject.measured-null.:item.costRate", label: "observed", subject: "nullable", field: "response[].costRate", value: {"field":"response[].costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "findTasksOnProject.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "tasks.create": {
         operationId: "addTaskOnProject",
-        effect: [{ id: "addTaskOnProject.effect", label: "documented", value: {"kind":"create"} }, { id: "addTaskOnProject.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c5] }, { id: "addTaskOnProject.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c5] }, { id: "addTaskOnProject.fromContext.projectId", label: "unknown", subject: "fromContext", field: "projectId" }, { id: "addTaskOnProject.echo.status", label: "unknown", subject: "echo", field: "status" }, { id: "addTaskOnProject.echo.billable", label: "unknown", subject: "echo", field: "billable" }],
+        effect: [{ id: "addTaskOnProject.effect", label: "documented", value: {"kind":"create"} }, { id: "addTaskOnProject.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c1] }, { id: "addTaskOnProject.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c1] }, { id: "addTaskOnProject.fromContext.projectId", label: "unknown", subject: "fromContext", field: "projectId" }, { id: "addTaskOnProject.echo.status", label: "unknown", subject: "echo", field: "status" }, { id: "addTaskOnProject.echo.billable", label: "unknown", subject: "echo", field: "billable" }],
         clears: [{ id: "addTaskOnProject.clears", label: "unknown" }],
         lag: [{ id: "addTaskOnProject.lag", label: "unknown" }],
         pageSize: [{ id: "addTaskOnProject.pageSize", label: "unknown" }],
-        errors: [{ id: "addTaskOnProject.errors", label: "unknown" }, { id: "addTaskOnProject.refusal.applied", label: "unknown", subject: "applied", of: "addTaskOnProject.errors" }, { id: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}}, seen: [c23] }, { id: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.project-manager.message", label: "observed", subject: "message", of: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}}, seen: [c23] }, { id: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}}, seen: [c24] }, { id: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.team-manager.message", label: "observed", subject: "message", of: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}}, seen: [c24] }, { id: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}}, seen: [c25] }, { id: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.member.message", label: "observed", subject: "message", of: "addTaskOnProject.setting-entityCreationPermissions-whoCanCreateTasks-admins-and-project-managers-onlyAdminsCreateTask-true.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTasks":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTask":true}}, seen: [c25] }],
-        nullability: [{ id: "addTaskOnProject.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "addTaskOnProject.repeatSafe", label: "unknown" }],
+        errors: [{ id: "addTaskOnProject.errors", label: "unknown" }, { id: "addTaskOnProject.refusal.applied", label: "unknown", subject: "applied", of: "addTaskOnProject.errors" }],
+        nullability: [{ id: "addTaskOnProject.nullability", label: "unknown" }, { id: "addTaskOnProject.measured-null.assigneeId", label: "observed", subject: "nullable", field: "response.assigneeId", value: {"field":"response.assigneeId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "addTaskOnProject.measured-null.hourlyRate", label: "observed", subject: "nullable", field: "response.hourlyRate", value: {"field":"response.hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "addTaskOnProject.measured-null.costRate", label: "observed", subject: "nullable", field: "response.costRate", value: {"field":"response.costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "addTaskOnProject.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "tasks.get": {
         operationId: "getTaskById",
@@ -878,8 +823,8 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "getTaskById.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getTaskById.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getTaskById.pageSize", label: "unknown" }],
-        errors: [{ id: "getTaskById.errors", label: "unknown" }, { id: "debt.missing-task", label: "unknown", subject: "cause", of: "getTaskById.outcome.7ff7560b870a0ba77fa4", context: {"tokenType":"addon","environment":"developer","state":{"mode":"granted"}} }, { id: "getTaskById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getTaskById.missing-id.message", label: "observed", subject: "message", of: "getTaskById.missing-id.outcome", value: {"template":"Task doesn't belong to Project"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getTaskById.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }, { id: "getTaskById.malformed-id.message", label: "observed", subject: "message", of: "getTaskById.malformed-id.outcome", value: {"template":"Task doesn't belong to Project"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }],
-        nullability: [{ id: "getTaskById.nullability", label: "unknown" }],
+        errors: [{ id: "getTaskById.errors", label: "unknown" }, { id: "debt.missing-task", label: "unknown", subject: "cause", of: "getTaskById.outcome.7ff7560b870a0ba77fa4", context: {"tokenType":"addon","environment":"developer","state":{"mode":"granted"}} }, { id: "getTaskById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getTaskById.missing-id.message", label: "observed", subject: "message", of: "getTaskById.missing-id.outcome", value: {"template":"Task doesn't belong to Project"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getTaskById.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }, { id: "getTaskById.malformed-id.message", label: "observed", subject: "message", of: "getTaskById.malformed-id.outcome", value: {"template":"Task doesn't belong to Project"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }],
+        nullability: [{ id: "getTaskById.nullability", label: "unknown" }, { id: "getTaskById.measured-null.assigneeId", label: "observed", subject: "nullable", field: "response.assigneeId", value: {"field":"response.assigneeId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getTaskById.measured-null.hourlyRate", label: "observed", subject: "nullable", field: "response.hourlyRate", value: {"field":"response.hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getTaskById.measured-null.costRate", label: "observed", subject: "nullable", field: "response.costRate", value: {"field":"response.costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
         repeatSafe: [{ id: "getTaskById.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "tasks.update": {
@@ -888,9 +833,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "updateTaskOnProject.clears", label: "unknown" }],
         lag: [{ id: "updateTaskOnProject.lag", label: "unknown" }],
         pageSize: [{ id: "updateTaskOnProject.pageSize", label: "unknown" }],
-        errors: [{ id: "updateTaskOnProject.errors", label: "unknown" }, { id: "updateTaskOnProject.omitted-name.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c11] }, { id: "updateTaskOnProject.omitted-name.message", label: "observed", subject: "message", of: "updateTaskOnProject.omitted-name.outcome", value: {"template":"Task name is required"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c11] }],
-        nullability: [{ id: "updateTaskOnProject.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateTaskOnProject.repeatSafe", label: "unknown" }],
+        errors: [{ id: "updateTaskOnProject.errors", label: "unknown" }, { id: "updateTaskOnProject.omitted-name.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c5] }, { id: "updateTaskOnProject.omitted-name.message", label: "observed", subject: "message", of: "updateTaskOnProject.omitted-name.outcome", value: {"template":"Task name is required"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c5] }],
+        nullability: [{ id: "updateTaskOnProject.nullability", label: "unknown" }, { id: "updateTaskOnProject.measured-null.assigneeId", label: "observed", subject: "nullable", field: "response.assigneeId", value: {"field":"response.assigneeId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "updateTaskOnProject.measured-null.hourlyRate", label: "observed", subject: "nullable", field: "response.hourlyRate", value: {"field":"response.hourlyRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "updateTaskOnProject.measured-null.costRate", label: "observed", subject: "nullable", field: "response.costRate", value: {"field":"response.costRate","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "updateTaskOnProject.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "tasks.delete": {
         operationId: "deleteTaskFromProject",
@@ -900,11 +845,11 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteTaskFromProject.pageSize", label: "unknown" }],
         errors: [{ id: "deleteTaskFromProject.errors", label: "unknown" }],
         nullability: [{ id: "deleteTaskFromProject.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteTaskFromProject.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteTaskFromProject.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "tasks.updateCostRate": {
         operationId: "updateTaskCostRate",
-        effect: [{ id: "updateTaskCostRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateTaskCostRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"costRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"taskStatus":"ACTIVE"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c26] }, { id: "updateTaskCostRate.identity.costRate.amount", label: "unknown", subject: "identity", field: "costRate.amount" }],
+        effect: [{ id: "updateTaskCostRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateTaskCostRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"costRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"taskStatus":"ACTIVE"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c6] }, { id: "updateTaskCostRate.identity.costRate.amount", label: "unknown", subject: "identity", field: "costRate.amount" }],
         clears: [{ id: "updateTaskCostRate.clears", label: "unknown" }],
         lag: [{ id: "updateTaskCostRate.lag", label: "unknown" }],
         pageSize: [{ id: "updateTaskCostRate.pageSize", label: "unknown" }],
@@ -914,7 +859,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
     },
     "tasks.updateBillableRate": {
         operationId: "updateTaskBillableRate",
-        effect: [{ id: "updateTaskBillableRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateTaskBillableRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"hourlyRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"taskStatus":"ACTIVE"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c26] }, { id: "updateTaskBillableRate.identity.hourlyRate.amount", label: "unknown", subject: "identity", field: "hourlyRate.amount" }],
+        effect: [{ id: "updateTaskBillableRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateTaskBillableRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"hourlyRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"taskStatus":"ACTIVE"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c6] }, { id: "updateTaskBillableRate.identity.hourlyRate.amount", label: "unknown", subject: "identity", field: "hourlyRate.amount" }],
         clears: [{ id: "updateTaskBillableRate.clears", label: "unknown" }],
         lag: [{ id: "updateTaskBillableRate.lag", label: "unknown" }],
         pageSize: [{ id: "updateTaskBillableRate.pageSize", label: "unknown" }],
@@ -930,27 +875,27 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateProjectTemplate.pageSize", label: "unknown" }],
         errors: [{ id: "updateProjectTemplate.errors", label: "unknown" }],
         nullability: [{ id: "updateProjectTemplate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateProjectTemplate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateProjectTemplate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.updateUserCostRate": {
         operationId: "updateProjectUserCostRate",
-        effect: [{ id: "updateProjectUserCostRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateProjectUserCostRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"memberships[].costRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c27] }, { id: "updateProjectUserCostRate.holder", label: "observed", subject: "identity", value: {"rule":"echo","from":"body.amount","to":"memberships[].costRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c27] }],
+        effect: [{ id: "updateProjectUserCostRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateProjectUserCostRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"memberships[].costRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c7] }, { id: "updateProjectUserCostRate.holder", label: "observed", subject: "identity", value: {"rule":"echo","from":"body.amount","to":"memberships[].costRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c7] }],
         clears: [{ id: "updateProjectUserCostRate.clears", label: "unknown" }],
         lag: [{ id: "updateProjectUserCostRate.lag", label: "unknown" }],
         pageSize: [{ id: "updateProjectUserCostRate.pageSize", label: "unknown" }],
         errors: [{ id: "updateProjectUserCostRate.errors", label: "unknown" }],
         nullability: [{ id: "updateProjectUserCostRate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateProjectUserCostRate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateProjectUserCostRate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "projects.updateUserHourlyRate": {
         operationId: "updateProjectUserHourlyRate",
-        effect: [{ id: "updateProjectUserHourlyRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateProjectUserHourlyRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"memberships[].hourlyRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c27] }, { id: "updateProjectUserHourlyRate.holder", label: "observed", subject: "identity", value: {"rule":"echo","from":"body.amount","to":"memberships[].hourlyRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c27] }],
+        effect: [{ id: "updateProjectUserHourlyRate.effect", label: "documented", value: {"kind":"update"} }, { id: "updateProjectUserHourlyRate.reply", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.amount","to":"memberships[].hourlyRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c7] }, { id: "updateProjectUserHourlyRate.holder", label: "observed", subject: "identity", value: {"rule":"echo","from":"body.amount","to":"memberships[].hourlyRate.amount"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"archived":false,"visibility":"public","managed":true,"subject":"self"},"request":{"body":{"since":{"$exists":false}}}}, seen: [c7] }],
         clears: [{ id: "updateProjectUserHourlyRate.clears", label: "unknown" }],
         lag: [{ id: "updateProjectUserHourlyRate.lag", label: "unknown" }],
         pageSize: [{ id: "updateProjectUserHourlyRate.pageSize", label: "unknown" }],
         errors: [{ id: "updateProjectUserHourlyRate.errors", label: "unknown" }],
         nullability: [{ id: "updateProjectUserHourlyRate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateProjectUserHourlyRate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateProjectUserHourlyRate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "reports.attendance": {
         operationId: "generateAttendanceReport",
@@ -960,7 +905,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "generateAttendanceReport.pageSize", label: "unknown" }],
         errors: [{ id: "generateAttendanceReport.errors", label: "unknown" }],
         nullability: [{ id: "generateAttendanceReport.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "generateAttendanceReport.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "generateAttendanceReport.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "reports.detailed": {
         operationId: "generateDetailedReport",
@@ -970,7 +915,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "generateDetailedReport.pageSize", label: "unknown" }],
         errors: [{ id: "generateDetailedReport.errors", label: "unknown" }],
         nullability: [{ id: "generateDetailedReport.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "generateDetailedReport.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "generateDetailedReport.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "expenseReport.generateDetailedReportV1": {
         operationId: "generateDetailedReportV1",
@@ -980,7 +925,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "generateDetailedReportV1.pageSize", label: "unknown" }],
         errors: [{ id: "generateDetailedReportV1.errors", label: "unknown" }],
         nullability: [{ id: "generateDetailedReportV1.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "generateDetailedReportV1.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "generateDetailedReportV1.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "reports.summary": {
         operationId: "generateSummaryReport",
@@ -990,7 +935,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "generateSummaryReport.pageSize", label: "unknown" }],
         errors: [{ id: "generateSummaryReport.errors", label: "unknown" }],
         nullability: [{ id: "generateSummaryReport.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "generateSummaryReport.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "generateSummaryReport.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "reports.weekly": {
         operationId: "generateWeeklyReport",
@@ -1000,15 +945,15 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "generateWeeklyReport.pageSize", label: "unknown" }],
         errors: [{ id: "generateWeeklyReport.errors", label: "unknown" }],
         nullability: [{ id: "generateWeeklyReport.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "generateWeeklyReport.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "generateWeeklyReport.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.list": {
         operationId: "getAllSchedulingAssignments",
         effect: [{ id: "getAllSchedulingAssignments.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getAllSchedulingAssignments.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getAllSchedulingAssignments.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getAllSchedulingAssignments.pageSize", label: "unknown" }],
-        errors: [{ id: "getAllSchedulingAssignments.errors", label: "unknown" }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.owner.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c28] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.owner.message", label: "observed", subject: "message", of: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.owner.outcome", value: {"template":"Access Denied"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c28] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c29] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.team-manager.message", label: "observed", subject: "message", of: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c29] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.admin.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c30] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.admin.message", label: "observed", subject: "message", of: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.admin.outcome", value: {"template":"Access Denied"}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c30] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c31] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.member.message", label: "observed", subject: "message", of: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c31] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c32] }, { id: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.project-manager.message", label: "observed", subject: "message", of: "getAllSchedulingAssignments.setting-schedulingEnabled-false-schedulingSettings-enabled-false.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"schedulingEnabled":false,"schedulingSettings.enabled":false}}, seen: [c32] }],
+        pageSize: [{ id: "getAllSchedulingAssignments.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
+        errors: [{ id: "getAllSchedulingAssignments.errors", label: "unknown" }],
         nullability: [{ id: "getAllSchedulingAssignments.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getAllSchedulingAssignments.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
@@ -1017,7 +962,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getProjectTotals.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getProjectTotals.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getProjectTotals.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getProjectTotals.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getProjectTotals.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getProjectTotals.errors", label: "unknown" }],
         nullability: [{ id: "getProjectTotals.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getProjectTotals.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1027,10 +972,10 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getScheduledAssignmentsPerProject.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getScheduledAssignmentsPerProject.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getScheduledAssignmentsPerProject.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getScheduledAssignmentsPerProject.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getScheduledAssignmentsPerProject.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"pageSize","largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Maximum page size is 200"},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getScheduledAssignmentsPerProject.errors", label: "unknown" }],
         nullability: [{ id: "getScheduledAssignmentsPerProject.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "getScheduledAssignmentsPerProject.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "getScheduledAssignmentsPerProject.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.listOnProject": {
         operationId: "getScheduledAssignmentsOnProject",
@@ -1050,7 +995,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "publishAssignments.pageSize", label: "unknown" }],
         errors: [{ id: "publishAssignments.errors", label: "unknown" }],
         nullability: [{ id: "publishAssignments.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "publishAssignments.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "publishAssignments.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.createRecurring": {
         operationId: "createRecurringAssignment",
@@ -1060,7 +1005,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createRecurringAssignment.pageSize", label: "unknown" }],
         errors: [{ id: "createRecurringAssignment.errors", label: "unknown" }],
         nullability: [{ id: "createRecurringAssignment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createRecurringAssignment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createRecurringAssignment.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.updateRecurring": {
         operationId: "updateRecurringAssignment",
@@ -1070,7 +1015,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateRecurringAssignment.pageSize", label: "unknown" }],
         errors: [{ id: "updateRecurringAssignment.errors", label: "unknown" }],
         nullability: [{ id: "updateRecurringAssignment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateRecurringAssignment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateRecurringAssignment.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.deleteRecurring": {
         operationId: "deleteRecurringAssignment",
@@ -1080,7 +1025,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteRecurringAssignment.pageSize", label: "unknown" }],
         errors: [{ id: "deleteRecurringAssignment.errors", label: "unknown" }],
         nullability: [{ id: "deleteRecurringAssignment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteRecurringAssignment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteRecurringAssignment.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":403,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.changeRecurringPeriod": {
         operationId: "changeRecurringPeriod",
@@ -1090,24 +1035,24 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "changeRecurringPeriod.pageSize", label: "unknown" }],
         errors: [{ id: "changeRecurringPeriod.errors", label: "unknown" }],
         nullability: [{ id: "changeRecurringPeriod.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "changeRecurringPeriod.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "changeRecurringPeriod.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.getUsersCapacityFiltered": {
         operationId: "getUsersCapacityTotals",
         effect: [{ id: "getUsersCapacityTotals.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getUsersCapacityTotals.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getUsersCapacityTotals.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getUsersCapacityTotals.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getUsersCapacityTotals.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"pageSize","largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getUsersCapacityTotals.errors", label: "unknown" }],
         nullability: [{ id: "getUsersCapacityTotals.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "getUsersCapacityTotals.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "getUsersCapacityTotals.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "scheduling.getUserCapacity": {
         operationId: "getUserCapacityTotal",
         effect: [{ id: "getUserCapacityTotal.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getUserCapacityTotal.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getUserCapacityTotal.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getUserCapacityTotal.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getUserCapacityTotal.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getUserCapacityTotal.errors", label: "unknown" }],
         nullability: [{ id: "getUserCapacityTotal.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getUserCapacityTotal.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1120,14 +1065,14 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "copyScheduledAssignment.pageSize", label: "unknown" }],
         errors: [{ id: "copyScheduledAssignment.errors", label: "unknown" }],
         nullability: [{ id: "copyScheduledAssignment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "copyScheduledAssignment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "copyScheduledAssignment.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "sharedReports.list": {
         operationId: "getWorkspacesWorkspaceIdSharedReports",
         effect: [{ id: "getWorkspacesWorkspaceIdSharedReports.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getWorkspacesWorkspaceIdSharedReports.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdSharedReports.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspacesWorkspaceIdSharedReports.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWorkspacesWorkspaceIdSharedReports.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"pageSize","largestAccepted":5001}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWorkspacesWorkspaceIdSharedReports.errors", label: "unknown" }],
         nullability: [{ id: "getWorkspacesWorkspaceIdSharedReports.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdSharedReports.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1140,7 +1085,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "postWorkspacesWorkspaceIdSharedReports.pageSize", label: "unknown" }],
         errors: [{ id: "postWorkspacesWorkspaceIdSharedReports.errors", label: "unknown" }],
         nullability: [{ id: "postWorkspacesWorkspaceIdSharedReports.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "postWorkspacesWorkspaceIdSharedReports.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "postWorkspacesWorkspaceIdSharedReports.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "sharedReports.update": {
         operationId: "putWorkspacesWorkspaceIdSharedReportsSharedReportId",
@@ -1150,7 +1095,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "putWorkspacesWorkspaceIdSharedReportsSharedReportId.pageSize", label: "unknown" }],
         errors: [{ id: "putWorkspacesWorkspaceIdSharedReportsSharedReportId.errors", label: "unknown" }],
         nullability: [{ id: "putWorkspacesWorkspaceIdSharedReportsSharedReportId.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "putWorkspacesWorkspaceIdSharedReportsSharedReportId.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "putWorkspacesWorkspaceIdSharedReportsSharedReportId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "sharedReports.delete": {
         operationId: "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId",
@@ -1160,27 +1105,27 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.pageSize", label: "unknown" }],
         errors: [{ id: "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.errors", label: "unknown" }],
         nullability: [{ id: "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":404,"code":404}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "tags.list": {
         operationId: "getWorkspacesWorkspaceIdTags",
         effect: [{ id: "getWorkspacesWorkspaceIdTags.effect", label: "documented", value: {"kind":"read"} }, { id: "getWorkspacesWorkspaceIdTags.filter.name.equal", label: "documented", subject: "filter", value: {"rule":"filter","option":"name","field":"name","match":"equal"}, context: {"request":{"query":{"strict-name-search":"true"}}} }, { id: "getWorkspacesWorkspaceIdTags.filter.name.contains", label: "documented", subject: "filter", value: {"rule":"filter","option":"name","field":"name","match":"contains"}, context: {"request":{"query":{"strict-name-search":"false"}}} }, { id: "getWorkspacesWorkspaceIdTags.filter.archived.flag", label: "documented", subject: "filter", value: {"rule":"filter","option":"archived","field":"archived","match":"flag"} }, { id: "getWorkspacesWorkspaceIdTags.filter.name", label: "unknown", subject: "filter", field: "name" }],
         clears: [{ id: "getWorkspacesWorkspaceIdTags.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdTags.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspacesWorkspaceIdTags.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWorkspacesWorkspaceIdTags.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"defaultSize":50,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWorkspacesWorkspaceIdTags.errors", label: "unknown" }],
         nullability: [{ id: "getWorkspacesWorkspaceIdTags.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdTags.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "tags.create": {
         operationId: "postWorkspacesWorkspaceIdTags",
-        effect: [{ id: "postWorkspacesWorkspaceIdTags.effect", label: "documented", value: {"kind":"create"} }, { id: "postWorkspacesWorkspaceIdTags.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c5] }, { id: "postWorkspacesWorkspaceIdTags.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c5] }, { id: "postWorkspacesWorkspaceIdTags.default.archived", label: "unknown", subject: "default", field: "archived" }, { id: "postWorkspacesWorkspaceIdTags.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }],
+        effect: [{ id: "postWorkspacesWorkspaceIdTags.effect", label: "documented", value: {"kind":"create"} }, { id: "postWorkspacesWorkspaceIdTags.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"}, seen: [c1] }, { id: "postWorkspacesWorkspaceIdTags.echo.name", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.name","to":"name"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","request":{"body":{"name":{"$type":"string"}}}}, seen: [c1] }, { id: "postWorkspacesWorkspaceIdTags.default.archived", label: "unknown", subject: "default", field: "archived" }, { id: "postWorkspacesWorkspaceIdTags.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }],
         clears: [{ id: "postWorkspacesWorkspaceIdTags.clears", label: "unknown" }],
         lag: [{ id: "postWorkspacesWorkspaceIdTags.lag", label: "unknown" }],
         pageSize: [{ id: "postWorkspacesWorkspaceIdTags.pageSize", label: "unknown" }],
-        errors: [{ id: "postWorkspacesWorkspaceIdTags.errors", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTags.refusal.applied", label: "unknown", subject: "applied", of: "postWorkspacesWorkspaceIdTags.errors" }, { id: "postWorkspacesWorkspaceIdTags.setting-entityCreationPermissions-whoCanCreateTags-admins-and-project-managers-onlyAdminsCreateTag-true.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}}, seen: [c33] }, { id: "postWorkspacesWorkspaceIdTags.setting-entityCreationPermissions-whoCanCreateTags-admins-and-project-managers-onlyAdminsCreateTag-true.member.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTags.setting-entityCreationPermissions-whoCanCreateTags-admins-and-project-managers-onlyAdminsCreateTag-true.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}}, seen: [c33] }, { id: "postWorkspacesWorkspaceIdTags.setting-entityCreationPermissions-whoCanCreateTags-admins-and-project-managers-onlyAdminsCreateTag-true.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}}, seen: [c34] }, { id: "postWorkspacesWorkspaceIdTags.setting-entityCreationPermissions-whoCanCreateTags-admins-and-project-managers-onlyAdminsCreateTag-true.project-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTags.setting-entityCreationPermissions-whoCanCreateTags-admins-and-project-managers-onlyAdminsCreateTag-true.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}}, seen: [c34] }, { id: "postWorkspacesWorkspaceIdTags.setting-entityCreationPermissions-whoCanCreateTags-admins-and-project-managers-onlyAdminsCreateTag-true.admin.outcome", label: "observed", subject: "outcome", value: {"status":201}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"entityCreationPermissions.whoCanCreateTags":"ADMINS_AND_PROJECT_MANAGERS","onlyAdminsCreateTag":true}}, seen: [c35] }],
+        errors: [{ id: "postWorkspacesWorkspaceIdTags.errors", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTags.refusal.applied", label: "unknown", subject: "applied", of: "postWorkspacesWorkspaceIdTags.errors" }],
         nullability: [{ id: "postWorkspacesWorkspaceIdTags.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "postWorkspacesWorkspaceIdTags.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "postWorkspacesWorkspaceIdTags.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "tags.get": {
         operationId: "getWorkspacesWorkspaceIdTagsTagId",
@@ -1188,7 +1133,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "getWorkspacesWorkspaceIdTagsTagId.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdTagsTagId.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspacesWorkspaceIdTagsTagId.pageSize", label: "unknown" }],
-        errors: [{ id: "getWorkspacesWorkspaceIdTagsTagId.errors", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTagsTagId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getWorkspacesWorkspaceIdTagsTagId.missing-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTagsTagId.missing-id.outcome", value: {"template":"Tag doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }, { id: "getWorkspacesWorkspaceIdTagsTagId.malformed-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome", value: {"template":"Tag doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }],
+        errors: [{ id: "getWorkspacesWorkspaceIdTagsTagId.errors", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTagsTagId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getWorkspacesWorkspaceIdTagsTagId.missing-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTagsTagId.missing-id.outcome", value: {"template":"Tag doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }, { id: "getWorkspacesWorkspaceIdTagsTagId.malformed-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTagsTagId.malformed-id.outcome", value: {"template":"Tag doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }],
         nullability: [{ id: "getWorkspacesWorkspaceIdTagsTagId.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdTagsTagId.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
@@ -1198,9 +1143,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "putWorkspacesWorkspaceIdTagsTagId.clears", label: "unknown" }],
         lag: [{ id: "putWorkspacesWorkspaceIdTagsTagId.lag", label: "unknown" }],
         pageSize: [{ id: "putWorkspacesWorkspaceIdTagsTagId.pageSize", label: "unknown" }],
-        errors: [{ id: "putWorkspacesWorkspaceIdTagsTagId.errors", label: "unknown" }, { id: "putWorkspacesWorkspaceIdTagsTagId.omitted-name.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c11] }, { id: "putWorkspacesWorkspaceIdTagsTagId.omitted-name.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTagsTagId.omitted-name.outcome", value: {"template":"Tag name is required"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c11] }],
+        errors: [{ id: "putWorkspacesWorkspaceIdTagsTagId.errors", label: "unknown" }, { id: "putWorkspacesWorkspaceIdTagsTagId.omitted-name.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c5] }, { id: "putWorkspacesWorkspaceIdTagsTagId.omitted-name.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTagsTagId.omitted-name.outcome", value: {"template":"Tag name is required"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"name"}}, seen: [c5] }],
         nullability: [{ id: "putWorkspacesWorkspaceIdTagsTagId.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "putWorkspacesWorkspaceIdTagsTagId.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "putWorkspacesWorkspaceIdTagsTagId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "tags.delete": {
         operationId: "deleteWorkspacesWorkspaceIdTagsTagId",
@@ -1210,16 +1155,16 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteWorkspacesWorkspaceIdTagsTagId.pageSize", label: "unknown" }],
         errors: [{ id: "deleteWorkspacesWorkspaceIdTagsTagId.errors", label: "unknown" }],
         nullability: [{ id: "deleteWorkspacesWorkspaceIdTagsTagId.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdTagsTagId.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdTagsTagId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "templateDeprecated.getTemplates": {
         operationId: "getTemplates",
         effect: [{ id: "getTemplates.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getTemplates.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getTemplates.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getTemplates.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getTemplates.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":5001}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getTemplates.errors", label: "unknown" }],
-        nullability: [{ id: "getTemplates.nullability", label: "unknown" }],
+        nullability: [{ id: "getTemplates.nullability", label: "unknown" }, { id: "getTemplates.measured-null.:item.weekStart", label: "observed", subject: "nullable", field: "response[].weekStart", value: {"field":"response[].weekStart","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getTemplates.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "templateDeprecated.createMany": {
@@ -1230,7 +1175,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createMany.pageSize", label: "unknown" }],
         errors: [{ id: "createMany.errors", label: "unknown" }],
         nullability: [{ id: "createMany.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createMany.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createMany.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "templateDeprecated.getTemplate": {
         operationId: "getTemplate",
@@ -1239,7 +1184,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getTemplate.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getTemplate.pageSize", label: "unknown" }],
         errors: [{ id: "getTemplate.errors", label: "unknown" }],
-        nullability: [{ id: "getTemplate.nullability", label: "unknown" }],
+        nullability: [{ id: "getTemplate.nullability", label: "unknown" }, { id: "getTemplate.measured-null.weekStart", label: "observed", subject: "nullable", field: "response.weekStart", value: {"field":"response.weekStart","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getTemplate.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "templateDeprecated.update": {
@@ -1250,7 +1195,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "update.pageSize", label: "unknown" }],
         errors: [{ id: "update.errors", label: "unknown" }],
         nullability: [{ id: "update.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "update.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "update.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "templateDeprecated.delete1": {
         operationId: "delete_1",
@@ -1260,17 +1205,17 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "delete_1.pageSize", label: "unknown" }],
         errors: [{ id: "delete_1.errors", label: "unknown" }],
         nullability: [{ id: "delete_1.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "delete_1.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "delete_1.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":500,"code":500}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.create": {
         operationId: "postWorkspacesWorkspaceIdTimeEntries",
-        effect: [{ id: "postWorkspacesWorkspaceIdTimeEntries.effect", label: "documented", value: {"kind":"create"} }, { id: "postWorkspacesWorkspaceIdTimeEntries.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"}}, seen: [c36] }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.description", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.description","to":"description"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"},"request":{"body":{"description":{"$type":"string"}}}}, seen: [c36] }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.start", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.start","to":"timeInterval.start"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"},"request":{"body":{"start":{"$type":"string"}}}}, seen: [c36] }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.end", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.end","to":"timeInterval.end"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"},"request":{"body":{"end":{"$type":"string"}}}}, seen: [c36] }, { id: "postWorkspacesWorkspaceIdTimeEntries.fromContext.userId", label: "unknown", subject: "fromContext", field: "userId" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.projectId", label: "unknown", subject: "echo", field: "projectId" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.taskId", label: "unknown", subject: "echo", field: "taskId" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.tagIds", label: "unknown", subject: "echo", field: "tagIds" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.billable", label: "unknown", subject: "echo", field: "billable" }, { id: "postWorkspacesWorkspaceIdTimeEntries.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }, { id: "debt.start-optionality", label: "unknown" }],
+        effect: [{ id: "postWorkspacesWorkspaceIdTimeEntries.effect", label: "documented", value: {"kind":"create"} }, { id: "postWorkspacesWorkspaceIdTimeEntries.generated.id", label: "observed", subject: "generated", value: {"rule":"generated","to":"id"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"}}, seen: [c8] }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.description", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.description","to":"description"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"},"request":{"body":{"description":{"$type":"string"}}}}, seen: [c8] }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.start", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.start","to":"timeInterval.start"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"},"request":{"body":{"start":{"$type":"string"}}}}, seen: [c8] }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.end", label: "observed", subject: "echo", value: {"rule":"echo","from":"body.end","to":"timeInterval.end"}, context: {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production","state":{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"mode":"manual"},"request":{"body":{"end":{"$type":"string"}}}}, seen: [c8] }, { id: "postWorkspacesWorkspaceIdTimeEntries.fromContext.userId", label: "unknown", subject: "fromContext", field: "userId" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.projectId", label: "unknown", subject: "echo", field: "projectId" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.taskId", label: "unknown", subject: "echo", field: "taskId" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.tagIds", label: "unknown", subject: "echo", field: "tagIds" }, { id: "postWorkspacesWorkspaceIdTimeEntries.echo.billable", label: "unknown", subject: "echo", field: "billable" }, { id: "postWorkspacesWorkspaceIdTimeEntries.identity.rateHolder", label: "unknown", subject: "identity", field: "rateHolder" }, { id: "debt.start-optionality", label: "unknown" }],
         clears: [{ id: "postWorkspacesWorkspaceIdTimeEntries.clears", label: "unknown" }],
         lag: [{ id: "postWorkspacesWorkspaceIdTimeEntries.lag", label: "unknown" }],
         pageSize: [{ id: "postWorkspacesWorkspaceIdTimeEntries.pageSize", label: "unknown" }],
-        errors: [{ id: "postWorkspacesWorkspaceIdTimeEntries.errors", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTimeEntries.refusal.applied", label: "unknown", subject: "applied", of: "postWorkspacesWorkspaceIdTimeEntries.errors" }, { id: "postWorkspacesWorkspaceIdTimeEntries.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "postWorkspacesWorkspaceIdTimeEntries.missing-id.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.missing-id.outcome", value: {"template":"Project doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.admin.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c37] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.admin.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.admin.outcome", value: {"template":"Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c37] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.owner.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c38] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.owner.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.owner.outcome", value: {"template":"Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c38] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.member.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c39] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.member.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.member.outcome", value: {"template":"Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c39] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c40] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.project-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.project-manager.outcome", value: {"template":"Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c40] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c41] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.team-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.team-manager.outcome", value: {"template":"Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceDescription":true}}, seen: [c41] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.owner.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c42] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.owner.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.owner.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c42] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.admin.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c43] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.admin.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.admin.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c43] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.member.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c44] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.member.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.member.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c44] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c45] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.team-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.team-manager.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c45] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c46] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.project-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.project-manager.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c46] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceProjects-false-canSeeTimeSheet-false.owner.outcome", label: "observed", subject: "outcome", value: {"status":201}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceProjects":false,"canSeeTimeSheet":false}}, seen: [c47] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceProjects-false-canSeeTimeSheet-false.member.outcome", label: "observed", subject: "outcome", value: {"status":201}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceProjects":false,"canSeeTimeSheet":false}}, seen: [c48] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTags-true.member.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTags":true}}, seen: [c49] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTags-true.member.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTags-true.member.outcome", value: {"template":"Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTags":true}}, seen: [c49] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-forceTags-true-timer.member.outcome", label: "observed", subject: "outcome", value: {"status":201}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTags":true},"state":{"mode":"timer"}}, seen: [c50] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.admin.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":4030}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c51] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.admin.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.admin.outcome", value: {"template":"Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c51] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.owner.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":4030}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c52] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.owner.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.owner.outcome", value: {"template":"Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c52] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":4030}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c53] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.member.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-timeTrackingMode-stopwatch-only.member.outcome", value: {"template":"Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c53] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":1003}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c54] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.member.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.member.outcome", value: {"template":"Can't edit locked time entry."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c54] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.admin.outcome", label: "observed", subject: "outcome", value: {"status":201}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c55] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.owner.outcome", label: "observed", subject: "outcome", value: {"status":201}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c56] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":1003}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c57] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.team-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.team-manager.outcome", value: {"template":"Can't edit locked time entry."}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c57] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":1003}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c58] }, { id: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.project-manager.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.setting-lockTimeEntries-2026-12-19t230000z.project-manager.outcome", value: {"template":"Can't edit locked time entry."}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c58] }],
-        nullability: [{ id: "postWorkspacesWorkspaceIdTimeEntries.nullability", label: "unknown" }, { id: "debt.description-on-read", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }],
-        repeatSafe: [{ id: "postWorkspacesWorkspaceIdTimeEntries.repeatSafe", label: "unknown" }],
+        errors: [{ id: "postWorkspacesWorkspaceIdTimeEntries.errors", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTimeEntries.refusal.applied", label: "unknown", subject: "applied", of: "postWorkspacesWorkspaceIdTimeEntries.errors" }, { id: "postWorkspacesWorkspaceIdTimeEntries.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "postWorkspacesWorkspaceIdTimeEntries.missing-id.message", label: "observed", subject: "message", of: "postWorkspacesWorkspaceIdTimeEntries.missing-id.outcome", value: {"template":"Project doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }],
+        nullability: [{ id: "postWorkspacesWorkspaceIdTimeEntries.nullability", label: "unknown" }, { id: "debt.description-on-read", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.description", label: "observed", subject: "nullable", field: "response.description", value: {"field":"response.description","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.tagIds", label: "observed", subject: "nullable", field: "response.tagIds", value: {"field":"response.tagIds","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.taskId", label: "observed", subject: "nullable", field: "response.taskId", value: {"field":"response.taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.customFieldValues:item.value", label: "observed", subject: "nullable", field: "response.customFieldValues[].value", value: {"field":"response.customFieldValues[].value","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.kioskId", label: "observed", subject: "nullable", field: "response.kioskId", value: {"field":"response.kioskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.approvalStatus", label: "observed", subject: "nullable", field: "response.approvalStatus", value: {"field":"response.approvalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.detailedApprovalStatus", label: "observed", subject: "nullable", field: "response.detailedApprovalStatus", value: {"field":"response.detailedApprovalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "postWorkspacesWorkspaceIdTimeEntries.measured-null.currentApprovalLevel", label: "observed", subject: "nullable", field: "response.currentApprovalLevel", value: {"field":"response.currentApprovalLevel","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "postWorkspacesWorkspaceIdTimeEntries.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.getMultipleTimeEntries": {
         operationId: "getMultipleTimeEntries",
@@ -1280,7 +1225,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "getMultipleTimeEntries.pageSize", label: "unknown" }],
         errors: [{ id: "getMultipleTimeEntries.errors", label: "unknown" }],
         nullability: [{ id: "getMultipleTimeEntries.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "getMultipleTimeEntries.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "getMultipleTimeEntries.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.markInvoiced": {
         operationId: "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
@@ -1290,16 +1235,16 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.pageSize", label: "unknown" }],
         errors: [{ id: "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.errors", label: "unknown" }],
         nullability: [{ id: "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.listInProgress": {
         operationId: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
         effect: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.effect", label: "documented", value: {"kind":"read"} }, { id: "debt.running-other-role", label: "unknown" }],
         clears: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":201}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.tagIds", label: "observed", subject: "nullable", field: "response[].tagIds", value: {"field":"response[].tagIds","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.taskId", label: "observed", subject: "nullable", field: "response[].taskId", value: {"field":"response[].taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.projectId", label: "observed", subject: "nullable", field: "response[].projectId", value: {"field":"response[].projectId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.timeInterval.end", label: "observed", subject: "nullable", field: "response[].timeInterval.end", value: {"field":"response[].timeInterval.end","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.timeInterval.duration", label: "observed", subject: "nullable", field: "response[].timeInterval.duration", value: {"field":"response[].timeInterval.duration","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.timeInterval.zonedEnd", label: "observed", subject: "nullable", field: "response[].timeInterval.zonedEnd", value: {"field":"response[].timeInterval.zonedEnd","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.customFieldValues:item.value", label: "observed", subject: "nullable", field: "response[].customFieldValues[].value", value: {"field":"response[].customFieldValues[].value","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.kioskId", label: "observed", subject: "nullable", field: "response[].kioskId", value: {"field":"response[].kioskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.approvalStatus", label: "observed", subject: "nullable", field: "response[].approvalStatus", value: {"field":"response[].approvalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.detailedApprovalStatus", label: "observed", subject: "nullable", field: "response[].detailedApprovalStatus", value: {"field":"response[].detailedApprovalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null.:item.currentApprovalLevel", label: "observed", subject: "nullable", field: "response[].currentApprovalLevel", value: {"field":"response[].currentApprovalLevel","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "timeEntries.get": {
@@ -1308,8 +1253,8 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.pageSize", label: "unknown" }],
-        errors: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c10] }],
-        nullability: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }],
+        errors: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.message", label: "observed", subject: "message", of: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.malformed-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"malformedId":true}}, seen: [c4] }],
+        nullability: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.tagIds", label: "observed", subject: "nullable", field: "response.tagIds", value: {"field":"response.tagIds","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.taskId", label: "observed", subject: "nullable", field: "response.taskId", value: {"field":"response.taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.customFieldValues:item.value", label: "observed", subject: "nullable", field: "response.customFieldValues[].value", value: {"field":"response.customFieldValues[].value","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.kioskId", label: "observed", subject: "nullable", field: "response.kioskId", value: {"field":"response.kioskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.approvalStatus", label: "observed", subject: "nullable", field: "response.approvalStatus", value: {"field":"response.approvalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.detailedApprovalStatus", label: "observed", subject: "nullable", field: "response.detailedApprovalStatus", value: {"field":"response.detailedApprovalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.currentApprovalLevel", label: "observed", subject: "nullable", field: "response.currentApprovalLevel", value: {"field":"response.currentApprovalLevel","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "timeEntries.update": {
@@ -1318,9 +1263,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.clears", label: "unknown" }],
         lag: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.lag", label: "unknown" }],
         pageSize: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.pageSize", label: "unknown" }],
-        errors: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.omitted-start.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"start"}}, seen: [c59] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.omitted-start.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.omitted-start.outcome", value: {"template":"You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"start"}}, seen: [c59] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-timeTrackingMode-stopwatch-only.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":4030}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c53] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-timeTrackingMode-stopwatch-only.member.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-timeTrackingMode-stopwatch-only.member.outcome", value: {"template":"Manual time tracking disabled on 'Marketplace Workspace' workspace. Updating time entry 'end' value is not allowed"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeTrackingMode":"STOPWATCH_ONLY"}}, seen: [c53] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":1003}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c54] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.outcome", value: {"template":"Can't edit locked time entry."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c54] }],
-        nullability: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }],
-        repeatSafe: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe", label: "unknown" }],
+        errors: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.omitted-start.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"start"}}, seen: [c9] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.omitted-start.message", label: "observed", subject: "message", of: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.omitted-start.outcome", value: {"template":"You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"omitted":"start"}}, seen: [c9] }],
+        nullability: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.description", label: "observed", subject: "nullable", field: "response.description", value: {"field":"response.description","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.taskId", label: "observed", subject: "nullable", field: "response.taskId", value: {"field":"response.taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.customFieldValues:item.value", label: "observed", subject: "nullable", field: "response.customFieldValues[].value", value: {"field":"response.customFieldValues[].value","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.kioskId", label: "observed", subject: "nullable", field: "response.kioskId", value: {"field":"response.kioskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.measured-null.currentApprovalLevel", label: "observed", subject: "nullable", field: "response.currentApprovalLevel", value: {"field":"response.currentApprovalLevel","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"empty":true}}, seen: [c2] }],
+        repeatSafe: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.delete": {
         operationId: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
@@ -1328,9 +1273,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.clears", label: "unknown" }],
         lag: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.lag", label: "unknown" }],
         pageSize: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.pageSize", label: "unknown" }],
-        errors: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }, { id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.message", label: "observed", subject: "message", of: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":1003}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c54] }, { id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.message", label: "observed", subject: "message", of: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.setting-lockTimeEntries-2026-12-19t230000z.member.outcome", value: {"template":"Can't edit locked time entry."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"lockTimeEntries":"2026-12-19T23:00:00Z"},"state":{"locked":true}}, seen: [c54] }],
+        errors: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }, { id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.message", label: "observed", subject: "message", of: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome", value: {"template":"Time entry doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }],
         nullability: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "balanceAssignment.createBalanceAssignment": {
         operationId: "createBalanceAssignment",
@@ -1340,7 +1285,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createBalanceAssignment.pageSize", label: "unknown" }],
         errors: [{ id: "createBalanceAssignment.errors", label: "unknown" }],
         nullability: [{ id: "createBalanceAssignment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createBalanceAssignment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createBalanceAssignment.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "balanceAssignment.getBalanceAssignmentsForUserAndPolicy": {
         operationId: "getBalanceAssignmentsForUserAndPolicy",
@@ -1349,7 +1294,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getBalanceAssignmentsForUserAndPolicy.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getBalanceAssignmentsForUserAndPolicy.pageSize", label: "unknown" }],
         errors: [{ id: "getBalanceAssignmentsForUserAndPolicy.errors", label: "unknown" }],
-        nullability: [{ id: "getBalanceAssignmentsForUserAndPolicy.nullability", label: "unknown" }],
+        nullability: [{ id: "getBalanceAssignmentsForUserAndPolicy.nullability", label: "unknown" }, { id: "getBalanceAssignmentsForUserAndPolicy.measured-null.:item.dateRange", label: "observed", subject: "nullable", field: "response[].dateRange", value: {"field":"response[].dateRange","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getBalanceAssignmentsForUserAndPolicy.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "balanceAssignment.updateBalanceAssignment": {
@@ -1360,7 +1305,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateBalanceAssignment.pageSize", label: "unknown" }],
         errors: [{ id: "updateBalanceAssignment.errors", label: "unknown" }],
         nullability: [{ id: "updateBalanceAssignment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateBalanceAssignment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateBalanceAssignment.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":204}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "balanceAssignment.deleteBalanceAssignment": {
         operationId: "deleteBalanceAssignment",
@@ -1370,14 +1315,14 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteBalanceAssignment.pageSize", label: "unknown" }],
         errors: [{ id: "deleteBalanceAssignment.errors", label: "unknown" }],
         nullability: [{ id: "deleteBalanceAssignment.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteBalanceAssignment.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteBalanceAssignment.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "balances.listForPolicy": {
         operationId: "getBalancesForPolicy",
         effect: [{ id: "getBalancesForPolicy.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getBalancesForPolicy.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getBalancesForPolicy.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getBalancesForPolicy.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getBalancesForPolicy.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200"}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getBalancesForPolicy.errors", label: "unknown" }],
         nullability: [{ id: "getBalancesForPolicy.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getBalancesForPolicy.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1390,14 +1335,14 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateBalance.pageSize", label: "unknown" }],
         errors: [{ id: "updateBalance.errors", label: "unknown" }],
         nullability: [{ id: "updateBalance.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateBalance.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateBalance.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":204}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "balances.getForUser": {
         operationId: "getBalanceForUser",
         effect: [{ id: "getBalanceForUser.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getBalanceForUser.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getBalanceForUser.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getBalanceForUser.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getBalanceForUser.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200"}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getBalanceForUser.errors", label: "unknown" }],
         nullability: [{ id: "getBalanceForUser.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getBalanceForUser.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1407,9 +1352,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getTimeOffPolicies.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getTimeOffPolicies.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getTimeOffPolicies.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getTimeOffPolicies.pageSize", label: "unknown" }],
-        errors: [{ id: "getTimeOffPolicies.errors", label: "unknown" }, { id: "getTimeOffPolicies.setting-timeOff-active-false.owner.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c60] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.owner.message", label: "observed", subject: "message", of: "getTimeOffPolicies.setting-timeOff-active-false.owner.outcome", value: {"template":"Access Denied"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c60] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.admin.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c61] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.admin.message", label: "observed", subject: "message", of: "getTimeOffPolicies.setting-timeOff-active-false.admin.outcome", value: {"template":"Access Denied"}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c61] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.member.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c62] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.member.message", label: "observed", subject: "message", of: "getTimeOffPolicies.setting-timeOff-active-false.member.outcome", value: {"template":"Access Denied"}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c62] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c63] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.project-manager.message", label: "observed", subject: "message", of: "getTimeOffPolicies.setting-timeOff-active-false.project-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c63] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":403,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c64] }, { id: "getTimeOffPolicies.setting-timeOff-active-false.team-manager.message", label: "observed", subject: "message", of: "getTimeOffPolicies.setting-timeOff-active-false.team-manager.outcome", value: {"template":"Access Denied"}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"timeOff.active":false}}, seen: [c64] }],
-        nullability: [{ id: "getTimeOffPolicies.nullability", label: "unknown" }],
+        pageSize: [{ id: "getTimeOffPolicies.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200"},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
+        errors: [{ id: "getTimeOffPolicies.errors", label: "unknown" }],
+        nullability: [{ id: "getTimeOffPolicies.nullability", label: "unknown" }, { id: "getTimeOffPolicies.measured-null.:item.negativeBalance", label: "observed", subject: "nullable", field: "response[].negativeBalance", value: {"field":"response[].negativeBalance","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicies.measured-null.:item.automaticAccrual", label: "observed", subject: "nullable", field: "response[].automaticAccrual", value: {"field":"response[].automaticAccrual","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicies.measured-null.:item.projectId", label: "observed", subject: "nullable", field: "response[].projectId", value: {"field":"response[].projectId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicies.measured-null.:item.automaticTimeEntryCreation", label: "observed", subject: "nullable", field: "response[].automaticTimeEntryCreation", value: {"field":"response[].automaticTimeEntryCreation","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicies.measured-null.:item.automaticTimeEntryCreation.defaultEntities.projectId", label: "observed", subject: "nullable", field: "response[].automaticTimeEntryCreation.defaultEntities.projectId", value: {"field":"response[].automaticTimeEntryCreation.defaultEntities.projectId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicies.measured-null.:item.automaticTimeEntryCreation.defaultEntities.taskId", label: "observed", subject: "nullable", field: "response[].automaticTimeEntryCreation.defaultEntities.taskId", value: {"field":"response[].automaticTimeEntryCreation.defaultEntities.taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicies.measured-null.:item.icon", label: "observed", subject: "nullable", field: "response[].icon", value: {"field":"response[].icon","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getTimeOffPolicies.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "timeOffPolicies.create": {
@@ -1420,7 +1365,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createTimeOffPolicy.pageSize", label: "unknown" }],
         errors: [{ id: "createTimeOffPolicy.errors", label: "unknown" }],
         nullability: [{ id: "createTimeOffPolicy.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createTimeOffPolicy.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createTimeOffPolicy.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeOffPolicies.get": {
         operationId: "getTimeOffPolicy",
@@ -1429,7 +1374,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getTimeOffPolicy.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getTimeOffPolicy.pageSize", label: "unknown" }],
         errors: [{ id: "getTimeOffPolicy.errors", label: "unknown" }, { id: "debt.timeoff-policy-404", label: "unknown", subject: "cause", of: "getTimeOffPolicy.outcome.7ff7560b870a0ba77fa4", context: {"tokenType":"addon","environment":"developer","state":{"mode":"granted"}} }],
-        nullability: [{ id: "getTimeOffPolicy.nullability", label: "unknown" }],
+        nullability: [{ id: "getTimeOffPolicy.nullability", label: "unknown" }, { id: "getTimeOffPolicy.measured-null.negativeBalance", label: "observed", subject: "nullable", field: "response.negativeBalance", value: {"field":"response.negativeBalance","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicy.measured-null.automaticAccrual", label: "observed", subject: "nullable", field: "response.automaticAccrual", value: {"field":"response.automaticAccrual","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicy.measured-null.projectId", label: "observed", subject: "nullable", field: "response.projectId", value: {"field":"response.projectId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getTimeOffPolicy.measured-null.automaticTimeEntryCreation", label: "observed", subject: "nullable", field: "response.automaticTimeEntryCreation", value: {"field":"response.automaticTimeEntryCreation","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getTimeOffPolicy.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "timeOffPolicies.update": {
@@ -1440,7 +1385,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateTimeOffPolicy.pageSize", label: "unknown" }],
         errors: [{ id: "updateTimeOffPolicy.errors", label: "unknown" }],
         nullability: [{ id: "updateTimeOffPolicy.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateTimeOffPolicy.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateTimeOffPolicy.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeOffPolicies.updateStatus": {
         operationId: "changeTimeOffPolicyStatus",
@@ -1450,7 +1395,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "changeTimeOffPolicyStatus.pageSize", label: "unknown" }],
         errors: [{ id: "changeTimeOffPolicyStatus.errors", label: "unknown" }],
         nullability: [{ id: "changeTimeOffPolicyStatus.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "changeTimeOffPolicyStatus.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "changeTimeOffPolicyStatus.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeOffPolicies.delete": {
         operationId: "deleteTimeOffPolicy",
@@ -1460,7 +1405,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteTimeOffPolicy.pageSize", label: "unknown" }],
         errors: [{ id: "deleteTimeOffPolicy.errors", label: "unknown" }],
         nullability: [{ id: "deleteTimeOffPolicy.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteTimeOffPolicy.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteTimeOffPolicy.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":404,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeOff.submit": {
         operationId: "createTimeOffRequest",
@@ -1507,17 +1452,17 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "getAllTimeOffRequestsOnWorkspace.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getAllTimeOffRequestsOnWorkspace.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getAllTimeOffRequestsOnWorkspace.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getAllTimeOffRequestsOnWorkspace.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getAllTimeOffRequestsOnWorkspace.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"pageSize","largestAccepted":200,"serverMax":200,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 200."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getAllTimeOffRequestsOnWorkspace.errors", label: "unknown" }],
         nullability: [{ id: "getAllTimeOffRequestsOnWorkspace.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "getAllTimeOffRequestsOnWorkspace.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "getAllTimeOffRequestsOnWorkspace.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "userGroups.list": {
         operationId: "findAllGroupsOnWorkspace",
         effect: [{ id: "findAllGroupsOnWorkspace.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "findAllGroupsOnWorkspace.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "findAllGroupsOnWorkspace.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "findAllGroupsOnWorkspace.pageSize", label: "unknown" }],
+        pageSize: [{ id: "findAllGroupsOnWorkspace.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"defaultSize":50,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "findAllGroupsOnWorkspace.errors", label: "unknown" }],
         nullability: [{ id: "findAllGroupsOnWorkspace.nullability", label: "unknown" }],
         repeatSafe: [{ id: "findAllGroupsOnWorkspace.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1530,7 +1475,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "addNewGroup.pageSize", label: "unknown" }],
         errors: [{ id: "addNewGroup.errors", label: "unknown" }],
         nullability: [{ id: "addNewGroup.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "addNewGroup.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "addNewGroup.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "userGroups.update": {
         operationId: "updateGroup",
@@ -1540,7 +1485,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateGroup.pageSize", label: "unknown" }],
         errors: [{ id: "updateGroup.errors", label: "unknown" }],
         nullability: [{ id: "updateGroup.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateGroup.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateGroup.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "userGroups.delete": {
         operationId: "deleteGroup",
@@ -1550,7 +1495,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteGroup.pageSize", label: "unknown" }],
         errors: [{ id: "deleteGroup.errors", label: "unknown" }],
         nullability: [{ id: "deleteGroup.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteGroup.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteGroup.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "userGroups.addMembers": {
         operationId: "addUsersToGroup",
@@ -1560,7 +1505,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "addUsersToGroup.pageSize", label: "unknown" }],
         errors: [{ id: "addUsersToGroup.errors", label: "unknown" }],
         nullability: [{ id: "addUsersToGroup.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "addUsersToGroup.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "addUsersToGroup.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "userGroups.removeMember": {
         operationId: "removeUserFromGroup",
@@ -1570,16 +1515,16 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "removeUserFromGroup.pageSize", label: "unknown" }],
         errors: [{ id: "removeUserFromGroup.errors", label: "unknown" }],
         nullability: [{ id: "removeUserFromGroup.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "removeUserFromGroup.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "removeUserFromGroup.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.listForUser": {
         operationId: "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
         effect: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.effect", label: "documented", value: {"kind":"read"} }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.description", label: "unknown", subject: "filter", field: "description" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.start", label: "unknown", subject: "filter", field: "start" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.end", label: "unknown", subject: "filter", field: "end" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.project", label: "unknown", subject: "filter", field: "project" }],
         clears: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"defaultSize":50,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.approvalStatus", label: "unknown", subject: "nullable", field: "response[].approvalStatus" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response[].currentApprovalLevel" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response[].detailedApprovalStatus" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response[].timeInterval.zonedStart" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response[].timeInterval.zonedEnd" }],
+        nullability: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.approvalStatus", label: "unknown", subject: "nullable", field: "response[].approvalStatus" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response[].currentApprovalLevel" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response[].detailedApprovalStatus" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response[].timeInterval.zonedStart" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response[].timeInterval.zonedEnd" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.measured-null.:item.tagIds", label: "observed", subject: "nullable", field: "response[].tagIds", value: {"field":"response[].tagIds","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.measured-null.:item.taskId", label: "observed", subject: "nullable", field: "response[].taskId", value: {"field":"response[].taskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.measured-null.:item.customFieldValues:item.value", label: "observed", subject: "nullable", field: "response[].customFieldValues[].value", value: {"field":"response[].customFieldValues[].value","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.measured-null.:item.kioskId", label: "observed", subject: "nullable", field: "response[].kioskId", value: {"field":"response[].kioskId","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.measured-null.:item.approvalStatus", label: "observed", subject: "nullable", field: "response[].approvalStatus", value: {"field":"response[].approvalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.measured-null.:item.detailedApprovalStatus", label: "observed", subject: "nullable", field: "response[].detailedApprovalStatus", value: {"field":"response[].detailedApprovalStatus","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.measured-null.:item.currentApprovalLevel", label: "observed", subject: "nullable", field: "response[].currentApprovalLevel", value: {"field":"response[].currentApprovalLevel","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "timeEntries.createForUser": {
@@ -1590,7 +1535,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize", label: "unknown" }],
         errors: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntries.errors", label: "unknown" }],
         nullability: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.startTimer": {
         operationId: "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
@@ -1600,7 +1545,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "putWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize", label: "unknown" }],
         errors: [{ id: "putWorkspacesWorkspaceIdUserUserIdTimeEntries.errors", label: "unknown" }],
         nullability: [{ id: "putWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "putWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "putWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.updateForUser": {
         operationId: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
@@ -1608,9 +1553,9 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.clears", label: "unknown" }],
         lag: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.lag", label: "unknown" }],
         pageSize: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize", label: "unknown" }],
-        errors: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.errors", label: "unknown" }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.owner.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c42] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.owner.message", label: "observed", subject: "message", of: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.owner.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c42] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.admin.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c43] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.admin.message", label: "observed", subject: "message", of: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.admin.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"admin","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c43] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.member.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c44] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.member.message", label: "observed", subject: "message", of: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.member.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c44] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.project-manager.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c46] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.project-manager.message", label: "observed", subject: "message", of: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.project-manager.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"project_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c46] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.team-manager.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c45] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.team-manager.message", label: "observed", subject: "message", of: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTasks-true.team-manager.outcome", value: {"template":"Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."}, context: {"role":"team_manager","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTasks":true}}, seen: [c45] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTags-true.member.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTags":true}}, seen: [c49] }, { id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTags-true.member.message", label: "observed", subject: "message", of: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTags-true.member.outcome", value: {"template":"Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."}, context: {"role":"member","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","settings":{"forceTags":true}}, seen: [c49] }],
+        errors: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.errors", label: "unknown" }],
         nullability: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":404,"code":404}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.deleteMany": {
         operationId: "deleteMany",
@@ -1620,7 +1565,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteMany.pageSize", label: "unknown" }],
         errors: [{ id: "deleteMany.errors", label: "unknown" }],
         nullability: [{ id: "deleteMany.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteMany.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteMany.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "timeEntries.duplicate": {
         operationId: "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
@@ -1630,16 +1575,16 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.pageSize", label: "unknown" }],
         errors: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.errors", label: "unknown" }],
         nullability: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "users.list": {
         operationId: "findWorkspaceUsers",
         effect: [{ id: "findWorkspaceUsers.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "findWorkspaceUsers.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "findWorkspaceUsers.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "findWorkspaceUsers.pageSize", label: "unknown" }],
+        pageSize: [{ id: "findWorkspaceUsers.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","firstPage":1,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "findWorkspaceUsers.errors", label: "unknown" }],
-        nullability: [{ id: "findWorkspaceUsers.nullability", label: "unknown" }],
+        nullability: [{ id: "findWorkspaceUsers.nullability", label: "unknown" }, { id: "findWorkspaceUsers.measured-null.:item.customFields:item.value", label: "observed", subject: "nullable", field: "response[].customFields[].value", value: {"field":"response[].customFields[].value","nullable":"yes"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         repeatSafe: [{ id: "findWorkspaceUsers.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "workspaces.addUser": {
@@ -1657,10 +1602,10 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         effect: [{ id: "filterWorkspaceUsers.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "filterWorkspaceUsers.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "filterWorkspaceUsers.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "filterWorkspaceUsers.pageSize", label: "unknown" }],
+        pageSize: [{ id: "filterWorkspaceUsers.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"pageSize","firstPage":1,"largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."},"lastPageHeader":"Last-Page"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "filterWorkspaceUsers.errors", label: "unknown" }],
         nullability: [{ id: "filterWorkspaceUsers.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "filterWorkspaceUsers.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "filterWorkspaceUsers.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "workspaces.updateUserStatus": {
         operationId: "updateUserStatus",
@@ -1690,7 +1635,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateUserCostRate.pageSize", label: "unknown" }],
         errors: [{ id: "updateUserCostRate.errors", label: "unknown" }],
         nullability: [{ id: "updateUserCostRate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateUserCostRate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateUserCostRate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "users.updateUserCustomFieldValue": {
         operationId: "updateUserCustomFieldValue",
@@ -1700,7 +1645,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateUserCustomFieldValue.pageSize", label: "unknown" }],
         errors: [{ id: "updateUserCustomFieldValue.errors", label: "unknown" }],
         nullability: [{ id: "updateUserCustomFieldValue.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateUserCustomFieldValue.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateUserCustomFieldValue.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":201}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "workspaces.updateUserHourlyRate": {
         operationId: "updateUserHourlyRate",
@@ -1710,14 +1655,14 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateUserHourlyRate.pageSize", label: "unknown" }],
         errors: [{ id: "updateUserHourlyRate.errors", label: "unknown" }],
         nullability: [{ id: "updateUserHourlyRate.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateUserHourlyRate.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateUserHourlyRate.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "users.findUserTeamManagers": {
         operationId: "findUserTeamManagers",
         effect: [{ id: "findUserTeamManagers.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "findUserTeamManagers.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "findUserTeamManagers.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "findUserTeamManagers.pageSize", label: "unknown" }],
+        pageSize: [{ id: "findUserTeamManagers.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"page-size","largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "findUserTeamManagers.errors", label: "unknown" }],
         nullability: [{ id: "findUserTeamManagers.nullability", label: "unknown" }],
         repeatSafe: [{ id: "findUserTeamManagers.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1730,7 +1675,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "giveUserManagerRole.pageSize", label: "unknown" }],
         errors: [{ id: "giveUserManagerRole.errors", label: "unknown" }],
         nullability: [{ id: "giveUserManagerRole.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "giveUserManagerRole.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "giveUserManagerRole.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "users.removeRole": {
         operationId: "removeUserManagerRole",
@@ -1740,7 +1685,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "removeUserManagerRole.pageSize", label: "unknown" }],
         errors: [{ id: "removeUserManagerRole.errors", label: "unknown" }],
         nullability: [{ id: "removeUserManagerRole.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "removeUserManagerRole.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "removeUserManagerRole.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "webhooks.list": {
         operationId: "getWebhooksOnWorkspace",
@@ -1760,7 +1705,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "createWebhook.pageSize", label: "unknown" }],
         errors: [{ id: "createWebhook.errors", label: "unknown" }],
         nullability: [{ id: "createWebhook.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "createWebhook.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "createWebhook.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "webhooks.get": {
         operationId: "getWebhookById",
@@ -1768,7 +1713,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         clears: [{ id: "getWebhookById.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWebhookById.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWebhookById.pageSize", label: "unknown" }],
-        errors: [{ id: "getWebhookById.errors", label: "unknown" }, { id: "getWebhookById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }, { id: "getWebhookById.missing-id.message", label: "observed", subject: "message", of: "getWebhookById.missing-id.outcome", value: {"template":"Webhook doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c9] }],
+        errors: [{ id: "getWebhookById.errors", label: "unknown" }, { id: "getWebhookById.missing-id.outcome", label: "observed", subject: "outcome", value: {"status":400,"code":501}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }, { id: "getWebhookById.missing-id.message", label: "observed", subject: "message", of: "getWebhookById.missing-id.outcome", value: {"template":"Webhook doesn't belong to Workspace"}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer","state":{"missingId":true}}, seen: [c3] }],
         nullability: [{ id: "getWebhookById.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getWebhookById.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
@@ -1780,7 +1725,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "updateWebhook.pageSize", label: "unknown" }],
         errors: [{ id: "updateWebhook.errors", label: "unknown" }],
         nullability: [{ id: "updateWebhook.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "updateWebhook.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "updateWebhook.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "webhooks.delete": {
         operationId: "deleteWebhook",
@@ -1790,24 +1735,24 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "deleteWebhook.pageSize", label: "unknown" }],
         errors: [{ id: "deleteWebhook.errors", label: "unknown" }],
         nullability: [{ id: "deleteWebhook.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "deleteWebhook.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "deleteWebhook.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":400,"code":501}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "webhooks.searchLogs": {
         operationId: "getWebhookLogs",
         effect: [{ id: "getWebhookLogs.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getWebhookLogs.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWebhookLogs.lag", label: "inferred", value: {"applicable":false} }],
-        pageSize: [{ id: "getWebhookLogs.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWebhookLogs.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"size","largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWebhookLogs.errors", label: "unknown" }],
         nullability: [{ id: "getWebhookLogs.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "getWebhookLogs.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "getWebhookLogs.repeatSafe", label: "observed", value: {"repeat":"safe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
     "webhooks.getWebhookEventStatusesWithLatestLog": {
         operationId: "getWebhookEventStatusesWithLatestLog",
         effect: [{ id: "getWebhookEventStatusesWithLatestLog.effect", label: "documented", value: {"kind":"read"} }],
         clears: [{ id: "getWebhookEventStatusesWithLatestLog.clears", label: "inferred", value: {"applicable":false} }],
         lag: [{ id: "getWebhookEventStatusesWithLatestLog.lag", label: "inferred", value: {"applicable":false} }, { id: "debt.webhook-status", label: "unknown" }],
-        pageSize: [{ id: "getWebhookEventStatusesWithLatestLog.pageSize", label: "unknown" }],
+        pageSize: [{ id: "getWebhookEventStatusesWithLatestLog.pageSize", label: "observed", value: {"pageParam":"page","sizeParam":"size","largestAccepted":5000,"serverMax":5000,"aboveMax":"refused","refusal":{"status":400,"code":501,"message":"Page size cannot be larger than 5,000."}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
         errors: [{ id: "getWebhookEventStatusesWithLatestLog.errors", label: "unknown" }],
         nullability: [{ id: "getWebhookEventStatusesWithLatestLog.nullability", label: "unknown" }],
         repeatSafe: [{ id: "getWebhookEventStatusesWithLatestLog.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
@@ -1820,6 +1765,6 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         pageSize: [{ id: "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.pageSize", label: "unknown" }],
         errors: [{ id: "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.errors", label: "unknown" }],
         nullability: [{ id: "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.nullability", label: "unknown" }],
-        repeatSafe: [{ id: "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.repeatSafe", label: "unknown" }],
+        repeatSafe: [{ id: "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.repeatSafe", label: "observed", value: {"repeat":"unsafe","answer":{"status":200}}, context: {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"}, seen: [c0] }],
     },
 });

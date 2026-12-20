@@ -66,10 +66,43 @@
       {
         "id": "getApprovalRequests.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/72",
+              "spec/evidence/recordings/reads-paging.json#rows/73",
+              "spec/evidence/recordings/reads-paging.json#rows/74",
+              "spec/evidence/recordings/reads-paging.json#rows/75",
+              "spec/evidence/recordings/reads-paging.json#rows/76",
+              "spec/evidence/recordings/reads-paging.json#rows/77",
+              "spec/evidence/recordings/reads-paging.json#rows/78",
+              "spec/evidence/recordings/reads-paging.json#rows/79"
+            ]
+          }
+        ]
       }
     ],
     "errors": [

@@ -1578,16 +1578,269 @@
         "label": "unknown",
         "evidence": [],
         "wanted": "In the Trial corpus, record this reply for users in two time zones and for a running entry, with the recorder keeping zonedEnd."
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.description",
+        "statement": "response.description was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.tagIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.tagIds",
+        "statement": "response.tagIds was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.tagIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.taskId",
+        "statement": "response.taskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.customFieldValues:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFieldValues[].value",
+        "statement": "response.customFieldValues[].value was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFieldValues[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.kioskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.kioskId",
+        "statement": "response.kioskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.kioskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.approvalStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.approvalStatus",
+        "statement": "response.approvalStatus was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.approvalStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.detailedApprovalStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.detailedApprovalStatus",
+        "statement": "response.detailedApprovalStatus was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.detailedApprovalStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.measured-null.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.currentApprovalLevel",
+        "statement": "response.currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/21"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
       {
         "id": "postWorkspacesWorkspaceIdTimeEntries.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request changed the state again and answered 201.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-entries.json#rows/1",
+              "spec/evidence/recordings/repeats-entries.json#rows/2",
+              "spec/evidence/recordings/repeats-entries.json#rows/3",
+              "spec/evidence/recordings/repeats-entries.json#rows/4"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 201
+          }
+        }
       }
     ]
   }

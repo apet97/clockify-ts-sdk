@@ -155,10 +155,44 @@
       {
         "id": "findTasksOnProject.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: a request without page-size returned 50 rows; page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "defaultSize": 50,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/24",
+              "spec/evidence/recordings/reads-paging.json#rows/25",
+              "spec/evidence/recordings/reads-paging.json#rows/26",
+              "spec/evidence/recordings/reads-paging.json#rows/27",
+              "spec/evidence/recordings/reads-paging.json#rows/28",
+              "spec/evidence/recordings/reads-paging.json#rows/29",
+              "spec/evidence/recordings/reads-paging.json#rows/30",
+              "spec/evidence/recordings/reads-paging.json#rows/31"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -207,6 +241,110 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "findTasksOnProject.measured-null.:item.assigneeId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].assigneeId",
+        "statement": "response[].assigneeId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].assigneeId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "findTasksOnProject.measured-null.:item.duration",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].duration",
+        "statement": "response[].duration was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].duration",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "findTasksOnProject.measured-null.:item.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].hourlyRate",
+        "statement": "response[].hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "findTasksOnProject.measured-null.:item.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].costRate",
+        "statement": "response[].costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/16"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

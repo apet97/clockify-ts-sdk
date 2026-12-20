@@ -66,10 +66,43 @@
       {
         "id": "getWorkspaceExpenses.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/88",
+              "spec/evidence/recordings/reads-paging.json#rows/89",
+              "spec/evidence/recordings/reads-paging.json#rows/90",
+              "spec/evidence/recordings/reads-paging.json#rows/91",
+              "spec/evidence/recordings/reads-paging.json#rows/92",
+              "spec/evidence/recordings/reads-paging.json#rows/93",
+              "spec/evidence/recordings/reads-paging.json#rows/94",
+              "spec/evidence/recordings/reads-paging.json#rows/95"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -370,6 +403,84 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null.expenses.expenses:item.fileId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileId",
+        "statement": "response.expenses.expenses[].fileId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null.expenses.expenses:item.fileName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileName",
+        "statement": "response.expenses.expenses[].fileName was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null.expenses.expenses:item.task",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].task",
+        "statement": "response.expenses.expenses[].task was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].task",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/9"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

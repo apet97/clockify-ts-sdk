@@ -1,0 +1,53 @@
+{
+    "source": "recorded from a live delivery on 2026-12-20 in the developer workspace, identifiers, names, emails and token replaced",
+    "context": {
+        "environment": "developer",
+        "plan": "ENTERPRISE_YEAR_2021",
+        "delivery": "workspace webhook (API-created, triggerSourceType WORKSPACE_ID)",
+        "trigger": {
+            "role": "owner",
+            "tokenType": "apiKey",
+            "method": "POST",
+            "path": "/workspaces/{workspaceId}/clients"
+        },
+        "workspaceSettings": {
+            "onlyAdminsCreateProject": true,
+            "onlyAdminsSeeAllTimeEntries": false,
+            "trackTimeDownToSecond": true,
+            "approvalSettings": {
+                "approvalEnabled": true,
+                "approvalPeriod": "WEEKLY",
+                "approvalRoles": [
+                    "ADMIN",
+                    "TEAM_MANAGER"
+                ]
+            },
+            "timeTrackingMode": "DEFAULT",
+            "weekStart": "MONDAY",
+            "isProjectPublicByDefault": true,
+            "lockTimeEntries": null
+        },
+        "workspaceSettingsNote": "these keys were read before the batch and again after it, unchanged; no full snapshot was kept from before the batch"
+    },
+    "expectedToken": "fixture-token-000000000000000000",
+    "headers": {
+        "Clockify-Signature": "fixture-token-000000000000000000",
+        "Clockify-Webhook-Event-Type": "NEW_CLIENT",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAw",
+        "Action-Url": "https://developer.clockify.me/clients"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a30000001001",
+        "name": "zz-liverec-client",
+        "email": null,
+        "ccEmails": null,
+        "address": null,
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "note": "rec",
+        "currencyId": "65f7c3a4b8e8a30000001002",
+        "sourceType": "PRODUCTION",
+        "currencyCode": "USD"
+    }
+}

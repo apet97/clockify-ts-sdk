@@ -144,10 +144,31 @@
       {
         "id": "addInvoiceItem.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request changed the state again and answered 200.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-finance.json#rows/38",
+              "spec/evidence/recordings/repeats-finance.json#rows/39",
+              "spec/evidence/recordings/repeats-finance.json#rows/40",
+              "spec/evidence/recordings/repeats-finance.json#rows/41"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }
