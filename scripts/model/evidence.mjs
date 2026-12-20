@@ -101,9 +101,12 @@ export function verifyAuthored(model,transitions,op,c) {
             if(!equal(effect,c))throw new Error("Unverified documented purpose "+c.id);
         }
     } else if(c.label==="owner-stated") {
+        // The webhook redelivery window, the plan-required project field, and whether Clockify's own 429 applied
+        // a write (checkRates holds that one to the claim generated from the owner's production measurement).
         const window=!op && c.family==="effect" && c.value?.rule==="redelivery-window";
         const planField=op?.operationId==="updateProject" && c.family==="effect" && c.value?.rule==="plan-requires-field";
-        if(!window && !planField)throw new Error("Unsupported owner statement "+c.id);
+        const refusal=!op && c.family==="errors" && /^rate\.(apiKey|addon)\.applied$/.test(c.id) && c.value?.applied==="no";
+        if(!window && !planField && !refusal)throw new Error("Unsupported owner statement "+c.id);
     } else if(c.label==="inferred") {
         // All recording-backed inferences were matched by exact derivation.
         // Remaining inferences must be the consequences of documented reads.

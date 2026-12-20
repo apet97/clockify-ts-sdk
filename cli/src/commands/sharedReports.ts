@@ -121,7 +121,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const created: {
                 id?: string;
                 name?: string;
-            } = await dispatchedWrite(this, client.sharedReports.create(request));
+            } = await dispatchedWrite(this, () => client.sharedReports.create(request));
             const data = { id: created.id ?? "", name: created.name ?? opts.name };
             printWrote(output, {
                 action: "shared-reports.create",
@@ -166,7 +166,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const updated: {
                 id?: string;
                 name?: string;
-            } = await dispatchedWrite(this, client.sharedReports.update(request));
+            } = await dispatchedWrite(this, () => client.sharedReports.update(request));
             const data = { id: updated.id ?? id, name: updated.name ?? opts.name };
             printWrote(output, {
                 action: "shared-reports.update",
@@ -190,7 +190,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 shared-reports delete report_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await dispatchedWrite(this, client.sharedReports.delete({ workspaceId, sharedReportId: id }));
+            await dispatchedWrite(this, () => client.sharedReports.delete({ workspaceId, sharedReportId: id }));
             printDeleted(output, {
                 action: "shared-reports.delete",
                 entity: "shared_report",

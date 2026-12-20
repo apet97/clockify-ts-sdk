@@ -108,7 +108,7 @@ export const errors = /* @__PURE__ */ deepFreeze({
 });
 
 export const addon = /* @__PURE__ */ deepFreeze({
-    /** A replayable body is not proof that replay is harmless. Unit: methods. Policy `addon.replayAfter429`. */
+    /** A replayable body is not proof that replay is harmless: the transport loop resends only a read after a 429. A write that Clockify refused with its own rate-limit message is sent again by the outer send() or runWrite (retry.refusedWrites), never by the transport loop. Unit: methods. Policy `addon.replayAfter429`. */
     "replayAfter429": "reads-only",
     /** A job's read may repeat five times when the call sets no maxRetries. The guard and the SDK's retry loop spend one budget per call, so a per-call maxRetries fixes it and nothing restarts it. Unit: retries. Policy `addon.waits`. */
     "waits": 5,
@@ -186,7 +186,7 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "eventPrecedence": 900000,
     /** Safe verbs are eligible for transient responses and transport failures. The operation-aware bridge has a separate rule. Unit: http-methods. Policy `addon.readMethods`. */
     "readMethods": ["GET","HEAD","OPTIONS"],
-    /** A mutation is never sent again after a 429, whatever its body (AM-4). Unit: enabled. Policy `addon.nonRead429`. */
+    /** The client's transport loop never sends a mutation again after a 429, whatever its body (AM-4). A write that Clockify refused with its own rate-limit message is sent again by the outer send() through the SDK's resendRefusedWrite (retry.refusedWrites), never by this loop. Unit: enabled. Policy `addon.nonRead429`. */
     "nonRead429": false,
     /** Limit the client search independently of approval status pages. Unit: pages. Policy `addon.approverPages`. */
     "approverPages": 4,
@@ -203,8 +203,14 @@ export const addon = /* @__PURE__ */ deepFreeze({
 });
 
 export const retry = /* @__PURE__ */ deepFreeze({
-    /** A rate response does not establish that the server ignored a write. Unit: methods. Policy `retry.after429`. */
+    /** A transport resends only a read after a 429. A write that Clockify refused with its own rate-limit message is resent by runWrite (retry.refusedWrites), never by a transport. Unit: methods. Policy `retry.after429`. */
     "after429": "reads-only",
+    /** Clockify's own rate limit refuses a write before applying it, so the write is sent again after a pause, at most this many times. A 429 with another body is never resent. Unit: retries. Policy `retry.refusedWrites`. */
+    "refusedWrites": 10,
+    /** The first pause before a refused write is sent again when the refusal names no Retry-After. It doubles per resend. Unit: milliseconds. Policy `retry.refusedWritePause`. */
+    "refusedWritePause": 1000,
+    /** The doubling pause before a refused write is sent again stops at this many times the first pause. Unit: multiplier. Policy `retry.refusedWriteCap`. */
+    "refusedWriteCap": 10,
     /** Bound retries after the initial request. Unit: retries. Policy `retry.transport`. */
     "transport": 2,
     /** Classify potentially transient read responses. Unit: statuses. Policy `retry.statuses`. */
@@ -259,9 +265,9 @@ export const retry = /* @__PURE__ */ deepFreeze({
     "composedInner": 0,
     /** Send each reserved plan write once: the inner client makes no retries. No layer resends a write after it was answered, including after a 429 (AM-4); an unclear outcome leaves the item to reconcile. Unit: retries. Policy `retry.plan`. */
     "plan": 0,
-    /** Only a read waits out a 429 and is sent again within the count and wait budgets. A write answered with any 429 has an unknown outcome and stops the batch (AM-4). Unit: enabled. Policy `retry.batchWrite429`. */
+    /** Only a read waits out a 429 and is sent again within the count and wait budgets. A write is sent again only after Clockify's own rate-limit refusal (retry.refusedWrites); a write answered with any other 429 has an unknown outcome and stops the batch (AM-4). Unit: enabled. Policy `retry.batchWrite429`. */
     "batchWrite429": false,
-    /** Any 429, with or without Clockify's message, and any other error reply leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart. Unit: enabled. Policy `retry.planReapply429`. */
+    /** A 429 with another body than Clockify's own, and any other error reply, leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart. Clockify's own rate-limit refusal is sent again within the write deadline (retry.refusedWrites); refused every time, it leaves the item failed, and a later apply sends it. Unit: enabled. Policy `retry.planReapply429`. */
     "planReapply429": false,
     /** Allow nonnegative decimal seconds in Retry-After and round up to a whole millisecond before applying the caller's wait limit. Unit: enabled. Policy `retry.fractionalHint`. */
     "fractionalHint": true,

@@ -82,7 +82,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 status?: string;
                 currency?: string;
                 amount?: number;
-            } = await dispatchedWrite(this, client.invoices.create(req));
+            } = await dispatchedWrite(this, () => client.invoices.create(req));
             const data = {
                 id: created.id ?? "",
                 number: created.number ?? "",

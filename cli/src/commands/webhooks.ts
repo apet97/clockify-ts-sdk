@@ -145,7 +145,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 url?: string;
                 webhookEvent?: string;
                 enabled?: boolean;
-            } = await dispatchedWrite(this, client.webhooks.create(request));
+            } = await dispatchedWrite(this, () => client.webhooks.create(request));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",
@@ -175,7 +175,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 webhooks delete webhook_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await dispatchedWrite(this, client.webhooks.delete({ workspaceId, webhookId: id }));
+            await dispatchedWrite(this, () => client.webhooks.delete({ workspaceId, webhookId: id }));
             printDeleted(output, {
                 action: "webhooks.delete",
                 entity: "webhook",

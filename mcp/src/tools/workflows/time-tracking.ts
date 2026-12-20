@@ -88,7 +88,7 @@ function setOnEntryHint(fields: readonly RequiredField[]): string {
 
 async function createEntry(ctx: Context, body: CreateTimeEntryRequest) {
     try {
-        return await dispatchedWrite(ctx.client.timeEntries.create(body));
+        return await dispatchedWrite(() => ctx.client.timeEntries.create(body));
     } catch (err) {
         const refused = requiredFieldsRefusal(err, body);
         throw refused.length > 0 ? missingRequiredFieldsError(refused) : err;
@@ -417,7 +417,7 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
         timeEntryId: entryId,
         body,
     };
-    const updated = await dispatchedWrite(ctx.client.timeEntries.update(request)).catch((err: unknown) => {
+    const updated = await dispatchedWrite(() => ctx.client.timeEntries.update(request)).catch((err: unknown) => {
         const refused = requiredFieldsRefusal(err, body);
         throw refused.length > 0 ? missingRequiredFieldsError(refused) : err;
     });

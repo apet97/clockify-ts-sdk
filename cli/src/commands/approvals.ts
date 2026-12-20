@@ -64,7 +64,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const created = await dispatchedWrite(
                 this,
-                client.approvals.submitWithType(typedApprovalRequest({ workspaceId, type, body })),
+                () => client.approvals.submitWithType(typedApprovalRequest({ workspaceId, type, body })),
             );
             const data = approvalReceiptData(created);
             printWrote(output, {
@@ -106,7 +106,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const created = await dispatchedWrite(this, client.approvals.submitForUserWithType({
+            const created = await dispatchedWrite(this, () => client.approvals.submitForUserWithType({
                 workspaceId,
                 userId: opts.user,
                 type,

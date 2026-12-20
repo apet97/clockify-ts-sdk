@@ -189,7 +189,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.webhooks.create(preview.request));
+                const created = await dispatchedWrite(() => ctx.client.webhooks.create(preview.request));
                 return successResult(
                     "clockify_webhooks_create",
                     redactWebhook(created),
@@ -259,7 +259,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 await unchangedSincePreview("webhook", preview.id, preview.baseline, async () =>
                     replacedFields(asRead, await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: preview.id }), preview.patch),
                 );
-                const updated = await dispatchedWrite(ctx.client.webhooks.update(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.webhooks.update(preview.request));
                 return successResult(
                     "clockify_webhooks_update",
                     redactWebhook(updated),
@@ -296,7 +296,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 } satisfies ClockifyApi.DeleteWebhooksRequest,
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.webhooks.delete(preview.request));
+                await dispatchedWrite(() => ctx.client.webhooks.delete(preview.request));
                 return successResult(
                     "clockify_webhooks_delete",
                     { deleted: true, webhookId: preview.id },

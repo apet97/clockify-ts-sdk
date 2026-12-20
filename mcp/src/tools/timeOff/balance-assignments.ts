@@ -110,7 +110,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                 };
             },
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.balanceAssignment.createBalanceAssignment(preview.request));
+                await dispatchedWrite(() => ctx.client.balanceAssignment.createBalanceAssignment(preview.request));
                 const { policyId, userIds, balance } = preview;
                 return successResult(
                     "clockify_time_off_balance_assignments_create",
@@ -192,7 +192,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                 };
             },
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.balanceAssignment.updateBalanceAssignment(preview.request));
+                await dispatchedWrite(() => ctx.client.balanceAssignment.updateBalanceAssignment(preview.request));
                 return successResult(
                     "clockify_time_off_balance_assignments_update",
                     { updated: true, id: preview.id, balanceChange: preview.balanceChange },
@@ -252,7 +252,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                 };
             },
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.balanceAssignment.deleteBalanceAssignment(preview.request));
+                await dispatchedWrite(() => ctx.client.balanceAssignment.deleteBalanceAssignment(preview.request));
                 return successResult(
                     "clockify_time_off_balance_assignments_delete",
                     { deleted: true, id: preview.id },

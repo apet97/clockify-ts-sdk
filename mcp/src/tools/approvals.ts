@@ -109,7 +109,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 } satisfies ClockifyApi.SubmitApprovalsRequest;
             },
             execute: async (request) => {
-                const submitted = await dispatchedWrite(ctx.client.approvals.submit(request));
+                const submitted = await dispatchedWrite(() => ctx.client.approvals.submit(request));
                 return successResult(
                     "clockify_approvals_submit",
                     submitted,
@@ -147,7 +147,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     },
                 }) satisfies ClockifyApi.UpdateStatusApprovalsRequest,
             execute: async (request) => {
-                const updated = await dispatchedWrite(ctx.client.approvals.updateStatus(request));
+                const updated = await dispatchedWrite(() => ctx.client.approvals.updateStatus(request));
                 return successResult(
                     "clockify_approvals_update_state",
                     updated,
@@ -185,7 +185,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     body: { period: args.period, periodStart: args.periodStart, type: args.type },
                 }) satisfies ClockifyApi.ResubmitApprovalsRequest,
             execute: async (request) => {
-                const resubmitted = await dispatchedWrite(ctx.client.approvals.resubmit(request));
+                const resubmitted = await dispatchedWrite(() => ctx.client.approvals.resubmit(request));
                 return successResult(
                     "clockify_approvals_resubmit",
                     resubmitted,
@@ -223,7 +223,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     body: defined({ periodStart: args.periodStart, period: args.period }),
                 }),
             execute: async (request) => {
-                const submitted = await dispatchedWrite(ctx.client.approvals.submitWithType(request));
+                const submitted = await dispatchedWrite(() => ctx.client.approvals.submitWithType(request));
                 return successResult(
                     "clockify_approvals_submit_with_type",
                     submitted,
@@ -261,7 +261,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     body: defined({ periodStart: args.periodStart, period: args.period }),
                 }) satisfies ClockifyApi.SubmitForUserWithTypeApprovalsRequest,
             execute: async (request) => {
-                const submitted = await dispatchedWrite(ctx.client.approvals.submitForUserWithType(request));
+                const submitted = await dispatchedWrite(() => ctx.client.approvals.submitForUserWithType(request));
                 return successResult(
                     "clockify_approvals_submit_for_user_with_type",
                     submitted,

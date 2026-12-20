@@ -3,11 +3,12 @@ import {
     classifyClockifyError,
     classifyWriteOutcome,
     ClockifyResponseDecodeError,
+    isClockifyRateLimitRefusal,
     promoteApiError,
     RateLimitError,
     type ClockifyErrorCode,
 } from "./errors.js";
-import { deadlines, lag as lagPolicy } from "./generated/behavior-policy.js";
+import { deadlines, lag as lagPolicy, retry } from "./generated/behavior-policy.js";
 import { assertNever } from "./internal/assert-never.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
 import { createClockifyLag, type ClockifyLag } from "./lag.js";
@@ -18,10 +19,26 @@ import type { ResponseAwarePromise } from "./with-response.js";
 
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 
-/** A write is refused only when it provably never left the SDK. A reply from Clockify is never proof (AM-4). */
-export type WriteRefusalReason = { readonly kind: "not-sent" };
+/**
+ * A write is refused when it provably never left the SDK, or when Clockify refused every send for its own rate
+ * limit: a 429 whose body `message` is "Too many requests!" or "Too many requests" is answered before the write
+ * is applied (`rate.apiKey.applied`, `rate.addon.applied`). Any other reply is not proof (AM-4).
+ */
+export type WriteRefusalReason =
+    | { readonly kind: "not-sent" }
+    | {
+        readonly kind: "rate-limited";
+        /** Sends Clockify refused, the first one included. */
+        readonly sends: number;
+        /** The wait the last refusal asked for. */
+        readonly retryAfterMs?: number;
+    };
 
-/** rate-limited: any 429, whatever its message. error-reply: another 4xx answer. Neither proves the write was not applied. */
+/**
+ * rate-limited: a 429 without Clockify's own rate-limit message, which may come from something in front of
+ * Clockify, or one after an earlier ambiguous attempt. error-reply: another 4xx answer. Neither proves the write
+ * was not applied.
+ */
 export type PossiblyCommittedCause =
     | "timeout" | "io" | "server-error" | "redirect" | "body-too-large"
     | "rate-limited" | "error-reply" | "missing-id" | "unreadable-response";
@@ -45,7 +62,7 @@ type Uncertain = {
     readonly error: unknown;
 };
 
-/** An unsent request has status code zero. No uncertain result permits a repeat. */
+/** An unsent request has status code zero, a rate-limit refusal 429. No uncertain result permits a repeat. */
 export type WriteOutcome<T> = Created<T> | Refused | Uncertain;
 
 export type ReadbackOutcome<T> =
@@ -56,7 +73,8 @@ export type ReadbackOutcome<T> =
 type Write<T> = () => Promise<T> | ResponseAwarePromise<T>;
 type ReadBack<T> = () => Promise<ReadbackOutcome<T>>;
 
-export interface WriteOptions<T> {
+/** Also the {@link RefusedWriteOptions} of a write Clockify refuses for its own rate limit. */
+export interface WriteOptions<T> extends RefusedWriteOptions {
     /** Defaults to the string id field. Use false for a write that has no response ID. */
     readonly extractId?: ((value: T) => string | null | undefined) | false;
     /** Search by the original marker. Return absent only after a complete search. */
@@ -185,7 +203,144 @@ async function rawFailure(response: Response): Promise<Refused | Uncertain> {
     return failure(new ClockifyApiError({ statusCode, rawResponse: response, body }));
 }
 
-/** Runs a typed write once. Only an uncertain answer starts a supplied marker search. */
+/**
+ * The pause before resending a write Clockify refused for its rate limit, the first resend being 0: the refusal's
+ * Retry-After (at most `retry.cap`), or else `retry.refusedWritePause` doubled per resend up to `retry.refusedWriteCap`
+ * times it. A jitter of up to half that base is added, drawn from `random` (0 to below 1), so writers refused together
+ * do not all resend at once.
+ */
+export function refusalPauseMs(resend: number, retryAfterMs?: number, random: () => number = Math.random): number {
+    const base = retryAfterMs !== undefined && Number.isFinite(retryAfterMs) && retryAfterMs >= 0
+        ? Math.min(retryAfterMs, retry.cap)
+        : retry.refusedWritePause * Math.min(2 ** resend, retry.refusedWriteCap);
+    const draw = random();
+    return base + Math.floor(base / 2 * (Number.isFinite(draw) ? Math.min(Math.max(draw, 0), 1) : 0));
+}
+
+function pause(ms: number, signal: AbortSignal | undefined): Promise<boolean> {
+    if (signal?.aborted) return Promise.resolve(false);
+    return new Promise((resolve) => {
+        const done = (sent: boolean) => {
+            clearTimeout(timer);
+            signal?.removeEventListener("abort", stop);
+            resolve(sent);
+        };
+        const stop = () => { done(false); };
+        const timer = setTimeout(() => { done(true); }, ms);
+        signal?.addEventListener("abort", stop, { once: true });
+    });
+}
+
+/** How a write that Clockify refused for its own rate limit is sent again. */
+export interface RefusedWriteOptions {
+    /**
+     * How often a write that Clockify refused for its own rate limit is sent again. Defaults to
+     * `retry.refusedWrites` (10); 0 sends it once. Each resend waits {@link refusalPauseMs}.
+     */
+    readonly rateLimitRetries?: number;
+    /**
+     * Runs after each pause, before the write is sent again: check a job's fence or lease here. What it throws
+     * ends the write with that error; nothing was applied, because Clockify refused the earlier send.
+     */
+    readonly beforeResend?: () => void | Promise<void>;
+    /** Ends a pause before a resend. The outcome is then the refusal. */
+    readonly signal?: AbortSignal;
+    /** The jitter source, 0 to below 1. Defaults to `Math.random`; pass a fixed one in tests. */
+    readonly random?: () => number;
+    /** Epoch milliseconds: a resend whose pause would end at or after it is not sent, and the refusal stands. */
+    readonly deadline?: number;
+}
+
+/** Clockify's own rate-limit refusal of one send, with the wait it asked for. */
+export interface RateLimitRefusal {
+    readonly retryAfterMs?: number;
+}
+
+/** Clockify's own rate-limit refusal of a failed SDK call ({@link isClockifyRateLimitRefusal}), or undefined. */
+export function clockifyRefusal(error: unknown): RateLimitRefusal | undefined {
+    if (!isClockifyRateLimitRefusal(error)) return undefined;
+    const promoted = promoteApiError(error);
+    const retryAfterMs = promoted instanceof RateLimitError ? promoted.retryAfterMs : undefined;
+    return retryAfterMs === undefined ? {} : { retryAfterMs };
+}
+
+function retriesOf(options: RefusedWriteOptions): number {
+    const retries = options.rateLimitRetries ?? retry.refusedWrites;
+    if (!Number.isSafeInteger(retries) || retries < 0) throw new RangeError("rateLimitRetries must be a whole number of at least 0.");
+    return retries;
+}
+
+/**
+ * The one resend loop for writes (AM-4): `send` runs, and while `refusalOf` finds Clockify's own rate-limit refusal in
+ * its result, it runs again after {@link refusalPauseMs}, at most `rateLimitRetries` times, with `beforeResend` before
+ * each resend. Any other result ends the loop: no other answer is ever resent. Resolves with the last result and the
+ * number of sends.
+ */
+async function sendWhileRefused<R>(
+    send: () => Promise<R>,
+    refusalOf: (result: R) => RateLimitRefusal | undefined,
+    options: RefusedWriteOptions,
+): Promise<{ readonly result: R; readonly sends: number; readonly refusal?: RateLimitRefusal }> {
+    const retries = retriesOf(options);
+    for (let sends = 1; ; sends++) {
+        const result = await send();
+        const refusal = refusalOf(result);
+        if (!refusal) return { result, sends };
+        if (sends > retries) return { result, sends, refusal };
+        const wait = refusalPauseMs(sends - 1, refusal.retryAfterMs, options.random);
+        if (options.deadline !== undefined && Date.now() + wait >= options.deadline) return { result, sends, refusal };
+        if (!(await pause(wait, options.signal))) return { result, sends, refusal };
+        await options.beforeResend?.();
+    }
+}
+
+/**
+ * Sends a write, and sends it again while Clockify refuses it for its own rate limit (a 429 whose body `message` is
+ * "Too many requests!" or "Too many requests", which Clockify answers before applying the write). Resolves with the
+ * write's value, or rejects with the last error: a refusal on every send, or any other failure, which is never resent.
+ * `refusal` tells such a refusal from a failure; it defaults to {@link clockifyRefusal} for SDK errors.
+ */
+export async function resendRefusedWrite<T>(
+    send: () => PromiseLike<T>,
+    options: RefusedWriteOptions & { readonly refusal?: (error: unknown) => RateLimitRefusal | undefined } = {},
+): Promise<T> {
+    const refusal = options.refusal ?? clockifyRefusal;
+    const { result } = await sendWhileRefused(
+        async (): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown }> => {
+            try {
+                return { ok: true, value: await send() };
+            } catch (error) {
+                return { ok: false, error };
+            }
+        },
+        (answer) => answer.ok ? undefined : refusal(answer.error),
+        options,
+    );
+    if (!result.ok) throw result.error;
+    return result.value;
+}
+
+async function sendOnce<T>(write: Write<T>, options: WriteOptions<T>): Promise<WriteOutcome<T>> {
+    try {
+        const pending = write();
+        const { data, rawResponse } = "withRawResponse" in pending
+            ? await pending.withRawResponse()
+            : { data: await pending, rawResponse: undefined };
+        if (data instanceof Response && !data.ok) return await rawFailure(data);
+        const extractId = rawResponse?.expectsId === true
+            ? typeof options.extractId === "function" ? options.extractId : entityId
+            : options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);
+        return checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);
+    } catch (error) {
+        return failure(error);
+    }
+}
+
+/**
+ * Runs a typed write. A write Clockify refused for its own rate limit is sent again after a pause, at most
+ * `rateLimitRetries` times, with `beforeResend` before each resend; no other answer is ever resent. Only an
+ * uncertain answer starts a supplied marker search.
+ */
 export function runWrite<T>(write: Write<T>, options?: WriteOptions<T> & { readBack?: never }): Promise<WriteOutcome<T>>;
 export function runWrite<T>(
     write: Write<T>,
@@ -196,22 +351,19 @@ export async function runWrite<T>(
     write: Write<T>,
     options: WriteOptions<T> = {},
 ): Promise<WriteOutcome<T> | ReadbackOutcome<T>> {
-    let outcome: WriteOutcome<T>;
-    try {
-        const pending = write();
-        const { data, rawResponse } = "withRawResponse" in pending
-            ? await pending.withRawResponse()
-            : { data: await pending, rawResponse: undefined };
-        if (data instanceof Response && !data.ok) {
-            outcome = await rawFailure(data);
-        } else {
-            const extractId = rawResponse?.expectsId === true
-                ? typeof options.extractId === "function" ? options.extractId : entityId
-                : options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);
-            outcome = checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);
-        }
-    } catch (error) {
-        outcome = failure(error);
+    const { result: outcome, sends, refusal } = await sendWhileRefused(
+        () => sendOnce(write, options),
+        (answer) => answer.status === "possibly-committed" && answer.cause === "rate-limited" ? clockifyRefusal(answer.error) : undefined,
+        options,
+    );
+    if (refusal) {
+        // Clockify's own rate limit refused every send before applying it.
+        return {
+            status: "refused",
+            reason: { kind: "rate-limited", sends, ...(refusal.retryAfterMs === undefined ? {} : { retryAfterMs: refusal.retryAfterMs }) },
+            statusCode: 429,
+            error: (outcome as Uncertain).error,
+        };
     }
 
     if (outcome.status === "possibly-committed" && options.readBack) {

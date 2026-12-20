@@ -6,8 +6,11 @@
   "decisions": {
     "errors.match": "075907d19782b04be99fb54e9117224a94c3bc81dcdcaf0a9db8a90940813591",
     "errors.rateStatus": "ddf8227b9c3b3f80e7b5bdb59045edf31f86b6d5f1b51a285b5f94953c8077a4",
-    "addon.replayAfter429": "0d8662d9554b3098efd5e3b9c7445ef3b960f92a417c5810d9842eebeea81031",
-    "retry.after429": "17f01ef9614ed535e18d95ea1e9c1e722ed1c8fcb9f8dec8fab303f17c29fce8",
+    "addon.replayAfter429": "ce7e5232cab1c542b9188f76dc5f8dd06185cfc91f7281c6c8567bb6da0b8aa8",
+    "retry.after429": "5afc86063843000722cc22f7d68b9dfd444c7a72aab5c1f45088f5f47152759f",
+    "retry.refusedWrites": "d5f0479d7b225d147b53901bef01fc3c27b84c6a7892a17bd91834ad49fed49a",
+    "retry.refusedWritePause": "2b7ecf2b3808eac5dcab1f194e776a85d979a9ae2c7ee4783f3936cdc1030d34",
+    "retry.refusedWriteCap": "dcfa5ee1e259627bf279ab734d20e80a4a9acbc118ef23bc2b41590b4c2203f0",
     "lag.notFoundPause": "afc9a8ed15c53b2c69e8b39e66911b67e39d804605e470ed755f922cf13950d3",
     "lag.notFoundRepeats": "3c71498c9fdbabea1f5b498f926fa2f48f15f9fb7099d5a1bf3f1cb567910ba8",
     "lag.newEntry": "67dd756d4e3ea93415349eed36ed86991428a31b1c07c28ced9d65f036ad696d",
@@ -23,7 +26,7 @@
     "retry.transport": "fb73910fca6fcbbe10f17ca6ece2a408fbc902b20a7fbd9ac32401b359ac87ab",
     "retry.statuses": "b7cda5d3061155d83bb2eedc6933e7c041bef9288867f749b2e219edceb601b5",
     "retry.initial": "34fba0eb567da21554c03c1ce2cee6e3e8fb7df6db7f831eb1c4264af97d8e1a",
-    "retry.cap": "48bc1fbaa5dc4fb252f114614696f384a16aea3c98fcc28f26bfb28123d233cb",
+    "retry.cap": "8114f295532e65408ec7dff48217d5dfd24da6abb6d239a750197c6542493b97",
     "retry.spread": "aca3533cd4cd9126f2b7f3ac6831e0df613db3663afcfbb952e6107f1d3fe5dc",
     "retry.composedCount": "c9a98219a6235c705560de0cf66b0cf0f82b05535579acb6ba95ee5fa5c035ae",
     "retry.composedBase": "dcc6fb3bb962178c76fb99741963244597ea425717a014659712ddf448cd7f8d",
@@ -144,7 +147,7 @@
     "retry.plan": "893154421c409b7a7c4486a83a4dfb993ba07722b3dee8916a6700e9b0eb57c2",
     "retry.batchWrite429": "5b71d1ae167471f93659ce5800dfa70dc92c2c6f9f1978c038ad168f04174e87",
     "addon.readMethods": "056279159fc3fe3bce8ecaa16973c2e4746dbe07ffac05a3dfbc11d8b014595d",
-    "addon.nonRead429": "a091cf2eaa3806fa5589ad711255fe7a36d1b315aed2455595f6a0434b8e9d8d",
+    "addon.nonRead429": "4738e9d2f11187a2772f10d632c25446eb674bc385613bd632bf94653c6574bd",
     "deadlines.cliBody": "e400567a29daa1466a25f19ba719d9e0740e1d56eedc14659e43b540023f2f42",
     "paging.cliStart": "f848909e1900360fff555cc983f44473bc1d691975166306e2c9dc694f81cf8c",
     "paging.cliShortPage": "daf237c72bf06ba804c34104c3be6c340fe054d400b06d4bde5083ce7fa4063f",
@@ -181,8 +184,11 @@
   "meaning": {
     "errors.match": "66ac1eb2ba3c118bbeae455413424701ba2bea3f02c5ed9651d21bc2151c511c",
     "errors.rateStatus": "3012b04f7eb77c212026d65d859548281772d7dac501972e363453a4fcff1094",
-    "addon.replayAfter429": "d1962a8ad72cb3ada4dbd2faf6b1eb2abe34bfa7fc375bfebabd07cb42d8ca6a",
-    "retry.after429": "9bbfd85c8ef1af58df615c48224e1825a27aaae84ad8aa301d391af11746898b",
+    "addon.replayAfter429": "533afb2ede04ab7bd7d3779b7a5b4dff99d6bf1798b12ac8d9bd9e50a329cb4f",
+    "retry.after429": "eedaf734c0c945199fe5242c8e8f6d02a07d4b5d8ed7e2498c1757d1c771f7d9",
+    "retry.refusedWrites": "882c14b0a44518b728571fb17464061ef8839f9820a59460ce8690afe038acff",
+    "retry.refusedWritePause": "7590829c323016d9fbc1805d48f5d3140aca716ed04a5c4ed4d0334c34f71a39",
+    "retry.refusedWriteCap": "feace510f67084aa2d3ea162961ea8ac3106455033228409766f7b2f5e5006f9",
     "lag.notFoundPause": "0f319006e4ed98c6ce4cd961a56987ef8573279ceab190256aa7067c91b9a351",
     "lag.notFoundRepeats": "66aea386c2263cb4fc291a1f86d6b65749e41a91bf1326a03003936cbb89b780",
     "lag.newEntry": "c58c7e9463217e2b6f329f0fc5eabe8163f92ce7ca5ff2976dc729441c73fbd0",
@@ -319,7 +325,7 @@
     "retry.plan": "756a0470d37a1b0b62c867eb1f75dbc11a40480bd986cc03db01119a8e0124e0",
     "retry.batchWrite429": "3adf0c48aa9e9f9cf56d9bc42853680d6806267749c74ad8e935f2df28e42364",
     "addon.readMethods": "f5d73e9743503468a76cd2b47d0804b17700b9c682cc9bdcafa4752230e8db30",
-    "addon.nonRead429": "68cd44eb1755f6844c71d2e75f95b61690165b43224fec5406abba66dcd4a104",
+    "addon.nonRead429": "c6c567f77cad6fe73b06fb2c093584daa4681dcd610b666bb7b5bc702c89b193",
     "deadlines.cliBody": "bdf1cdadcdc881bb6e105b0c171405303218503f385073e12fb82c2dbc9b0079",
     "paging.cliStart": "89e5a8555e57fd211640c79aef03a0d68f63914644b63a0b3f3b289fe33d0dae",
     "paging.cliShortPage": "08d527db857a6a97af7a72403e9de943219876888a13e7f12557ee79720c13d5",
@@ -414,6 +420,15 @@
       "C/wrapper/composed-fetch.ts#a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c",
       "C/wrapper/errors.ts#61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415",
       "C/wrapper/errors.ts#95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5"
+    ],
+    "retry.refusedWrites": [
+      "C/wrapper/write-outcome.ts#2d1070715df33259cf3c6baa4e8e2e6cf1c94b3bdcf4aaa3413a85d253ae2c21"
+    ],
+    "retry.refusedWritePause": [
+      "C/wrapper/write-outcome.ts#52eb9fce66fb0d68c7c275486898f97afc53b0ee1cde1eeaeecdbad3b71ddf66"
+    ],
+    "retry.refusedWriteCap": [
+      "C/wrapper/write-outcome.ts#52eb9fce66fb0d68c7c275486898f97afc53b0ee1cde1eeaeecdbad3b71ddf66"
     ],
     "lag.notFoundPause": [
       "C/wrapper/lag.ts#0eae3b0a726c533b7ab811f3f50425c9c1ee923c5b249da8516c24dbf855fd64"

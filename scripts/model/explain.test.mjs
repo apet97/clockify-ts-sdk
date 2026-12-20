@@ -82,8 +82,9 @@ test("current verb gates distinguish read effects, opt-ins and the shipped 429 p
     assert.match(report,/\[current\] addon.replayAfter429 .*reads-only/);
     assert.doesNotMatch(report,/\[target\]|Migration targets|planned change/);
     assert.match(report,/\[current\] addon.nonRead429 .*false/);
-    assert.match(report,/\[unknown\] rate.addon.applied/);
-    assert.match(report,/application after a 429 is unknown/i);
+    assert.match(report,/\[owner-stated\] rate.addon.applied/);
+    assert.match(report,/Clockify's own 429 message was not applied/);
+    assert.match(report,/application after a 429 with any other body is unknown/i);
     assert.match(report,/Do not assume/);
     assert.throws(()=>show("__proto__"),/Unknown operation or claim/);
 });

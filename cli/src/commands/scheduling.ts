@@ -155,7 +155,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             if (opts.billable) body.billable = true;
             if (opts.includeNonWorkingDays) body.includeNonWorkingDays = true;
             const req: ClockifyApi.CreateRecurringSchedulingRequest = { workspaceId, body };
-            const created = identifiedAssignment(await dispatchedWrite(this, client.scheduling.createRecurring(req)));
+            const created = identifiedAssignment(await dispatchedWrite(this, () => client.scheduling.createRecurring(req)));
             if (created === undefined) {
                 throw new Error(
                     "Clockify accepted the request, but its response identifies no created assignment. " +
@@ -171,7 +171,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     userFilter: { contains: "CONTAINS", ids: [opts.user] },
                 };
                 try {
-                    await dispatchedWrite(this, client.scheduling.publish({ workspaceId, body: publishRequest }));
+                    await dispatchedWrite(this, () => client.scheduling.publish({ workspaceId, body: publishRequest }));
                     publication = { kind: "published" };
                 } catch (err) {
                     const detail = err instanceof Error ? err.message : String(err);

@@ -59,17 +59,83 @@ function hasRawResponse<T>(request: PromiseLike<T> | undefined): request is Resp
     );
 }
 
-export async function dispatchedWrite<T>(command: Command, request: PromiseLike<T>): Promise<T> {
-    if (observedTransports.has(command)) return await request;
-    const attempt = beginAttempt(command);
-    if (hasRawResponse(request)) {
-        const { data, rawResponse } = await request.withRawResponse();
-        attempt.progress = { kind: "answered", status: rawResponse.status };
-        return data;
+/** A raw answer that is Clockify's own rate-limit refusal; thrown inside the resend loop, returned after it. */
+class RefusedAnswer extends Error {
+    constructor(readonly response: Response, readonly refusal: { readonly retryAfterMs?: number }) {
+        super("Clockify refused the write for its rate limit.");
     }
-    const data = await request;
-    attempt.progress = data instanceof Response ? { kind: "answered", status: data.status } : { kind: "resolved" };
+}
+
+function retryAfterMs(response: Response): number | undefined {
+    const value = response.headers.get("retry-after")?.trim();
+    return value && /^\d+(?:\.\d+)?$/.test(value) ? Number(value) * 1000 : undefined;
+}
+
+/** Evidence is read only from a complete UTF-8 JSON body of at most 64 KiB, as in the SDK's refusal check. */
+const MAX_REFUSAL_BYTES = 64 * 1024;
+
+async function refusalBody(response: Response): Promise<unknown> {
+    const reader = response.clone().body?.getReader();
+    if (!reader) return undefined;
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > MAX_REFUSAL_BYTES) return undefined;
+            chunks.push(value);
+        }
+        return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks))) as unknown;
+    } catch {
+        return undefined;
+    } finally {
+        void reader.cancel().catch(() => undefined);
+    }
+}
+
+async function sendOnce<T>(command: Command, send: () => PromiseLike<T>, ownBody: (body: unknown) => boolean): Promise<T> {
+    let data: T;
+    if (observedTransports.has(command)) {
+        data = await send();
+    } else {
+        const attempt = beginAttempt(command);
+        const request = send();
+        if (hasRawResponse(request)) {
+            const answer = await request.withRawResponse();
+            attempt.progress = { kind: "answered", status: answer.rawResponse.status };
+            return answer.data;
+        }
+        data = await request;
+        attempt.progress = data instanceof Response ? { kind: "answered", status: data.status } : { kind: "resolved" };
+    }
+    // A raw answer is not thrown: read its body to tell Clockify's own refusal from any other 429.
+    if (data instanceof Response && data.status === 429 && ownBody(await refusalBody(data))) {
+        const wait = retryAfterMs(data);
+        throw new RefusedAnswer(data, wait === undefined ? {} : { retryAfterMs: wait });
+    }
     return data;
+}
+
+/**
+ * Sends a write. While Clockify refuses it for its own rate limit, which it answers before applying it, the write is
+ * sent again through the SDK's `resendRefusedWrite`; no other answer is resent. A raw answer refused every time is
+ * returned as it is.
+ */
+export async function dispatchedWrite<T>(command: Command, send: () => PromiseLike<T>): Promise<T> {
+    const [{ resendRefusedWrite, clockifyRefusal }, { isClockifyRateLimitBody }] = await Promise.all([
+        import("@apet97/clockify115-sdk/write-outcome"),
+        import("@apet97/clockify115-sdk/errors"),
+    ]);
+    try {
+        return await resendRefusedWrite(() => sendOnce(command, send, isClockifyRateLimitBody), {
+            refusal: (error) => error instanceof RefusedAnswer ? error.refusal : clockifyRefusal(error),
+        });
+    } catch (error) {
+        if (error instanceof RefusedAnswer) return error.response as T;
+        throw error;
+    }
 }
 
 export function failureStatus(cause: unknown): number | undefined {
@@ -103,6 +169,9 @@ async function writeStage(attempt: WriteAttempt | undefined, cause: unknown, sta
     if (attempt === undefined) return "before_dispatch";
     if (applied(attempt.progress) || (status !== undefined && isSuccess(status))) return "applied_render_failed";
     if (attempt.afterAppliedWrite) return "partially_applied";
-    const { classifyWriteOutcome } = await import("@apet97/clockify115-sdk/errors");
-    return classifyWriteOutcome(cause) === "definitely-failed" ? "dispatched_rejected" : "dispatched_unknown";
+    const { classifyWriteOutcome, isClockifyRateLimitRefusal } = await import("@apet97/clockify115-sdk/errors");
+    // Clockify's own rate-limit refusal, on every send, applied nothing.
+    return classifyWriteOutcome(cause) === "definitely-failed" || isClockifyRateLimitRefusal(cause)
+        ? "dispatched_rejected"
+        : "dispatched_unknown";
 }

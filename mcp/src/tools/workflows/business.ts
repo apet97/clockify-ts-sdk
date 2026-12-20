@@ -75,7 +75,7 @@ export async function executeInvoiceClientWork(
     ctx: Context,
     preview: Awaited<ReturnType<typeof invoiceClientWork>>,
 ) {
-    const invoice = await dispatchedWrite(ctx.client.invoices.create(preview));
+    const invoice = await dispatchedWrite(() => ctx.client.invoices.create(preview));
     const ids = {
         workspaceId: preview.workspaceId,
         clientId: preview.clientId,
@@ -143,7 +143,7 @@ export async function executeRecordExpense(
     ctx: Context,
     preview: Awaited<ReturnType<typeof recordExpense>>,
 ) {
-    const expense = await dispatchedWrite(ctx.client.expenses.create(preview));
+    const expense = await dispatchedWrite(() => ctx.client.expenses.create(preview));
     return successResult(
         "clockify_record_expense",
         expense,
@@ -215,7 +215,7 @@ export async function requestTimeOff(
 }
 
 export async function executeRequestTimeOff(ctx: Context, preview: TimeOffRequestPreview) {
-    const request = await dispatchedWrite(ctx.client.timeOff.submit(preview));
+    const request = await dispatchedWrite(() => ctx.client.timeOff.submit(preview));
     return successResult(
         "clockify_request_time_off",
         request,
@@ -275,7 +275,7 @@ export async function executeScheduleWork(
     ctx: Context,
     preview: Awaited<ReturnType<typeof scheduleWork>>,
 ) {
-    const created = await dispatchedWrite(ctx.client.scheduling.createRecurring(preview));
+    const created = await dispatchedWrite(() => ctx.client.scheduling.createRecurring(preview));
     const refs = createdRefs("assignment", created);
     return successResult(
         "clockify_schedule_work",
@@ -322,7 +322,7 @@ export async function executeSetupWebhook(
     ctx: Context,
     preview: Awaited<ReturnType<typeof setupWebhook>>,
 ) {
-    const webhook = await dispatchedWrite(ctx.client.webhooks.create(preview));
+    const webhook = await dispatchedWrite(() => ctx.client.webhooks.create(preview));
     return successResult(
         "clockify_setup_webhook",
         redactWebhook(webhook),

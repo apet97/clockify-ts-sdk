@@ -9,7 +9,11 @@ test("every recorded or authored observation can reject an alternative on the sa
     const proofs=verify(model);
     assert.equal(proofs.size,model.index.size);
     assert.equal(proofs.get("updateProject.omit.billable").scan.rows,59);
-    const refused=[...proofs.values()].filter(x=>x.claim.value?.applied==="no");
+    const reported=[...proofs.values()].filter(x=>x.claim.value?.applied==="no" && x.claim.id.startsWith("rate."));
+    // Clockify's own 429 is owner-stated: a cited outside measurement, not recorded rows.
+    assert.deepEqual(reported.map(x=>x.claim.id).sort(),["rate.addon.applied","rate.apiKey.applied"]);
+    assert.ok(reported.every(x=>x.claim.label==="owner-stated" && x.claim.evidence.every(e=>e.kind==="report") && x.counts===undefined));
+    const refused=[...proofs.values()].filter(x=>x.claim.value?.applied==="no" && !x.claim.id.startsWith("rate."));
     assert.deepEqual(refused.map(x=>x.counts.eligible).sort((a,b)=>a-b),[5,5,46,51]);
     for(const {counts,scan} of refused) {
         assert.equal(counts.absent,1);

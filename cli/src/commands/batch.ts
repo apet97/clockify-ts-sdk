@@ -88,7 +88,8 @@ function described({ index, id, operation }: Row) {
 async function loadSdk() {
     const operations = await import("@apet97/clockify115-sdk/operations");
     const { entityId } = await import("@apet97/clockify115-sdk/operation-receipt");
-    return { ...operations, entityId, ...(await import("@apet97/clockify115-sdk/errors")) };
+    const { resendRefusedWrite } = await import("@apet97/clockify115-sdk/write-outcome");
+    return { ...operations, entityId, resendRefusedWrite, ...(await import("@apet97/clockify115-sdk/errors")) };
 }
 
 interface Control {
@@ -105,13 +106,19 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
     for (let waits = 0; ; waits += 1) {
         try {
             const options = { maxRetries: policy.retry.batchInner, abortSignal: quit.signal };
-            const data = await responseData(row.operation, await sdk.callOperation(client, row.operation.name, row.input, options));
+            const call = () => sdk.callOperation(client, row.operation.name, row.input, options);
+            // A write Clockify refused for its own rate limit was not applied, so it is sent again after a pause.
+            const answer = row.operation.effect === "read" ? await call() : await sdk.resendRefusedWrite(call, { signal: stop.signal });
+            const data = await responseData(row.operation, answer);
             if (row.operation.expectsId && !sdk.entityId(data)) throw new Error("The created record has no ID.");
             if (Buffer.isBuffer(data)) return { ...described(row), outcome: "failed" as Outcome, error: IS_A_FILE, code: "error" };
             return { ...described(row), outcome: "ok" as Outcome, data: data ?? null };
         } catch (err) {
             const promoted = sdk.promoteApiError(err);
-            // AM-4: only a read waits and repeats. A write answered with any 429 has an unknown outcome.
+            // AM-4: a read waits and repeats here. A write was resent above only while Clockify's own rate limit refused
+            // it; refused every time it was not applied, and any other 429 leaves its outcome unknown.
+            const refused = row.operation.effect !== "read" && sdk.isClockifyRateLimitRefusal(err);
+            if (refused) stop.abort();
             if (promoted instanceof sdk.RateLimitError && (row.operation.effect === "read" || policy.retry.batchWrite429)) {
                 const wait = promoted.retryAfterMs ?? FIRST_WAIT_MS * 2 ** waits;
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
@@ -125,7 +132,7 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
             const outcome: Outcome =
                 row.operation.effect === "read"
                     ? "failed"
-                    : sdk.classifyWriteOutcome(err) === "definitely-failed" ? "rejected" : "unknown";
+                    : refused || sdk.classifyWriteOutcome(err) === "definitely-failed" ? "rejected" : "unknown";
             const classified = sdk.classifyClockifyError(err);
             return {
                 ...described(row),
@@ -167,10 +174,12 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 '  $ echo \'{"operation":"tags.create","body":{"name":"focus"}}\' | clk115 batch --dry-run\n' +
                 "  $ clk115 batch @rows.ndjson --on-error continue > results.ndjson\n" +
                 "\nA row is {operation, path?, query?, body?, id?}. A result is {index, id?, operation, outcome, data | error}.\n" +
-                "Outcomes: ok, rejected (never sent), unknown (read back first), failed (a read), skipped (not sent).\n" +
-                "Only a read answered with 429 is retried. A write answered with any 429 has an unknown outcome, so it is\n" +
-                "never sent again and the batch stops. A read waits up to a minute each time and is retried at most three\n" +
-                "times. Interrupting the\n" +
+                "Outcomes: ok, rejected (not applied), unknown (read back first), failed (a read), skipped (not sent).\n" +
+                "A read answered with 429 is retried; it waits up to a minute each time, at most three times. A write\n" +
+                "Clockify refused for its own rate limit (\"Too many requests\") was not applied: it is sent again after\n" +
+                "1 s doubling to 10 s, or the asked wait, at most 10 times, and is rejected if refused every time. A write\n" +
+                "answered with any other 429 has an unknown outcome, so it is never sent again and the batch stops.\n" +
+                "Interrupting the\n" +
                 "batch lets the requests in flight finish; interrupting it again gives them up. Every row is reported either\n" +
                 "way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and 128 plus the signal\n" +
                 "number that an interrupt cut the batch short.\n",

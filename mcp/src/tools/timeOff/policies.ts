@@ -112,7 +112,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.timeOffPolicies.create(preview.request));
+                const created = await dispatchedWrite(() => ctx.client.timeOffPolicies.create(preview.request));
                 return successResult(
                     "clockify_time_off_policies_create",
                     created,
@@ -189,7 +189,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 await unchangedSincePreview("time-off policy", preview.id, preview.baseline, async () =>
                     replacedFields(timeOffPolicyUpdate.body, await ctx.client.timeOffPolicies.get({ workspaceId: ctx.workspaceId, policyId: preview.id }), preview.patch),
                 );
-                const updated = await dispatchedWrite(ctx.client.timeOffPolicies.update(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.timeOffPolicies.update(preview.request));
                 return successResult(
                     "clockify_time_off_policies_update",
                     updated,
@@ -228,7 +228,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 } satisfies ClockifyApi.UpdateStatusTimeOffPoliciesRequest,
             }),
             execute: async (preview) => {
-                const updated = await dispatchedWrite(ctx.client.timeOffPolicies.updateStatus(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.timeOffPolicies.updateStatus(preview.request));
                 return successResult(
                     "clockify_time_off_policies_archive",
                     updated,

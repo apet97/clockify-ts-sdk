@@ -74,7 +74,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                     ...(args.note !== undefined ? { note: args.note } : {}),
                 },
             };
-            const client = await dispatchedWrite(ctx.client.clients.create(req));
+            const client = await dispatchedWrite(() => ctx.client.clients.create(req));
             const clientId = entityId(client);
             return successResult(
                 "clockify_clients_create",
@@ -149,7 +149,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 clientId: args.clientId,
             };
-            const updated = await dispatchedWrite(ctx.client.clients.update(req));
+            const updated = await dispatchedWrite(() => ctx.client.clients.update(req));
             return successResult(
                 "clockify_clients_update",
                 updated,
@@ -197,10 +197,11 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                     await unchangedSincePreview("client", preview.id, preview.baseline, async () =>
                         replacedFields(clientUpdate.body, await ctx.client.clients.get(preview.deleteRequest), { archived: true }),
                     );
-                    await dispatchedWrite(ctx.client.clients.update(preview.archiveRequest));
+                    const { archiveRequest } = preview;
+                    await dispatchedWrite(() => ctx.client.clients.update(archiveRequest));
                 }
                 try {
-                    await dispatchedWrite(ctx.client.clients.delete(preview.deleteRequest));
+                    await dispatchedWrite(() => ctx.client.clients.delete(preview.deleteRequest));
                 } catch (err) {
                     if (!preview.archiveRequest) throw err;
                     return deleteAfterUpdateError("clockify_clients_delete", err, {

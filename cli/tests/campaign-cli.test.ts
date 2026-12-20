@@ -317,10 +317,8 @@ it("CLI-16 rejects a binary-only Accept header with JSON before sending the writ
     expect(JSON.parse(err[0]!)).toMatchObject({ stage: "before_dispatch", replaySafe: true });
 });
 
-it("CLI-13 reports a raw DELETE answered with any 429 as dispatched and unknown, never safe to replay (AM-4)", async () => {
+it("CLI-13 reports a raw DELETE answered with another 429 as dispatched and unknown, never safe to replay (AM-4)", async () => {
     for (const [status, body, stage, retryable] of [
-        [429, { code: 429, message: "Too many requests!" }, "dispatched_unknown", false],
-        [429, { code: 429, message: "Too many requests" }, "dispatched_unknown", false],
         [429, null, "dispatched_unknown", false],
         [429, { message: "Rate exceeded" }, "dispatched_unknown", false],
         [503, null, "dispatched_unknown", false],
@@ -334,6 +332,36 @@ it("CLI-13 reports a raw DELETE answered with any 429 as dispatched and unknown,
             replaySafe: false,
             retryable,
         });
+    }
+});
+
+const ownRefusal = (message: string) => () =>
+    Response.json({ code: 429, message }, { status: 429, headers: { "Retry-After": "0" } });
+
+it.each(["Too many requests!", "Too many requests"])(
+    "CLI-13 sends a raw DELETE Clockify refused for its own rate limit (%s) again, and refused every time it is rejected",
+    async (message) => {
+        const fetch = vi.fn(async () => ownRefusal(message)());
+        expect(await run(["--json", "api", "DELETE", "/example"], { fetch })).toBe(1);
+        expect(fetch).toHaveBeenCalledTimes(11);
+        expect(JSON.parse(err.pop()!)).toMatchObject({ status: 429, stage: "dispatched_rejected", replaySafe: true });
+    },
+);
+
+it("CLI-13 sends a write again after Clockify's own 429 and reports it applied: api, tags create, operations call", async () => {
+    let sends = 0;
+    const fetch = vi.fn(async () => (++sends === 1 ? ownRefusal("Too many requests!")() : Response.json({ id: "t1" }, { status: 201 })));
+    expect(await run(["--json", "api", "POST", "/example"], { fetch })).toBe(0);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const args of [["tags", "create", "focus"], ["operations", "call", "tags.create", "--body", '{"name":"focus"}']]) {
+        let calls = 0;
+        const client = createClockifyClient({
+            apiKey: crypto.randomUUID(),
+            retryPolicy: false,
+            fetch: async () => (++calls === 1 ? ownRefusal("Too many requests")() : Response.json({ id: "t1", name: "focus" }, { status: 201 })),
+        });
+        expect(await run(["--json", ...args], client)).toBe(0);
+        expect(calls).toBe(2);
     }
 });
 
@@ -636,12 +664,15 @@ describe("CLI-28 raw HTTP failure whose body cannot be read", () => {
         expect(JSON.parse(err[0]!)).toMatchObject({ status, stage: "dispatched_unknown", retryable: false, replaySafe: false });
     });
 
-    it.each([65_536, 65_537])("uses at most 64 KiB of evidence for a %i byte 429", async (bytes) => {
+    it.each([
+        [65_536, "dispatched_rejected", true, 11],
+        [65_537, "dispatched_unknown", false, 1],
+    ] as const)("uses at most 64 KiB of evidence for a %i byte 429", async (bytes, stage, replaySafe, sends) => {
         const body = JSON.stringify({ message: "Too many requests!" }).padEnd(bytes);
-        const fetch = vi.fn(async () => new Response(body, { status: 429 }));
+        const fetch = vi.fn(async () => new Response(body, { status: 429, headers: { "Retry-After": "0" } }));
         expect(await run(["--json", "api", "POST", "/sample", "--include-headers"], { fetch })).toBe(1);
-        expect(JSON.parse(out[0]!)).toMatchObject({ status: 429, stage: "dispatched_unknown", replaySafe: false, retryable: false });
-        expect(fetch).toHaveBeenCalledOnce();
+        expect(JSON.parse(out[0]!)).toMatchObject({ status: 429, stage, replaySafe });
+        expect(fetch).toHaveBeenCalledTimes(sends);
     });
 
     it("cancels a raw success after 32 MiB", async () => {
