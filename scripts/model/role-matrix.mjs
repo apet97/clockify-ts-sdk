@@ -165,6 +165,7 @@ export function build() {
         answer.source=row.source;
         cell.answers.push(answer);
     }
+    const {conflicts,filled}=ownerStated(cells);
     const rows=[];
     for(const op of ops)for(const role of ROLES) {
         const measured=[...cells.values()].filter(c=>c.operation===op.operationId&&c.role===role)
@@ -174,7 +175,37 @@ export function build() {
         for(const c of measured)rows.push({operation:c.operation,action:c.action,role,when:c.when,
             decision:decide(c.answers),answers:c.answers});
     }
-    return {rows,unmatched};
+    return {rows,unmatched,conflicts,filled};
+}
+
+// Owner-stated: owner and admin answer alike, except that an admin cannot change the status of
+// (or remove the role of) another admin or the owner. Where only one of the two was measured for
+// an operation, its rows stand for the other, labelled owner-stated and citing the measured row.
+export const OWNER_ADMIN_EXCEPTIONS=["updateUserStatus","deleteUserRole"];
+function ownerStated(cells) {
+    const conflicts=[],filled=[],byOp=new Map();
+    for(const cell of cells.values()) {
+        if(cell.role!=="owner"&&cell.role!=="admin")continue;
+        if(!byOp.has(cell.operation))byOp.set(cell.operation,{owner:[],admin:[]});
+        byOp.get(cell.operation)[cell.role].push(cell);
+    }
+    for(const [operation,{owner,admin}] of byOp) {
+        for(const o of owner) {
+            const a=admin.find(c=>JSON.stringify(c.when)===JSON.stringify(o.when));
+            if(!a)continue;
+            const [d1,d2]=[decide(o.answers),decide(a.answers)];
+            if(d1!==d2&&d1!=="unknown"&&d2!=="unknown"&&!OWNER_ADMIN_EXCEPTIONS.includes(operation))
+                conflicts.push({operation,when:o.when,owner:d1,admin:d2,sources:[o.answers[0].source,a.answers[0].source]});
+        }
+        if(OWNER_ADMIN_EXCEPTIONS.includes(operation)||(owner.length&&admin.length))continue;
+        const [from,to]=owner.length?["owner","admin"]:["admin","owner"];
+        for(const c of from==="owner"?owner:admin) {
+            const k=key(operation,to,c.when);
+            cells.set(k,{...c,role:to,answers:c.answers.map(a=>({...a,evidence:"owner-stated",measuredAs:from}))});
+            filled.push(`${operation}/${to}`);
+        }
+    }
+    return {conflicts,filled:[...new Set(filled)]};
 }
 
 // Measured decision for a cell: allow when some request passed the gate, deny when every
@@ -186,7 +217,7 @@ export function decide(answers) {
 }
 
 export function table() {
-    const {rows,unmatched}=build();
+    const {rows,unmatched,conflicts}=build();
     const profiles=read(ROLE_ACCESS).profiles;
     return {
         schemaVersion:1,
@@ -198,6 +229,8 @@ export function table() {
         roleProfiles:profiles,
         roleSettings:ROLE_SETTINGS,
         decisions:{allow:"some measured request passed the role gate",deny:"every measured request that reached the gate was refused",varies:"answers depend on the entity (own vs others', managed vs not); see the answers",unknown:"no measured request reached the gate: the SDK warns and the twin answers unknown"},
+        ownerStated:{rule:"Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated). Where only one of the two was measured for an operation, its answers stand for the other with evidence owner-stated.",
+            exceptions:OWNER_ADMIN_EXCEPTIONS,conflicts},
         unmatched,
         rows,
     };
@@ -213,7 +246,9 @@ export function counts(t) {
     const n=s=>[...grid.values()].filter(v=>v===s).length;
     const decisions={};
     for(const r of t.rows)if(r.decision)decisions[r.decision]=(decisions[r.decision]??0)+1;
-    return {cells:grid.size,cited:n("cited-decided")+n("cited-not-reached"),citedDecided:n("cited-decided"),
+    const stated=new Set(t.rows.filter(r=>r.answers?.every(a=>a.evidence==="owner-stated")).map(r=>r.operation+"/"+r.role));
+    const measuredCells=new Set(t.rows.filter(r=>r.answers?.some(a=>a.evidence!=="owner-stated")).map(r=>r.operation+"/"+r.role));
+    return {cells:grid.size,measured:measuredCells.size,ownerStated:[...stated].filter(k=>!measuredCells.has(k)).length,cited:n("cited-decided")+n("cited-not-reached"),citedDecided:n("cited-decided"),
         citedGateNotReached:n("cited-not-reached"),unknown:n("unknown"),stateRows:t.rows.filter(r=>r.answers).length,
         operations:new Set(t.rows.map(r=>r.operation)).size,
         operationsWithAnyCitation:new Set(t.rows.filter(r=>r.answers).map(r=>r.operation)).size,decisions};
@@ -240,7 +275,7 @@ const cellText=r=>{
     if(r.answer==="unknown")return "unknown";
     const seen=new Map();
     for(const a of r.answers) {
-        const label=[a.status,a.code!==undefined?`code ${a.code}`:"",a.fields?Object.entries(a.fields).map(([f,v])=>`${f} ${v}`).join(", "):""].filter(Boolean).join(" ");
+        const label=[a.evidence==="owner-stated"?`owner-stated from ${a.measuredAs}:`:"",a.status,a.code!==undefined?`code ${a.code}`:"",a.fields?Object.entries(a.fields).map(([f,v])=>`${f} ${v}`).join(", "):""].filter(Boolean).join(" ");
         if(!seen.has(label))seen.set(label,a.source);
     }
     return [...seen].map(([label,src])=>`${label} \`${src.replace(/^spec\/evidence\//,"").replace(/\.json#/,"#")}\``).join("; ");
@@ -259,12 +294,19 @@ export function renderDocs(t) {
         "and the twin answers `unknown`. The plan check ([plans](../spec/model/plans.json)) runs first; this table answers only",
         "once the plan allows the operation.",
         "",
-        `Coverage: ${c.cited} of ${c.cells} operation x role cells cite at least one measured row (${c.citedDecided} where a request reached the role gate,`+
+        `Coverage: ${c.cited} of ${c.cells} operation x role cells cite at least one recorded row (${c.measured} measured for that role, ${c.ownerStated} owner-stated from the other of owner and admin;`+
+        ` ${c.citedDecided} where a request reached the role gate,`+
         ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
         "`varies` the answer depends on the entity (own or another user's, managed or not); `unknown` no request reached the gate",
         "(a 400 validation or 404 answer comes before the role gate and does not settle it).",
+        "",
+        "Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated).",
+        "Where only one of the two was measured for an operation, its answers stand for the other, marked `owner-stated from <role>`",
+        "and citing the measured row; `"+OWNER_ADMIN_EXCEPTIONS.join("`, `")+"` are not filled. "+
+        (t.ownerStated.conflicts.length?`${t.ownerStated.conflicts.length} measured cells where owner and admin differ contradict the rule: `+
+            t.ownerStated.conflicts.map(x=>`\`${x.operation}\` (${x.owner} vs ${x.admin})`).join(", ")+".":"No measured cell in the same settings state shows owner and admin answering differently."),
         "",
         "## Setting states",
         "",

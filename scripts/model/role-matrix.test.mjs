@@ -102,3 +102,13 @@ test("an operation without a measured row answers unknown", () => {
     const unknown=t.rows.find(r=>r.answer==="unknown");
     assert.equal(measuredRoleAnswer(unknown.operation,unknown.role).decision,"unknown");
 });
+
+test("owner-stated: owner and admin stand for each other where only one was measured, except user status and role removal", () => {
+    const t=table();
+    const filled=t.rows.find(r=>r.operation==="getLoggedUser"&&r.role==="admin");
+    assert.ok(filled.answers.every(a=>a.evidence==="owner-stated"&&a.measuredAs==="owner"&&a.source.includes("#/rows/")));
+    assert.equal(measuredRoleAnswer("getLoggedUser","admin").decision,"allow");
+    for(const op of ["updateUserStatus","deleteUserRole"])
+        assert.ok(!t.rows.some(r=>r.operation===op&&r.answers?.some(a=>a.evidence==="owner-stated")),op);
+    assert.deepEqual(t.ownerStated.conflicts,[]);
+});
