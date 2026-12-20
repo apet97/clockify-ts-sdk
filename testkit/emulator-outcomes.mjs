@@ -76,6 +76,20 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
             facts.tag = Array.isArray(tags) && tags.length > 0;
             facts.description = has(body?.description ?? entry?.description);
         }
+        // One visible entry field: whether it is required, its type and, for another user's entry, whether the
+        // request names it. The recorder keeps a supplied field's ID and drops its value.
+        const fields = (state.customFields ?? []).filter(field => field.entityType === "TIMEENTRY" && field.status === "VISIBLE");
+        const writes = ["timeEntries.create", "timeEntries.createForUser", "timeEntries.updateForUser"].includes(action);
+        if (writes && fields.length === 1 && typeof fields[0].required === "boolean") {
+            const [field] = fields;
+            Object.assign(facts, { requiredCustomField: field.required, fieldType: field.type, fieldTarget: "TIMEENTRY" });
+            if (field.type === "CHECKBOX") facts.checkboxDefault = field.workspaceDefaultValue ?? null;
+            if (action === "timeEntries.createForUser") {
+                const supplied = Array.isArray(body?.customFields) ? body.customFields.find(item => item?.customFieldId === field.id) : undefined;
+                facts.customFieldSupplied = supplied !== undefined;
+                if (field.type === "CHECKBOX" && typeof supplied?.value === "boolean") facts.customFieldChecked = supplied.value;
+            }
+        }
     } else if (action === "scheduling.publish") {
         // Whether any assignment falls in the range to publish, and whether members are notified.
         const start = Date.parse(body?.start), end = Date.parse(body?.end);

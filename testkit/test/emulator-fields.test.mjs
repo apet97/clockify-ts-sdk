@@ -137,7 +137,8 @@ test("required setup uses the saved optional field, then enables, validates and 
         await send(e, 200, "PUT", workspace + "/" + field.id, options);
         const customFields = [{ customFieldId: field.id, sourceType: "WORKSPACE", value }];
         const saved = await send(e, 201, "POST", route, { ...minute, customFields });
-        assert.deepEqual(saved.customFieldValues, customFields);
+        // Recorded replies name the field and value but do not echo the request's sourceType.
+        assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value }]);
         await send(e, 501, "DELETE", workspace + "/" + field.id);
     }
 });

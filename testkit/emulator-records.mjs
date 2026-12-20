@@ -443,7 +443,9 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
         isLocked: end !== null && entity.locked,
-        customFieldValues: body.customFields ?? (entity.requiredCustomField === undefined ? [] :
+        // An entry's field values name the field and its value; the request's sourceType is not echoed.
+        customFieldValues: body.customFields?.map(item => ({ customFieldId: item?.customFieldId, value: item?.value })) ??
+            (entity.requiredCustomField === undefined ? [] :
             state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
                 .map((f) => ({ customFieldId: f.id }))),
     };
