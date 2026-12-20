@@ -1,0 +1,396 @@
+// Builds the one role x setting table (spec/model/roles.json) from measured rows only,
+// and writes everything generated from it: docs/roles-and-permissions.md, the twin's
+// role answers and the SDK's role pre-check data. `--check` fails on a cell with
+// neither a source nor `unknown`, and on a stale generated file.
+import {readFileSync,writeFileSync,readdirSync} from "node:fs";
+import {join,dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const root=join(dirname(fileURLToPath(import.meta.url)),"../..");
+export const ROLES=["owner","admin","project_manager","team_manager","member"];
+const RATE_FIELDS=["hourlyRate","costRate"];
+const OUT={
+    table:"spec/model/roles.json",
+    docs:"docs/roles-and-permissions.md",
+    twin:"testkit/emulator-roles.generated.mjs",
+    sdk:"wrapper/internal/role-matrix.generated.ts",
+};
+const read=file=>JSON.parse(readFileSync(join(root,file),"utf8"));
+
+// Recorded files whose rows carry a role (row.role or context.role).
+const ROLE_ACCESS="spec/evidence/role-access-matrix.json";
+const ROW_DIR="spec/evidence/role-rows";
+const RECORDINGS="spec/evidence/recordings";
+
+const OFFICIAL="spec/official/clockify.official.2026-12-18.openapi.json";
+const shape=(method,path)=>method.toUpperCase()+" "+path.replace(/^\/v1(?=\/)/,"").replace(/\{[^}]+\}/g,"{}");
+
+// The official 175 operations, each with the SDK action the parity catalog names for it.
+export function catalog() {
+    const actions=new Map(read("spec/surface/operation-parity.json").operations.map(o=>[shape(o.method,o.path),o.sdk.replace(/^client\./,"")]));
+    const ops=[];
+    for(const [path,item] of Object.entries(read(OFFICIAL).paths))for(const [method,op] of Object.entries(item)) {
+        if(!op?.operationId)continue;
+        const p=path.replace(/^\/v1(?=\/)/,"");
+        ops.push({method:method.toUpperCase(),path:p,operationId:op.operationId,action:actions.get(shape(method,path))??null,segments:p.split("/").filter(Boolean)});
+    }
+    return ops;
+}
+
+// Recorded paths come in three spellings: templated, concrete, and relative to the workspace.
+export function normalPath(path) {
+    let p=path.split("?")[0].replace(/^\/(?:api\/)?v1(?=\/)/,"");
+    if(p.startsWith("/reports/workspaces/"))p=p.slice("/reports".length);
+    else if(p.startsWith("/reports/"))p="/workspaces/{workspaceId}"+p.slice("/reports".length);
+    else if(!/^\/(?:workspaces|user|file|shared-reports|addons)(?:\/|$)/.test(p)||p==="/workspaces")p=p==="/workspaces"?p:"/workspaces/{workspaceId}"+p;
+    return p;
+}
+
+export function matcher(ops=catalog()) {
+    return (method,path)=>{
+        const segs=normalPath(path).split("/").filter(Boolean);
+        let best,score=-1;
+        for(const op of ops) {
+            if(op.method!==method.toUpperCase()||op.segments.length!==segs.length)continue;
+            let literal=0,ok=true;
+            for(let i=0;i<segs.length;i++) {
+                const t=op.segments[i];
+                if(t.startsWith("{"))continue;
+                if(t!==segs[i]){ok=false;break;}
+                literal++;
+            }
+            if(ok&&literal>score){best=op;score=literal;}
+        }
+        return best;
+    };
+}
+
+// Settings that the measured rows show change a role's answer. Each row's state records the
+// recorded workspace's values of these, overlaid with the setting the row varied.
+export const ROLE_SETTINGS=["onlyAdminsCreateProject","onlyAdminsCreateTag","onlyAdminsCreateTask","onlyAdminsSeeBillableRates","timeTrackingMode","lockTimeEntries"];
+const DEVELOPER_SNAPSHOT=`${ROW_DIR}/settings-baseline.json`;
+
+function snapshotState(settings) {
+    const inner=settings?.workspaceSettings??settings;
+    if(!inner||typeof inner!=="object")return undefined;
+    const when={};
+    for(const k of ROLE_SETTINGS)if(k in inner)when[k]=k==="lockTimeEntries"?(inner[k]===null?null:"set"):inner[k];
+    return Object.keys(when).length?when:undefined;
+}
+
+// "a=b+c=d" -> {a:"b",c:"d"}; a bare word names a state with no single setting value.
+export function stateOf(label) {
+    if(!label||/^(?:baseline|setup|cleanup)\b/.test(label))return {};
+    const when={};
+    for(const part of label.split("+")) {
+        const at=part.indexOf("=");
+        if(at<0){when.state=when.state?when.state+"+"+part:part;continue;}
+        const k=part.slice(0,at),raw=part.slice(at+1);
+        when[k]=k==="lockTimeEntries"?"set":raw==="true"?true:raw==="false"?false:raw;
+    }
+    return when;
+}
+
+// A row's state applies to a caller's settings when every recorded value agrees;
+// "set" stands for any lock date, null for no lock.
+export function stateApplies(when,settings={}) {
+    return Object.entries(when).every(([k,v])=>{
+        const have=k==="roleProfile"?(settings.roleProfile??"a"):settings[k];
+        if(v==="set")return typeof have==="string"&&have.length>0;
+        if(v===null)return have===null||have===undefined;
+        return have===v;
+    });
+}
+
+function answerOf(status,response) {
+    const body=response&&typeof response==="object"?response:{};
+    if(status>=200&&status<300) {
+        const item=Array.isArray(body)?body[0]:(body.first??body);
+        const fields={};
+        if(item&&typeof item==="object")for(const f of RATE_FIELDS)if(f in item)fields[f]=item[f]===null?"hidden":"visible";
+        return Object.keys(fields).length?{status,fields}:{status};
+    }
+    const a={status};
+    if(body.code!==undefined)a.code=body.code;
+    if(typeof body.message==="string")a.message=body.message.slice(0,160);
+    return a;
+}
+
+// A 2xx passed the role gate, a 401/403 is the gate (or a setting's gate) answering;
+// any other status (400 validation, 404 unknown id, 5xx) does not settle the role.
+export const gateOf=status=>status>=200&&status<300?"passed":status===401||status===403?"denied":"not-reached";
+
+function* measuredRows() {
+    const ra=read(ROLE_ACCESS);
+    for(const [i,r] of ra.rows.entries())
+        yield {method:r.method,path:r.route,role:r.role,status:r.status,response:r.code==null?{}:{code:r.code},
+            when:{roleProfile:r.profile},plan:r.plan??ra.plan,case:r.case,source:`${ROLE_ACCESS}#/rows/${i}`};
+    const developer=snapshotState(read(DEVELOPER_SNAPSHOT).snapshot.settings);
+    for(const name of readdirSync(join(root,ROW_DIR)).filter(f=>f.endsWith(".json")).sort()) {
+        const file=`${ROW_DIR}/${name}`,doc=read(file);
+        const base=snapshotState(doc.snapshot?.settings??doc.settings?.before??doc.workspaceSettings??doc.context?.workspaceSettings??doc.settings)??developer;
+        for(const [i,r] of (doc.rows??[]).entries()) {
+            const role=r.role??doc.context?.role;
+            if(!ROLES.includes(role)||typeof r.status!=="number")continue;
+            yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,
+                when:{...base,...stateOf(r.label??doc.label)},plan:r.plan??doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
+        }
+    }
+    for(const name of readdirSync(join(root,RECORDINGS)).filter(f=>f.endsWith(".json")).sort()) {
+        const file=`${RECORDINGS}/${name}`,doc=read(file);
+        if(!Array.isArray(doc.rows))continue;
+        for(const [i,r] of doc.rows.entries()) {
+            const role=r.role??doc.context?.role;
+            if(!ROLES.includes(role)||typeof r.status!=="number"||gateOf(r.status)==="not-reached")continue;
+            yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,
+                when:snapshotState(doc.context?.workspaceSettings)??developer,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
+        }
+    }
+}
+
+const key=(op,role,when)=>op+"\u0000"+role+"\u0000"+JSON.stringify(Object.entries(when).sort());
+
+export function build() {
+    const ops=catalog(),match=matcher(ops),byId=new Map(ops.map(o=>[o.operationId,o]));
+    const cells=new Map(),unmatched=[];
+    for(const row of measuredRows()) {
+        const op=byId.get(row.operationId)??match(row.method,row.path);
+        if(!op){unmatched.push(row.source);continue;}
+        const k=key(op.operationId,row.role,row.when);
+        let cell=cells.get(k);
+        if(!cell)cells.set(k,cell={operation:op.operationId,action:op.action,role:row.role,when:row.when,answers:[]});
+        const answer={...answerOf(row.status,row.response),gate:gateOf(row.status)};
+        if(row.plan)answer.plan=row.plan;
+        if(row.case)answer.case=row.case;
+        answer.source=row.source;
+        cell.answers.push(answer);
+    }
+    const rows=[];
+    for(const op of ops)for(const role of ROLES) {
+        const measured=[...cells.values()].filter(c=>c.operation===op.operationId&&c.role===role)
+            .sort((a,b)=>JSON.stringify(a.when).localeCompare(JSON.stringify(b.when)));
+        if(!measured.length)
+            rows.push({operation:op.operationId,action:op.action,role,when:{},answer:"unknown"});
+        for(const c of measured)rows.push({operation:c.operation,action:c.action,role,when:c.when,
+            decision:decide(c.answers),answers:c.answers});
+    }
+    return {rows,unmatched};
+}
+
+// Measured decision for a cell: allow when some request passed the gate, deny when every
+// request that reached the gate was refused, unknown when no request reached it.
+export function decide(answers) {
+    const reached=answers.filter(a=>a.gate!=="not-reached");
+    if(!reached.length)return "unknown";
+    return reached.some(a=>a.gate==="passed")?(reached.some(a=>a.gate==="denied")?"varies":"allow"):"deny";
+}
+
+export function table() {
+    const {rows,unmatched}=build();
+    const profiles=read(ROLE_ACCESS).profiles;
+    return {
+        schemaVersion:1,
+        catalog:OFFICIAL,
+        actions:"spec/surface/operation-parity.json",
+        generatedBy:"scripts/model/role-matrix.mjs",
+        scope:"Role x workspace-setting answers of the public API, built only from measured rows. Every row cites the recording row behind each answer, or is `unknown`. The plan check (spec/model/plans.json) runs first; this table answers only after the plan allows the operation.",
+        roles:ROLES,
+        roleProfiles:profiles,
+        roleSettings:ROLE_SETTINGS,
+        decisions:{allow:"some measured request passed the role gate",deny:"every measured request that reached the gate was refused",varies:"answers depend on the entity (own vs others', managed vs not); see the answers",unknown:"no measured request reached the gate: the SDK warns and the twin answers unknown"},
+        unmatched,
+        rows,
+    };
+}
+
+export function counts(t) {
+    const grid=new Map();
+    for(const r of t.rows) {
+        const k=r.operation+"/"+r.role;
+        const v=r.answer==="unknown"?"unknown":r.decision==="unknown"?"cited-not-reached":"cited-decided";
+        if(grid.get(k)!=="cited-decided")grid.set(k,v);
+    }
+    const n=s=>[...grid.values()].filter(v=>v===s).length;
+    const decisions={};
+    for(const r of t.rows)if(r.decision)decisions[r.decision]=(decisions[r.decision]??0)+1;
+    return {cells:grid.size,cited:n("cited-decided")+n("cited-not-reached"),citedDecided:n("cited-decided"),
+        citedGateNotReached:n("cited-not-reached"),unknown:n("unknown"),stateRows:t.rows.filter(r=>r.answers).length,
+        operations:new Set(t.rows.map(r=>r.operation)).size,
+        operationsWithAnyCitation:new Set(t.rows.filter(r=>r.answers).map(r=>r.operation)).size,decisions};
+}
+
+// Every row must cite (each answer has a source into an existing recording row) or say unknown.
+export function citationFindings(t,{resolve=true}={}) {
+    const findings=[],docs=new Map();
+    for(const [i,r] of t.rows.entries()) {
+        if(r.answer==="unknown"&&!r.answers)continue;
+        if(!Array.isArray(r.answers)||!r.answers.length){findings.push(`rows/${i} ${r.operation}/${r.role}: neither a source nor unknown`);continue;}
+        for(const a of r.answers) {
+            if(typeof a.source!=="string"||!a.source.includes("#/rows/")){findings.push(`rows/${i} ${r.operation}/${r.role}: answer without a source`);continue;}
+            if(!resolve)continue;
+            const [file,ptr]=a.source.split("#/rows/");
+            if(!docs.has(file)){try{docs.set(file,read(file));}catch{docs.set(file,null);}}
+            if(!docs.get(file)?.rows?.[Number(ptr)])findings.push(`rows/${i} ${r.operation}/${r.role}: source ${a.source} does not resolve`);
+        }
+    }
+    return findings;
+}
+
+const cellText=r=>{
+    if(r.answer==="unknown")return "unknown";
+    const seen=new Map();
+    for(const a of r.answers) {
+        const label=[a.status,a.code!==undefined?`code ${a.code}`:"",a.fields?Object.entries(a.fields).map(([f,v])=>`${f} ${v}`).join(", "):""].filter(Boolean).join(" ");
+        if(!seen.has(label))seen.set(label,a.source);
+    }
+    return [...seen].map(([label,src])=>`${label} \`${src.replace(/^spec\/evidence\//,"").replace(/\.json#/,"#")}\``).join("; ");
+};
+const whenText=w=>Object.keys(w).length?Object.entries(w).map(([k,v])=>`${k}=${v}`).join(", "):"any";
+
+export function renderDocs(t) {
+    const c=counts(t);
+    const lines=[
+        "# What each role can do",
+        "",
+        "<!-- Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand. -->",
+        "",
+        "Each answer below was measured on the public API with one API key per role and cites the recording row it came from",
+        "(in backticks: the file under `spec/evidence/` and its row). A cell with no measured request is `unknown`: the SDK warns instead of blocking,",
+        "and the twin answers `unknown`. The plan check ([plans](../spec/model/plans.json)) runs first; this table answers only",
+        "once the plan allows the operation.",
+        "",
+        `Coverage: ${c.cited} of ${c.cells} operation x role cells cite at least one measured row (${c.citedDecided} where a request reached the role gate,`+
+        ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
+        "",
+        "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
+        "`varies` the answer depends on the entity (own or another user's, managed or not); `unknown` no request reached the gate",
+        "(a 400 validation or 404 answer comes before the role gate and does not settle it).",
+        "",
+        "## Setting states",
+        "",
+        "Each row's state lists the recorded workspace's values of the settings that change a role's answer",
+        "("+ROLE_SETTINGS.map(k=>"`"+k+"`").join(", ")+"; `lockTimeEntries=set` means a lock date is set),",
+        "overlaid with the setting the measurement varied. `roleProfile` states come from the role-test workspace, whose",
+        "role-permission switches were set in the web app (`a` is its starting state):",
+        "",
+        ...Object.entries(t.roleProfiles).map(([k,v])=>`- \`roleProfile=${k}\`: ${v}`),
+        "",
+        "## Measured answers",
+        "",
+        "| Operation | Setting state | "+ROLES.join(" | ")+" |",
+        "|---|---|"+ROLES.map(()=>"---").join("|")+"|",
+    ];
+    const byOp=new Map();
+    for(const r of t.rows) {
+        const k=r.operation+"\u0000"+JSON.stringify(r.when);
+        if(!byOp.has(k))byOp.set(k,{operation:r.operation,when:r.when,cells:{}});
+        byOp.get(k).cells[r.role]=r;
+    }
+    const unknownOps=[];
+    for(const g of byOp.values()) {
+        if(ROLES.every(role=>g.cells[role]?.answer==="unknown")){unknownOps.push(g.operation);continue;}
+        lines.push(`| \`${g.operation}\` | ${whenText(g.when)} | `+ROLES.map(role=>{
+            const r=g.cells[role];
+            if(!r)return "not measured";
+            return r.answer==="unknown"?"unknown":`${r.decision}: ${cellText(r)}`;
+        }).join(" | ")+" |");
+    }
+    lines.push("","## Operations with no measured role answer","",
+        `These ${unknownOps.length} operations are \`unknown\` for every role:`,"",unknownOps.map(o=>`\`${o}\``).join(", "),"");
+    return lines.join("\n");
+}
+
+// The lookup both the twin and the SDK use, emitted into each generated file.
+const LOOKUP=ts=>`
+const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${ts?": Readonly<Record<string, unknown>>":""}) => Object.entries(when).every(([k, v]) => {
+    const have = k === "roleProfile" ? (settings.roleProfile ?? "a") : settings[k];
+    if (v === "set") return typeof have === "string" && have.length > 0;
+    if (v === null) return have === null || have === undefined;
+    return have === v;
+});
+
+/**
+ * The measured role answer for an operation under the caller's settings. Rows whose recorded
+ * state agrees with the given settings are candidates and the most specific state wins. Returns
+ * {decision: "allow" | "deny" | "varies", denial?, source} or {decision: "unknown"} when no
+ * measured request reached the role gate. Run the plan check first.
+ */
+export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": string":""}, settings${ts?": Readonly<Record<string, unknown>>":""} = {})${ts?": MeasuredRoleAnswer":""} {
+    const roles = String(role).split("+");
+    let size = -1;
+    let hits${ts?": MeasuredRoleRow[]":""} = [];
+    for (const row of measuredRoleRows) {
+        if (row[0] !== operationId || !roles.includes(row[2]) || row[4] === "unknown" || !applies(row[3], settings)) continue;
+        const n = Object.keys(row[3]).length;
+        if (n > size) { size = n; hits = [row]; } else if (n === size) hits.push(row);
+    }
+    if (!hits.length) return { decision: "unknown", operationId, role };
+    const allow = hits.find(r => r[4] === "allow");
+    const deny = hits.find(r => r[4] === "deny");
+    if (allow && !deny && hits.every(r => r[4] === "allow")) return { decision: "allow", operationId, role, source: allow[6], ...(allow[7] ? { fields: allow[7] } : {}) };
+    if (deny && hits.every(r => r[4] === "deny")) return { decision: "deny", operationId, role, denial: deny[5] ?? undefined, source: deny[6] };
+    const first = hits[0];
+    return { decision: "varies", operationId, role, ...(deny?.[5] ? { denial: deny[5] } : {}), source: first[6] };
+}
+`;
+
+function compactRows(t) {
+    return t.rows.filter(r=>r.answers).map(r=>[r.operation,r.action,r.role,r.when,r.decision,
+        r.answers.filter(a=>a.gate==="denied").map(({status,code,message,source})=>({status,code,message,source}))[0]??null,
+        r.answers[0].source,r.answers.find(a=>a.fields)?.fields??null]);
+}
+
+export function renderTwin(t) {
+    return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
+export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)};
+export const measuredRoleRows = ${JSON.stringify(compactRows(t))};
+${LOOKUP(false)}`;
+}
+
+export function renderSdk(t) {
+    return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
+export type MeasuredRoleRow = readonly [operationId: string, action: string, role: string,
+    when: Readonly<Record<string, unknown>>, decision: string,
+    denial: { readonly status: number; readonly code?: number; readonly message?: string; readonly source: string } | null, source: string,
+    fields: Readonly<Record<string, "visible" | "hidden">> | null];
+export interface MeasuredRoleAnswer {
+    readonly decision: "allow" | "deny" | "varies" | "unknown";
+    readonly operationId: string;
+    readonly role: string;
+    readonly denial?: { readonly status: number; readonly code?: number; readonly message?: string; readonly source: string };
+    readonly source?: string;
+    readonly fields?: Readonly<Record<string, "visible" | "hidden">>;
+}
+export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)} as const;
+export const measuredRoleRows: readonly MeasuredRoleRow[] = ${JSON.stringify(compactRows(t))};
+${LOOKUP(true)}`;
+}
+
+export function outputs(t=table()) {
+    return {[OUT.table]:JSON.stringify(t,null,1)+"\n",[OUT.docs]:renderDocs(t),[OUT.twin]:renderTwin(t),[OUT.sdk]:renderSdk(t)};
+}
+
+export function checkRoleMatrix() {
+    const t=read(OUT.table),findings=citationFindings(t);
+    const fresh=outputs(table());
+    for(const [file,text] of Object.entries(fresh)) {
+        let have="";
+        try{have=readFileSync(join(root,file),"utf8");}catch{/* missing */}
+        if(have!==text)findings.push(`${file} is stale: run node scripts/model/role-matrix.mjs --write`);
+    }
+    return {findings,counts:counts(t)};
+}
+
+if(import.meta.url===`file://${process.argv[1]}`) {
+    if(process.argv.includes("--write")) {
+        const t=table();
+        const bad=citationFindings(t,{resolve:false});
+        if(bad.length){console.error(bad.join("\n"));process.exit(1);}
+        for(const [file,text] of Object.entries(outputs(t)))writeFileSync(join(root,file),text);
+        console.log(JSON.stringify(counts(t)));
+    } else {
+        const {findings,counts:c}=checkRoleMatrix();
+        if(findings.length){console.error(findings.join("\n"));process.exit(1);}
+        console.log("role matrix:",JSON.stringify(c));
+    }
+}

@@ -1,0 +1,3037 @@
+{
+ "description": "One-setting-at-a-time variation rows recorded on developer.clockify.me with five role API keys (m-settings one.jsonl). Each row's label names the settings state; paths are relative to the workspace (reports to the reports host).",
+ "environment": "developer",
+ "producer": "scripts/live/settings-variation-probe.mjs",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "rows": [
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "member",
+   "method": "POST",
+   "path": "/tags",
+   "body": {
+    "name": "zz-measure-m-settings-tag-member"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:44:22.295674Z",
+   "plan": "ENTERPRISE",
+   "settingsSha": "23144e512233"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/tags",
+   "body": {
+    "name": "zz-measure-m-settings-tag-pm"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:44:22.295701Z",
+   "plan": "ENTERPRISE",
+   "settingsSha": "a53a02187d66"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "member",
+   "method": "GET",
+   "path": "/projects?page-size=1&name=zz-measure-reports",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 0,
+    "first": null
+   },
+   "at": "2026-12-20T21:44:22.307021Z",
+   "plan": "ENTERPRISE",
+   "settingsSha": "23144e512233"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/projects?page-size=1&name=zz-measure-reports",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 0,
+    "first": null
+   },
+   "at": "2026-12-20T21:44:22.310767Z",
+   "plan": "ENTERPRISE",
+   "settingsSha": "23144e512233"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/projects?page-size=1&name=zz-measure-reports",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 0,
+    "first": null
+   },
+   "at": "2026-12-20T21:44:22.320929Z",
+   "plan": "ENTERPRISE",
+   "settingsSha": "23144e512233"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id446e9c2e",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": null,
+     "billable": true,
+     "name": "Administration"
+    }
+   },
+   "at": "2026-12-20T21:44:29.473039+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "a53a02187d66"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "owner",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:44:31.234304+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "a53a02187d66"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "member",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:44:31.255536+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "23144e512233"
+  },
+  {
+   "label": "onlyAdminsSeeBillableRates=false+whoCanCreateTags",
+   "role": "admin",
+   "method": "POST",
+   "path": "/tags",
+   "body": {
+    "name": "zz-measure-m-settings-tag-admin"
+   },
+   "status": 201,
+   "response": {
+    "id": "idce7c8e5c",
+    "name": "zz-measure-m-settings-tag-admin"
+   },
+   "at": "2026-12-20T21:44:32.339500+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "a53a02187d66"
+  },
+  {
+   "label": "cleanup",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/tags/idce7c8e5c",
+   "body": null,
+   "status": 200,
+   "response": {
+    "id": "idce7c8e5c",
+    "name": "zz-measure-m-settings-tag-admin"
+   },
+   "at": "2026-12-20T21:44:37.021693+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "23144e512233"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:44:56.058507+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:44:57.322819+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:45:00.231503+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:45:01.389713+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:45:02.557231+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "forceProjects=false(canSeeTimeSheet=false)",
+   "role": "owner",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "description": "zz-measure-m-settings-noproject"
+   },
+   "status": 201,
+   "response": {
+    "id": "idc2eb33ff",
+    "billable": false,
+    "timeInterval": {
+     "start": "2021-03-08T15:00:00Z",
+     "end": "2021-03-08T15:02:00Z",
+     "duration": "PT2M",
+     "zonedStart": "2021-03-08T16:00:00",
+     "zonedEnd": "2021-03-08T16:02:00",
+     "timeZone": "Europe/Belgrade"
+    },
+    "projectId": null,
+    "taskId": null,
+    "type": "REGULAR",
+    "approvalStatus": null,
+    "isLocked": false
+   },
+   "at": "2026-12-20T21:46:07.800419+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "1036e6187a13"
+  },
+  {
+   "label": "forceProjects=false(canSeeTimeSheet=false)",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "description": "zz-measure-m-settings-noproject"
+   },
+   "status": 201,
+   "response": {
+    "id": "id64aa923e",
+    "billable": false,
+    "timeInterval": {
+     "start": "2021-03-08T15:00:00Z",
+     "end": "2021-03-08T15:02:00Z",
+     "duration": "PT2M",
+     "zonedStart": "2021-03-08T15:00:00",
+     "zonedEnd": "2021-03-08T15:02:00",
+     "timeZone": "Etc/UTC"
+    },
+    "projectId": null,
+    "taskId": null,
+    "type": "REGULAR",
+    "approvalStatus": null,
+    "isLocked": false
+   },
+   "at": "2026-12-20T21:46:07.833511+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "57ac1f56d60e"
+  },
+  {
+   "label": "cleanup",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/time-entries/idc2eb33ff",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T21:46:12.575234+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "1036e6187a13"
+  },
+  {
+   "label": "cleanup",
+   "role": "member",
+   "method": "DELETE",
+   "path": "/time-entries/id64aa923e",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T21:46:13.968150+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "1036e6187a13"
+  },
+  {
+   "label": "forceTags=true",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-notag"
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
+   },
+   "at": "2026-12-20T21:46:23.880018+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "2a72c82c5e8e"
+  },
+  {
+   "label": "forceTags=true",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2026-12-20T21:46:18Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-timer-notag"
+   },
+   "status": 201,
+   "response": {
+    "id": "id143ccad8",
+    "billable": false,
+    "timeInterval": {
+     "start": "2026-12-20T21:46:18Z",
+     "end": null,
+     "duration": null,
+     "zonedStart": "2026-12-20T21:46:18",
+     "zonedEnd": null,
+     "timeZone": "Etc/UTC"
+    },
+    "projectId": "idf61cd2ec",
+    "taskId": null,
+    "type": "REGULAR",
+    "approvalStatus": null,
+    "isLocked": false
+   },
+   "at": "2026-12-20T21:46:25.337955+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "e5d6cc643a9a"
+  },
+  {
+   "label": "forceTags=true",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/user/id185f1aae/time-entries",
+   "body": {
+    "end": "2026-12-20T21:46:29Z"
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
+   },
+   "at": "2026-12-20T21:46:30.505248+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "2a72c82c5e8e"
+  },
+  {
+   "label": "cleanup",
+   "role": "member",
+   "method": "DELETE",
+   "path": "/time-entries/id143ccad8",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T21:46:31.860388+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "e5d6cc643a9a"
+  },
+  {
+   "label": "timeTrackingMode=STOPWATCH_ONLY",
+   "role": "admin",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-manual-admin"
+   },
+   "status": 403,
+   "response": {
+    "code": 4030,
+    "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
+   },
+   "at": "2026-12-20T21:47:55.273934+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3f192b0876e9"
+  },
+  {
+   "label": "timeTrackingMode=STOPWATCH_ONLY",
+   "role": "member",
+   "method": "PUT",
+   "path": "/time-entries/id1ce701a7",
+   "body": {
+    "start": "2021-03-08T16:01:00Z",
+    "end": "2021-03-08T16:05:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-lockseed-1"
+   },
+   "status": 403,
+   "response": {
+    "code": 4030,
+    "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Updating time entry 'end' value is not allowed"
+   },
+   "at": "2026-12-20T21:47:55.296132+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3f192b0876e9"
+  },
+  {
+   "label": "timeTrackingMode=STOPWATCH_ONLY",
+   "role": "owner",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-manual-owner"
+   },
+   "status": 403,
+   "response": {
+    "code": 4030,
+    "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
+   },
+   "at": "2026-12-20T21:47:55.303233+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "124b05391cc1"
+  },
+  {
+   "label": "timeTrackingMode=STOPWATCH_ONLY",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-manual-member"
+   },
+   "status": 403,
+   "response": {
+    "code": 4030,
+    "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
+   },
+   "at": "2026-12-20T21:47:55.311421+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "124b05391cc1"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "member",
+   "method": "DELETE",
+   "path": "/time-entries/ideafd26bb",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 1003,
+    "message": "Can't edit locked time entry."
+   },
+   "at": "2026-12-20T21:48:21.545596+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "dc392c558948"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "member",
+   "method": "PUT",
+   "path": "/time-entries/id1ce701a7",
+   "body": {
+    "start": "2021-03-08T16:01:00Z",
+    "end": "2021-03-08T16:05:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-lockseed-1"
+   },
+   "status": 403,
+   "response": {
+    "code": 1003,
+    "message": "Can't edit locked time entry."
+   },
+   "at": "2026-12-20T21:48:21.587559+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "dc392c558948"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-locked-project_manager"
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You dont have a permission for that project."
+   },
+   "at": "2026-12-20T21:48:21.592253+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "cc9f3c371833"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-locked-team_manager"
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You dont have a permission for that project."
+   },
+   "at": "2026-12-20T21:48:21.596509+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "cc9f3c371833"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-locked-member"
+   },
+   "status": 403,
+   "response": {
+    "code": 1003,
+    "message": "Can't edit locked time entry."
+   },
+   "at": "2026-12-20T21:48:21.599571+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "dc392c558948"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "admin",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-locked-admin"
+   },
+   "status": 201,
+   "response": {
+    "id": "id57457e4a",
+    "billable": false,
+    "timeInterval": {
+     "start": "2021-03-08T15:00:00Z",
+     "end": "2021-03-08T15:02:00Z",
+     "duration": "PT2M",
+     "zonedStart": "2021-03-08T15:00:00",
+     "zonedEnd": "2021-03-08T15:02:00",
+     "timeZone": "Etc/UTC"
+    },
+    "projectId": "idf61cd2ec",
+    "taskId": null,
+    "type": "REGULAR",
+    "approvalStatus": null,
+    "isLocked": true
+   },
+   "at": "2026-12-20T21:48:21.614435+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "cc9f3c371833"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "owner",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-locked-owner"
+   },
+   "status": 201,
+   "response": {
+    "id": "idc9f6608b",
+    "billable": false,
+    "timeInterval": {
+     "start": "2021-03-08T15:00:00Z",
+     "end": "2021-03-08T15:02:00Z",
+     "duration": "PT2M",
+     "zonedStart": "2021-03-08T16:00:00",
+     "zonedEnd": "2021-03-08T16:02:00",
+     "timeZone": "Europe/Belgrade"
+    },
+    "projectId": "idf61cd2ec",
+    "taskId": null,
+    "type": "REGULAR",
+    "approvalStatus": null,
+    "isLocked": true
+   },
+   "at": "2026-12-20T21:48:21.669391+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "dc392c558948"
+  },
+  {
+   "label": "setup",
+   "role": "owner",
+   "method": "POST",
+   "path": "/projects",
+   "body": {
+    "name": "zz-measure-m-settings-lockproj",
+    "isPublic": true
+   },
+   "status": 201,
+   "response": {
+    "id": "id4b3688e9",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": null,
+    "billable": true,
+    "name": "zz-measure-m-settings-lockproj"
+   },
+   "at": "2026-12-20T21:48:29.735756+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "cc9f3c371833"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "id4b3688e9",
+    "description": "zz-measure-m-settings-locked2-team_manager"
+   },
+   "status": 403,
+   "response": {
+    "code": 1003,
+    "message": "Can't edit locked time entry."
+   },
+   "at": "2026-12-20T21:48:32.866933+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "cc9f3c371833"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "id4b3688e9",
+    "description": "zz-measure-m-settings-locked2-member"
+   },
+   "status": 403,
+   "response": {
+    "code": 1003,
+    "message": "Can't edit locked time entry."
+   },
+   "at": "2026-12-20T21:48:32.898675+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "cc9f3c371833"
+  },
+  {
+   "label": "lockTimeEntries=fixed-today",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "id4b3688e9",
+    "description": "zz-measure-m-settings-locked2-project_manager"
+   },
+   "status": 403,
+   "response": {
+    "code": 1003,
+    "message": "Can't edit locked time entry."
+   },
+   "at": "2026-12-20T21:48:32.914512+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "dc392c558948"
+  },
+  {
+   "label": "cleanup",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/time-entries/idc9f6608b",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T21:48:34.358768+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "cc9f3c371833"
+  },
+  {
+   "label": "cleanup",
+   "role": "admin",
+   "method": "DELETE",
+   "path": "/time-entries/id57457e4a",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T21:48:35.858686+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "dc392c558948"
+  },
+  {
+   "label": "cleanup",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/time-entries/id1ce701a7",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T21:48:57.073827+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "cleanup",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/time-entries/ideafd26bb",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T21:48:58.607822+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "cleanup",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/projects/id4b3688e9",
+   "body": {
+    "archived": true
+   },
+   "status": 200,
+   "response": {
+    "id": "id4b3688e9",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": null,
+    "billable": false,
+    "name": "zz-measure-m-settings-lockproj"
+   },
+   "at": "2026-12-20T21:49:00.007059+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "cleanup",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/projects/id4b3688e9",
+   "body": null,
+   "status": 200,
+   "response": {
+    "id": "id4b3688e9",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": null,
+    "billable": false,
+    "name": "zz-measure-m-settings-lockproj"
+   },
+   "at": "2026-12-20T21:49:01.724748+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Invoice number is required"
+   },
+   "at": "2026-12-20T21:50:39.919432+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {},
+   "at": "2026-12-20T21:50:39.925768+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {},
+   "at": "2026-12-20T21:50:40.013341+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {},
+   "at": "2026-12-20T21:50:40.018305+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:50:40.028121+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:50:40.036881+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {},
+   "at": "2026-12-20T21:50:40.040494+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:50:40.046681+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:50:40.185237+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:50:40.219108+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Invoice number is required"
+   },
+   "at": "2026-12-20T21:50:40.219108+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "at": "2026-12-20T21:50:40.251915+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:50:40.255023+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "at": "2026-12-20T21:50:40.275018+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {},
+   "at": "2026-12-20T21:50:40.336696+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {},
+   "at": "2026-12-20T21:50:40.380836+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:50:40.377869+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idabf76299",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "Aspen Research Lapwing R76"
+    }
+   },
+   "at": "2026-12-20T21:50:40.383687+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:50:40.443863+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Client id is required"
+   },
+   "at": "2026-12-20T21:50:40.461128+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:50:40.470604+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:50:40.482048+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id446e9c2e",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "Administration"
+    }
+   },
+   "at": "2026-12-20T21:50:40.484495+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {},
+   "at": "2026-12-20T21:50:40.488190+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:50:41.921821+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "at": "2026-12-20T21:50:43.923614+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 0,
+    "first": null
+   },
+   "at": "2026-12-20T21:50:43.965607+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 0,
+    "first": null
+   },
+   "at": "2026-12-20T21:50:44.007696+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:50:44.013916+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id00eea561",
+     "projectId": null,
+     "name": "Flex hours Lapwing R76"
+    }
+   },
+   "at": "2026-12-20T21:50:44.146778+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id00eea561",
+     "projectId": null,
+     "name": "Flex hours Lapwing R76"
+    }
+   },
+   "at": "2026-12-20T21:50:44.189380+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "owner",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "at": "2026-12-20T21:50:44.225015+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:50:44.282385+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "at": "2026-12-20T21:50:44.332656+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id141ffad3",
+     "projectId": null,
+     "name": "Flex leave Lapwing R76"
+    }
+   },
+   "at": "2026-12-20T21:50:44.460127+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:50:44.540172+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id6fcc9dc7",
+     "projectId": null,
+     "name": "Sick leave"
+    }
+   },
+   "at": "2026-12-20T21:50:44.560036+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:50:44.576284+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:50:44.615410+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 0,
+    "first": null
+   },
+   "at": "2026-12-20T21:50:44.627728+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "at": "2026-12-20T21:50:44.631161+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id141ffad3",
+     "projectId": null,
+     "name": "Flex leave Lapwing R76"
+    }
+   },
+   "at": "2026-12-20T21:50:44.657165+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline features",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "at": "2026-12-20T21:50:44.667628+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "admin",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:50:46.789580+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline features",
+   "role": "member",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:50:49.032707+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.465698+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "admin",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "at": "2026-12-20T21:57:00.551517+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "owner",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:57:00.620523+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "admin",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:57:00.625104+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:57:00.637996+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:57:00.638954+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "admin",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:57:00.641999+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "owner",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:57:00.656035+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:57:00.690809+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "admin",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.708039+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "member",
+   "method": "POST",
+   "path": "/expenses/categories",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "at": "2026-12-20T21:57:00.760939+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.786793+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "member",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "at": "2026-12-20T21:57:00.793824+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.819732+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "member",
+   "method": "GET",
+   "path": "/expenses?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.835010+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.838276+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.852522+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "member",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.888245+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "at": "2026-12-20T21:57:00.891238+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.894358+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "db3b2fcf1d20"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "admin",
+   "method": "GET",
+   "path": "/invoices?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:57:00.905017+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "member",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:57:00.914985+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/invoices",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Invoice number is required"
+   },
+   "at": "2026-12-20T21:57:00.915940+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id446e9c2e",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "Administration"
+    }
+   },
+   "at": "2026-12-20T21:57:00.919012+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idabf76299",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "Aspen Research Lapwing R76"
+    }
+   },
+   "at": "2026-12-20T21:57:00.922539+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "03cfa52da3f6"
+  },
+  {
+   "label": "activeBillableHours=false",
+   "role": "owner",
+   "method": "POST",
+   "path": "/reports/reports/summary",
+   "body": {
+    "dateRangeStart": "2021-03-08T00:00:00Z",
+    "dateRangeEnd": "2021-03-08T23:59:59Z",
+    "summaryFilter": {
+     "groups": [
+      "PROJECT"
+     ]
+    },
+    "exportType": "JSON"
+   },
+   "status": 200,
+   "response": {
+    "totals": []
+   },
+   "at": "2026-12-20T21:57:18.614346+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "0d90693b2948"
+  },
+  {
+   "label": "activeBillableHours=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:57:18.761225+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "9316ff73dff7"
+  },
+  {
+   "label": "activeBillableHours=false",
+   "role": "member",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:57:18.806485+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "9316ff73dff7"
+  },
+  {
+   "label": "activeBillableHours=false",
+   "role": "member",
+   "method": "POST",
+   "path": "/reports/reports/summary",
+   "body": {
+    "dateRangeStart": "2021-03-08T00:00:00Z",
+    "dateRangeEnd": "2021-03-08T23:59:59Z",
+    "summaryFilter": {
+     "groups": [
+      "PROJECT"
+     ]
+    },
+    "exportType": "JSON"
+   },
+   "status": 200,
+   "response": {
+    "totals": []
+   },
+   "at": "2026-12-20T21:57:18.829206+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "0d90693b2948"
+  },
+  {
+   "label": "activeBillableHours=false",
+   "role": "admin",
+   "method": "GET",
+   "path": "/projects?page-size=1&billable=true&sort-column=NAME",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "idf61cd2ec",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": true,
+     "name": "102IR21 Iris Hades (\u00c5sgard B)"
+    }
+   },
+   "at": "2026-12-20T21:57:19.437562+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "0d90693b2948"
+  },
+  {
+   "label": "activeBillableHours=false",
+   "role": "admin",
+   "method": "POST",
+   "path": "/reports/reports/summary",
+   "body": {
+    "dateRangeStart": "2021-03-08T00:00:00Z",
+    "dateRangeEnd": "2021-03-08T23:59:59Z",
+    "summaryFilter": {
+     "groups": [
+      "PROJECT"
+     ]
+    },
+    "exportType": "JSON"
+   },
+   "status": 200,
+   "response": {
+    "totals": []
+   },
+   "at": "2026-12-20T21:57:20.169987+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "9316ff73dff7"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:58.473445+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:58.584701+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "at": "2026-12-20T21:58:58.619335+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:58.723302+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "admin",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:58.741134+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "member",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:58.795219+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:58:58.812061+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:59.127146+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "at": "2026-12-20T21:58:59.138670+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "at": "2026-12-20T21:58:59.151806+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "admin",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+   },
+   "at": "2026-12-20T21:58:59.168305+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "at": "2026-12-20T21:58:59.181544+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "admin",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:59.186863+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "owner",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Assignment hours per day is required."
+   },
+   "at": "2026-12-20T21:58:59.201146+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "owner",
+   "method": "POST",
+   "path": "/time-off/policies",
+   "body": {
+    "name": ""
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "at": "2026-12-20T21:58:59.327300+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "admin",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "at": "2026-12-20T21:58:59.340193+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/time-off/policies?page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:59.459521+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "07d1fce2dc02"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "member",
+   "method": "POST",
+   "path": "/scheduling/assignments/recurring",
+   "body": {},
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Project id is required"
+   },
+   "at": "2026-12-20T21:58:59.464332+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "member",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:59.582093+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:58:59.865738+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "20de9c264164"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat-2",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:59:41.422612+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat-2",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:59:44.128223+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat-2",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:59:47.754839+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat-2",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:59:51.424908+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline pm-scheduling-repeat-2",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1",
+   "body": null,
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T21:59:54.169262+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/projects",
+   "body": {
+    "name": "zz-measure-m-settings-proj-team_manager",
+    "isPublic": true
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:01:12.637021+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "e24fe529f485"
+  },
+  {
+   "label": "whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+   "role": "member",
+   "method": "POST",
+   "path": "/projects",
+   "body": {
+    "name": "zz-measure-m-settings-proj-member",
+    "isPublic": true
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:01:12.731052+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "5ba3fbad14b0"
+  },
+  {
+   "label": "whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/clients",
+   "body": {
+    "name": "zz-measure-m-settings-client-project_manager"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:01:12.778585+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "5ba3fbad14b0"
+  },
+  {
+   "label": "whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+   "role": "member",
+   "method": "POST",
+   "path": "/clients",
+   "body": {
+    "name": "zz-measure-m-settings-client-member"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:01:12.785682+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "e24fe529f485"
+  },
+  {
+   "label": "whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/projects",
+   "body": {
+    "name": "zz-measure-m-settings-proj-project_manager",
+    "isPublic": true
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:01:12.933986+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "e24fe529f485"
+  },
+  {
+   "label": "whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/clients",
+   "body": {
+    "name": "zz-measure-m-settings-client-team_manager"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:01:13.053382+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "e24fe529f485"
+  },
+  {
+   "label": "whoCanCreateTasks-member-unticked",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/projects/idf61cd2ec/tasks",
+   "body": {
+    "name": "zz-measure-m-settings-task-project_manager"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:02:29.178354+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "407f734de08a"
+  },
+  {
+   "label": "whoCanCreateTasks-member-unticked",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/projects/idf61cd2ec/tasks",
+   "body": {
+    "name": "zz-measure-m-settings-task-team_manager"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:02:29.512233+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f2255f1f3f69"
+  },
+  {
+   "label": "whoCanCreateTasks-member-unticked",
+   "role": "member",
+   "method": "POST",
+   "path": "/projects/idf61cd2ec/tasks",
+   "body": {
+    "name": "zz-measure-m-settings-task-member"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:02:29.595660+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "407f734de08a"
+  },
+  {
+   "label": "currencies+EUR",
+   "role": "owner",
+   "method": "POST",
+   "path": "/reports/reports/summary",
+   "body": {
+    "dateRangeStart": "2026-12-01T00:00:00Z",
+    "dateRangeEnd": "2026-12-31T23:59:59Z",
+    "summaryFilter": {
+     "groups": [
+      "PROJECT"
+     ]
+    },
+    "exportType": "JSON"
+   },
+   "status": 200,
+   "response": {
+    "totals": [
+     {
+      "totalTime": 1054502,
+      "totalBillableTime": 775800,
+      "entriesCount": 77,
+      "amounts": [
+       {
+        "type": "EARNED",
+        "value": 1663425.0,
+        "amountByCurrency": [
+         {
+          "currency": "USD",
+          "amount": 1663425.0
+         }
+        ]
+       }
+      ],
+      "numOfCurrencies": 2,
+      "_id": "",
+      "totalAmount": 1663425.0,
+      "totalAmountByCurrency": [
+       {
+        "currency": "USD",
+        "amount": 1663425.0
+       }
+      ]
+     }
+    ]
+   },
+   "at": "2026-12-20T22:09:13.712305+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "currencies+EUR",
+   "role": "member",
+   "method": "GET",
+   "path": "",
+   "body": null,
+   "status": 200,
+   "response": {
+    "id": "id5c6c23d8",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "name": "Marketplace Workspace",
+    "currencies": [
+     {
+      "id": "id8669442c",
+      "code": "USD",
+      "isDefault": true
+     },
+     {
+      "id": "idef31e6d3",
+      "code": "EUR",
+      "isDefault": false
+     }
+    ]
+   },
+   "at": "2026-12-20T22:09:13.813573+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "currencies+EUR",
+   "role": "admin",
+   "method": "GET",
+   "path": "",
+   "body": null,
+   "status": 200,
+   "response": {
+    "id": "id5c6c23d8",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "name": "Marketplace Workspace",
+    "currencies": [
+     {
+      "id": "id8669442c",
+      "code": "USD",
+      "isDefault": true
+     },
+     {
+      "id": "idef31e6d3",
+      "code": "EUR",
+      "isDefault": false
+     }
+    ]
+   },
+   "at": "2026-12-20T22:09:13.863841+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "currencies+EUR",
+   "role": "owner",
+   "method": "GET",
+   "path": "",
+   "body": null,
+   "status": 200,
+   "response": {
+    "id": "id5c6c23d8",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "name": "Marketplace Workspace",
+    "currencies": [
+     {
+      "id": "id8669442c",
+      "code": "USD",
+      "isDefault": true
+     },
+     {
+      "id": "idef31e6d3",
+      "code": "EUR",
+      "isDefault": false
+     }
+    ]
+   },
+   "at": "2026-12-20T22:09:13.949668+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "currencies+EUR",
+   "role": "admin",
+   "method": "POST",
+   "path": "/reports/reports/detailed",
+   "body": {
+    "dateRangeStart": "2026-12-01T00:00:00Z",
+    "dateRangeEnd": "2026-12-31T23:59:59Z",
+    "detailedFilter": {
+     "page": 1,
+     "pageSize": 1
+    },
+    "exportType": "JSON"
+   },
+   "status": 200,
+   "response": {
+    "totals": [
+     {
+      "totalTime": 1054502,
+      "totalBillableTime": 775800,
+      "entriesCount": 77,
+      "amounts": [
+       {
+        "type": "EARNED",
+        "value": 1663425.0,
+        "amountByCurrency": [
+         {
+          "currency": "USD",
+          "amount": 1663425.0
+         }
+        ]
+       }
+      ],
+      "numOfCurrencies": 2,
+      "_id": "",
+      "totalAmount": 1663425.0,
+      "totalAmountByCurrency": [
+       {
+        "currency": "USD",
+        "amount": 1663425.0
+       }
+      ]
+     }
+    ]
+   },
+   "at": "2026-12-20T22:09:14.271716+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "customField(QA required field).required=true",
+   "role": "member",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-cf-member"
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Can\u2019t save, field missing: QA required field"
+   },
+   "at": "2026-12-20T22:12:46.841251+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "customField(QA required field).required=true",
+   "role": "owner",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2021-03-08T15:00:00Z",
+    "end": "2021-03-08T15:02:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-cf-owner"
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Can\u2019t save, field missing: QA required field"
+   },
+   "at": "2026-12-20T22:12:46.947462+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "customField(QA required field).required=true",
+   "role": "admin",
+   "method": "POST",
+   "path": "/time-entries",
+   "body": {
+    "start": "2026-12-20T22:12:40Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-cf-timer"
+   },
+   "status": 201,
+   "response": {
+    "id": "idb211f46d",
+    "billable": false,
+    "timeInterval": {
+     "start": "2026-12-20T22:12:40Z",
+     "end": null,
+     "duration": null,
+     "zonedStart": "2026-12-20T22:12:40",
+     "zonedEnd": null,
+     "timeZone": "Etc/UTC"
+    },
+    "projectId": "idf61cd2ec",
+    "taskId": null,
+    "type": "REGULAR",
+    "approvalStatus": null,
+    "isLocked": false
+   },
+   "at": "2026-12-20T22:12:47.174049+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "customField(QA required field).required=true",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/user/id932d25af/time-entries",
+   "body": {
+    "end": "2026-12-20T22:13:11Z"
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": " QA required field"
+   },
+   "at": "2026-12-20T22:13:13.762919+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  },
+  {
+   "label": "cleanup",
+   "role": "admin",
+   "method": "DELETE",
+   "path": "/time-entries/idb211f46d",
+   "body": null,
+   "status": 204,
+   "response": null,
+   "at": "2026-12-20T22:13:15.820482+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline canManagerEditUsersTime=false",
+   "role": "team_manager",
+   "method": "PUT",
+   "path": "/time-entries/id0ffe7a67",
+   "body": {
+    "start": "2021-03-08T17:00:00Z",
+    "end": "2021-03-08T17:06:00Z",
+    "projectId": "idf61cd2ec",
+    "description": "zz-measure-m-settings-tmseed"
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "at": "2026-12-20T22:34:52.492000+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "f3e2a027ff57"
+  },
+  {
+   "label": "baseline member-sees-all",
+   "role": "member",
+   "method": "GET",
+   "path": "/user/id7442ee3c/time-entries?page-size=1",
+   "body": null,
+   "status": 200,
+   "response": {
+    "count": 1,
+    "first": {
+     "id": "id1744b1b3",
+     "hourlyRate": null,
+     "costRate": null,
+     "billable": false,
+     "timeInterval": {
+      "start": "2026-12-20T22:31:17Z",
+      "end": "2026-12-20T22:31:18Z",
+      "duration": "PT1S",
+      "zonedStart": "2026-12-20T23:31:17",
+      "zonedEnd": "2026-12-20T23:31:18",
+      "timeZone": "Europe/Belgrade"
+     },
+     "projectId": "ida63331db",
+     "taskId": null,
+     "type": "REGULAR",
+     "approvalStatus": null,
+     "isLocked": false
+    }
+   },
+   "at": "2026-12-20T22:34:53.586906+00:00",
+   "plan": "ENTERPRISE",
+   "settingsSha": "3d2d1192d112"
+  }
+ ]
+}
