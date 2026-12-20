@@ -66,6 +66,62 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateTaskOnProject.omitted-name.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/replace-updates.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskOnProject.omitted-name.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTaskOnProject.omitted-name.outcome",
+        "statement": "A replace update whose body omits the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Task name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/replace-updates.json#rows/10"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

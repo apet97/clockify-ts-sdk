@@ -1,0 +1,387 @@
+{
+ "description": "Answers to a PUT update of a tag, client, task or time entry whose body omits the field a replace needs (name; start for a time entry), next to the same PUT with it, recorded on developer.clockify.me with one owner API key. The tag also gets an empty name and a read-back after the refusal. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T18:27:30.692Z",
+ "producer": "scripts/live/replace-update-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "rows": [
+  {
+   "case": "tag",
+   "operationId": "postWorkspacesWorkspaceIdTags",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": "zz-replace-mxw6hk01"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "archived": false
+   }
+  },
+  {
+   "case": "omitted.tag",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag name is required"
+   },
+   "entity": {
+    "omitted": "name"
+   }
+  },
+  {
+   "case": "empty.tag",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "",
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag name is required"
+   }
+  },
+  {
+   "case": "readback.tag",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "archived": false
+   }
+  },
+  {
+   "case": "full.tag",
+   "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002",
+    "body": {
+     "name": "zz-replace-mxw6hk01",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "archived": true
+   }
+  },
+  {
+   "case": "client",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-replace-mxw6hk01"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "archived": false
+   }
+  },
+  {
+   "case": "omitted.client",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000003",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Client name is required"
+   },
+   "entity": {
+    "omitted": "name"
+   }
+  },
+  {
+   "case": "full.client",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000003",
+    "body": {
+     "name": "zz-replace-mxw6hk01",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "archived": true
+   }
+  },
+  {
+   "case": "project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-replace-mxw6hk01",
+     "isPublic": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "archived": false
+   }
+  },
+  {
+   "case": "task",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks",
+    "body": {
+     "name": "zz-replace-mxw6hk01"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "omitted.task",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000005",
+    "body": {
+     "status": "DONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Task name is required"
+   },
+   "entity": {
+    "omitted": "name"
+   }
+  },
+  {
+   "case": "full.task",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000005",
+    "body": {
+     "name": "zz-replace-mxw6hk01",
+     "status": "DONE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "entry",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T08:00:00Z",
+     "end": "2023-10-12T09:00:00Z",
+     "projectId": "000000000000000000000004",
+     "description": "zz-replace-mxw6hk01"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "omitted.entry",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006",
+    "body": {
+     "end": "2023-10-12T09:00:00Z",
+     "projectId": "000000000000000000000004",
+     "description": "zz-replace-mxw6hk01-b"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "omitted": "start"
+   }
+  },
+  {
+   "case": "full.entry",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006",
+    "body": {
+     "start": "2023-10-12T08:00:00Z",
+     "end": "2023-10-12T09:00:00Z",
+     "projectId": "000000000000000000000004",
+     "description": "zz-replace-mxw6hk01-c"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "cleanup.entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.task",
+   "operationId": "deleteTask",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000005"
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000003",
+    "body": {
+     "name": "zz-replace-mxw6hk01",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000003"
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.tag",
+   "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "archived": true
+   }
+  }
+ ]
+}
