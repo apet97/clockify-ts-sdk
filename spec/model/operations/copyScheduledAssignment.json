@@ -107,6 +107,35 @@
             "status": 200
           }
         }
+      },
+      {
+        "id": "copyScheduledAssignment.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request changed the state again and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-scheduling.json#rows/9",
+              "spec/evidence/recordings/repeats-admin-scheduling.json#rows/10",
+              "spec/evidence/recordings/repeats-admin-scheduling.json#rows/11",
+              "spec/evidence/recordings/repeats-admin-scheduling.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

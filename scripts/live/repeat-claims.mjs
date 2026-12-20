@@ -62,7 +62,8 @@ for (const file of files) {
         if (ordered.some((o) => !o)) continue;
         const value = repeatValue(ordered, isRead);
         const claim = {
-            id: opId + ".repeatSafe",
+            // The owner's claim keeps the plain id; another role's claim names the role.
+            id: opId + ".repeatSafe" + (data.context.role === "owner" ? "" : "." + data.context.role),
             family: "repeatSafe",
             statement: repeatStatement(isRead, value),
             context: { role: data.context.role, plan: data.context.plan, tokenType: data.context.tokenType, environment: "developer" },

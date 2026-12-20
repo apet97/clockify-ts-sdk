@@ -167,6 +167,35 @@
             "status": 200
           }
         }
+      },
+      {
+        "id": "updateProjectTemplate.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/53",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/54",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/55",
+              "spec/evidence/recordings/repeats-admin-projects.json#rows/56"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

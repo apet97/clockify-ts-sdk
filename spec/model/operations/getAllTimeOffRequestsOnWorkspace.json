@@ -150,6 +150,114 @@
             "status": 200
           }
         }
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.repeatSafe.team_manager",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-timeoff.json#rows/4",
+              "spec/evidence/recordings/repeats-team-manager-timeoff.json#rows/5"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-timeoff.json#rows/4",
+              "spec/evidence/recordings/repeats-project-manager-timeoff.json#rows/5"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-timeoff.json#rows/4",
+              "spec/evidence/recordings/repeats-member-timeoff.json#rows/5"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-timeoff.json#rows/16",
+              "spec/evidence/recordings/repeats-admin-timeoff.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }
