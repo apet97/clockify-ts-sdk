@@ -1,0 +1,46 @@
+// Role pre-checks made before a request is sent. The answers come only from the measured
+// role x setting table (spec/model/roles.json) through generated data; nothing here restates
+// a role rule. Run the plan check first: a plan refusal wins over a role answer.
+import { measuredRoleAnswer, roleOperationId, type MeasuredRoleAnswer } from "./internal/role-matrix.generated.js";
+
+export type MeasuredRole = "owner" | "admin" | "project_manager" | "team_manager" | "member";
+
+export interface RoleCheck {
+    /** false only when every measured request in the matching state was refused. */
+    readonly ok: boolean;
+    readonly decision: MeasuredRoleAnswer["decision"];
+    readonly operationId: string;
+    /** The measured refusal Clockify returned (status, code, message) and the recording row behind it. */
+    readonly denial?: MeasuredRoleAnswer["denial"];
+    /** Rate fields the measured answer showed or hid for this role. */
+    readonly fields?: MeasuredRoleAnswer["fields"];
+    /** The recording row behind the decision. */
+    readonly source?: string;
+    /** Set when no measured row decides: the SDK lets the request through. */
+    readonly warning?: string;
+}
+
+/** Flatten WorkspaceSettingsDtoV1 to the keys the table records (entityCreationPermissions are nested). */
+export function roleSettings(settings: Readonly<Record<string, unknown>> = {}): Record<string, unknown> {
+    const nested = settings.entityCreationPermissions;
+    return nested !== null && typeof nested === "object" ? { ...nested as Record<string, unknown>, ...settings } : { ...settings };
+}
+
+/**
+ * The measured answer for a role calling an operation (official operationId or SDK action name)
+ * under the workspace settings. An unknown cell warns and does not block.
+ */
+export function checkRole(operation: string, role: string, settings?: Readonly<Record<string, unknown>>): RoleCheck {
+    const operationId = roleOperationId(operation);
+    const answer = measuredRoleAnswer(operationId, role, roleSettings(settings));
+    if (answer.decision === "unknown") {
+        return { ok: true, decision: "unknown", operationId,
+            warning: `No measured answer for ${role} calling ${operationId} in these settings; the request is sent unchecked.` };
+    }
+    return {
+        ok: answer.decision !== "deny", decision: answer.decision, operationId,
+        ...(answer.denial ? { denial: answer.denial } : {}),
+        ...(answer.fields ? { fields: answer.fields } : {}),
+        ...(answer.source ? { source: answer.source } : {}),
+    };
+}

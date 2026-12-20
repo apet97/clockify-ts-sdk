@@ -9,6 +9,7 @@ import { projectControlFacts } from "./emulator-project-controls.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
+import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
@@ -119,7 +120,25 @@ export function predictClockifyResponse(action, context) {
     const decision = canPerform(action, role?.includes("+") ? { ...facts, roles: role.split("+") } : context);
     const httpSource = decision.evidence === "inferred" ? inferredReceipt(role, decision, outcomes) : undefined;
     const [http, code] = outcomes.get(decision.evidence === "observed" ? decision.source : httpSource) ?? [null, null];
+    if (decision.status === "unknown" && role !== undefined) {
+        const measured = measuredDenial(action, role, context.settings);
+        if (measured) return measured;
+    }
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
+}
+
+/**
+ * A refusal from the generated role x setting table (spec/model/roles.json) when the rule model
+ * has no answer. Only a measured denial answers; otherwise the result stays unknown.
+ */
+function measuredDenial(action, role, settings = {}) {
+    const operationId = roleOperationId(action);
+    if (operationId === action || !plain(settings)) return undefined;
+    const nested = plain(settings.entityCreationPermissions) ? settings.entityCreationPermissions : {};
+    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
+    if (answer.decision !== "deny" || !answer.denial) return undefined;
+    return { action, status: "restricted", evidence: "observed", source: answer.denial.source,
+        http: answer.denial.status, code: answer.denial.code ?? null, reason: "Measured role answer." };
 }
 
 function inferredReceipt(role, { status, match }, outcomes) {

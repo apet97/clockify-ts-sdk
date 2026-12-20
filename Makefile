@@ -66,6 +66,7 @@ contract-gates: \
 # the spec corrections handover.
 model-gates:
 	npm run model:check
+	npm run model:roles:check
 	npm run model:drift
 	npm run spec:corrections
 

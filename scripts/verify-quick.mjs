@@ -64,6 +64,9 @@ const UNITS = [
 const CHECKS = [
     { when: f => /^(spec\/(model|corrected)|scripts\/(model|spec|generate)\/)/.test(f) || f === "docs/api-behavior.md" || f.startsWith("wrapper/generated/"),
         label: "model:check", cmd: "npm", args: ["run", "--silent", "model:check"] },
+    { when: f => f.startsWith("spec/evidence/role-") || f === "docs/roles-and-permissions.md" || f === "testkit/emulator-roles.generated.mjs" ||
+        f === "wrapper/internal/role-matrix.generated.ts" || f === "wrapper/role-guard.ts",
+        label: "role matrix", cmd: "node", args: ["scripts/model/role-matrix.mjs"] },
     { when: f => /^(spec\/(model|corrected)|scripts\/(model|spec|generate)\/)/.test(f) || f.startsWith("wrapper/generated/") || f === "docs/api-behavior.md",
         label: "model:drift", cmd: "npm", args: ["run", "--silent", "model:drift"] },
     { when: f => f.startsWith("spec/corrected/") || f === "scripts/generate-sdk-from-openapi.mjs" || f.startsWith("wrapper/src/"),
