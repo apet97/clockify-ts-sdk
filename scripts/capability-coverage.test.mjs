@@ -9,6 +9,9 @@ import { questionKey, questions, uncovered } from "./lib/capability-panel.mjs";
 
 const byRule = (module = 0, role = 0, field = 0, policy = 0) =>
     ({ "disabled-module": module, "refused-role": role, "required-field": field, "entry-policy": policy });
+const feature = "capabilities-validation";
+/** The recorded scope every measurement shares; a row adds its role, case, operation and outcome. */
+const scope = { plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base" };
 
 test("the published comparison separates baseline, profile and live request denominators", () => {
     const row = (before, counts) => ({ plan: "TRIAL", region: "global", before, observed: 0, derived: 0, derivedByRule: byRule(),
@@ -141,8 +144,7 @@ test("a loss of observed answers stays visible when other evidence replaces it",
 });
 
 test("an actor run is scored for its own role and an admin is paired with the owner", () => {
-    const row = { case: "probe", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base", entity: {},
-        operationId: "getProjectById" };
+    const row = { case: "probe", ...scope, entity: {}, operationId: "getProjectById" };
     const run = (...rows) => ({ feature: "capabilities-validation", settings: { base: {} }, rows: [...rows, { case: "sweep-settings-check", observed: "settings-unchanged" }] });
     const supported = (action, { role }) => role === "owner" ? { status: "unknown" } : { status: "supported", evidence: "inferred" };
     const admin = run({ ...row, role: "owner", status: 200 }, { ...row, role: "admin", status: 200 });
@@ -160,8 +162,7 @@ test("an actor run is scored for its own role and an admin is paired with the ow
 });
 
 test("actor coverage detects a missing target even when another request keeps the same total", () => {
-    const row = { case: "probe", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base",
-        operationId: "getProjectById", status: 200, role: "admin" };
+    const row = { case: "probe", ...scope, operationId: "getProjectById", status: 200, role: "admin" };
     const run = (archived) => ({ feature: "capabilities-validation", settings: { base: {} }, rows: [
         { ...row, case: "manager-settings-read", operationId: "getWorkspaceInfo", response: { workspaceSettings: { forceTags: true } } },
         ...[false, archived].flatMap(value => ["owner", "admin"].map(role => ({ ...row, role, entity: { archived: value } }))),
@@ -176,8 +177,7 @@ test("actor coverage detects a missing target even when another request keeps th
 });
 
 test("validation retries preserve contrary outcomes and cover the same role and target", () => {
-    const attempt = { case: "probe", role: "member", plan: "TRIAL", region: "global", tokenType: "apiKey",
-        settings: "base", operationId: "getProjectById", entity: { archived: false }, status: 403 };
+    const attempt = { ...scope, case: "probe", role: "member", operationId: "getProjectById", entity: { archived: false }, status: 403 };
     const failed = { feature: "capabilities-validation-mismatch", rows: [attempt], settings: { base: {} } };
     const retry = { ...failed, feature: "capabilities-validation", rows: [{ ...attempt, status: 200 }] };
     const lookup = () => ({ status: "supported" });
@@ -191,10 +191,8 @@ test("validation retries preserve contrary outcomes and cover the same role and 
 });
 
 test("an interrupted first workspace read may gain a caller view and must still be replayed", () => {
-    const feature = "capabilities-validation";
     const settings = { base: { onlyAdminsCreateTask: true } };
-    const read = { case: "probe", role: "team_manager", plan: "TRIAL", region: "global", tokenType: "apiKey",
-        settings: "base", operationId: "getWorkspaceInfo", entity: {} };
+    const read = { ...scope, case: "probe", role: "team_manager", operationId: "getWorkspaceInfo", entity: {} };
     const prior = { feature: feature + "-incomplete", settings, rows: [{ ...read, status: 429 }] };
     const success = { ...read, status: 200, response: { workspaceSettings: { onlyAdminsCreateTask: false } } };
     const retry = { feature, settings, rows: [success] };
@@ -211,9 +209,8 @@ test("an interrupted first workspace read may gain a caller view and must still 
 });
 
 test("a retry can replay an unannotated check through the caller view it actually captured", () => {
-    const feature = "capabilities-validation";
     const settings = { base: { onlyAdminsCreateTask: true } };
-    const caller = { role: "team_manager", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base" };
+    const caller = { ...scope, role: "team_manager" };
     const post = { ...caller, case: "probe", operationId: "addTaskOnProject", entity: {}, status: 201 };
     const read = { ...caller, case: "probe", operationId: "getWorkspaceInfo", entity: {} };
     const prior = { feature: feature + "-incomplete", settings, rows: [post, { ...read, status: 503 }] };
@@ -228,10 +225,9 @@ test("a retry can replay an unannotated check through the caller view it actuall
 });
 
 test("a linked manager response before the creation control remains binding on retry", () => {
-    const feature = "capabilities-validation";
     const profile = policy => ({ onlyAdminsCreateProject: true,
         entityCreationPermissions: { whoCanCreateProjectsAndClients: policy } });
-    const caller = { role: "team_manager", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base" };
+    const caller = { ...scope, role: "team_manager" };
     const read = { ...caller, case: "manager-settings-read", operationId: "getWorkspaceInfo", status: 200,
         response: { workspaceSettings: profile("ADMINS") } };
     const post = { ...caller, case: "probe", operationId: "createProject", method: "POST", status: 403,
@@ -256,8 +252,7 @@ test("a linked manager response before the creation control remains binding on r
 });
 
 test("an unexpected audit response cannot disappear behind a later confirmed 401", () => {
-    const feature = "capabilities-validation";
-    const actor = { role: "member", settings: "base", tokenType: "apiKey", region: "global", plan: "TRIAL" };
+    const actor = { ...scope, role: "member" };
     const control = { ...actor, case: "audit-credential-control", operationId: "getWorkspaceInfo", status: 200 };
     const audit = { ...actor, case: "audit-attempt", operationId: "searchAuditLogs", entity: { subject: "self" } };
     const retry = { feature, settings: { base: {} }, rows: [control, {
@@ -308,10 +303,8 @@ test("only known, correctly timed receipts from this primary can confirm a secti
 });
 
 test("an interruption after a refusal still requires a replay, unlike a setup-only interruption", () => {
-    const feature = "capabilities-validation";
     const labelName = "sweep-holdout-b";
-    const action = { case: "probe", role: "owner", plan: "TRIAL", region: "global", tokenType: "apiKey",
-        settings: "base", operationId: "getProjectById", entity: { archived: false } };
+    const action = { ...scope, case: "probe", role: "owner", operationId: "getProjectById", entity: { archived: false } };
     const attempt = { feature: feature + "-incomplete", settings: { base: {} }, rows: [{ ...action, status: 403 }] };
     const retry = { ...attempt, feature, rows: [{ ...action, status: 200 }] };
     const captures = [{ ...attempt, rows: [{ case: "workspace" }] }, attempt, retry];
@@ -358,10 +351,8 @@ test("a late 500 needs a fresh receipt for just that part, without losing other 
 });
 
 test("a report interruption before cleanup preserves earlier refusals and requires a confirmed replay", () => {
-    const feature = "capabilities-validation";
     const label = "sweep-holdout-a-reports";
-    const action = { case: "measure-attempt", role: "owner", plan: "TRIAL", region: "global", tokenType: "apiKey",
-        operationId: "generateSummaryReport", settings: "base", status: 403,
+    const action = { ...scope, case: "measure-attempt", role: "owner", operationId: "generateSummaryReport", status: 403,
         entity: { subject: "self", measure: "HIDE_AMOUNT", visibility: "public" } };
     const prior = { feature: feature + "-incomplete", settings: { base: {} }, rows: [action] };
     const retry = { ...prior, feature, rows: [{ ...action, case: "probe", status: 200 }] };
@@ -382,8 +373,7 @@ test("a report interruption before cleanup preserves earlier refusals and requir
 });
 
 test("pending manager writes cannot hide a role-only or caller-only contradiction", () => {
-    const feature = "capabilities-validation";
-    const actor = { role: "team_manager", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base" };
+    const actor = { ...scope, role: "team_manager" };
     const read = { ...actor, case: "manager-settings-read", operationId: "getWorkspaceInfo", status: 200,
         response: { workspaceSettings: { onlyAdminsSeeAllTimeEntries: false } } };
     const action = { ...actor, case: "profile-field-attempt", operationId: "updateUserCustomFieldValue", status: 201,
@@ -404,9 +394,8 @@ test("pending manager writes cannot hide a role-only or caller-only contradictio
 });
 
 test("an unfinished required-field control must be repeated with its public manual-entry facts", () => {
-    const feature = "capabilities-validation";
-    const action = { case: "field-attempt", role: "member", plan: "TRIAL", region: "global", tokenType: "apiKey",
-        settings: "base", status: 400, observed: "required-description", operationId: "postWorkspacesWorkspaceIdTimeEntries",
+    const action = { ...scope, case: "field-attempt", role: "member", status: 400,
+        observed: "required-description", operationId: "postWorkspacesWorkspaceIdTimeEntries",
         entity: { subject: "self", project: true, description: false },
         request: { body: { start: "2026-12-01T00:00:00Z", projectId: "1".repeat(24) } } };
     const prior = { feature: feature + "-incomplete", settings: { base: { forceDescription: true } }, rows: [action] };

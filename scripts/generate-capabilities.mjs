@@ -684,6 +684,8 @@ export function addCallerViews({ profiles, rows, sources, settings }, captures) 
 }
 
 const lines = (items) => items.map((item) => "    " + JSON.stringify(item) + ",").join("\n");
+/** The body of an object literal: one `"name": value,` line per pair. */
+const fields = (pairs) => pairs.map(([name, value]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(value) + ",").join("\n");
 
 function render({ profiles, sources, rows, combinedRows, historical, plan, settings, plans, roleLimits, creation, admin, derived }) {
     const entities = new Map();
@@ -731,6 +733,8 @@ function render({ profiles, sources, rows, combinedRows, historical, plan, setti
     const scopedEntries = Object.entries(settings.actions).filter(([, { scoped }]) => scoped).map(([name, { scoped }]) =>
         [name, Object.fromEntries(Object.entries(scoped).map(([role, proofs]) => [role, Object.keys(proofs).sort()]).filter(([, keys]) => keys.length))])
         .filter(([, byRole]) => Object.keys(byRole).length);
+    const settingNames = (kind) => Object.entries(settings.actions)
+        .map(([name, item]) => [name, Object.keys(item[kind] ?? {}).sort()]).filter(([, keys]) => keys.length);
     const blocks = [];
     const entries = [...groups];
     for (let i = 0; i < entries.length; i += 100) {
@@ -749,7 +753,7 @@ type RoleLimit = {
     readonly cases: Readonly<Partial<Record<(typeof CAPABILITY_ROLES)[number], string>>>;
 };
 export const ROLE_LIMITS: Readonly<Partial<Record<OperationName, RoleLimit>>> = {
-${Object.entries(roleLimits).map(([name, item]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(item) + ",").join("\n")}
+${fields(Object.entries(roleLimits))}
 };
 type CreationPolicy = {
     readonly source: string;
@@ -764,7 +768,7 @@ type CreationPolicy = {
     }[];
 };
 export const CREATION_POLICIES: Readonly<Partial<Record<OperationName, CreationPolicy>>> = {
-${Object.entries(creation).map(([name, item]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(item) + ",").join("\n")}
+${fields(Object.entries(creation))}
 };
 export const MANAGER_WRITES: readonly OperationName[] = ${JSON.stringify(managerWrites)};
 export const CREATION_SWITCHES: Readonly<Partial<Record<OperationName, string>>> = ${JSON.stringify(creationSwitches)};
@@ -777,33 +781,25 @@ export const PLAN_REQUIREMENTS: Readonly<Record<OperationName, Requirement & {
     readonly source: string;
     readonly when?: readonly (Requirement & { readonly field: keyof CapabilityEntity; readonly value: boolean | string })[];
 }>> = {
-${Object.entries(plans.requirements).map(([name, item]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(item) + ",").join("\n")}
+${fields(Object.entries(plans.requirements))}
 };
 export const SETTINGS_EVIDENCE = ${JSON.stringify(settingsPath)};
 export const CAPABILITY_SETTINGS: readonly string[] = ${JSON.stringify(settings.settings)};
 export const ADDITIONAL_SETTINGS: readonly string[] = ${JSON.stringify(settings.additional)};
 export const RELEVANT_SETTINGS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
-${Object.entries(settings.actions).flatMap(([name, item]) => {
-    const keys = Object.keys(item.relevant).sort();
-    return keys.length ? ["    " + JSON.stringify(name) + ": " + JSON.stringify(keys) + ","] : [];
-}).join("\n")}
+${fields(settingNames("relevant"))}
 };
 export const IRRELEVANT_SETTINGS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
-${Object.entries(settings.actions).flatMap(([name, item]) => {
-    const keys = Object.keys(item.irrelevant).sort();
-    return keys.length ? ["    " + JSON.stringify(name) + ": " + JSON.stringify(keys) + ","] : [];
-}).join("\n")}
+${fields(settingNames("irrelevant"))}
 };
 export const SCOPED_IRRELEVANT_SETTINGS: Readonly<Partial<Record<OperationName, Readonly<Partial<Record<string, readonly string[]>>>>>> = {
-${scopedEntries.map(([name, byRole]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(byRole) + ",").join("\n")}
+${fields(scopedEntries)}
 };
 export const MEDIATED_SETTINGS: Readonly<Partial<Record<OperationName, Readonly<Record<string, keyof CapabilityEntity>>>>> = {
-${Object.entries(settings.actions).filter(([, item]) => item.mediated).map(([name, item]) =>
-        "    " + JSON.stringify(name) + ": " + JSON.stringify(item.mediated) + ",").join("\n")}
+${fields(Object.entries(settings.actions).filter(([, item]) => item.mediated).map(([name, item]) => [name, item.mediated]))}
 };
 export const UNLOCKED_SETTINGS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
-${Object.entries(settings.actions).filter(([, item]) => Object.keys(item.unlocked ?? {}).length).map(([name, item]) =>
-        "    " + JSON.stringify(name) + ": " + JSON.stringify(Object.keys(item.unlocked).sort()) + ",").join("\n")}
+${fields(settingNames("unlocked"))}
 };
 export const CAPABILITY_PROFILES: readonly {
     readonly plan: string;
@@ -860,7 +856,7 @@ export const ADMIN_MODEL: {
 } = ${JSON.stringify({ equivalentTo: admin.equivalentTo, source: admin.source, exceptions: admin.exceptions, recordedExceptions: admin.recordedExceptions }, null, 4)};
 
 export const DERIVED_MONOTONICITY: Readonly<Partial<Record<string, readonly (boolean | string)[] | { readonly kind: "nullable-present" }>>> = {
-${Object.entries(derived.monotonicity).map(([name, order]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(order) + ",").join("\n")}
+${fields(Object.entries(derived.monotonicity))}
 };
 export const DERIVED_EXCLUSIONS: readonly {
     readonly id: string; readonly action: OperationName; readonly roles: readonly string[]; readonly reason: string;
@@ -871,7 +867,7 @@ export const DERIVED_MODULE_RULES: Readonly<Partial<Record<OperationName, readon
     readonly setting: string; readonly value: boolean; readonly roles: readonly string[];
     readonly profile: number; readonly derivedFrom: readonly [string, ...string[]];
 }[]>>> = {
-${Object.entries(modules).map(([name, items]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(items) + ",").join("\n")}
+${fields(Object.entries(modules))}
 };
 type Anchors = readonly (readonly [row: number, first: number, ...observations: number[]])[];
 export const DERIVED_ROLE_ANCHORS: Anchors = ${anchorTable(REFUSED_ROLE)};
