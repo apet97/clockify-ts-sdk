@@ -949,7 +949,7 @@ test("generator keeps ambiguous creates prefix-discoverable and demotes unsafe i
             tasks.indexOf("registerCleanup(`task ${taskId}`"),
     );
     assert.ok(
-        tasks.indexOf('"deleteTaskFromProject"') <
+        tasks.indexOf("client.tasks.delete(") <
             tasks.lastIndexOf("await cleanupTaskProject()"),
     );
 
