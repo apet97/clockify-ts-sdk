@@ -12,10 +12,13 @@ const HEX_SHA256_RE = /^[0-9a-f]{64}$/;
 const OPERATION_KEY_RE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \/.+$/;
 const EVIDENCE_ID_RE = /^probe-[0-9a-f]{8,16}-[0-9]{3}$/;
 const UTC_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
-const ALLOWED_STATUS = new Set(["documented", "probe-documented", "live-success"]);
-const ALLOWED_PROOF_KIND = new Set(["read-only", "sandbox-mutation"]);
-const ALLOWED_HTTP_CLASS = new Set(["2xx", "3xx", "4xx", "5xx"]);
-const ALLOWED_CLEANUP = new Set(["passed"]);
+const ALLOWED_VALUES = {
+    status: new Set(["documented", "probe-documented", "live-success"]),
+    proofKind: new Set(["read-only", "sandbox-mutation"]),
+    observedHttpClass: new Set(["2xx", "3xx", "4xx", "5xx"]),
+    cleanup: new Set(["passed"]),
+};
+const SHAPE_DIGEST_FIELDS = ["requestShapeSha256", "responseShapeSha256"];
 
 const MANIFEST_ALLOWED_FIELDS = new Set([
     "schemaVersion",
@@ -139,29 +142,17 @@ export function validateLiveEvidenceManifestShape(manifest, { nowMs = Date.now()
         }
         if (!isNonEmptyString(row.operationId))
             errors.push(`${label}: operationId must be a non-empty string`);
-        if ("status" in row && !ALLOWED_STATUS.has(row.status)) {
-            errors.push(`${label}: unknown status ${JSON.stringify(row.status)}`);
+        for (const [field, allowed] of Object.entries(ALLOWED_VALUES)) {
+            if (field in row && !allowed.has(row[field])) {
+                errors.push(`${label}: unknown ${field} ${JSON.stringify(row[field])}`);
+            }
         }
-        if ("proofKind" in row && !ALLOWED_PROOF_KIND.has(row.proofKind)) {
-            errors.push(`${label}: unknown proofKind ${JSON.stringify(row.proofKind)}`);
-        }
-        if ("observedHttpClass" in row && !ALLOWED_HTTP_CLASS.has(row.observedHttpClass)) {
-            errors.push(
-                `${label}: unknown observedHttpClass ${JSON.stringify(row.observedHttpClass)}`,
-            );
-        }
-        if ("cleanup" in row && !ALLOWED_CLEANUP.has(row.cleanup)) {
-            errors.push(`${label}: unknown cleanup ${JSON.stringify(row.cleanup)}`);
-        }
-        if ("requestShapeSha256" in row && !HEX_SHA256_RE.test(row.requestShapeSha256)) {
-            errors.push(
-                `${label}: requestShapeSha256 must be a 64-character lowercase hex SHA-256 digest`,
-            );
-        }
-        if ("responseShapeSha256" in row && !HEX_SHA256_RE.test(row.responseShapeSha256)) {
-            errors.push(
-                `${label}: responseShapeSha256 must be a 64-character lowercase hex SHA-256 digest`,
-            );
+        for (const field of SHAPE_DIGEST_FIELDS) {
+            if (field in row && !HEX_SHA256_RE.test(row[field])) {
+                errors.push(
+                    `${label}: ${field} must be a 64-character lowercase hex SHA-256 digest`,
+                );
+            }
         }
         if ("verifiedAt" in row && !isStrictUtcInstant(row.verifiedAt)) {
             errors.push(`${label}: verifiedAt must be a strict UTC ISO-8601 instant`);
