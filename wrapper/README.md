@@ -1487,7 +1487,8 @@ have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/`
 11 remain unverified. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
 `INVOICE_UPDATED`, `USER_ACTIVATED_ON_WORKSPACE`, `USER_DEACTIVATED_ON_WORKSPACE`) carry no
 top-level `workspaceId`. With the `workspaceId` option the decoder accepts a missing field for
-the invoice and user events only, and still refuses a different one.
+those four and for `USER_JOINED_WORKSPACE`, `USER_DELETED_FROM_WORKSPACE`, `USER_EMAIL_CHANGED` and
+`USER_UPDATED`, which share the user payload (inferred, not recorded), and still refuses a different one.
 
 Clockify sends a webhook's 32-character signing secret in the
 `Clockify-Signature` header and the event name in

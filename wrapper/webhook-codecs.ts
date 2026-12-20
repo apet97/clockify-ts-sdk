@@ -223,8 +223,10 @@ export type WebhookDecodeResult<Name extends WebhookEventName = WebhookEventName
 
 type DecodeOptions = { workspaceId?: string | undefined };
 
-// Recorded invoice and user deliveries carry no top-level workspaceId. The caller has already tied the
-// delivery to its workspace (signed token or webhook secret), so a missing field is accepted for them.
+// NEW_INVOICE, INVOICE_UPDATED, USER_ACTIVATED_ON_WORKSPACE and USER_DEACTIVATED_ON_WORKSPACE were recorded
+// without a top-level workspaceId. The other four user events share that user payload and are inferred, not
+// recorded. The caller has already tied the delivery to its workspace (signed token or webhook secret), so a
+// missing field is accepted for these events.
 const WITHOUT_WORKSPACE_ID: ReadonlySet<WebhookEventName> = new Set<WebhookEventName>([
     "NEW_INVOICE", "INVOICE_UPDATED", "USER_JOINED_WORKSPACE", "USER_DELETED_FROM_WORKSPACE",
     "USER_DEACTIVATED_ON_WORKSPACE", "USER_ACTIVATED_ON_WORKSPACE", "USER_EMAIL_CHANGED", "USER_UPDATED",
@@ -232,7 +234,7 @@ const WITHOUT_WORKSPACE_ID: ReadonlySet<WebhookEventName> = new Set<WebhookEvent
 
 /**
  * Validate a parsed delivery without changing its fields. With workspaceId, a payload's workspaceId must
- * match; it may be missing only for the invoice and user events, which Clockify sends without one.
+ * match; it may be missing only for the invoice and user events (four recorded without one, four inferred).
  */
 export function decodeWebhookPayload<Name extends WebhookEventName>(
     event: Name,
