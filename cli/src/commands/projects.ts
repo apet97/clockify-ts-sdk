@@ -84,7 +84,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 name?: string;
                 clientId?: string;
                 color?: string;
-            } = await dispatchedWrite(this, client.projects.create(req));
+            } = await dispatchedWrite(this, () => client.projects.create(req));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",
@@ -156,7 +156,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 archived: opts.archived,
             });
             const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.projects.update(req));
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.projects.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printWrote(output, {
                 action: "projects.update",
@@ -194,7 +194,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         id: projectId,
                         current,
                     }) => {
-                        await dispatchedWrite(this, client.projects.update({
+                        await dispatchedWrite(this, () => client.projects.update({
                             workspaceId: currentWorkspaceId,
                             projectId,
                             body: projectUpdate.body(current, { name: current.name, archived: true }),
@@ -203,7 +203,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: projectId }) => {
                         try {
-                            await dispatchedWrite(this, client.projects.delete({
+                            await dispatchedWrite(this, () => client.projects.delete({
                                 workspaceId: currentWorkspaceId,
                                 projectId,
                             }));

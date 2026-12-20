@@ -68,7 +68,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
             const created: {
                 id?: string;
                 name?: string;
-            } = await dispatchedWrite(this, client.clients.create(req));
+            } = await dispatchedWrite(this, () => client.clients.create(req));
             const data = { id: created.id ?? "", name: created.name ?? "" };
             printWrote(output, {
                 action: "clients.create",
@@ -139,7 +139,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
             const updated: {
                 id?: string;
                 name?: string;
-            } = await dispatchedWrite(this, client.clients.update(req));
+            } = await dispatchedWrite(this, () => client.clients.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printWrote(output, {
                 action: "clients.update",
@@ -171,7 +171,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     getCurrent: ({ workspaceId: currentWorkspaceId, id: clientId }) =>
                         client.clients.get({ workspaceId: currentWorkspaceId, clientId }),
                     archive: async ({ workspaceId: currentWorkspaceId, id: clientId, current }) => {
-                        await dispatchedWrite(this, client.clients.update({
+                        await dispatchedWrite(this, () => client.clients.update({
                             workspaceId: currentWorkspaceId,
                             clientId,
                             body: clientUpdate.body(current, { archived: true }),
@@ -180,7 +180,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: clientId }) => {
                         try {
-                            await dispatchedWrite(this, client.clients.delete({ workspaceId: currentWorkspaceId, clientId }));
+                            await dispatchedWrite(this, () => client.clients.delete({ workspaceId: currentWorkspaceId, clientId }));
                         } catch (cause) {
                             throw new PartialDeleteError(
                                 cause,

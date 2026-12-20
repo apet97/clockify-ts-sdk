@@ -66,7 +66,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
         .action(async function (this: Command, email: string, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const sendEmail = opts.sendEmail !== false;
-            await dispatchedWrite(this, client.workspaces.addUser({
+            await dispatchedWrite(this, () => client.workspaces.addUser({
                 workspaceId,
                 "send-email": sendEmail ? "true" : "false",
                 email,
@@ -151,7 +151,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 }
                 body.workingDays = days;
             }
-            const updated = (await dispatchedWrite(this, client.memberProfiles.update({ workspaceId, userId, body }))) as {
+            const updated = (await dispatchedWrite(this, () => client.memberProfiles.update({ workspaceId, userId, body }))) as {
                 id?: string;
             };
             printWrote(output, {

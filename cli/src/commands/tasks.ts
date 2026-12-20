@@ -84,7 +84,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 projectId,
                 body,
             };
-            const created: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.create(req));
+            const created: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tasks.create(req));
             const data = { id: created.id ?? "", name: created.name ?? name };
             printWrote(output, {
                 action: "tasks.create",
@@ -158,7 +158,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 taskId: id,
                 body,
             };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.update(req));
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tasks.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printWrote(output, {
                 action: "tasks.update",
@@ -189,10 +189,10 @@ export const registerTasksCommand: Registrar = (program, services) => {
             const changedStatus = taskUpdate.changed(current, { status: "DONE" }).length > 0;
             const body = taskUpdate.body(current, { status: "DONE" });
             if (changedStatus) {
-                await dispatchedWrite(this, client.tasks.update({ workspaceId, projectId, taskId: id, body }));
+                await dispatchedWrite(this, () => client.tasks.update({ workspaceId, projectId, taskId: id, body }));
             }
             try {
-                await dispatchedWrite(this, client.tasks.delete({ workspaceId, projectId, taskId: id }));
+                await dispatchedWrite(this, () => client.tasks.delete({ workspaceId, projectId, taskId: id }));
             } catch (error) {
                 if (changedStatus) {
                     throw new PartialDeleteError(error, "marked_done", `clk115 tasks get ${projectId} ${id} --json`);
