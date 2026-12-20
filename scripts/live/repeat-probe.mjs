@@ -109,6 +109,11 @@ export function createProbe({ key, ws, setupKey = key }) {
     // Setup and cleanup go with the owner's key, so another role's repeats run on the owner's marked records
     // and nothing that role cannot delete is left behind. Those rows name the owner as actor.
     async function call(name, operationId, params, options = {}) {
+        // A setup or cleanup step for a record that was never made: nothing to send.
+        if (Object.values(params ?? {}).some((value) => value === undefined)) {
+            skipped.push(name);
+            return { status: 0 };
+        }
         const asOwner = setupKey !== key && /^(setup|cleanup)\./.test(name);
         const result = await send(operationId, params, { ...options, asOwner });
         record(name, result, options);
