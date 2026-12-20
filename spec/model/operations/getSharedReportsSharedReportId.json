@@ -26,6 +26,42 @@
             "quote": "Generate shared report by ID"
           }
         ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.view",
+        "family": "effect",
+        "statement": "A public fixed-date summary shared report shows the same totals as the summary it was made from, to the owner and to a member; a member's update is refused; after delete it is 404.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "isPublic": true,
+            "ownerView": 200,
+            "memberView": 200,
+            "totals": "same-as-summary",
+            "memberUpdate": 403,
+            "afterDelete": 404
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/135",
+              "spec/evidence/recordings/reports.json#rows/137",
+              "spec/evidence/recordings/reports.json#rows/138",
+              "spec/evidence/recordings/reports.json#rows/141",
+              "spec/evidence/recordings/reports.json#rows/143",
+              "spec/evidence/recordings/reports.json#rows/15"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

@@ -1,11 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 
+import { PAGING } from "./emulator-behavior.generated.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 
 /** Highest detailed report page that the SDK and the local servers accept. */
 export const maxReportPage = 2_147_483_647;
-/** Largest detailed report page size that the SDK and the local servers accept. */
-export const maxReportPageSize = 1000;
+/** Largest detailed report page size: the observed claim generateDetailedReport.pageSize (1001 is refused). */
+export const maxReportPageSize = PAGING.operations["reports.detailed"].maxPageSize;
+/** Attendance page sizes above this were refused ("Maximum page size is 201"), measured in reports.json. */
+export const maxAttendancePageSize = 201;
 /** Detailed report page size when a request gives none. */
 export const defaultReportPageSize = 50;
 

@@ -61,6 +61,7 @@ export function checkMembership(records,paths) {
 function supplement(feature,data) {
     if(feature==="control") return [];
     if(["units","outcomes","redelivery"].includes(feature)) return measuredUnits(data);
+    if(feature==="reports") return measuredReports(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
     }));
@@ -86,6 +87,24 @@ function measuredUnits(data) {
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
         return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
             ...(entity?{entity}:{})};
+    });
+}
+
+// A report recording reads the same seeded entries with the owner key and
+// each role key: every row names its role. The workspace settings the
+// answers depend on were snapshotted before and after; they must agree.
+const reportRoles=new Set(["owner","admin","team_manager","project_manager","member"]);
+function measuredReports(data) {
+    const {plan,tokenType}=data.context??{};
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || typeof plan!=="string" || tokenType!=="apiKey" ||
+        data.settings?.unchanged!==true || !data.settings.before) throw new Error("Invalid measured recording");
+    return data.rows.map(({case:name,role,method,path,status,request,response,afterMs})=>{
+        if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !reportRoles.has(role)) throw new Error("Invalid measured row");
+        const operationId=route({method,route:path});
+        const shared=path==="/shared-reports/{sharedReportId}" && /^\/shared-reports\/0{20}\d{4}$/.test(request.path);
+        if(!shared && !matchesPath(path,request.path,operationId,false)) throw new Error("Invalid recorded request path");
+        return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
+            workspace:data.settings.before,...(Number.isInteger(afterMs)?{afterMs}:{})};
     });
 }
 
@@ -161,7 +180,7 @@ export function checkPurpose(record,purpose) {
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
-        if(!["units","outcomes","redelivery"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
+        if(!["units","outcomes","redelivery","reports"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");

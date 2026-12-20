@@ -281,6 +281,25 @@ async function main() {
                 filter({ detailedFilter: { page: 1, pageSize: 50 } }), { base: "report" });
         }
 
+        // The same limits, refusals and views with each role key (HIDE_AMOUNT: these roles may not see rates).
+        const hide = { amountShown: "HIDE_AMOUNT" };
+        for (const role of ["admin", "team_manager", "project_manager", "member"]) {
+            const at = `role.${role}.`;
+            for (const pageSize of [1000, 1001]) await detailed(`${at}page-size-${pageSize}`.replace("detailed.", ""), hide, { page: 1, pageSize }, role);
+            await detailed(at + "no-detailed-filter", { ...hide, detailedFilter: undefined }, {}, role);
+            await detailed(at + "view", hide, {}, role);
+            await summary(at + "bound-offset", { ...hide, dateRangeStart: "2022-03-15T00:00:00.000+05:00", dateRangeEnd: "2022-03-15T23:59:59.999+05:00" }, ["PROJECT"], role);
+            for (const [name, weeklyFilter] of [["user-time", { group: "USER", subgroup: "TIME" }], ["project-earned", { group: "PROJECT", subgroup: "EARNED" }]]) {
+                await call(`weekly.${at}${name}`, role, "generateWeeklyReport", "POST", "/reports/weekly", "/reports/weekly",
+                    filter({ ...hide, dateRangeStart: WEEK.start, dateRangeEnd: WEEK.end, weeklyFilter }), { base: "report" });
+            }
+            for (const pageSize of [201, 202]) await call(`attendance.${at}page-size-${pageSize}`, role, "generateAttendanceReport", "POST",
+                "/reports/attendance", "/reports/attendance", filter({ ...hide, attendanceFilter: { page: 1, pageSize } }), { base: "report" });
+            await call(`expense.${at}detailed`, role, "generateDetailedReportV1", "POST", "/reports/expenses/detailed", "/reports/expenses/detailed",
+                filter({ ...hide, detailedFilter: { page: 1, pageSize: 50 } }), { base: "report" });
+            await call(`shared.${at}list`, role, "getWorkspacesWorkspaceIdSharedReports", "GET", "/shared-reports", "/shared-reports?page=1&pageSize=50", undefined, { base: "report" });
+        }
+
         // Shared reports.
         const sharedBody = { name: tag + "-shared", type: "SUMMARY", isPublic: true, fixedDate: true, visibleToUsers: [], visibleToUserGroups: [],
             filter: filter({ summaryFilter: { groups: ["PROJECT"] } }) };

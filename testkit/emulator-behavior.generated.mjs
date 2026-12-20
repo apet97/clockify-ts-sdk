@@ -15,7 +15,13 @@ export const PAGING = deep({
             "paging.cap"
         ]
     },
-    "operations": {}
+    "operations": {
+        "reports.detailed": {
+            "claim": "generateDetailedReport.pageSize",
+            "label": "observed",
+            "maxPageSize": 1000
+        }
+    }
 });
 
 export const ERRORS = deep([]);

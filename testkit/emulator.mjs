@@ -11,6 +11,7 @@ import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { lockProfile } from "./fixtures.mjs";
+import { reportRefusal } from "./emulator-reports.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
 
@@ -430,6 +431,12 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedReplace = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             replaceRefusal(route, request.body, seed);
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
+        const refusedReport = (prediction.http === null || prediction.http < 400) && route.action.startsWith("reports.") &&
+            reportRefusal(route.action, request.body, role, settings);
+        if (refusedReport) {
+            const { status, code, message } = refusedReport;
+            return finish(budget.allow() ? json(status, { code, message }, {}, "observed") : quota(), prediction);
+        }
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,

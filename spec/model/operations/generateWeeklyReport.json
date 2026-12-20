@@ -26,6 +26,118 @@
             "quote": "Generate a weekly report"
           }
         ]
+      },
+      {
+        "id": "generateWeeklyReport.role.admin",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT weekly report (USER, TIME), read by this role, compared with the owner's total time.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/69",
+              "spec/evidence/recordings/reports.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateWeeklyReport.role.team_manager",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT weekly report (USER, TIME), read by this role, compared with the owner's total time.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/69",
+              "spec/evidence/recordings/reports.json#rows/107"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateWeeklyReport.role.project_manager",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT weekly report (USER, TIME), read by this role, compared with the owner's total time.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/69",
+              "spec/evidence/recordings/reports.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateWeeklyReport.role.member",
+        "family": "effect",
+        "statement": "A HIDE_AMOUNT weekly report (USER, TIME), read by this role, compared with the owner's total time.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "note",
+          "pattern": {
+            "status": 200,
+            "sees": "same-as-owner"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/69",
+              "spec/evidence/recordings/reports.json#rows/129"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -80,6 +192,126 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "generateWeeklyReport.errors.subgroup",
+        "family": "errors",
+        "statement": "weeklyFilter group PROJECT with subgroup EARNED was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/70"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateWeeklyReport.errors.subgroup.admin",
+        "family": "errors",
+        "statement": "weeklyFilter group PROJECT with subgroup EARNED, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/97"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateWeeklyReport.errors.subgroup.team_manager",
+        "family": "errors",
+        "statement": "weeklyFilter group PROJECT with subgroup EARNED, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/108"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateWeeklyReport.errors.subgroup.project_manager",
+        "family": "errors",
+        "statement": "weeklyFilter group PROJECT with subgroup EARNED, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateWeeklyReport.errors.subgroup.member",
+        "family": "errors",
+        "statement": "weeklyFilter group PROJECT with subgroup EARNED, requested by this role, was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reports.json#rows/130"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
