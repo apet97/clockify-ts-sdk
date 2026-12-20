@@ -72,36 +72,36 @@
 - `allowHalfDay` (`boolean`, required) — Indicates whether policy allows half day.
 - `allowNegativeBalance` (`boolean`, required) — Indicates whether policy allows negative balance.
 - `approve` (`ClockifyApi.PolicyApprovalDto`, required)
-- `archived` (`boolean`, required) — Indicates whether policy is archived.
+- `archived` (`boolean`, optional) — Indicates whether policy is archived.
 - `automaticAccrual` (`ClockifyApi.AutomaticAccrualRequest`, optional)
 - `automaticTimeEntryCreation` (`ClockifyApi.AutomaticTimeEntryCreationRequest`, optional)
 - `color` (`string`, optional) — Policy color as a hex RGB value.
 - `everyoneIncludingNew` (`boolean`, required) — Indicates whether the policy is shown to new users.
-- `hasExpiration` (`boolean`, required) — Indicates whether the policy has expiration.
+- `hasExpiration` (`boolean`, optional) — Indicates whether the policy has expiration.
 - `icon` (`"UMBRELLA" \| "SNOWFLAKE" \| "FAMILY" \| "PLANE" \| "STETHOSCOPE" \| "HEALTH_METRICS" \| "CHILDCARE" \| "LUGGAGE" \| "MONETIZATION" \| "CALENDAR"`, optional) — Policy icon.
 - `name` (`string`, required) — Name to use for updating the policy.
 - `negativeBalance` (`ClockifyApi.NegativeBalanceRequest`, optional)
 - `toilSyncMethod` (`"ADD_NEW_USERS" \| "IGNORE_NEW_USERS" \| "REMOVE_USERS"`, optional) — How user and user-group changes propagate to related TOIL policies. The server applies ADD_NEW_USERS when omitted.
-- `userGroups` (`ClockifyApi.PoliciesUserGroupIdsSchema`, required)
-- `users` (`ClockifyApi.PoliciesUserIdsSchema`, required)
+- `userGroups` (`ClockifyApi.PoliciesUserGroupIdsSchema`, optional)
+- `users` (`ClockifyApi.PoliciesUserIdsSchema`, optional)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required)
 - `body` (`UpdateTimeOffPoliciesRequestBody`, required)
 - `allowHalfDay` (`boolean`, required) — Indicates whether policy allows half day.
 - `allowNegativeBalance` (`boolean`, required) — Indicates whether policy allows negative balance.
 - `approve` (`ClockifyApi.PolicyApprovalDto`, required)
-- `archived` (`boolean`, required) — Indicates whether policy is archived.
+- `archived` (`boolean`, optional) — Indicates whether policy is archived.
 - `automaticAccrual` (`ClockifyApi.AutomaticAccrualRequest`, optional)
 - `automaticTimeEntryCreation` (`ClockifyApi.AutomaticTimeEntryCreationRequest`, optional)
 - `color` (`string`, optional) — Policy color as a hex RGB value.
 - `everyoneIncludingNew` (`boolean`, required) — Indicates whether the policy is shown to new users.
-- `hasExpiration` (`boolean`, required) — Indicates whether the policy has expiration.
+- `hasExpiration` (`boolean`, optional) — Indicates whether the policy has expiration.
 - `icon` (`"UMBRELLA" \| "SNOWFLAKE" \| "FAMILY" \| "PLANE" \| "STETHOSCOPE" \| "HEALTH_METRICS" \| "CHILDCARE" \| "LUGGAGE" \| "MONETIZATION" \| "CALENDAR"`, optional) — Policy icon.
 - `name` (`string`, required) — Name to use for updating the policy.
 - `negativeBalance` (`ClockifyApi.NegativeBalanceRequest`, optional)
 - `toilSyncMethod` (`"ADD_NEW_USERS" \| "IGNORE_NEW_USERS" \| "REMOVE_USERS"`, optional) — How user and user-group changes propagate to related TOIL policies. The server applies ADD_NEW_USERS when omitted.
-- `userGroups` (`ClockifyApi.PoliciesUserGroupIdsSchema`, required)
-- `users` (`ClockifyApi.PoliciesUserIdsSchema`, required)
+- `userGroups` (`ClockifyApi.PoliciesUserGroupIdsSchema`, optional)
+- `users` (`ClockifyApi.PoliciesUserIdsSchema`, optional)
 
 ### `updateStatus`
 
