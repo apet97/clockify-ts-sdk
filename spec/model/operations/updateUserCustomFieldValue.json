@@ -147,7 +147,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/input-limits-more.json#rows/19"
+              "spec/evidence/recordings/input-limits-repeats.json#rows/18"
             ]
           }
         ]
@@ -474,181 +474,13 @@
         },
         "label": "observed",
         "value": {
-          "status": 404
+          "status": 201
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/input-limits-admin.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateUserCustomFieldValue.input-value-length-3001.as-team-manager.outcome",
-        "family": "errors",
-        "subject": "outcome",
-        "statement": "A write whose input is the named limit case was answered with this status and code.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "input": "value-length-3001"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/input-limits-team-manager.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateUserCustomFieldValue.input-value-length-3001.as-team-manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "updateUserCustomFieldValue.input-value-length-3001.as-team-manager.outcome",
-        "statement": "A write whose input is the named limit case was answered with this message.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "input": "value-length-3001"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Access Denied"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/input-limits-team-manager.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateUserCustomFieldValue.input-value-length-3001.as-project-manager.outcome",
-        "family": "errors",
-        "subject": "outcome",
-        "statement": "A write whose input is the named limit case was answered with this status and code.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "input": "value-length-3001"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/input-limits-project-manager.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateUserCustomFieldValue.input-value-length-3001.as-project-manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "updateUserCustomFieldValue.input-value-length-3001.as-project-manager.outcome",
-        "statement": "A write whose input is the named limit case was answered with this message.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "input": "value-length-3001"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Access Denied"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/input-limits-project-manager.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateUserCustomFieldValue.input-value-length-3001.as-member.outcome",
-        "family": "errors",
-        "subject": "outcome",
-        "statement": "A write whose input is the named limit case was answered with this status and code.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "input": "value-length-3001"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/input-limits-member.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateUserCustomFieldValue.input-value-length-3001.as-member.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "updateUserCustomFieldValue.input-value-length-3001.as-member.outcome",
-        "statement": "A write whose input is the named limit case was answered with this message.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "input": "value-length-3001"
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Access Denied"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/input-limits-member.json#rows/37"
+              "spec/evidence/recordings/input-limits-repeats-admin.json#rows/0"
             ]
           }
         ]

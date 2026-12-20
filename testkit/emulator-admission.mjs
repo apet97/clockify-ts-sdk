@@ -355,8 +355,10 @@ function entryFacts(action, entry, body, ctx) {
     const bulk = action === "timeEntries.startTimer";
     const read = action === "timeEntries.get" || action === "timeEntries.getMultipleTimeEntries";
     const interval = create || forUser ? entry : entry?.timeInterval;
+    // Clockify accepted a new entry whose end equals its start, with duration PT0S (spec/evidence/recordings/input-limits.json,
+    // duration-zero); other collapsed intervals stay unmeasured.
     if (!entrySecond(interval?.start) || (interval.end != null && (!entrySecond(interval.end) ||
-        Date.parse(interval.end) <= Date.parse(interval.start)))) return;
+        Date.parse(interval.end) < Date.parse(interval.start) || (!create && Date.parse(interval.end) === Date.parse(interval.start))))) return;
     if (stop && (interval.end || !utcInstant(body.end) ||
         Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) return;
     if ((update || bulk) && (!entrySecond(body.start) || !entrySecond(body.end) ||

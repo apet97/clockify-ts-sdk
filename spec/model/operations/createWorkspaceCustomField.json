@@ -427,7 +427,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Custom field with name 'zz-measure-m-limits-mxwdr03n-fdup' already exists"
+          "template": "Custom field with name '{name}' already exists"
         },
         "evidence": [
           {

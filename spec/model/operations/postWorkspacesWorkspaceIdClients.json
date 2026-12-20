@@ -1210,7 +1210,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Client with name 'zz-measure-m-limits-mxwdr03n-cldup' already exists"
+          "template": "Client with name '{name}' already exists"
         },
         "evidence": [
           {
@@ -1293,7 +1293,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Client with name 'zz-measure-m-limits-mxwdr03n-cldup' already exists"
+          "template": "Client with name '{name}' already exists"
         },
         "evidence": [
           {
@@ -1349,7 +1349,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Client with name 'zz-measure-m-limits-mxwdr03n-clarch' already exists"
+          "template": "Client with name '{name}' already exists"
         },
         "evidence": [
           {
@@ -2133,7 +2133,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Client with name 'zz-measure-m-limits-mxwffzed-cl' already exists"
+          "template": "Client with name '{name}' already exists"
         },
         "evidence": [
           {

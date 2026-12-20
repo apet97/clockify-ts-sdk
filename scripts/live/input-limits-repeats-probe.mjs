@@ -2,6 +2,8 @@
 // Repeats the input-limit cases that break more than one rule at once five times each with the owner key, since
 // Clockify names one of the violations at random, and re-sends a user custom-field value of 3001 characters with the
 // owner and admin keys on the same field and user. Usage as input-limits-probe.mjs, plus CLOCKIFY_ADMIN_API_KEY.
+// The run's admin row is kept in its own recording (input-limits-repeats-admin.json), since a measured recording holds
+// one key's rows; the owner rows are input-limits-repeats.json.
 import { openRun, sized } from "./input-limits-probe.mjs";
 
 async function main() {

@@ -370,7 +370,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "zz-measure-m-limits-mxwdr03t-fld custom field expects NUMBER"
+          "template": "{name} custom field expects NUMBER"
         },
         "evidence": [
           {
@@ -732,7 +732,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "zz-measure-m-limits-mxwfnkbm-fld custom field expects NUMBER"
+          "template": "{name} custom field expects NUMBER"
         },
         "evidence": [
           {

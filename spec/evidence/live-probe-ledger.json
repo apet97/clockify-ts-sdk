@@ -9844,6 +9844,20 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 300
+    },
+    {
+      "cassette": "spec/evidence/recordings/input-limits-repeats.json",
+      "sha256": "5d3fbc95e3d549b3c8e2df75a68993bd8261fc9be5d0cb5174b20e7b2eda5eee",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/input-limits-repeats-admin.json",
+      "sha256": "c22e42eb9ef2702ed800f60d23b40fac3ebfecb9be078a478f3543e390cb039f",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 1
     }
   ]
 }

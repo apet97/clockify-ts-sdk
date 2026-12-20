@@ -427,7 +427,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Category with name 'zz-measure-m-limits-mxwdr03n-cat' already exists"
+          "template": "Category with name '{name}' already exists"
         },
         "evidence": [
           {

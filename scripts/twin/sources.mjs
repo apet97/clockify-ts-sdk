@@ -18,6 +18,7 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/clears-roles-project-manager.json", "spec/evidence/recordings/clears-roles-team-manager.json",
     ...["admin", "member", "project-manager", "team-manager"].flatMap(role =>
         [`spec/evidence/recordings/input-limits-${role}.json`, `spec/evidence/recordings/input-limits-${role}-more.json`]),
+    "spec/evidence/recordings/input-limits-repeats.json", "spec/evidence/recordings/input-limits-repeats-admin.json",
     "spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
     "spec/evidence/recordings/omit-defaults.json", "spec/evidence/recordings/omit-defaults-roles.json",
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/reports.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
