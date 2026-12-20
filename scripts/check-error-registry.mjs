@@ -21,7 +21,7 @@ const TESTS = {
     entry_locked: "wrapper/tests/error-code-wiring.test.ts",
     entry_approved: "wrapper/tests/error-code-wiring.test.ts",
     dead_route: null,
-    name_reserved_after_delete: null,
+    name_reserved_after_delete: "wrapper/tests/error-code-wiring.test.ts",
     error: "wrapper/tests/errors.test.ts",
     setup_required: "mcp/tests/setup-required.test.ts",
     role_access_restricted: "mcp/tests/role-access.test.ts",

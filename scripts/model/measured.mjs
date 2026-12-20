@@ -1,12 +1,17 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {contextOf} from "./context.mjs";
 import {observe,outcome,support} from "./outcomes.mjs";
+import {malformedIds} from "./recorded-path.mjs";
 
 // Observed claims decided by rows of a measured recording (pool "measured")
 // other than the invoice scales:
 //   outcomes    one row answers an operation in a stated state, for example
 //               a well-formed ID that names no record, a malformed ID, or a
-//               replace update whose body omits the field it needs.
+//               replace update whose body omits the field it needs, an
+//               empty body, a body without a needed field or naming an
+//               unknown, malformed or archived record, a name already taken,
+//               a delete of a record that is not archived, or a timer stop
+//               with no timer running.
 //   redelivery  Clockify's own delivery log for webhooks whose receiver
 //               refused every attempt.
 
@@ -16,6 +21,41 @@ const MALFORMED_ID_STATEMENT="An ID that is not 24 hexadecimal characters was an
 const MALFORMED_ID_MESSAGE="An ID that is not 24 hexadecimal characters was answered with this message.";
 const OMITTED_STATEMENT="A replace update whose body omits the named field was answered with this status and code.";
 const OMITTED_MESSAGE="A replace update whose body omits the named field was answered with this message.";
+
+// Write refusals (scripts/live/write-errors-probe.mjs). Each state names one cause; check() proves the cited request has it.
+const isId=v=>typeof v==="string" && /^0{20}\d{4}$/.test(v);
+const malformedValue=v=>typeof v==="string" && malformedIds.includes(v);
+const values=(row,field)=>{
+    const body=row.request?.body,query=row.request?.query;
+    const items=Array.isArray(body)?body:[body];
+    const found=items.flatMap(item=>item && typeof item==="object" && Object.hasOwn(item,field)?[item[field]].flat():[]);
+    if(query && Object.hasOwn(query,field))found.push(query[field]);
+    return found.flatMap(v=>v && typeof v==="object"?Object.values(v):[v]);
+};
+const empty=body=>Array.isArray(body)?body.length===0:body && typeof body==="object" && Object.keys(body).length===0;
+const WRITE_STATES=[
+    [s=>s.emptyBody===true,"A write whose body is empty was answered with this status and code.",
+        "A write whose body is empty was answered with this message.",row=>empty(row.request?.body)],
+    [s=>typeof s.missingField==="string","A write whose body leaves out or blanks the named field was answered with this status and code.",
+        "A write whose body leaves out or blanks the named field was answered with this message.",
+        (row,s)=>[row.request?.body].flat().every(item=>!item || !Object.hasOwn(item,s.missingField) || item[s.missingField]==="")],
+    [s=>typeof s.refField==="string" && s.malformedId===true,"A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        (row,s)=>values(row,s.refField).some(malformedValue)],
+    [s=>typeof s.refField==="string" && s.missingId===true,"A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "A request field holding a well-formed ID that names no record was answered with this message.",
+        (row,s)=>values(row,s.refField).some(isId)],
+    [s=>typeof s.archivedRef==="string","A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        (row,s)=>values(row,s.archivedRef).some(isId) || row.path.includes("{"+s.archivedRef+"}")],
+    [s=>s.duplicateName===true,"A write whose name is already taken by another record was answered with this status and code.",
+        "A write whose name is already taken by another record was answered with this message.",row=>typeof row.request?.body?.name==="string"],
+    [s=>s.notArchived===true,"A delete of a record that is not archived was answered with this status and code.",
+        "A delete of a record that is not archived was answered with this message.",row=>row.method==="DELETE"],
+    [s=>s.noTimer===true,"Stopping the timer while none is running was answered with this status and code.",
+        "Stopping the timer while none is running was answered with this message.",row=>row.method==="PATCH"],
+];
+export const writeState=state=>WRITE_STATES.find(([test])=>test(state ?? {}));
 
 function cited(corpus,c,purpose) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
@@ -38,7 +78,9 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
     if(!equal(contextOf(obs),c.context))fail("unverified context");
     const state=c.context.state ?? {};
-    const [statement,message]=typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
+    const write=writeState(state);
+    if(write && !write[3](obs.row,state))fail("the cited request does not have the stated cause");
+    const [statement,message]=write?write.slice(1,3):typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");
     if(c.subject==="outcome") {

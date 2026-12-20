@@ -10,7 +10,8 @@ const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 // Measured developer-workspace rows decide the model's invoice unit claims only; the twin does not replay them.
 const measuredFiles = ["spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
-    "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json"];
+    "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
+    "spec/evidence/recordings/write-errors.json"];
 const matrix = "spec/evidence/role-access-matrix.json";
 
 export function checkInputs(expected, actual) {
