@@ -232,10 +232,10 @@ async function readPage(list, request) {
     return { value: await pending, lastPage: null };
 }
 
-async function collectPages({ list, request, unwrap, maxPages }) {
+async function collectPages(ctx, { list, request, unwrap }) {
     const collected = [];
     const seenIds = new Set();
-    for (let page = 1; page <= maxPages; page += 1) {
+    for (let page = 1; page <= ctx.maxPages; page += 1) {
         const response = await readPage(list, request(page));
         const items = unwrap(response.value);
         if (items.some((item) => !isRecord(item))) throw new MalformedCleanupState();
@@ -509,12 +509,10 @@ function actionDefinitions(ctx) {
         const rows = [];
         for (const archived of [false, true]) {
             rows.push(
-                ...(await collectPages({
+                ...(await collectPages(ctx, {
                     list: requireMethod(client, resource, "list"),
                     request: pagedRequest(ctx, { archived }),
                     unwrap: unwrapArray,
-                    pageSize: ctx.pageSize,
-                    maxPages: ctx.maxPages,
                 })),
             );
         }
@@ -526,17 +524,15 @@ function actionDefinitions(ctx) {
     const discoverTimeEntries = async () => {
         const listInProgress = requireMethod(client, "timeEntries", "listInProgress");
         const listForUser = requireMethod(client, "timeEntries", "listForUser");
-        const running = await collectPages({
+        const running = await collectPages(ctx, {
             list: listInProgress,
             request: pagedRequest(ctx),
             unwrap: unwrapArray,
-            pageSize: ctx.pageSize,
-            maxPages: ctx.maxPages,
         });
         const finished = [];
         for (const description of prefixes) {
             finished.push(
-                ...(await collectPages({
+                ...(await collectPages(ctx, {
                     list: listForUser,
                     request: pagedRequest(ctx, {
                         userId: ctx.userId,
@@ -545,8 +541,6 @@ function actionDefinitions(ctx) {
                         description,
                     }),
                     unwrap: unwrapArray,
-                    pageSize: ctx.pageSize,
-                    maxPages: ctx.maxPages,
                 })),
             );
         }
@@ -562,12 +556,10 @@ function actionDefinitions(ctx) {
         const rows = [];
         for (const window of schedulingDateWindows(ctx.rangeStart, ctx.rangeEnd)) {
             rows.push(
-                ...(await collectPages({
+                ...(await collectPages(ctx, {
                     list: requireMethod(client, "scheduling", "list"),
                     request: pagedRequest(ctx, window),
                     unwrap: unwrapArray,
-                    pageSize: ctx.pageSize,
-                    maxPages: ctx.maxPages,
                 })),
             );
         }
@@ -591,7 +583,7 @@ function actionDefinitions(ctx) {
 
     const discoverTimeOffRequests = async () =>
         selectCandidates(
-            await collectPages({
+            await collectPages(ctx, {
                 list: requireMethod(client, "timeOff", "list"),
                 request: (page) => ({
                     workspaceId: ctx.workspaceId,
@@ -600,8 +592,6 @@ function actionDefinitions(ctx) {
                     pageSize: ctx.pageSize,
                 }),
                 unwrap: (value) => unwrapNamedArray(value, ["requests"]),
-                pageSize: ctx.pageSize,
-                maxPages: ctx.maxPages,
             }),
             ["note"],
             prefixes,
@@ -614,12 +604,10 @@ function actionDefinitions(ctx) {
 
     const discoverExpenses = async () =>
         selectCandidates(
-            await collectPages({
+            await collectPages(ctx, {
                 list: requireMethod(client, "expenses", "list"),
                 request: pagedRequest(ctx),
                 unwrap: (value) => unwrapNamedArray(value, ["expenses", "expenses"], ["expenses"]),
-                pageSize: ctx.pageSize,
-                maxPages: ctx.maxPages,
             }),
             ["notes"],
             prefixes,
@@ -627,12 +615,10 @@ function actionDefinitions(ctx) {
 
     const discoverInvoices = async () =>
         selectCandidates(
-            await collectPages({
+            await collectPages(ctx, {
                 list: requireMethod(client, "invoices", "list"),
                 request: pagedRequest(ctx, { statuses: INVOICE_STATUSES }),
                 unwrap: (value) => unwrapNamedArray(value, ["invoices"]),
-                pageSize: ctx.pageSize,
-                maxPages: ctx.maxPages,
             }),
             ["number"],
             prefixes,
@@ -643,7 +629,7 @@ function actionDefinitions(ctx) {
 
     const discoverSharedReports = async () =>
         selectCandidates(
-            await collectPages({
+            await collectPages(ctx, {
                 list: requireMethod(client, "sharedReports", "list"),
                 request: (page) => ({
                     workspaceId: ctx.workspaceId,
@@ -651,8 +637,6 @@ function actionDefinitions(ctx) {
                     pageSize: ctx.pageSize,
                 }),
                 unwrap: (value) => unwrapNamedArray(value, ["reports"]),
-                pageSize: ctx.pageSize,
-                maxPages: ctx.maxPages,
             }),
             ["name"],
             prefixes,
@@ -679,15 +663,13 @@ function actionDefinitions(ctx) {
         const tasks = [];
         for (const project of projects) {
             for (const isActive of [true, false]) {
-                const rows = await collectPages({
+                const rows = await collectPages(ctx, {
                     list: requireMethod(client, "tasks", "list"),
                     request: pagedRequest(ctx, {
                         projectId: project.id,
                         "is-active": isActive,
                     }),
                     unwrap: unwrapArray,
-                    pageSize: ctx.pageSize,
-                    maxPages: ctx.maxPages,
                 });
                 for (const row of rows) tasks.push({ ...row, projectId: project.id });
             }
@@ -711,7 +693,7 @@ function actionDefinitions(ctx) {
 
     const discoverTimeOffPolicies = async () =>
         selectCandidates(
-            await collectPages({
+            await collectPages(ctx, {
                 list: requireMethod(client, "timeOffPolicies", "list"),
                 request: (page) => ({
                     workspaceId: ctx.workspaceId,
@@ -720,7 +702,6 @@ function actionDefinitions(ctx) {
                     "page-size": ctx.pageSize,
                 }),
                 unwrap: unwrapArray,
-                maxPages: ctx.maxPages,
             }),
             ["name"],
             prefixes,
@@ -745,11 +726,10 @@ function actionDefinitions(ctx) {
         const rows = [];
         for (const archived of [false, true]) {
             rows.push(
-                ...(await collectPages({
+                ...(await collectPages(ctx, {
                     list: requireMethod(client, "expenseCategories", "list"),
                     request: pagedRequest(ctx, { archived }),
                     unwrap: (value) => unwrapNamedArray(value, ["categories"]),
-                    maxPages: ctx.maxPages,
                 })),
             );
         }
@@ -758,11 +738,10 @@ function actionDefinitions(ctx) {
 
     const discoverUserGroups = async () =>
         selectCandidates(
-            await collectPages({
+            await collectPages(ctx, {
                 list: requireMethod(client, "userGroups", "list"),
                 request: pagedRequest(ctx),
                 unwrap: unwrapArray,
-                maxPages: ctx.maxPages,
             }),
             ["name"],
             prefixes,
