@@ -66,10 +66,43 @@
       {
         "id": "findWorkspaceUsers.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/56",
+              "spec/evidence/recordings/reads-paging.json#rows/57",
+              "spec/evidence/recordings/reads-paging.json#rows/58",
+              "spec/evidence/recordings/reads-paging.json#rows/59",
+              "spec/evidence/recordings/reads-paging.json#rows/60",
+              "spec/evidence/recordings/reads-paging.json#rows/61",
+              "spec/evidence/recordings/reads-paging.json#rows/62",
+              "spec/evidence/recordings/reads-paging.json#rows/63"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -90,6 +123,32 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "findWorkspaceUsers.measured-null.:item.customFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].customFields[].value",
+        "statement": "response[].customFields[].value was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].customFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/5"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

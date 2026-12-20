@@ -66,10 +66,41 @@
       {
         "id": "getInvoicePayments.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\").",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/64",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/65",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/66",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/67",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/68",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/69",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/70",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/71"
+            ]
+          }
+        ]
       }
     ],
     "errors": [

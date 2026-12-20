@@ -13,9 +13,15 @@
 //           identifiers, zz-measure names, enums, instants and amounts is
 //           masked as "redacted"; null and missing keys are kept as sent.
 //
+// The workspace settings are read before and after the batch and stored in
+// both recordings; a change in between discards the batch. Writes wait while
+// the settings agent holds its lock file.
+//
 // Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/reads-probe.mjs --workspace <id> --out <paging.json> --nulls <nulls.json>
 // The key is read from the environment only and never written.
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { isDeepStrictEqual } from "node:util";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 
@@ -26,6 +32,8 @@ export const LARGEST = 5000;
 const SEED = 55;
 const DAY = "2023-10-17";
 const PAGE_HEADERS = ["last-page", "total-count"];
+// Only the settings agent changes workspace settings, and it holds this file while it does.
+const LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 
 const ID = /^[a-f0-9]{24}$/;
 const KEEP = [/^zz-measure-reads-/, /^[A-Z][A-Z0-9_]*$/, /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/, /^-?P(T?\d|\dD)/,
@@ -38,16 +46,23 @@ export function mask(value) {
     return "redacted";
 }
 
+// Clockify returns some settings lists (approvalRoles, workingDays) in varying order.
+export function orderedSettings(value) {
+    if (Array.isArray(value)) return value.map(orderedSettings).sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1);
+    if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, orderedSettings(value[k])]));
+    return value;
+}
 // The rows of one list answer: a bare array or the array inside the named envelope key.
 export function listItems(data, envelope) {
-    if (envelope) return Array.isArray(data?.[envelope]) ? data[envelope] : null;
-    return Array.isArray(data) ? data : null;
+    const items = envelope ? envelope.split(".").reduce((v, k) => v?.[k], data) : data;
+    return Array.isArray(items) ? items : null;
 }
 
 export function pageSummary(data, envelope) {
     const items = listItems(data, envelope);
     if (!items) return null;
-    return { count: items.length, firstId: items[0]?.id ?? items[0]?._id ?? null };
+    const first = items[0];
+    return { count: items.length, firstId: first?.id ?? first?._id ?? first?.approvalRequest?.id ?? null };
 }
 
 async function main() {
@@ -102,13 +117,21 @@ async function main() {
         return out;
     };
 
-    const info = await fetch(`${BASE}/workspaces/${ws}`, { headers: { "X-Api-Key": key } }).then((r) => r.json());
-    if (info?.id !== ws) throw new Error("The key does not open the named workspace");
+    const unlocked = async () => { while (existsSync(LOCK)) await sleep(5000); };
+    const snapshot = async () => {
+        const data = await fetch(`${BASE}/workspaces/${ws}`, { headers: { "X-Api-Key": key } }).then((r) => r.json());
+        if (data?.id !== ws) throw new Error("The key does not open the named workspace");
+        return data;
+    };
+    await unlocked();
+    const info = await snapshot();
+    const settingsBefore = info.workspaceSettings;
     const plan = String(info.featureSubscriptionType).split("_")[0];
     const me = await fetch(`${BASE}/user`, { headers: { "X-Api-Key": key } }).then((r) => r.json());
     const run = PREFIX + Date.now().toString(36) + "-";
     const made = { tags: [], groups: [], categories: [], entries: [], clients: [], projects: [], holidays: [] };
     try {
+        await unlocked();
         // Seed more rows than one default page.
         made.tags = (await parallel(SEED, (i) => quiet("POST", "/tags", { name: `${run}t${i}` }))).map((d) => d.id);
         made.groups = (await parallel(SEED, (i) => quiet("POST", "/user-groups", { name: `${run}g${i}` }))).map((d) => d.id);
@@ -135,7 +158,7 @@ async function main() {
             { op: "getTimeOffPolicies", template: "/time-off/policies", path: "/time-off/policies" },
             { op: "getApprovalRequests", template: "/approval-requests", path: "/approval-requests" },
             { op: "getWorkspaceInvoices", template: "/invoices", path: "/invoices", envelope: "invoices" },
-            { op: "getWorkspaceExpenses", template: "/expenses", path: "/expenses", envelope: "expenses" },
+            { op: "getWorkspaceExpenses", template: "/expenses", path: "/expenses", envelope: "expenses.expenses" },
             { op: "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress", template: "/time-entries/status/in-progress", path: "/time-entries/status/in-progress" },
             { op: "getTemplates", template: "/templates", path: "/templates" },
             { op: "getAllSchedulingAssignments", template: "/scheduling/assignments/all", path: "/scheduling/assignments/all", base: window },
@@ -149,9 +172,13 @@ async function main() {
             await get("second", { page: "2", "page-size": "1" });
             await get("largest", { "page-size": String(LARGEST) });
             await get("above", { "page-size": String(ABOVE) });
+            // Some lists stop at 200.
+            await get("small", { "page-size": "200" });
+            await get("aboveSmall", { "page-size": "201" });
             await get("past", { page: "1000", "page-size": "50" });
         }
 
+        await unlocked();
         // Nullability: optional fields omitted and set, on create, read, list and update.
         const N = (...args) => must(nulls, ...args);
         const unsetClient = await N("client.create.unset", "postWorkspacesWorkspaceIdClients", "POST", "/clients", "/clients", { body: { name: `${run}client-bare` }, entity: { empty: true } });
@@ -213,7 +240,7 @@ async function main() {
         const group = await N("group.create", "addNewGroup", "POST", "/user-groups", "/user-groups", { body: { name: `${run}group` } });
         made.groups.push(group.id);
         await N("group.list", "findAllGroupsOnWorkspace", "GET", "/user-groups", "/user-groups", { query: { name: `${run}group` } });
-        await N("group.update", "updateGroup", "PUT", "/user-groups/{id}", `/user-groups/${group.id}`, { body: { name: `${run}group` } });
+        await N("group.update", "updateGroup", "PUT", "/user-groups/{groupId}", `/user-groups/${group.id}`, { body: { name: `${run}group-renamed` } });
 
         const bareCategory = await N("category.create.unset", "addExpenseCategory", "POST", "/expenses/categories", "/expenses/categories",
             { body: { name: `${run}category-bare` }, entity: { empty: true } });
@@ -242,13 +269,15 @@ async function main() {
             results.push(await gone(`/clients/${id}`));
         }
         console.log(`cleanup ${results.every(Boolean) ? "complete" : "INCOMPLETE " + results.filter((x) => !x).length}.`);
+        const settingsAfter = (await snapshot()).workspaceSettings;
+        if (existsSync(LOCK) || !isDeepStrictEqual(orderedSettings(settingsBefore), orderedSettings(settingsAfter))) throw new Error("Workspace settings changed during the batch: discard it and run again");
         write();
     }
     function write() {
-    const context = { role: "owner", plan, tokenType: "apiKey" };
+    const context = { role: "owner", plan, tokenType: "apiKey", workspaceSettings: redact(settingsBefore) };
     const common = { environment: "developer", recordedAt: new Date().toISOString(), producer: "scripts/live/reads-probe.mjs", context };
     writeFileSync(values.out, JSON.stringify({ description: "List paging on developer.clockify.me with one owner API key: for each list an " +
-        "unparameterised page, page one and two of size one, size " + LARGEST + ", size " + ABOVE + " and page 1000, with the Last-Page and " +
+        "unparameterised page, page one and two of size one, sizes " + LARGEST + ", " + ABOVE + ", 200 and 201 and page 1000, with the Last-Page and " +
         "Total-Count headers. " + SEED + " zz-measure records per seeded list. Responses keep the row count and the first ID. Every record was removed.",
         ...common, refusals, rows: paging }, null, 1) + "\n");
     writeFileSync(values.nulls, JSON.stringify({ description: "Create, read, list and update answers on developer.clockify.me with one owner API " +

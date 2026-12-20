@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { listItems, mask, pageSummary } from "./reads-probe.mjs";
+import { listItems, mask, orderedSettings, pageSummary } from "./reads-probe.mjs";
 
 test("mask keeps nulls, keys, IDs, enums, instants and zz-measure names and hides other text", () => {
     const out = mask({ id: "69bda6b317a0c5babe34b4ff", name: "zz-measure-reads-x", email: "a@b.c", note: null, status: "ACTIVE",
@@ -14,4 +14,11 @@ test("page summaries count bare arrays and named envelopes", () => {
     assert.deepEqual(pageSummary({ categories: [] }, "categories"), { count: 0, firstId: null });
     assert.equal(listItems({ categories: [] }), null);
     assert.equal(pageSummary({ message: "x" }), null);
+    assert.deepEqual(pageSummary({ expenses: { expenses: [{ id: "e" }], count: 1 } }, "expenses.expenses"), { count: 1, firstId: "e" });
+    assert.deepEqual(pageSummary([{ approvalRequest: { id: "r" } }]), { count: 1, firstId: "r" });
+});
+
+test("settings compare without list order", () => {
+    assert.deepEqual(orderedSettings({ workingDays: ["TUESDAY", "MONDAY"], a: { b: [2, 1] } }),
+        orderedSettings({ a: { b: [1, 2] }, workingDays: ["MONDAY", "TUESDAY"] }));
 });

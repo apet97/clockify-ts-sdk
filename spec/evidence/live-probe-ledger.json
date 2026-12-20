@@ -8451,6 +8451,34 @@
       "feature": "control",
       "pool": "synthetic",
       "calls": 0
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-paging.json",
+      "sha256": "26629f094eaa1be8e57c71a3bd0a1765db20bd15de385a4f3f58e0f025835414",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 120
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-nulls.json",
+      "sha256": "900b478b5bb375b3b1e17c5249ed07d2c95c2346543279bc3f2ffba3662445ef",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 33
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-sweep-paging.json",
+      "sha256": "776e7ba09d3164994fe6f7da41ea2c72509b8f998b7235f6d912a6b56e9d5f58",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 136
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-sweep-nulls.json",
+      "sha256": "752c6d18509794bcb5b6871b8371f865e993f8b72435ef6c2b0f0ebf9268866e",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 33
     }
   ]
 }

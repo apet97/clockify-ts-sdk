@@ -66,10 +66,41 @@
       {
         "id": "getUpdatedEntityInfo.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\").",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "limit",
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/8",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/9",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/10",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/11",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/12",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/13",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/14",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/15"
+            ]
+          }
+        ]
       }
     ],
     "errors": [

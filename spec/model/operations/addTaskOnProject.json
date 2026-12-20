@@ -182,6 +182,93 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "addTaskOnProject.measured-null.assigneeId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.assigneeId",
+        "statement": "response.assigneeId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.assigneeId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addTaskOnProject.measured-null.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.hourlyRate",
+        "statement": "response.hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addTaskOnProject.measured-null.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/12"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
