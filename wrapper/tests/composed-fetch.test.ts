@@ -79,6 +79,7 @@ describe("defaultUserAgent", () => {
         vi.stubGlobal("process", undefined);
         try {
             expect(defaultUserAgent()).toBe(product);
+            expect(generateRequestId()).toMatch(/^[\da-f-]{36}$/);
             expect(composedFetch({ fetch: vi.fn() })).toBeTypeOf("function");
         } finally {
             vi.unstubAllGlobals();

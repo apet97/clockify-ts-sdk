@@ -103,6 +103,13 @@
     "detailedFilter",
     "weeklyFilter",
     "detailedEntries",
+    "attendanceEntries",
+    "attendanceTimes",
+    "detailedAmount",
+    "detailedFields",
+    "detailedRowId",
+    "detailedTags",
+    "expenseReportAmount",
     "summaryGroups",
     "reportTotals",
     "mapBounded",
@@ -343,6 +350,13 @@
       "detailedFilter",
       "weeklyFilter",
       "detailedEntries",
+      "attendanceEntries",
+      "attendanceTimes",
+      "detailedAmount",
+      "detailedFields",
+      "detailedRowId",
+      "detailedTags",
+      "expenseReportAmount",
       "summaryGroups",
       "reportTotals"
     ],
@@ -514,7 +528,9 @@
       "roundMinorUnits",
       "durationSeconds",
       "parseDuration",
-      "roundDuration"
+      "roundDuration",
+      "projectCurrency",
+      "projectTasks"
     ],
     "./bounded-fetch": [
       "ResponseTooLargeError",
@@ -696,7 +712,8 @@
       "MinorUnits",
       "MajorUnits",
       "ReportedMinorUnits",
-      "DurationSeconds"
+      "DurationSeconds",
+      "ProjectTask"
     ],
     "./addon-scopes": [
       "AddonScope",
@@ -737,6 +754,14 @@
       "EvidenceLabel",
       "OperationBehavior",
       "OperationName"
+    ],
+    "./reports": [
+      "DetailedField",
+      "DetailedAmount"
+    ],
+    ".": [
+      "DetailedField",
+      "DetailedAmount"
     ]
   }
 }

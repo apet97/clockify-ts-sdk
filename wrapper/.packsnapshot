@@ -80,6 +80,8 @@ dist/cjs/internal/domain-ids.d.ts
 dist/cjs/internal/domain-ids.js
 dist/cjs/internal/domain-money.d.ts
 dist/cjs/internal/domain-money.js
+dist/cjs/internal/domain-project.d.ts
+dist/cjs/internal/domain-project.js
 dist/cjs/internal/duration.d.ts
 dist/cjs/internal/duration.js
 dist/cjs/internal/host-env.d.ts
@@ -112,6 +114,14 @@ dist/cjs/internal/plan-journal.d.ts
 dist/cjs/internal/plan-journal.js
 dist/cjs/internal/plan-preflight.d.ts
 dist/cjs/internal/plan-preflight.js
+dist/cjs/internal/plan-readback.d.ts
+dist/cjs/internal/plan-readback.js
+dist/cjs/internal/plan-report.d.ts
+dist/cjs/internal/plan-report.js
+dist/cjs/internal/plan-sqlite.d.ts
+dist/cjs/internal/plan-sqlite.js
+dist/cjs/internal/policy-match.d.ts
+dist/cjs/internal/policy-match.js
 dist/cjs/internal/redact-url.d.ts
 dist/cjs/internal/redact-url.js
 dist/cjs/internal/redirect-not-allowed-error.d.ts
@@ -181,6 +191,8 @@ dist/cjs/resolve.d.ts
 dist/cjs/resolve.js
 dist/cjs/scoped-client.d.ts
 dist/cjs/scoped-client.js
+dist/cjs/semantic.d.ts
+dist/cjs/semantic.js
 dist/cjs/src/BaseClient.d.ts
 dist/cjs/src/BaseClient.js
 dist/cjs/src/Client.d.ts
@@ -1713,6 +1725,8 @@ dist/esm/internal/domain-ids.d.ts
 dist/esm/internal/domain-ids.js
 dist/esm/internal/domain-money.d.ts
 dist/esm/internal/domain-money.js
+dist/esm/internal/domain-project.d.ts
+dist/esm/internal/domain-project.js
 dist/esm/internal/duration.d.ts
 dist/esm/internal/duration.js
 dist/esm/internal/host-env.d.ts
@@ -1745,6 +1759,14 @@ dist/esm/internal/plan-journal.d.ts
 dist/esm/internal/plan-journal.js
 dist/esm/internal/plan-preflight.d.ts
 dist/esm/internal/plan-preflight.js
+dist/esm/internal/plan-readback.d.ts
+dist/esm/internal/plan-readback.js
+dist/esm/internal/plan-report.d.ts
+dist/esm/internal/plan-report.js
+dist/esm/internal/plan-sqlite.d.ts
+dist/esm/internal/plan-sqlite.js
+dist/esm/internal/policy-match.d.ts
+dist/esm/internal/policy-match.js
 dist/esm/internal/redact-url.d.ts
 dist/esm/internal/redact-url.js
 dist/esm/internal/redirect-not-allowed-error.d.ts
@@ -1813,6 +1835,8 @@ dist/esm/resolve.d.ts
 dist/esm/resolve.js
 dist/esm/scoped-client.d.ts
 dist/esm/scoped-client.js
+dist/esm/semantic.d.ts
+dist/esm/semantic.js
 dist/esm/src/BaseClient.d.ts
 dist/esm/src/BaseClient.js
 dist/esm/src/Client.d.ts
