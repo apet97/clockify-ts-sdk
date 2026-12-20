@@ -39,7 +39,7 @@ export function entryReply(row) {
     const zoned = zone && interval.zonedStart === undefined ? { ...interval,
         zonedStart: zonedWallClock(interval.start, zone),
         zonedEnd: interval.end ? zonedWallClock(interval.end, zone) : null } : interval;
-    return { projectId: null, taskId: null, type: "REGULAR", customFieldValues: [], ...row,
+    return { projectId: null, taskId: null, type: "REGULAR", kioskId: null, customFieldValues: [], ...row,
         ...(interval && { timeInterval: zoned }), approvalStatus: row.approvalStatus ?? null,
         detailedApprovalStatus: row.detailedApprovalStatus ?? null, currentApprovalLevel: row.currentApprovalLevel ?? null };
 }

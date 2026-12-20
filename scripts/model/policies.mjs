@@ -106,6 +106,13 @@ export function checkPolicyLinks(file,index,read=source) {
             const claim=index.get(key).claim;
             return claim.label==="observed" && claim.value?.rule==="scale" && claim.value.factor===policy.value;
         }),"money scale must equal the factor of each observed scale claim it answers");
+        // A page size the SDK sends to a list must be one that list was measured to accept.
+        for(const key of respondsTo) {
+            const claim=index.get(key).claim;
+            if(claim.family!=="pageSize" || claim.label!=="observed" || policy.unit!=="rows")continue;
+            const limit=claim.value.serverMax ?? claim.value.largestAccepted;
+            need(limit===undefined || policy.value<=limit,"page size "+policy.value+" above the measured maximum of "+key);
+        }
         if(id==="errors.rateStatus")need(policy.unit==="statuses" && policy.value.length===1 &&
             policy.value[0]===429 && ["apiKey","addon"].every(t=>respondsTo.includes("rate."+t+".status")),"status");
         // A target policy is a planned change and says how to get there. AM-4 shipped the two 429 rules:
