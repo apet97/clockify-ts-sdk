@@ -8433,10 +8433,10 @@
     },
     {
       "cassette": "spec/evidence/recordings/settings-variation.json",
-      "sha256": "5255ea421b4a3d37b541b7c89e8fcf09ea110fc0e8c3a0939b641a45a346ce46",
+      "sha256": "03961507dcfa796f8bcaff6d2f644d441ebb1a81c537f055600a048cdd501d38",
       "feature": "outcomes",
       "pool": "measured",
-      "calls": 83
+      "calls": 87
     },
     {
       "cassette": "spec/evidence/recordings/unknown-ids.json",

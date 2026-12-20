@@ -73,6 +73,52 @@ function replaceRefusal(route, body, seed) {
     return json(400, { code: 501, message: need.message }, {}, "observed");
 }
 
+// Measured in the developer workspace with one workspace setting changed (spec/evidence/recordings/settings-variation.json).
+// A module that is off refuses its list read for every role; approvals off refuses the approval list.
+const moduleReads = {
+    "expenses.list": s => s.expensesEnabled === false,
+    "invoices.list": s => s.invoicingEnabled === false,
+    "timeOffPolicies.list": s => s.timeOff?.active === false,
+    "scheduling.list": s => s.schedulingEnabled === false,
+    "approvals.list": s => s.timeApprovalEnabled === false,
+};
+const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
+const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
+    "can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. " +
+    "Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
+const lockedBody = { code: 1003, message: "Can't edit locked time entry." };
+
+/**
+ * Refusals a workspace setting decides on its own, as recorded: a module's list read with the module off, a manual
+ * create or an end edit under timer-only tracking (403, 4030), and a non-administrator's create, edit or delete of
+ * its own entry before a fixed lock date (403, 1003). Anything else is left to the recorded decisions.
+ */
+export function settingRefusal(route, body, settings, { role, userId, workspaceName, seed, now }) {
+    const action = route?.action;
+    // A user rate whose since lies in the future is refused whatever the settings, as recorded.
+    if (action === "workspaces.updateUserHourlyRate" && body && typeof body.since === "string" && Date.parse(body.since) > now) {
+        return json(400, { code: 501, message: futureSince }, {}, "observed");
+    }
+    if (moduleReads[action]?.(settings)) return json(403, { code: 501, message: "Access Denied" }, {}, "observed");
+    const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
+    if (settings.timeTrackingMode === "STOPWATCH_ONLY" && manual && typeof workspaceName === "string") {
+        const verb = action === "timeEntries.create" && ["owner", "admin", "member"].includes(role) ? "Creating" :
+            action === "timeEntries.update" && role === "member" ? "Updating" : undefined;
+        if (verb) return json(403, { code: 4030, message: "Manual time tracking disabled on '" + workspaceName + "' workspace. " +
+            verb + " time entry 'end' value is not allowed" }, {}, "observed");
+    }
+    const cutoff = Date.parse(settings.lockTimeEntries);
+    if (!Number.isFinite(cutoff) || settings.automaticLock != null || !lockedRoles.has(role)) return undefined;
+    if (action === "timeEntries.create" && manual && Date.parse(body.start) < cutoff) {
+        return json(403, lockedBody, {}, "observed");
+    }
+    if (role === "member" && ["timeEntries.update", "timeEntries.delete"].includes(action)) {
+        const entry = seed.entries.find(row => row.id === route.params.timeEntryId);
+        if (entry?.userId === userId && Date.parse(entry.timeInterval?.start) < cutoff) return json(403, lockedBody, {}, "observed");
+    }
+    return undefined;
+}
+
 class ConnectionClosed extends TypeError {
     code = "ECONNRESET";
 }
@@ -454,6 +500,9 @@ export function createClockifyEmulator(options = {}, addon) {
             const { status, code, message } = refusedReport;
             return finish(budget.allow() ? json(status, { code, message }, {}, "observed") : quota(), prediction);
         }
+        const refusedBySetting = !self && settingRefusal(route, request.body, settings,
+            { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
+        if (refusedBySetting) return finish(budget.allow() ? refusedBySetting : quota(), prediction);
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
