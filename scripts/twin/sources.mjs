@@ -22,6 +22,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
     "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json", "spec/evidence/recordings/reads-writes.json",
     "spec/evidence/recordings/settings-variation.json", "spec/evidence/recordings/write-errors.json",
+    "spec/evidence/recordings/write-errors-admin.json", "spec/evidence/recordings/write-errors-member.json",
+    "spec/evidence/recordings/write-errors-project-manager.json", "spec/evidence/recordings/write-errors-team-manager.json",
     ...["owner", "admin", "team-manager", "project-manager", "member"].flatMap(role =>
         ["paging", "nulls"].map(kind => `spec/evidence/recordings/reads-role-${role}-${kind}.json`)),
     ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-writes-${role}.json`),

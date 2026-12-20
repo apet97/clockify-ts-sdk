@@ -434,6 +434,29 @@
       "oneOf": [
         {
           "type": "object",
+          "description": "Repeated sends of one request got more than one answer: every variant seen, and how many sends.",
+          "properties": {
+            "oneOf": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "status": {"type":"integer","minimum":100,"maximum":599},
+                  "code": {"type":["integer","null"]},
+                  "message": {"type":["string","null"]}
+                },
+                "required": ["status"],
+                "additionalProperties": false
+              }
+            },
+            "samples": {"type":"integer","minimum":2}
+          },
+          "required": ["oneOf","samples"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "properties": {
             "status": {"type":"integer","minimum":100,"maximum":599},
             "code": {"type":["integer","null"]},
