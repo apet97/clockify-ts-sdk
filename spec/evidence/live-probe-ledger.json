@@ -8724,6 +8724,34 @@
       "feature": "nulls",
       "pool": "measured",
       "calls": 62
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-admin.json",
+      "sha256": "2112ed79e5d8bfa3e236d48cbc6119439dc787161c4aac98ebc03a143a3b0b75",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 388
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-member.json",
+      "sha256": "f28d0923ec16b120fcf5f217acb7c8525d94ec8c535f83bb95c4530d27b31d58",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 99
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-project-manager.json",
+      "sha256": "2659023ab6a91fe629279853968269a1e4b4a11802b61cefd4083d984248bd43",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 115
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-worker-r1-team-manager.json",
+      "sha256": "64f388e3d54408cf724dcc478fa22401206a603fdee69efeb06f740d6f3d0476",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 115
     }
   ]
 }
