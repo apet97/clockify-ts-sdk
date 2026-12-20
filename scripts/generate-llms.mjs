@@ -40,21 +40,13 @@ function frontMatter(text,path) {
 // One line: the first sentence of a skill description.
 const firstSentence=text=>(/^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text).replace(/\s+/g," ");
 
-function policyIndex(model) {
-    const byId=new Map(model.policies.policies.map(p=>[p.id,p]));
+// A lookup by id that names what the model is missing.
+function index(items,what) {
+    const byId=new Map(items.map(item=>[item.id,item]));
     return id=>{
-        const policy=byId.get(id);
-        if(!policy)throw new Error("behaviour model has no policy "+id);
-        return policy.value;
-    };
-}
-
-function claimIndex(model) {
-    const byId=new Map(model.shared.claims.map(c=>[c.id,c]));
-    return id=>{
-        const claim=byId.get(id);
-        if(!claim)throw new Error("behaviour model has no shared claim "+id);
-        return claim;
+        const found=byId.get(id);
+        if(!found)throw new Error("behaviour model has no "+what+" "+id);
+        return found;
     };
 }
 
@@ -63,7 +55,8 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
     const model=json(read,"spec/model/behavior-model.json");
     const api=json(read,"spec/surface/sdk-public-api.json");
     const scopes=json(read,"spec/surface/addon-scopes.json");
-    const value=policyIndex(model),claim=claimIndex(model);
+    const policy=index(model.policies.policies,"policy"),claim=index(model.shared.claims,"shared claim");
+    const value=id=>policy(id).value;
 
     const statuses={};
     for(const {addonScope} of scopes.operations)statuses[addonScope.status]=(statuses[addonScope.status]??0)+1;

@@ -333,7 +333,7 @@ function validateProfiles(data, panel, lookup, { diagnostic = false } = {}) {
             }
             result.callerOnlyByRole[role] = extra;
         }
-        result.callerOnly = Object.values(result.callerOnlyByRole).reduce((a, b) => a + b, 0);
+        result.callerOnly = sumOf(result.callerOnlyByRole);
         result.unverifiedActorPredictions = actorGaps.missing.length;
         result.unmeasuredActorDerived = actorGaps.derived.length;
         result.impossibleActorPredictions = actorGaps.impossible.length;
@@ -344,7 +344,7 @@ function validateProfiles(data, panel, lookup, { diagnostic = false } = {}) {
         const trained = trainedBefore(data, recorded, recorded.get(primary[0]));
         result.laterActions = trained.later;
         result.distinctPredictionsByRole = Object.fromEntries([...verified].map(([role, keys]) => [role, keys.size]));
-        result.distinctPredictions = Object.values(result.distinctPredictionsByRole).reduce((a, b) => a + b, 0);
+        result.distinctPredictions = sumOf(result.distinctPredictionsByRole);
         const counts = countEvidence(answers.values());
         assert.equal(answers.size, result.distinctPredictions);
         assert.equal(counts.unknown, 0);
