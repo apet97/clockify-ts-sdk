@@ -20,18 +20,21 @@ test("global profile needs no acknowledgement", () => {
     expectTypeOf(routing).toExtend<ClockifyRoutingOptions>();
 });
 
-test("an unconfirmed region requires acknowledgeUnconfirmedRegion: true", () => {
+test("a documented region needs no acknowledgement and still accepts the deprecated one", () => {
     const routing: ClockifyRoutingOptions = {
         profile: "eu",
         acknowledgeUnconfirmedRegion: true,
     };
     expectTypeOf(routing).toExtend<ClockifyRoutingOptions>();
 
-    // @ts-expect-error: acknowledgeUnconfirmedRegion is required for a non-global region
-    const missingAck: ClockifyRoutingOptions = {
+    const documented: ClockifyRoutingOptions = {
         profile: "eu",
     };
-    void missingAck;
+    expectTypeOf(documented).toExtend<ClockifyRoutingOptions>();
+
+    // @ts-expect-error: the deprecated flag only takes true
+    const falseAck: ClockifyRoutingOptions = { profile: "eu", acknowledgeUnconfirmedRegion: false };
+    void falseAck;
 });
 
 test("rejects an unknown region/profile name", () => {

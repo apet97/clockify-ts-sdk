@@ -119,15 +119,11 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
     it("maps --region/--subdomain onto the routing profile shapes", async () => {
         expect(await buildRoutingOptions(undefined, undefined)).toBeUndefined();
         expect(await buildRoutingOptions("global", undefined)).toEqual({ profile: "global" });
-        expect(await buildRoutingOptions("eu", undefined)).toEqual({
-            profile: "eu",
-            acknowledgeUnconfirmedRegion: true,
-        });
+        expect(await buildRoutingOptions("eu", undefined)).toEqual({ profile: "eu" });
         expect(await buildRoutingOptions("eu", "acme")).toEqual({
             profile: "subdomain",
             region: "eu",
             subdomain: "acme",
-            acknowledgeUnconfirmedRegion: true,
         });
     });
 
@@ -135,7 +131,7 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
         expect(unconfirmedRegionNotice(undefined)).toBeUndefined();
         expect(unconfirmedRegionNotice({ profile: "global" })).toBeUndefined();
         expect(unconfirmedRegionNotice({ profile: "eu", acknowledgeUnconfirmedRegion: true })).toMatch(
-            /unconfirmed "eu"/,
+            /documented "eu"/,
         );
         expect(
             unconfirmedRegionNotice({
@@ -152,7 +148,7 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
         const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
         try {
             await buildClient({ ...base, region: "eu" });
-            expect(stderr).toHaveBeenCalledWith(expect.stringContaining('unconfirmed "eu"'));
+            expect(stderr).toHaveBeenCalledWith(expect.stringContaining('documented "eu"'));
             expect(stdout).not.toHaveBeenCalled();
         } finally {
             stderr.mockRestore();
