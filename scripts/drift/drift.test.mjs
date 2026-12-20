@@ -271,3 +271,26 @@ test("the scheduled workflow feeds the drift env names, fails on any non-zero ex
     assert.ok(upload && steps.indexOf(upload) > steps.indexOf(probe) && /!cancelled\(\)/.test(upload.if));
     assert.equal(upload.with.path, "drift-report/");
 });
+
+test("a one-of outcome passes any listed answer and calls a new answer drift", () => {
+    const context = { role: "owner", tokenType: "apiKey", environment: "developer", state: { emptyBody: true } };
+    const claim = {
+        id: "createProjectFromTemplate.empty-body.outcome", family: "errors", label: "observed", subject: "outcome",
+        context: { role: "owner", tokenType: "apiKey", environment: "developer", state: { emptyBody: true } },
+        value: { oneOf: [
+            { status: 400, code: 501, message: "Template project id is required." },
+            { status: 400, code: 501, message: "Project name is required" },
+            { status: 404, code: 404, message: "PROJECT with ID '{id}' not found" },
+        ], samples: 5 },
+    };
+    const op = { operationId: "createProjectFromTemplate", claims: [claim] };
+    const results = (body, status = 400) => compareReply(op, context, { status, body }).map((c) => c.result);
+    assert.deepEqual(results({ code: 501, message: "Project name is required" }), ["pass"]);
+    assert.deepEqual(results({ code: 501, message: "Template project id is required." }), ["pass"]);
+    assert.deepEqual(results({ code: 404, message: "PROJECT with ID '65a1b2c3d4e5f6a7b8c9d0e1' not found" }, 404), ["pass"]);
+    assert.deepEqual(results({ code: 501, message: "Workspace is locked" }), ["drift"]);
+    assert.deepEqual(results({ code: 502, message: "Project name is required" }), ["drift"]);
+    assert.deepEqual(results({ code: 403, message: "Access Denied" }, 403), ["drift"]);
+    const report = compareReply(op, context, { status: 400, body: { code: 501, message: "Workspace is locked" } })[0];
+    assert.ok(!JSON.stringify(report).includes("Workspace is locked"), "a drift check carries no response text");
+});

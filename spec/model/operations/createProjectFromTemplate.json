@@ -83,42 +83,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Template project id is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project name is required"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/23"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createProjectFromTemplate.empty-body.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createProjectFromTemplate.empty-body.outcome",
-        "statement": "A write whose body is empty was answered with this message.",
-        "context": {
-          "role": "owner",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "emptyBody": true
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Template project id is required."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors.json#rows/23"
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/111",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/112",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/113",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/114",
+              "spec/evidence/recordings/write-errors-repeat-owner.json#rows/115"
             ]
           }
         ]
@@ -423,42 +410,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Template project id is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project name is required"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/23"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createProjectFromTemplate.empty-body.admin.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createProjectFromTemplate.empty-body.admin.outcome",
-        "statement": "A write whose body is empty was answered with this message.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "emptyBody": true
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Template project id is required."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-admin.json#rows/23"
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/111",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/112",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/113",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/114",
+              "spec/evidence/recordings/write-errors-repeat-admin.json#rows/115"
             ]
           }
         ]
@@ -707,42 +681,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project name is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Template project id is required."
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors-team-manager.json#rows/23"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createProjectFromTemplate.empty-body.team-manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createProjectFromTemplate.empty-body.team-manager.outcome",
-        "statement": "A write whose body is empty was answered with this message.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "emptyBody": true
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Template project id is required."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-team-manager.json#rows/23"
+              "spec/evidence/recordings/write-errors-repeat-team-manager.json#rows/115",
+              "spec/evidence/recordings/write-errors-repeat-team-manager.json#rows/116",
+              "spec/evidence/recordings/write-errors-repeat-team-manager.json#rows/117",
+              "spec/evidence/recordings/write-errors-repeat-team-manager.json#rows/118",
+              "spec/evidence/recordings/write-errors-repeat-team-manager.json#rows/119"
             ]
           }
         ]
@@ -991,42 +952,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project name is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Template project id is required."
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors-project-manager.json#rows/23"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createProjectFromTemplate.empty-body.project-manager.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createProjectFromTemplate.empty-body.project-manager.outcome",
-        "statement": "A write whose body is empty was answered with this message.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "emptyBody": true
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Template project id is required."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-project-manager.json#rows/23"
+              "spec/evidence/recordings/write-errors-repeat-project-manager.json#rows/115",
+              "spec/evidence/recordings/write-errors-repeat-project-manager.json#rows/116",
+              "spec/evidence/recordings/write-errors-repeat-project-manager.json#rows/117",
+              "spec/evidence/recordings/write-errors-repeat-project-manager.json#rows/118",
+              "spec/evidence/recordings/write-errors-repeat-project-manager.json#rows/119"
             ]
           }
         ]
@@ -1275,42 +1223,29 @@
         },
         "label": "observed",
         "value": {
-          "status": 400,
-          "code": 501
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Template project id is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project name is required"
+            }
+          ],
+          "samples": 5
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/write-errors-member.json#rows/23"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createProjectFromTemplate.empty-body.member.message",
-        "family": "errors",
-        "subject": "message",
-        "of": "createProjectFromTemplate.empty-body.member.outcome",
-        "statement": "A write whose body is empty was answered with this message.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer",
-          "state": {
-            "emptyBody": true
-          }
-        },
-        "label": "observed",
-        "value": {
-          "template": "Template project id is required."
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/write-errors-member.json#rows/23"
+              "spec/evidence/recordings/write-errors-repeat-member.json#rows/115",
+              "spec/evidence/recordings/write-errors-repeat-member.json#rows/116",
+              "spec/evidence/recordings/write-errors-repeat-member.json#rows/117",
+              "spec/evidence/recordings/write-errors-repeat-member.json#rows/118",
+              "spec/evidence/recordings/write-errors-repeat-member.json#rows/119"
             ]
           }
         ]

@@ -97,12 +97,30 @@ function scanned(c,rows) {
     return {claim:c,scan};
 }
 
+// A message template may stand for a run's own values: {name} for a zz-measure-* record name the probe made,
+// {id} for a masked or malformed ID, {time} for an instant. Everything else must match exactly.
+const SLOTS={name:"zz-measure-[a-z0-9-]+",id:"(?:0{20}\\d{4}|"+malformedIds.map(id=>id.replace(/-/g,"\\-")).join("|")+")",
+    time:"\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ"};
+export function fits(template,message) {
+    if(typeof template!=="string" || typeof message!=="string")return template===message;
+    const pattern=template.split(/(\{(?:name|id|time)\})/).map(part=>/^\{(name|id|time)\}$/.test(part)?SLOTS[part.slice(1,-1)]:
+        part.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("");
+    return new RegExp("^"+pattern+"$").test(message);
+}
+const answer=row=>({...outcome(row),message:row.response?.message ?? null});
+const fitsVariant=(v,row)=>{const a=answer(row);return v.status===a.status && (v.code ?? null)===(a.code ?? null) && fits(v.message ?? null,a.message);};
+// Whether a recorded row agrees with an outcome claim's value: one answer, or any listed answer of a one-of value.
+export const answers=(value,row)=>Array.isArray(value?.oneOf)?value.oneOf.some(v=>fitsVariant(v,row)):equal(value,outcome(row));
+const sameRequest=(a,b)=>equal(a.request,b.request) && a.operationId===b.operationId;
+
 export function verifyMeasuredOutcome(corpus,op,c) {
     const {rows,fail}=cited(corpus,c,"outcomes");
-    if(rows.length!==1)fail("expected one deciding row");
+    const variants=c.value?.oneOf;
+    if(variants ? rows.length<2 || rows.length!==c.value.samples : rows.length!==1)fail("expected one deciding row, or every sample of a one-of answer");
     const [obs]=rows;
-    if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
-    if(!equal(contextOf(obs),c.context))fail("unverified context");
+    if(!op || rows.some(o=>o.row.operationId!==op.operationId))fail("row of another operation");
+    if(rows.some(o=>!equal(contextOf(o),c.context)))fail("unverified context");
+    if(rows.some(o=>!sameRequest(o.row,obs.row)))fail("the samples are not one request sent again");
     const state=c.context.state ?? {};
     if(typeof state.probe==="string") {
         if(!Object.hasOwn(probeStatements,state.probe))fail("unknown probe");
@@ -120,10 +138,15 @@ export function verifyMeasuredOutcome(corpus,op,c) {
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");
     if(typeof state.invalid==="string" && !Object.hasOwn(obs.row.request?.body ?? {},state.invalid))fail("the cited request does not send the named field");
-    if(c.subject==="outcome") {
+    const matching=fitsVariant;
+    if(variants) {
+        // Every sample fits a listed answer, and every listed answer was seen.
+        if(c.subject!=="outcome" || c.statement!==statement)fail("disagrees with the cited rows");
+        if(rows.some(o=>!variants.some(v=>matching(v,o.row))) || variants.some(v=>!rows.some(o=>matching(v,o.row))))fail("disagrees with the cited rows");
+    } else if(c.subject==="outcome") {
         if(c.statement!==statement || !equal(c.value,outcome(obs.row)))fail("disagrees with the cited row");
     } else if(c.subject==="message") {
-        if(c.statement!==message || !equal(c.value,{template:obs.row.response?.message}))fail("disagrees with the cited row");
+        if(c.statement!==message || !fits(c.value?.template,obs.row.response?.message))fail("disagrees with the cited row");
     } else fail("unsupported measured subject");
     return scanned(c,rows);
 }

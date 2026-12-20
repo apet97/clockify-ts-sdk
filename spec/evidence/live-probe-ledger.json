@@ -8656,6 +8656,41 @@
       "calls": 124
     },
     {
+      "cassette": "spec/evidence/recordings/write-errors-repeat-admin.json",
+      "sha256": "be30371dfae88f15f356136c51d9640e7b880d8497afe4544886eb617b7900bc",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 560
+    },
+    {
+      "cassette": "spec/evidence/recordings/write-errors-repeat-member.json",
+      "sha256": "34920bca244e75bb786d675777209a8cc843e67c6c205a04c672eb5df0d521a0",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 608
+    },
+    {
+      "cassette": "spec/evidence/recordings/write-errors-repeat-owner.json",
+      "sha256": "4af88982ca6a8dcb871c4e298c9b0f32ded4ec49d106fde73f7f7dc5abfbb46f",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 560
+    },
+    {
+      "cassette": "spec/evidence/recordings/write-errors-repeat-project-manager.json",
+      "sha256": "545ed25b040007d6ae40b344768e00d44beee8affea5d0d4bc1aa60d8a54901d",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 608
+    },
+    {
+      "cassette": "spec/evidence/recordings/write-errors-repeat-team-manager.json",
+      "sha256": "9c3034d2dd19f8c8870923593f36a142797a1a1d7ed21d1b2bbc67dbd60e5752",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 608
+    },
+    {
       "cassette": "spec/evidence/recordings/write-errors.json",
       "sha256": "4d96afb4e04954ccae43fbd7bf2094b77e74b93bff6d8a2c7e2d2df5d8a33950",
       "feature": "outcomes",

@@ -448,7 +448,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: {time}."
         },
         "evidence": [
           {
@@ -504,7 +504,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+          "template": "Currently running time entry doesn't exist on workspace {id} for user {id}."
         },
         "evidence": [
           {
@@ -728,7 +728,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: {time}."
         },
         "evidence": [
           {
@@ -784,7 +784,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+          "template": "Currently running time entry doesn't exist on workspace {id} for user {id}."
         },
         "evidence": [
           {
@@ -952,7 +952,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: {time}."
         },
         "evidence": [
           {
@@ -1008,7 +1008,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+          "template": "Currently running time entry doesn't exist on workspace {id} for user {id}."
         },
         "evidence": [
           {
@@ -1176,7 +1176,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: {time}."
         },
         "evidence": [
           {
@@ -1232,7 +1232,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+          "template": "Currently running time entry doesn't exist on workspace {id} for user {id}."
         },
         "evidence": [
           {
@@ -1400,7 +1400,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+          "template": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: {time}."
         },
         "evidence": [
           {
@@ -1456,7 +1456,7 @@
         },
         "label": "observed",
         "value": {
-          "template": "Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 000000000000000000000009."
+          "template": "Currently running time entry doesn't exist on workspace {id} for user {id}."
         },
         "evidence": [
           {

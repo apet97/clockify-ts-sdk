@@ -4,7 +4,7 @@ import {canonical} from "../spec/schema.mjs";
 import {contextOf,applies} from "./context.mjs";
 import {retained,absence,customList,redactedSetting} from "./retained.mjs";
 import {members} from "./observed.mjs";
-import {outcome} from "./outcomes.mjs";
+import {answers} from "./measured.mjs";
 import {transitionRuns,firstDecision} from "./transition-scan.mjs";
 import {rateDecision} from "./rate-scan.mjs";
 import {refusalDecision} from "./refusals.mjs";
@@ -87,7 +87,7 @@ export function counter(byOperation,resources=[],mark,shared=[]) {
             const scope=canonical(contextOf(obs));
             for(const c of rules.outcomes.get(scope)??[]) {
                 if(!applies(c.context,obs))continue;
-                if(c.subject==="outcome")add(c,equal(outcome(row),c.value));
+                if(c.subject==="outcome")add(c,answers(c.value,row));
                 else if(entries)add(c,refusalDecision(obs,{...entries,other:row.operationId}));
             }
             if(row.status>=200 && row.status<300) {
