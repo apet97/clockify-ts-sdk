@@ -5,7 +5,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
-import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
+import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
@@ -47,6 +47,11 @@ class CommittedTimeout extends DOMException {
         super("The request timed out after the write was committed.", "TimeoutError");
     }
 }
+
+const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
+// Entry times the fallback accepts: whole-second UTC instants, as every recorded update sends.
+const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
+    (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
 
 function json(status, data, headers, kind) {
     if (data instanceof Blob) return new Response(data, { status, headers: { ...headers, "Content-Type": data.type, [marker]: kind } });
@@ -266,9 +271,11 @@ export function createClockifyEmulator(options = {}, addon) {
     };
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal };
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal,
+        addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
+    local.scope = scope;
     const assignment = id => rosterAssignment(state.users, id, workspaceId);
     const original = assignment(userId);
     if (original?.role !== role) throw new TypeError("The primary caller conflicts with the local roster.");
@@ -307,7 +314,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const actor = {
             identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
             budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
-            local: { ...local, userId: id, role, recordedSettings, workspace: { ...workspace, workspaceSettings: settings } },
+            local: { ...local, userId: id, role, recordedSettings, scope: context.scope,
+                workspace: { ...workspace, workspaceSettings: settings } },
         };
         users.set(id, actor);
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
@@ -378,7 +386,13 @@ export function createClockifyEmulator(options = {}, addon) {
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions });
         let modeled = false;
-        if (environment.decisions === "model" && prediction.http === null &&
+        // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
+        // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
+        // outside timer-only tracking, whose edit refusals the model does not hold.
+        const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
+            ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
+                privateEntryFallback(route, request, local));
+        if ((environment.decisions === "model" || modelUpdate) && prediction.http === null &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };
             const decided = settledDecision(route, request, local, settings) ?? modelDecision(route.action, { role, plan: identity.plan, facts });
@@ -408,7 +422,8 @@ export function createClockifyEmulator(options = {}, addon) {
             prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
         } else if (status === "supported") {
             try {
-                prepared = rate?.commit ?? prepareRequest(route, request, prediction, local, headers);
+                prepared = rate?.commit ?? prepareRequest(route, request, prediction,
+                    modeled && modelUpdate ? { ...local, environment: { ...environment, decisions: "model" } } : local, headers);
             } catch (error) {
                 // A model decision can admit input the strict admission never let through.
                 if (!modeled) throw error;

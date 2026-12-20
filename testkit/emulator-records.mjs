@@ -174,16 +174,21 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && verb === "createFromTemplate") return projectFromTemplate(body, ctx, present);
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
-    if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId"] : []));
-    if (projects && modeled && current) fields.push("billable", "clientId", "color", "note");
-    // A project PUT replaces every writable field, so the SDK resends the ones it keeps. Those equal
-    // to the stored value change nothing and are accepted; a changed one stays unmodeled.
-    if (projects && !modeled && current) {
-        const blank = (key, value) => (key === "clientId" || key === "note") && (value ?? "") === "";
-        fields.push(...["billable", "clientId", "color", "note"].filter((key) => Object.hasOwn(body, key) &&
-            (body[key] === current[key] || (blank(key, body[key]) && blank(key, current[key])))));
+    if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId", "hourlyRate", "costRate"] : []));
+    // A new project's rates are an amount in the default currency, from a date; only the amount shows.
+    const rate = (value) => value === undefined || (value !== null && typeof value === "object" && only(value, ["amount", "since"]) &&
+        Number.isSafeInteger(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
+    if (projects && !current && !(rate(body.hourlyRate) && rate(body.costRate))) return;
+    // A project PUT replaces every writable field: billable, client, color and note change as sent. A client must
+    // exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
+    if (projects && current) {
+        fields.push("billable", "clientId", "color", "note");
+        if ((body.billable !== undefined && typeof body.billable !== "boolean") ||
+            (body.color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(body.color)) ||
+            (body.note !== undefined && body.note !== null && typeof body.note !== "string")) return;
     }
-    if (projects && modeled && body.clientId != null && body.clientId !== "" && !find(state.clients, body.clientId)) return;
+    if (projects && (modeled || current) && body.clientId != null && body.clientId !== "" &&
+        find(state.clients, body.clientId)?.archived !== false) return;
     if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
         (body.archived !== undefined && typeof body.archived !== "boolean") ||
         (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
@@ -219,8 +224,8 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
                 record.memberships = [{ userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }];
                 if (!administers(role) && !modeled) record.hourlyRate = null;
-                else if (currency) record.hourlyRate = { amount: 0, currency };
-                record.costRate = null;
+                else if (currency) record.hourlyRate = { amount: body.hourlyRate?.amount ?? 0, currency };
+                record.costRate = body.costRate && currency ? { amount: body.costRate.amount, currency } : null;
             }
             record.template ??= false;
             const setting = ctx.workspace.workspaceSettings.defaultBillableProjects;
@@ -230,9 +235,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 measuredProjectBillable(role, body.isPublic, setting, ctx.recordedSettings) ??
                 (modeled ? measuredProjectBillable(role, true, setting, ctx.recordedSettings) : undefined));
             if (record.billable === undefined) return;
-            if (modeled && body.clientId !== undefined) record.clientId = body.clientId ?? "";
-            if (modeled && typeof body.color === "string") record.color = body.color;
-            if (modeled && typeof body.note === "string") record.note = body.note;
+            const writes = modeled || current;
+            if (writes && body.clientId !== undefined) record.clientId = body.clientId ?? "";
+            if (writes && typeof body.color === "string") record.color = body.color;
+            if (writes && body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
         } else if (table === "clients" && !current) {
             const currency = ctx.workspace.currencies?.find(row => row.isDefault);
@@ -424,7 +430,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         const end = stamp(body.end);
         const zone = timer.timeInterval.timeZone;
         // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked,
+        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked ?? false,
             timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
         return () => {
             view.write("entries", timer.id, updated);
@@ -449,7 +455,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
-        isLocked: end !== null && entity.locked,
+        isLocked: end !== null && (entity.locked ?? false),
         // An entry's field values name the field and its value; the request's sourceType is not echoed.
         customFieldValues: body.customFields?.map(item => ({ customFieldId: item?.customFieldId, value: item?.value })) ??
             (entity.requiredCustomField === undefined ? [] :
@@ -514,9 +520,16 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
-    if (table === "invoices" || table === "invoicePayments") return draftInvoice(input, ctx);
+    if (table === "invoices" || table === "invoicePayments" || action === "invoiceItems.import") return draftInvoice(input, ctx);
     if (table === "expenses") return expense(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
+    if (action === "webhooks.listForAddon") {
+        // Measured live: an add-on with no registrations, or an unknown add-on ID, lists none and counts none.
+        // Webhooks created through the API belong to no add-on. An installed test add-on's own list is unmeasured.
+        if (ctx.addonInstalled || !/^[0-9a-f]{24}$/.test(params.addonId ?? "")) return;
+        const rows = state.webhooks.filter(hook => hook.addonId === params.addonId);
+        return { workspaceWebhookCount: rows.length, webhooks: rows };
+    }
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {

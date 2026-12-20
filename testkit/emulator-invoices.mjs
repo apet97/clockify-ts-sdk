@@ -116,6 +116,21 @@ export function draftInvoice({ table, verb, params, body, page }, { state, works
     };
     if (!current) return;
     if (verb === "get") return current;
+    // The export is the invoice as a PDF document. Its bytes are not recorded; this stands in for them.
+    if (verb === "export") return new Blob(["%PDF-1.4\n% Clockify testkit invoice " + current.id + "\n%%EOF\n"],
+        { type: "application/pdf" });
+    if (table === "invoiceItems" && verb === "import") {
+        // Importing time from a range and projects that hold no entries (and no expenses) leaves the draft as it
+        // was, as recorded. Imports that would add items are not modeled.
+        const from = Date.parse(body?.from), to = Date.parse(body?.to);
+        const filter = body?.projectFilter;
+        if (!(from <= to) || filter?.contains !== "CONTAINS" || !Array.isArray(filter.ids) || body.importExpenses !== false) return;
+        const covered = state.entries.some(entry => {
+            const at = Date.parse(entry.timeInterval?.start);
+            return filter.ids.includes(entry.projectId) && at >= from && at <= to;
+        });
+        return covered ? undefined : current;
+    }
     if (verb === "updateStatus") return null;
     const index = rows.indexOf(current);
     if (verb === "update") return () => {

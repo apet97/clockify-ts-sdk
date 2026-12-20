@@ -271,3 +271,127 @@ test("an administrator's rate writes update the workspace or one member and repl
     assert.deepEqual(updated.costRate, { amount: 500, currency: workspace.hourlyRate.currency });
     assert.equal((await call(e, "/users/" + "f".repeat(24) + "/cost-rate", "PUT", { amount: 500 })).status, 501);
 });
+
+test("an add-on webhook list for an add-on with no registrations is empty and counts none", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const listed = await call(e, "/addons/" + "0".repeat(24) + "/webhooks");
+    assert.equal(listed.status, 200);
+    assert.deepEqual(await listed.json(), { workspaceWebhookCount: 0, webhooks: [] });
+    assert.notEqual((await call(e, "/addons/not-an-id/webhooks")).status, 200);
+});
+
+test("model decisions save a complete manual entry and refuse one missing a forced field", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const manual = { start: "2026-11-17T10:00:00Z", end: "2026-11-17T10:01:00Z", description: "Manual" };
+    assert.equal((await call(e, "/time-entries", "POST", manual)).status, 201);
+    e.configure({ settings: { ...e.settings, forceProjects: true } });
+    assert.equal((await call(e, "/time-entries", "POST", manual)).status, 400);
+});
+
+test("with only admins seeing all entries, a member's report omits other users' entries", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const created = await call(e, "/time-entries", "POST",
+        { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z", description: "Owner work" });
+    assert.equal(created.status, 201);
+    const member = e.state.users.find(user => user.id !== e.userId && !(user.roles ?? []).length);
+    const body = { amountShown: "HIDE_AMOUNT", dateRangeStart: "2026-11-08T00:00:00Z", dateRangeEnd: "2026-11-14T23:59:59.999Z",
+        exportType: "JSON", timeZone: "UTC", summaryFilter: { groups: ["PROJECT"] },
+        users: { ids: [e.userId], contains: "CONTAINS", status: "ALL" } };
+    const read = async settings => {
+        const actor = e.asUser(member.id, { settings });
+        const reply = await actor.fetch("/workspaces/" + e.workspaceId + "/reports/summary", { method: "POST", body: JSON.stringify(body) });
+        return reply.status === 200 ? (await reply.json()).totals.length : reply.status;
+    };
+    assert.equal(await read({ ...e.settings, onlyAdminsSeeAllTimeEntries: false }), 1);
+    assert.equal(await read({ ...e.settings, onlyAdminsSeeAllTimeEntries: true }), 0);
+});
+
+test("recorded decisions answer project and entry updates that change fields", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const project = await (await call(e, "/projects", "POST", { name: "Changing", isPublic: true })).json();
+    const client = e.state.clients.find(row => row.archived === false);
+    const body = { name: project.name, isPublic: true, archived: false, billable: false, clientId: client.id,
+        color: "#FF0000", note: "Changed" };
+    const updated = await call(e, "/projects/" + project.id, "PUT", body);
+    assert.equal(updated.status, 200);
+    const shown = await updated.json();
+    assert.deepEqual([shown.billable, shown.clientId, shown.color, shown.note], [false, client.id, "#FF0000", "Changed"]);
+    assert.equal((await call(e, "/projects/" + project.id, "PUT", { ...body, color: "red" })).status, 501);
+    const field = await (await call(e, "/custom-fields", "POST",
+        { name: "Ticket", type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", required: false })).json();
+    const entry = await (await call(e, "/time-entries", "POST",
+        { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z", description: "Work" })).json();
+    const edit = await call(e, "/time-entries/" + entry.id, "PUT", { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z",
+        description: "Work", billable: true, customFields: [{ customFieldId: field.id, value: "T-1" }] });
+    assert.equal(edit.status, 200);
+    const saved = await edit.json();
+    assert.equal(saved.billable, true);
+    assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value: "T-1" }]);
+});
+
+test("entries on a private project read back for their owner and refuse non-members", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const ws = "/workspaces/" + e.workspaceId;
+    const send = (actor, path, method = "GET", body) =>
+        actor.fetch(ws + path, { method, ...(body && { body: JSON.stringify(body) }) });
+    const project = await (await call(e, "/projects", "POST", { name: "Private work", isPublic: false })).json();
+    const member = e.state.users.find(user => user.id !== e.userId && !(user.roles ?? []).length);
+    const outsider = { ...structuredClone(member), id: "0000000000000000000000b3", email: "outsider@example.test", name: "Outsider" };
+    e.state.users.push(outsider);
+    e.state.projects.find(row => row.id === project.id).memberships
+        .push({ userId: member.id, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null });
+    const entry = (start) => ({ start, end: start.replace(":00:00Z", ":01:00Z"), description: "Private", projectId: project.id });
+    const actor = e.asUser(member.id, { settings: e.settings });
+    const created = await send(actor, "/time-entries", "POST", entry("2026-11-12T11:00:00Z"));
+    assert.equal(created.status, 201);
+    const own = await created.json();
+    assert.equal((await send(actor, "/time-entries/" + own.id)).status, 200);
+    assert.equal((await send(e, "/time-entries/" + own.id)).status, 200);
+    const refused = await send(e.asUser(outsider.id, { settings: e.settings }), "/time-entries", "POST", entry("2026-11-12T12:00:00Z"));
+    assert.equal(refused.status, 400);
+});
+
+test("model decisions create a project with rates and group a summary by date", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const created = await call(e, "/projects", "POST", { name: "Rated", isPublic: true, billable: true,
+        hourlyRate: { amount: 7200, since: "2026-01-01T00:00:00Z" }, costRate: { amount: 4800 } });
+    assert.equal(created.status, 201);
+    const project = await created.json();
+    assert.deepEqual([project.hourlyRate, project.costRate], [{ amount: 7200, currency: "USD" }, { amount: 4800, currency: "USD" }]);
+    assert.equal((await call(e, "/projects", "POST", { name: "Bad rate", hourlyRate: { amount: -1 } })).status, 501);
+    for (const start of ["2026-12-01T10:00:00Z", "2026-12-03T10:00:00Z", "2026-12-03T12:00:00Z"]) {
+        const entry = await call(e, "/time-entries", "POST",
+            { start, end: start.replace(":00:00Z", ":30:00Z"), billable: true, description: "Rated work", projectId: project.id });
+        assert.equal(entry.status, 201);
+    }
+    const summary = await call(e, "/reports/summary", "POST", { amountShown: "EARNED", timeZone: "UTC",
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z",
+        projects: { ids: [project.id], contains: "CONTAINS" }, users: { ids: [e.userId], contains: "CONTAINS" },
+        summaryFilter: { groups: ["DATE"] } });
+    assert.equal(summary.status, 200);
+    const { groupOne } = await summary.json();
+    assert.deepEqual(groupOne.map(group => [group._id, group.duration, group.amount]), [["2026-12-03", 3600, 7200], ["2026-12-01", 1800, 3600]]);
+});
+
+test("with Kiosk on, a caller stops its own timer whatever fields the workspace forces", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model",
+        settings: { kioskEnabled: true, forceProjects: true, forceTasks: true, forceTags: true, forceDescription: true } });
+    e.state.entries.push({ id: "e900000000000000000000aa", userId: e.userId, workspaceId: e.workspaceId, description: "",
+        billable: false, type: "REGULAR", projectId: null, taskId: null, tagIds: [], customFieldValues: [],
+        timeInterval: { start: "2026-12-14T09:00:00Z", end: null, duration: null, timeZone: "UTC" } });
+    const stop = await call(e, "/user/" + e.userId + "/time-entries", "PATCH", { end: "2026-12-14T09:01:00.000Z" });
+    assert.equal(stop.status, 200);
+    const stopped = await stop.json();
+    assert.equal(stopped.isLocked, false);
+    assert.equal(stopped.timeInterval.duration, "PT1M");
+});
+
+test("a member creates nothing the workspace reserves for admins", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const member = e.state.users.find(user => user.id !== e.userId && !(user.roles ?? []).length);
+    const settings = { ...e.settings, onlyAdminsCreateProject: true, onlyAdminsCreateTag: true, onlyAdminsCreateTask: true };
+    const actor = e.asUser(member.id, { settings });
+    const send = (path, body) => actor.fetch("/workspaces/" + e.workspaceId + path, { method: "POST", body: JSON.stringify(body) });
+    for (const path of ["/projects", "/clients", "/tags"]) assert.equal((await send(path, { name: "Reserved" })).status, 403);
+    assert.equal((await send("/projects/" + e.state.projects[0].id + "/tasks", { name: "Reserved" })).status, 403);
+});

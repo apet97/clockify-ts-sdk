@@ -160,7 +160,10 @@ function generalRequest(verb, body, { workspace, userId, role, state, environmen
     }
     const from = wallClockInstant(dateRangeStart, timeZone), to = wallClockInstant(dateRangeEnd, timeZone);
     if (!(from <= to)) return "dateRangeStart must not follow dateRangeEnd.";
-    const round = rounding === true ? reportRounder(settings.round) : undefined;
+    // A workspace that states no round rule uses Clockify's default, nearest 15 minutes (read live from the
+    // developer workspace, whose recordings omit the rule).
+    const rule = settings.round ?? (modeled ? { round: "Round to nearest", minutes: "15" } : undefined);
+    const round = rounding === true ? reportRounder(rule) : undefined;
     if (typeof rounding !== "boolean" || (rounding && (!round || settings.timeRoundingInReports !== false))) {
         return "rounding is recorded only with timeRoundingInReports false and the round rules nearest 10, nearest 15, up 15 and down 15 minutes.";
     }
@@ -183,7 +186,27 @@ function generalRequest(verb, body, { workspace, userId, role, state, environmen
     return { from, to, round, measure, currency: codes, description: body.description, visible };
 }
 
-function reportRows(body, { from, to, round, measure, currency, description }, { view, state, workspace, workspaceId, environment }) {
+// With only admins seeing all entries, a member sees its own entries and, when everyone may see public projects'
+// entries, entries on public projects. A project manager also sees what its entry permission grants (all entries,
+// or public projects' entries, as its scope states) and entries on projects it manages. A team manager sees them
+// all, as recorded.
+function seesEntry(entry, project, { role, userId, state, workspace, scope }) {
+    const settings = workspace.workspaceSettings ?? {};
+    if (settings.onlyAdminsSeeAllTimeEntries !== true || administers(role) || holdsRole(role, "team_manager") ||
+        entry.userId === userId) return true;
+    const manager = holdsRole(role, "project_manager");
+    // A project manager's entry permission is a per-user grant the caller supplies in its scope. Without it the
+    // previous answer stands: every entry.
+    if (manager && [undefined, "all"].includes(scope?.managerEntryVisibility)) return true;
+    if ((settings.onlyAdminsSeePublicProjectsEntries === false || (manager && scope?.managerEntryVisibility === "public")) &&
+        project?.public === true) return true;
+    if (!holdsRole(role, "project_manager") || !project) return false;
+    const binding = state.users.find(user => user.id === userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
+    return Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
+}
+
+function reportRows(body, { from, to, round, measure, currency, description }, ctx) {
+    const { view, state, workspace, workspaceId, environment } = ctx;
     const modeled = environment?.decisions === "model";
     const [users, projects, clients] = filters.map((name) => body[name]?.ids);
     const known = new Map(view.read("projects").map((project) => [project.id, project]));
@@ -194,7 +217,8 @@ function reportRows(body, { from, to, round, measure, currency, description }, {
         if (description && !(typeof entry.description === "string" &&
             entry.description.toLowerCase().includes(description.toLowerCase()))) continue;
         if (entry.workspaceId !== workspaceId || (users && !users.includes(entry.userId)) ||
-            (projects && !projects.includes(entry.projectId)) || (clients && !clients.includes(project?.clientId))) continue;
+            (projects && !projects.includes(entry.projectId)) || (clients && !clients.includes(project?.clientId)) ||
+            (modeled && !seesEntry(entry, project, ctx))) continue;
         const start = Date.parse(entry.timeInterval?.start);
         const end = entry.timeInterval?.end == null ? null : Date.parse(entry.timeInterval.end);
         if (start > to || (end !== null && end <= from)) continue;
@@ -268,7 +292,7 @@ function summaryReport(body, ctx) {
     if (typeof request === "string") return request;
     const filter = body.summaryFilter ?? {}, { groups } = filter;
     const modeled = ctx.environment?.decisions === "model";
-    const known = modeled ? [...summaryGroups, ["PROJECT", "TASK"]] : summaryGroups;
+    const known = modeled ? [...summaryGroups, ["PROJECT", "TASK"], ["DATE"]] : summaryGroups;
     if (Object.keys(filter).length !== 1 || !known.some((item) => isDeepStrictEqual(groups, item))) {
         return "summaryFilter needs only groups, either PROJECT or PROJECT and USER, outside the one-minute control.";
     }
@@ -279,6 +303,15 @@ function summaryReport(body, ctx) {
     if (!totals) return measure === "HIDE_AMOUNT" || modeled ? { totals: [], groupOne: [] } : "Only HIDE_AMOUNT records an empty report.";
     if (!modeled && rows.some((row) => row.detail.projectId === null)) {
         return "No computed recording shows the summary group of entries without a project.";
+    }
+    // A date group is one level per day of the report's range, latest first, carrying no currency.
+    if (groups[0] === "DATE") {
+        const first = Date.parse(String(body.dateRangeStart).slice(0, 10) + "T00:00:00Z");
+        const byDay = Map.groupBy(rows, (row) =>
+            new Date(first + Math.max(0, Math.floor((row.start - request.from) / day)) * day).toISOString().slice(0, 10));
+        const groupOne = [...byDay].sort(([a], [b]) => b.localeCompare(a)).map(([date, items]) =>
+            ({ ...reportGroup(items, measure, currency), _id: date, name: date }));
+        return { totals: [{ _id: "", ...totals }], groupOne };
     }
     const projects = byName(rows, "projectId", ctx.view.read("projects"));
     const groupOne = projects?.map(({ id, name, items }) => {

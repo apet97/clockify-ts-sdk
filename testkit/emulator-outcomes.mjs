@@ -37,9 +37,66 @@ export function modelDecision(action, { role, plan, facts = {} }) {
 
 const has = value => value !== undefined && value !== null && value !== "";
 
+/**
+ * Entry requests on private projects that recorded decisions hand to the model: the caller's own entries (and,
+ * for an administrator, anyone's) read back as recorded for every other project state, and a new entry of the
+ * caller's own on a private project, which the recordings admit for project members (201) and refuse for others
+ * (400).
+ */
+export function privateEntryFallback({ action, params }, { body }, { state, userId, role }) {
+    const privateProject = id => find(state.projects, id)?.public === false;
+    if (["timeEntries.get", "timeEntries.getMultipleTimeEntries"].includes(action)) {
+        const ids = action === "timeEntries.get" ? [params.timeEntryId] : body?.timeEntryIds;
+        const entries = Array.isArray(ids) ? ids.map(id => find(state.entries, id)) : [];
+        return entries.length > 0 && entries.every(Boolean) && entries.some(entry => privateProject(entry.projectId)) &&
+            entries.every(entry => entry.userId === userId || administers(role));
+    }
+    if (action === "timeEntries.create" || (action === "timeEntries.createForUser" && params.userId === userId)) {
+        return Boolean(body && typeof body === "object" && privateProject(body.projectId));
+    }
+    return false;
+}
+
 /** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
 export function settledDecision(route, request, local, settings) {
-    return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local);
+    return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
+        invoiceDecision(route, local, settings) ?? kioskStopDecision(route, request, local, settings) ??
+        memberCreationDecision(route, local, settings);
+}
+
+const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",
+    "tasks.create": "onlyAdminsCreateTask", "tags.create": "onlyAdminsCreateTag" };
+
+/** A plain member creates no project, client, task or tag the workspace reserves for admins: 403, as recorded. */
+function memberCreationDecision({ action }, { role }, settings) {
+    const setting = creationSettings[action];
+    if (role === "member" && setting && settings[setting] === true) return { status: 403, code: 501 };
+}
+
+/**
+ * With Kiosk on, a caller stops its own running timer whatever fields the workspace forces, as every recorded
+ * stop in a Kiosk workspace shows: the end must be a whole-second instant after the start, with no lock set.
+ */
+function kioskStopDecision({ action, params }, { body }, { state, userId }, settings) {
+    if (action !== "timeEntries.updateForUser" || params.userId !== userId || settings.kioskEnabled !== true ||
+        settings.lockTimeEntries != null || settings.automaticLock != null) return;
+    if (!body || typeof body !== "object" || Object.keys(body).join() !== "end" || typeof body.end !== "string") return;
+    const running = state.entries.filter(entry => entry.userId === userId && entry.timeInterval?.end == null);
+    const end = Date.parse(body.end);
+    if (running.length !== 1 || !Number.isFinite(end) || end % 1000 ||
+        end <= Date.parse(running[0].timeInterval.start)) return;
+    return { status: 200 };
+}
+
+/**
+ * With invoicing off, every invoice, item, payment and invoice-settings request by an administrator is refused,
+ * as recorded. With it on, an administrator exports an invoice or imports into it.
+ */
+function invoiceDecision({ action, params }, { state, role }, settings) {
+    if (!/^(invoices|invoiceItems|invoicePayments|invoiceSettings)\./.test(action) || !administers(role)) return;
+    if (settings.invoicingEnabled === false) return { status: 403, code: 501 };
+    if (!["invoices.export", "invoiceItems.import"].includes(action)) return;
+    return find(state.invoices ?? [], params.invoiceId) ? { status: 200, code: null } : undefined;
 }
 
 /** An administrator's holiday that names no user, no group and not everyone is refused, as recorded. */
@@ -54,23 +111,36 @@ function holidayDecision({ action }, { body }, { role }) {
  * A new entry the caller records for themselves, with a usable project, task and tags. The model's outcome claims
  * carry no workspace settings, so its required-project, task, tag and description claims from different settings
  * overlap. Recorded writes settle them: a timer start never needs those fields, and a manual entry is refused
- * with 400 when a forced one is missing. Anything else is left to the model.
+ * with 400 when a forced one is missing, and saved when none is and nothing else could refuse it. Anything else
+ * is left to the model.
  */
-function entryDecision({ action, params }, { body }, { state, userId }, settings) {
+function entryDecision({ action, params }, { body }, { state, userId, role }, settings) {
     if (!["timeEntries.create", "timeEntries.createForUser"].includes(action) || !body || typeof body !== "object") return;
     if (action === "timeEntries.createForUser" && params.userId !== userId) return;
     if (body.type !== undefined && body.type !== "REGULAR") return;
     const project = has(body.projectId) ? find(state.projects, body.projectId) : undefined;
-    if (has(body.projectId) && (!project || project.archived !== false ||
-        (!project.public && !project.memberships?.some(row => row.userId === userId)))) return;
+    // A private project refuses a new entry from a non-administrator who is not its member, as recorded for
+    // members and both manager roles.
+    if (project && project.public === false && project.archived === false && !administers(role) &&
+        !project.memberships?.some(row => row.userId === userId)) return { status: 400, code: 501 };
+    if (has(body.projectId) && (!project || project.archived !== false)) return;
     if (has(body.taskId) && (!project || find(state.tasks, body.taskId)?.projectId !== project.id ||
         find(state.tasks, body.taskId)?.status !== "ACTIVE")) return;
     const tags = body.tagIds ?? [];
     if (!Array.isArray(tags) || tags.some(id => find(state.tags, id)?.archived !== false)) return;
+    // Timer-only tracking refuses manual and backdated entries; leave that mode to the model.
+    if (![undefined, "DEFAULT"].includes(settings.timeTrackingMode)) return;
     if (!has(body.end)) return has(body.start) ? { status: 201, code: null } : undefined;
     const missing = (settings.forceProjects === true && !project) || (settings.forceTasks === true && !has(body.taskId)) ||
         (settings.forceTags === true && !tags.length) || (settings.forceDescription === true && !has(body.description?.trim?.()));
-    return missing ? { status: 400, code: 501 } : undefined;
+    if (missing) return { status: 400, code: 501 };
+    // A complete manual entry is saved unless a lock, an approved period or a required entry field could refuse it.
+    const start = Date.parse(body.start), end = Date.parse(body.end);
+    if (!(start < end) || settings.lockTimeEntries != null || settings.automaticLock != null) return;
+    if ((state.customFields ?? []).some(field => field.entityType === "TIMEENTRY" && field.status === "VISIBLE" && field.required)) return;
+    if ((state.approvals ?? []).some(row => row.owner?.userId === userId && row.status?.state === "APPROVED" &&
+        Date.parse(row.dateRange?.start) <= end && Date.parse(row.dateRange?.end) >= start)) return;
+    return { status: 201, code: null };
 }
 
 // Visibility, archive state and, for a private project, whether the caller is a member.
@@ -78,6 +148,16 @@ function projectFacts(facts, project, userId) {
     facts.visibility = project.public ? "public" : "private";
     facts.archived = project.archived === true;
     if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
+}
+
+// Whether the caller manages the project: administrators always, a project manager only for the projects
+// its role binding names (a binding that names none manages none), anyone else never.
+function managedFact(facts, project, role, state, userId) {
+    if (administers(role)) facts.managed = true;
+    else if (holdsRole(role, "project_manager")) {
+        const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
+        facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
+    } else facts.managed = false;
 }
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
@@ -142,11 +222,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         const project = find(state.projects, body?.projectId ?? assignment?.projectId);
         if (project) {
             projectFacts(facts, project, userId);
-            if (administers(role)) facts.managed = true;
-            else if (holdsRole(role, "project_manager")) {
-                const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
-                facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
-            } else facts.managed = false;
+            managedFact(facts, project, role, state, userId);
         }
         if (assignment) {
             facts.published = assignment.published === true;
@@ -166,7 +242,14 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
     } else if (["projects", "tasks"].includes(entity) || action === "customFields.listForProject") {
         const project = find(state.projects, params.projectId);
-        if (project) projectFacts(facts, project, userId);
+        if (project) {
+            projectFacts(facts, project, userId);
+            managedFact(facts, project, role, state, userId);
+        }
+        // As for projects: teamManagerCreation is recorded only where only admins create tasks.
+        if (action === "tasks.create" && workspace?.workspaceSettings?.onlyAdminsCreateTask === false) {
+            facts.teamManagerCreation = null;
+        }
     } else if (entity === "expenses") {
         const expense = find(state.expenses, params.expenseId);
         const subject = self(expense?.userId ?? body?.userId ?? query?.["user-id"]);

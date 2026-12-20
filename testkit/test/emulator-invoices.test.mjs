@@ -173,3 +173,25 @@ test("quota checks precede draft writes and abstentions leave the budget untouch
     await send(local, 200, "DELETE", path);
     assert.deepEqual(local.state.invoices, []);
 });
+
+test("model decisions export a draft as a PDF and import an empty range without changing it", async () => {
+    const local = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const base = url(local), input = form(local);
+    const created = await send(local, 201, "POST", base, input);
+    const path = base + "/" + created.id;
+    const exported = await local.fetch(path + "/export?userLocale=en-US");
+    assert.equal(exported.status, 200);
+    assert.equal(exported.headers.get("Content-Type"), "application/pdf");
+    assert.match(await exported.text(), /^%PDF-/);
+    const range = { from: "2099-11-03T00:00:00Z", to: "2099-11-04T00:00:00Z", importExpenses: false,
+        projectFilter: { contains: "CONTAINS", ids: [local.state.projects[0].id], status: "ACTIVE" },
+        roundTimeEntryDuration: false, timeEntryGroupType: "GROUPED", timeEntryPrimaryGroupBy: "PROJECT",
+        timeEntrySecondaryGroupBy: "TASK" };
+    const imported = await local.fetch(path + "/items/import", { method: "POST", body: JSON.stringify(range) });
+    assert.equal(imported.status, 200);
+    const draft = await imported.json();
+    assert.deepEqual(draft.items, []);
+    assert.equal(draft.containsImportedTimes, false);
+    local.configure({ settings: { ...local.settings, invoicingEnabled: false } });
+    assert.equal((await local.fetch(path + "/export?userLocale=en-US")).status, 403);
+});
