@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { behavior } from "../behavior.js";
-import type { OperationName } from "../operations-data.js";
+import type { OperationName } from "../operations.js";
 import { expenseCategoryUpdate, holidayUpdate, invoiceUpdate, timeOffPolicyUpdate, webhookUpdate } from "../updates.js";
 
 type Json = Record<string, unknown>;
