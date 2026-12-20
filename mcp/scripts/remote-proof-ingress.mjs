@@ -189,14 +189,22 @@ async function prove() {
     process.stdout.write(`${JSON.stringify({ ok: true, ingress: "bounded-admitted-and-abort-safe" })}\n`);
 }
 
-async function openHeldRequest(port) {
-    const request = nodeRequest({
+function chunkedPost(port, extraHeaders) {
+    return nodeRequest({
         host: "127.0.0.1",
         port,
         path: "/mcp",
         method: "POST",
-        headers: { "content-type": "application/json", "transfer-encoding": "chunked" },
+        headers: {
+            "content-type": "application/json",
+            "transfer-encoding": "chunked",
+            ...extraHeaders,
+        },
     });
+}
+
+async function openHeldRequest(port) {
+    const request = chunkedPost(port);
     const closed = new Promise((resolve) => {
         request.once("error", resolve);
         request.once("close", resolve);
@@ -215,17 +223,7 @@ async function openHeldRequest(port) {
 
 async function abortPartialRequest(port) {
     await new Promise((resolve, reject) => {
-        const request = nodeRequest({
-            host: "127.0.0.1",
-            port,
-            path: "/mcp",
-            method: "POST",
-            headers: {
-                "content-type": "application/json",
-                "transfer-encoding": "chunked",
-                "x-request-id": "abort-proof",
-            },
-        });
+        const request = chunkedPost(port, { "x-request-id": "abort-proof" });
         request.once("error", (error) => {
             if (error.code === "ECONNRESET") resolve();
             else reject(error);
@@ -244,13 +242,7 @@ async function abortPartialRequest(port) {
 
 async function sendOversizedRequest(port) {
     return await new Promise((resolve, reject) => {
-        const request = nodeRequest({
-            host: "127.0.0.1",
-            port,
-            path: "/mcp",
-            method: "POST",
-            headers: { "content-type": "application/json", "transfer-encoding": "chunked" },
-        });
+        const request = chunkedPost(port);
         request.once("error", reject);
         request.once("response", (response) => {
             let ended = false;

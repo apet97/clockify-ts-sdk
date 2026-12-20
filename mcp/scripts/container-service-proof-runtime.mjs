@@ -407,7 +407,7 @@ async function waitForExit(run, container, timeoutMs) {
     );
 }
 
-async function containerRunning(run, container) {
+export async function containerRunning(run, container) {
     const result = await run("docker", ["inspect", "--format", "{{.State.Running}}", container], {
         allowFailure: true,
         timeoutMs: 5_000,

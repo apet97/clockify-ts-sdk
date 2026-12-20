@@ -1,5 +1,6 @@
 import { build as esbuild } from "esbuild";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { modernToolRequest } from "./remote-proof-auth.mjs";
@@ -279,7 +280,7 @@ export async function waitForPostgres(run, container, user, database) {
             );
             if (ready !== undefined) return;
         }
-        await new Promise((resolveDelay) => setTimeout(resolveDelay, POSTGRES_READY_POLL_MS));
+        await delay(POSTGRES_READY_POLL_MS);
     }
     throw new Error("PostgreSQL did not become ready");
 }

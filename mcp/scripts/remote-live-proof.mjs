@@ -397,8 +397,15 @@ export async function main(env = process.env) {
     } finally {
         runner.beginCleanup();
         phase = "cleanup";
-        if (directClient && currentUserId && credentials && prefix) {
+        const attempt = async (operation) => {
             try {
+                await operation();
+            } catch (error) {
+                cleanupFailure ??= error;
+            }
+        };
+        if (directClient && currentUserId && credentials && prefix) {
+            await attempt(async () => {
                 const cleanup = await cleanupLivePrefixes({
                     client: directClient,
                     workspaceId: credentials.workspaceId,
@@ -411,26 +418,20 @@ export async function main(env = process.env) {
                 if (cleanup.ok !== true || cleanup.leftovers !== 0) {
                     throw new Error("direct live cleanup left prefixed records");
                 }
-            } catch (error) {
-                cleanupFailure ??= error;
-            }
+            });
         }
-        try {
+        await attempt(async () => {
             if (service) {
                 await withDeadline(service.close(), 10_000, "remote MCP handler did not close");
             }
-        } catch (error) {
-            cleanupFailure ??= error;
-        }
-        try {
+        });
+        await attempt(async () => {
             if (oauth) {
                 await withDeadline(oauth.close(), 10_000, "OAuth fixture did not close");
             }
-        } catch (error) {
-            cleanupFailure ??= error;
-        }
+        });
         if (principalProvisioned && adminEnvironment && subject && credentials) {
-            try {
+            await attempt(async () => {
                 await runAdmin(
                     runner,
                     adminEnvironment,
@@ -438,30 +439,24 @@ export async function main(env = process.env) {
                     credentials,
                 );
                 principalProvisioned = false;
-            } catch (error) {
-                cleanupFailure ??= error;
-            }
+            });
         }
         if (database) {
-            try {
+            await attempt(async () => {
                 if (principalProvisioned) {
                     await database.query("DELETE FROM mcp_principals WHERE issuer = $1", [ISSUER]);
                 }
                 await assertNoTenantRows(database);
-            } catch (error) {
-                cleanupFailure ??= error;
-            }
+            });
         }
         if (pool) {
-            try {
+            await attempt(async () => {
                 await withDeadline(pool.end(), 10_000, "PostgreSQL pool did not close");
                 pool = undefined;
-            } catch (error) {
-                cleanupFailure ??= error;
-            }
+            });
         }
         if (containerAttempted) {
-            try {
+            await attempt(async () => {
                 await runner.run("docker", ["rm", "--force", "--volumes", containerName], true);
                 const containers = await runner.run("docker", [
                     "ps",
@@ -473,12 +468,10 @@ export async function main(env = process.env) {
                 ]);
                 if (containers.trim()) throw new Error("proof PostgreSQL container remains");
                 containerAttempted = false;
-            } catch (error) {
-                cleanupFailure ??= error;
-            }
+            });
         }
         if (volumeAttempted) {
-            try {
+            await attempt(async () => {
                 await runner.run("docker", ["volume", "rm", "--force", volumeName], true);
                 const volumes = await runner.run("docker", [
                     "volume",
@@ -490,16 +483,10 @@ export async function main(env = process.env) {
                 ]);
                 if (volumes.trim()) throw new Error("proof PostgreSQL volume remains");
                 volumeAttempted = false;
-            } catch (error) {
-                cleanupFailure ??= error;
-            }
+            });
         }
         if (directory) {
-            try {
-                await rm(directory, { recursive: true, force: true });
-            } catch (error) {
-                cleanupFailure ??= error;
-            }
+            await attempt(() => rm(directory, { recursive: true, force: true }));
         }
         if (lock && !releaseLiveLock(lock)) {
             cleanupFailure ??= new Error("live lock was not released");
@@ -549,10 +536,6 @@ export async function main(env = process.env) {
     return 0;
 }
 
-function isDirectInvocation() {
-    return process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-}
-
-if (isDirectInvocation()) {
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     process.exitCode = await main();
 }

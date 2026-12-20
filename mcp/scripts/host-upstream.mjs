@@ -15,7 +15,7 @@ for (const route of Object.keys(spec.paths).sort((a, b) => a.length - b.length))
     const key = route.match(/\{(\w+)\}$/)?.[1];
     if (key && !canonical.has(key)) canonical.set(key, route);
 }
-export function seedId(key) {
+function seedId(key) {
     const path = canonical.get(key) ?? key;
     return createHash("sha256").update("synthetic:" + path).digest("hex").slice(0, 24);
 }
@@ -25,7 +25,7 @@ function resolve(ref) {
 function preferred(values) {
     return ["PENDING", "ACTIVE", "DAYS"].find((v) => values.includes(v)) ?? values[0];
 }
-export function synthesize(schema, id, field = "", ancestors = []) {
+function synthesize(schema, id, field = "", ancestors = []) {
     if (schema.$ref) {
         if (ancestors.includes(schema.$ref)) return null;
         return synthesize(resolve(schema.$ref), id, field, [...ancestors, schema.$ref]);

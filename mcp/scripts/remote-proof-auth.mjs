@@ -3,7 +3,6 @@ import { writeFile } from "node:fs/promises";
 
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
-import { assertRejects } from "./proof-support.mjs";
 import { startOAuthFixture } from "./remote-proof-oauth-fixture.mjs";
 
 export async function proveAuthenticationAndHttp(options) {
@@ -56,7 +55,7 @@ export async function proveAuthenticationAndHttp(options) {
                 .sign(signing.privateKey);
         const jwt = await tokenFor(options.storage.subject);
         const beforeHybridFailure = fixture.stats.introspectionCalls;
-        await assertRejects(
+        await assert.rejects(
             () => verifier.verifyAccessToken(tamperJwtSignature(jwt)),
             "invalid JWT was accepted",
         );
@@ -69,7 +68,7 @@ export async function proveAuthenticationAndHttp(options) {
             "timeout-proof-token",
             "oversize-proof-token",
         ]) {
-            await assertRejects(
+            await assert.rejects(
                 () => verifier.verifyAccessToken(token),
                 `${token} was accepted`,
             );
@@ -185,31 +184,7 @@ export async function proveAuthenticationAndHttp(options) {
 }
 
 export function modernToolRequest(resource, token, name, args, id = 3) {
-    return new Request(resource, {
-        method: "POST",
-        headers: {
-            host: resource.host,
-            authorization: `Bearer ${token}`,
-            "content-type": "application/json",
-            accept: "application/json, text/event-stream",
-            "mcp-protocol-version": "2026-07-28",
-            "mcp-method": "tools/call",
-            "mcp-name": name,
-        },
-        body: JSON.stringify({
-            jsonrpc: "2.0",
-            id,
-            method: "tools/call",
-            params: {
-                name,
-                arguments: args,
-                _meta: {
-                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-                    "io.modelcontextprotocol/clientCapabilities": {},
-                },
-            },
-        }),
-    });
+    return modernRequest(resource, token, { id, method: "tools/call", name, args });
 }
 
 function clockifyFetch(expectedApiKey, workspaceId) {
@@ -241,7 +216,7 @@ function jsonResponse(status, body) {
     });
 }
 
-function modernRequest(resource, token) {
+function modernRequest(resource, token, { id = 1, method = "server/discover", name, args } = {}) {
     return new Request(resource, {
         method: "POST",
         headers: {
@@ -250,13 +225,15 @@ function modernRequest(resource, token) {
             "content-type": "application/json",
             accept: "application/json, text/event-stream",
             "mcp-protocol-version": "2026-07-28",
-            "mcp-method": "server/discover",
+            "mcp-method": method,
+            ...(name === undefined ? {} : { "mcp-name": name }),
         },
         body: JSON.stringify({
             jsonrpc: "2.0",
-            id: 1,
-            method: "server/discover",
+            id,
+            method,
             params: {
+                ...(name === undefined ? {} : { name, arguments: args }),
                 _meta: {
                     "io.modelcontextprotocol/protocolVersion": "2026-07-28",
                     "io.modelcontextprotocol/clientCapabilities": {},
