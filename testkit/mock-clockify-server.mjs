@@ -1190,9 +1190,10 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
             if (rest.length === 1 && method === "POST") {
                 const body = await readBody(req);
-                // A second create with a taken name and client is refused (spec/evidence/recordings/repeats-projects.json).
-                if (state.projects.some((item) => item.name === body.name && (item.clientId ?? "") === (body.clientId ?? ""))) {
-                    return refuse(400, { message: body.name + " project for client " + (body.clientName ?? "") + " already exists.", code: 501 }, "project.create", "repeat_name");
+                // A second create with a taken name and no client on either is refused (spec/evidence/recordings/repeats-projects.json).
+                // The answer under a client was not recorded and is left unmodelled.
+                if (!body.clientId && state.projects.some((item) => item.name === body.name && !item.clientId)) {
+                    return refuse(400, { message: body.name + " project for client  already exists.", code: 501 }, "project.create", "repeat_name");
                 }
                 return answer("project.create", () => {
                     const { isPublic, ...fields } = body;
