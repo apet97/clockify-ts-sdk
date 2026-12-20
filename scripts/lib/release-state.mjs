@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const RELEASE_STATE_SCHEMA_VERSION = 1;
+const RELEASE_STATE_SCHEMA_VERSION = 1;
 export const RELEASE_STATE_REPOSITORY = "apet97/clockify-ts-sdk";
 
-export const PUBLICATION_MODES = Object.freeze([
+const PUBLICATION_MODES = Object.freeze([
     "proof_only",
     "published_now",
     "published_pending_registry",
@@ -15,10 +15,10 @@ export const PUBLICATION_MODES = Object.freeze([
     "mismatch",
 ]);
 
-export const REGISTRY_SMOKE_STATES = Object.freeze(["not_run", "passed", "failed"]);
-export const ATTESTATION_STATES = Object.freeze(["not_checked", "present", "absent"]);
-export const GITHUB_RELEASE_STATES = Object.freeze(["not_checked", "present", "absent"]);
-export const FINAL_STATUSES = Object.freeze([
+const REGISTRY_SMOKE_STATES = Object.freeze(["not_run", "passed", "failed"]);
+const ATTESTATION_STATES = Object.freeze(["not_checked", "present", "absent"]);
+const GITHUB_RELEASE_STATES = Object.freeze(["not_checked", "present", "absent"]);
+const FINAL_STATUSES = Object.freeze([
     "proof_only",
     "built",
     "published_pending_registry",
@@ -73,6 +73,20 @@ export class ReleaseStateError extends Error {
     }
 }
 
+/** A receipt that cannot be read, parsed or trusted. Exit code 2 keeps it apart from a refused transition. */
+function receiptError(message, code = "schema_mismatch") {
+    return new ReleaseStateError(message, { code, exitCode: 2 });
+}
+
+/** npm holds the artifact under this version, whether this run uploaded it or found it already there. */
+function isPublished({ publication }) {
+    return publication.mode === "published_now" || publication.mode === "already_present_matching";
+}
+
+function isTagPush({ eventName, refName }) {
+    return eventName === "push" && PACKAGE_TAG.test(refName);
+}
+
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -82,68 +96,47 @@ function clone(value) {
 }
 
 function exactKeys(label, value, expected) {
-    if (!isPlainObject(value)) {
-        throw new ReleaseStateError(`${label} must be an object`, { code: "schema_mismatch", exitCode: 2 });
-    }
+    if (!isPlainObject(value)) throw receiptError(`${label} must be an object`);
     const actual = Object.keys(value).sort();
     const wanted = [...expected].sort();
     if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) {
-        throw new ReleaseStateError(`${label} has unexpected or missing keys`, { code: "schema_mismatch", exitCode: 2 });
+        throw receiptError(`${label} has unexpected or missing keys`);
     }
 }
 
 function stringField(label, value) {
-    if (typeof value !== "string") {
-        throw new ReleaseStateError(`${label} must be a string`, { code: "schema_mismatch", exitCode: 2 });
-    }
+    if (typeof value !== "string") throw receiptError(`${label} must be a string`);
 }
 
 function enumField(label, value, allowed) {
     stringField(label, value);
-    if (!allowed.includes(value)) {
-        throw new ReleaseStateError(`${label} has unsupported value ${JSON.stringify(value)}`, {
-            code: "schema_mismatch",
-            exitCode: 2,
-        });
-    }
+    if (!allowed.includes(value)) throw receiptError(`${label} has unsupported value ${JSON.stringify(value)}`);
 }
 
 function integrityField(label, value) {
     stringField(label, value);
     if (value !== "" && !INTEGRITY.test(value)) {
-        throw new ReleaseStateError(`${label} must be an npm sha512 integrity value or empty`, {
-            code: "schema_mismatch",
-            exitCode: 2,
-        });
+        throw receiptError(`${label} must be an npm sha512 integrity value or empty`);
     }
 }
 
 function timestampField(label, value) {
     stringField(label, value);
     if (value !== "" && Number.isNaN(Date.parse(value))) {
-        throw new ReleaseStateError(`${label} must be an ISO timestamp or empty`, {
-            code: "schema_mismatch",
-            exitCode: 2,
-        });
+        throw receiptError(`${label} must be an ISO timestamp or empty`);
     }
 }
 
-export function validateState(state) {
+function validateState(state) {
     exactKeys("receipt", state, TOP_LEVEL_KEYS);
     if (state.schemaVersion !== RELEASE_STATE_SCHEMA_VERSION) {
-        throw new ReleaseStateError(`unsupported release receipt schema ${state.schemaVersion}`, {
-            code: "schema_mismatch",
-            exitCode: 2,
-        });
+        throw receiptError(`unsupported release receipt schema ${state.schemaVersion}`);
     }
     for (const field of ["repository", "workflow", "runId", "runAttempt", "eventName", "refName", "sourceSha", "packageName", "version"]) {
         stringField(`receipt.${field}`, state[field]);
     }
     if (state.repository !== "" && state.repository !== RELEASE_STATE_REPOSITORY) {
-        throw new ReleaseStateError(`receipt.repository must be ${RELEASE_STATE_REPOSITORY}`, {
-            code: "schema_mismatch",
-            exitCode: 2,
-        });
+        throw receiptError(`receipt.repository must be ${RELEASE_STATE_REPOSITORY}`);
     }
 
     exactKeys("receipt.localArtifact", state.localArtifact, LOCAL_ARTIFACT_KEYS);
@@ -164,84 +157,53 @@ export function validateState(state) {
     timestampField("receipt.timestamps.updatedAt", state.timestamps.updatedAt);
     enumField("receipt.finalStatus", state.finalStatus, FINAL_STATUSES);
 
-    const published = state.publication.mode === "published_now" || state.publication.mode === "already_present_matching";
-    const publishedPendingRegistry = state.publication.mode === "published_pending_registry";
+    const published = isPublished(state);
+    const pending = state.publication.mode === "published_pending_registry";
+    const { mode, remoteIntegrity } = state.publication;
+    const { finalStatus, verification } = state;
+    const verified = verification.registrySmoke === "passed" && verification.attestation === "present";
     if (published) {
-        if (!state.localArtifact.integrity || !state.publication.remoteIntegrity || state.localArtifact.integrity !== state.publication.remoteIntegrity) {
-            throw new ReleaseStateError("published receipt must contain equal local and remote integrity values", {
-                code: "integrity_mismatch",
-                exitCode: 2,
-            });
+        if (!state.localArtifact.integrity || !remoteIntegrity || state.localArtifact.integrity !== remoteIntegrity) {
+            throw receiptError("published receipt must contain equal local and remote integrity values", "integrity_mismatch");
         }
-        if (state.eventName !== "push" || !PACKAGE_TAG.test(state.refName)) {
-            throw new ReleaseStateError("published receipt must identify a pushed package tag", {
-                code: "publish_not_tag_only",
-                exitCode: 2,
-            });
+        if (!isTagPush(state)) {
+            throw receiptError("published receipt must identify a pushed package tag", "publish_not_tag_only");
         }
     }
-    if (publishedPendingRegistry && state.publication.remoteIntegrity !== "") {
-        throw new ReleaseStateError("published_pending_registry receipt cannot contain a remote integrity", {
-            code: "schema_mismatch",
-            exitCode: 2,
-        });
+    if (pending && remoteIntegrity !== "") {
+        throw receiptError("published_pending_registry receipt cannot contain a remote integrity");
     }
-    if (state.finalStatus === "published_pending_registry" && !publishedPendingRegistry) {
-        throw new ReleaseStateError(
-            "published_pending_registry status must use published_pending_registry publication mode",
-            { code: "schema_mismatch", exitCode: 2 },
-        );
+    if (finalStatus === "published_pending_registry" && !pending) {
+        throw receiptError("published_pending_registry status must use published_pending_registry publication mode");
     }
-    if (publishedPendingRegistry && !["published_pending_registry", "failed"].includes(state.finalStatus)) {
-        throw new ReleaseStateError(
+    if (pending && !["published_pending_registry", "failed"].includes(finalStatus)) {
+        throw receiptError(
             "published_pending_registry publication must remain pending or failed until registry integrity is observed",
-            { code: "schema_mismatch", exitCode: 2 },
         );
     }
-    if (state.publication.mode === "proof_only" && state.publication.remoteIntegrity !== "") {
-        throw new ReleaseStateError("proof_only receipt cannot contain a remote integrity", {
-            code: "schema_mismatch",
-            exitCode: 2,
-        });
+    if (mode === "proof_only" && remoteIntegrity !== "") {
+        throw receiptError("proof_only receipt cannot contain a remote integrity");
     }
-    if (state.publication.mode === "mismatch" && state.finalStatus !== "integrity_mismatch") {
-        throw new ReleaseStateError("mismatch publication must be terminal", { code: "schema_mismatch", exitCode: 2 });
+    if (mode === "mismatch" && finalStatus !== "integrity_mismatch") {
+        throw receiptError("mismatch publication must be terminal");
     }
-    if (state.finalStatus === "integrity_mismatch" && state.publication.mode !== "mismatch") {
-        throw new ReleaseStateError("integrity_mismatch status must use mismatch publication mode", { code: "schema_mismatch", exitCode: 2 });
+    if (finalStatus === "integrity_mismatch" && mode !== "mismatch") {
+        throw receiptError("integrity_mismatch status must use mismatch publication mode");
     }
-    if (state.finalStatus === "proof_only" && state.publication.mode !== "proof_only") {
-        throw new ReleaseStateError("proof_only status must use proof_only publication mode", { code: "schema_mismatch", exitCode: 2 });
+    if (finalStatus === "proof_only" && mode !== "proof_only") {
+        throw receiptError("proof_only status must use proof_only publication mode");
     }
-    if (
-        state.finalStatus === "verified" &&
-        (!published || state.verification.registrySmoke !== "passed" || state.verification.attestation !== "present")
-    ) {
-        throw new ReleaseStateError(
-            "verified status requires a matching publication, passed registry smoke, and present attestation",
-            {
-            code: "schema_mismatch",
-            exitCode: 2,
-            },
-        );
+    if (finalStatus === "verified" && !(published && verified)) {
+        throw receiptError("verified status requires a matching publication, passed registry smoke, and present attestation");
     }
-    if (state.verification.registrySmoke === "failed" && state.finalStatus !== "failed") {
-        throw new ReleaseStateError("failed registry smoke must make the receipt failed", { code: "schema_mismatch", exitCode: 2 });
+    if (verification.registrySmoke === "failed" && finalStatus !== "failed") {
+        throw receiptError("failed registry smoke must make the receipt failed");
     }
-    if (state.publication.mode === "failed" && state.finalStatus !== "failed") {
-        throw new ReleaseStateError("failed publication must make the receipt failed", { code: "schema_mismatch", exitCode: 2 });
+    if (mode === "failed" && finalStatus !== "failed") {
+        throw receiptError("failed publication must make the receipt failed");
     }
-    if (
-        state.finalStatus === "published_unverified" &&
-        (!published || (state.verification.registrySmoke === "passed" && state.verification.attestation === "present"))
-    ) {
-        throw new ReleaseStateError(
-            "published_unverified requires a matching publication until registry smoke and attestation both pass",
-            {
-            code: "schema_mismatch",
-            exitCode: 2,
-            },
-        );
+    if (finalStatus === "published_unverified" && (!published || verified)) {
+        throw receiptError("published_unverified requires a matching publication until registry smoke and attestation both pass");
     }
     return state;
 }
@@ -249,7 +211,7 @@ export function validateState(state) {
 function nowIso(clock) {
     const value = typeof clock === "function" ? clock() : new Date().toISOString();
     if (typeof value !== "string" || Number.isNaN(Date.parse(value))) {
-        throw new ReleaseStateError("clock must return an ISO timestamp", { code: "invalid_clock", exitCode: 2 });
+        throw receiptError("clock must return an ISO timestamp", "invalid_clock");
     }
     return value;
 }
@@ -277,7 +239,7 @@ export function createInitialState(metadata = {}, { clock } = {}) {
     return state;
 }
 
-export function assertImmutableMetadata(existing, candidate) {
+function assertImmutableMetadata(existing, candidate) {
     validateState(existing);
     for (const field of IMMUTABLE_FIELDS) {
         if (candidate[field] !== undefined && candidate[field] !== existing[field]) {
@@ -307,7 +269,7 @@ function requireArtifact(state) {
 }
 
 function requireTagPush(state) {
-    if (state.eventName !== "push" || !PACKAGE_TAG.test(state.refName)) {
+    if (!isTagPush(state)) {
         transitionFailure("publication is allowed only for a pushed package tag", "publish_not_tag_only");
     }
 }
@@ -340,7 +302,7 @@ export function transitionState(state, command, payload = {}, { clock } = {}) {
             break;
         }
         case "proof-only": {
-            if (next.publication.mode === "published_now" || next.publication.mode === "already_present_matching") {
+            if (isPublished(next)) {
                 transitionFailure("a published receipt cannot be changed to proof_only");
             }
             next.publication = { mode: "proof_only", remoteIntegrity: "" };
@@ -389,9 +351,8 @@ export function transitionState(state, command, payload = {}, { clock } = {}) {
                 next.finalStatus = "failed";
                 transitionFailure("registry smoke failed", "registry_smoke_failed", next);
             }
-            if (next.publication.mode === "published_now" || next.publication.mode === "already_present_matching") {
-                if (next.verification.attestation === "present") next.finalStatus = "verified";
-                else next.finalStatus = "published_unverified";
+            if (isPublished(next)) {
+                next.finalStatus = next.verification.attestation === "present" ? "verified" : "published_unverified";
             }
             break;
         }
@@ -400,24 +361,16 @@ export function transitionState(state, command, payload = {}, { clock } = {}) {
                 transitionFailure("attestation requires status present or absent", "invalid_verification_state");
             }
             next.verification.attestation = payload.status;
-            if (
-                payload.status === "present" &&
-                (next.publication.mode === "published_now" || next.publication.mode === "already_present_matching") &&
-                next.verification.registrySmoke === "passed"
-            ) {
-                next.finalStatus = "verified";
-            }
-            if (
-                payload.status === "absent" &&
-                (next.publication.mode === "published_now" || next.publication.mode === "already_present_matching") &&
-                next.verification.registrySmoke === "passed"
-            ) {
-                next.finalStatus = "failed";
-                transitionFailure(
-                    "npm provenance attestation is required for a verified tag release",
-                    "attestation_missing",
-                    next,
-                );
+            if (isPublished(next) && next.verification.registrySmoke === "passed") {
+                if (payload.status === "present") next.finalStatus = "verified";
+                else {
+                    next.finalStatus = "failed";
+                    transitionFailure(
+                        "npm provenance attestation is required for a verified tag release",
+                        "attestation_missing",
+                        next,
+                    );
+                }
             }
             break;
         }
@@ -429,10 +382,7 @@ export function transitionState(state, command, payload = {}, { clock } = {}) {
             break;
         }
         case "fail": {
-            const publicationWasRecorded =
-                next.publication.mode === "published_now" ||
-                next.publication.mode === "already_present_matching" ||
-                next.publication.mode === "published_pending_registry";
+            const publicationWasRecorded = isPublished(next) || next.publication.mode === "published_pending_registry";
             if (!publicationWasRecorded) {
                 next.publication = { mode: "failed", remoteIntegrity: next.publication.remoteIntegrity };
             }
@@ -453,19 +403,19 @@ export function readState(filePath) {
         text = fs.readFileSync(filePath, "utf8");
     } catch (error) {
         if (error?.code === "ENOENT") throw error;
-        throw new ReleaseStateError(`could not read release receipt: ${error.message}`, { code: "receipt_read_failed", exitCode: 2 });
+        throw receiptError(`could not read release receipt: ${error.message}`, "receipt_read_failed");
     }
     let state;
     try {
         state = JSON.parse(text);
     } catch (error) {
-        throw new ReleaseStateError(`release receipt is malformed JSON: ${error.message}`, { code: "malformed_receipt", exitCode: 2 });
+        throw receiptError(`release receipt is malformed JSON: ${error.message}`, "malformed_receipt");
     }
     try {
         return validateState(state);
     } catch (error) {
         if (error instanceof ReleaseStateError) throw error;
-        throw new ReleaseStateError(`release receipt is invalid: ${error.message}`, { code: "schema_mismatch", exitCode: 2 });
+        throw receiptError(`release receipt is invalid: ${error.message}`);
     }
 }
 
@@ -567,9 +517,6 @@ export function isTerminalState(state) {
 
 export function publishedHeadline(state) {
     validateState(state);
-    const published =
-        state.publication.mode === "published_now" ||
-        state.publication.mode === "already_present_matching";
-    if (!published) return "published: no";
+    if (!isPublished(state)) return "published: no";
     return `published: yes (integrity ${state.publication.remoteIntegrity})`;
 }
