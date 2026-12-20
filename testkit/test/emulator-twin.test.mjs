@@ -327,6 +327,11 @@ test("recorded decisions answer project and entry updates that change fields", a
     const saved = await edit.json();
     assert.equal(saved.billable, true);
     assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value: "T-1" }]);
+    const ghost = await call(e, "/time-entries/" + entry.id, "PUT", { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z",
+        description: "Work", customFields: [{ customFieldId: "f".repeat(24), value: "T-2" }] });
+    assert.equal(ghost.status, 501);
+    assert.equal((await call(e, "/time-entries", "POST", { start: "2026-11-12T11:00:00Z", end: "2026-11-12T11:01:00Z",
+        customFields: [{ customFieldId: "f".repeat(24), value: "T-3" }] })).status, 501);
 });
 
 test("entries on a private project read back for their owner and refuse non-members", async () => {
