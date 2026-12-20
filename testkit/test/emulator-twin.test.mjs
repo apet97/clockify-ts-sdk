@@ -350,3 +350,25 @@ test("entries on a private project read back for their owner and refuse non-memb
     const refused = await send(e.asUser(outsider.id, { settings: e.settings }), "/time-entries", "POST", entry("2026-11-12T12:00:00Z"));
     assert.equal(refused.status, 400);
 });
+
+test("model decisions create a project with rates and group a summary by date", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const created = await call(e, "/projects", "POST", { name: "Rated", isPublic: true, billable: true,
+        hourlyRate: { amount: 7200, since: "2026-01-01T00:00:00Z" }, costRate: { amount: 4800 } });
+    assert.equal(created.status, 201);
+    const project = await created.json();
+    assert.deepEqual([project.hourlyRate, project.costRate], [{ amount: 7200, currency: "USD" }, { amount: 4800, currency: "USD" }]);
+    assert.equal((await call(e, "/projects", "POST", { name: "Bad rate", hourlyRate: { amount: -1 } })).status, 501);
+    for (const start of ["2026-12-01T10:00:00Z", "2026-12-03T10:00:00Z", "2026-12-03T12:00:00Z"]) {
+        const entry = await call(e, "/time-entries", "POST",
+            { start, end: start.replace(":00:00Z", ":30:00Z"), billable: true, description: "Rated work", projectId: project.id });
+        assert.equal(entry.status, 201);
+    }
+    const summary = await call(e, "/reports/summary", "POST", { amountShown: "EARNED", timeZone: "UTC",
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z",
+        projects: { ids: [project.id], contains: "CONTAINS" }, users: { ids: [e.userId], contains: "CONTAINS" },
+        summaryFilter: { groups: ["DATE"] } });
+    assert.equal(summary.status, 200);
+    const { groupOne } = await summary.json();
+    assert.deepEqual(groupOne.map(group => [group._id, group.duration, group.amount]), [["2026-12-03", 3600, 7200], ["2026-12-01", 1800, 3600]]);
+});

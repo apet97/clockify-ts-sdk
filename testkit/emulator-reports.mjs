@@ -292,7 +292,7 @@ function summaryReport(body, ctx) {
     if (typeof request === "string") return request;
     const filter = body.summaryFilter ?? {}, { groups } = filter;
     const modeled = ctx.environment?.decisions === "model";
-    const known = modeled ? [...summaryGroups, ["PROJECT", "TASK"]] : summaryGroups;
+    const known = modeled ? [...summaryGroups, ["PROJECT", "TASK"], ["DATE"]] : summaryGroups;
     if (Object.keys(filter).length !== 1 || !known.some((item) => isDeepStrictEqual(groups, item))) {
         return "summaryFilter needs only groups, either PROJECT or PROJECT and USER, outside the one-minute control.";
     }
@@ -303,6 +303,15 @@ function summaryReport(body, ctx) {
     if (!totals) return measure === "HIDE_AMOUNT" || modeled ? { totals: [], groupOne: [] } : "Only HIDE_AMOUNT records an empty report.";
     if (!modeled && rows.some((row) => row.detail.projectId === null)) {
         return "No computed recording shows the summary group of entries without a project.";
+    }
+    // A date group is one level per day of the report's range, latest first, carrying no currency.
+    if (groups[0] === "DATE") {
+        const first = Date.parse(String(body.dateRangeStart).slice(0, 10) + "T00:00:00Z");
+        const byDay = Map.groupBy(rows, (row) =>
+            new Date(first + Math.max(0, Math.floor((row.start - request.from) / day)) * day).toISOString().slice(0, 10));
+        const groupOne = [...byDay].sort(([a], [b]) => b.localeCompare(a)).map(([date, items]) =>
+            ({ ...reportGroup(items, measure, currency), _id: date, name: date }));
+        return { totals: [{ _id: "", ...totals }], groupOne };
     }
     const projects = byName(rows, "projectId", ctx.view.read("projects"));
     const groupOne = projects?.map(({ id, name, items }) => {

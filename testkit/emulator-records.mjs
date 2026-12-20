@@ -174,7 +174,11 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && verb === "createFromTemplate") return projectFromTemplate(body, ctx, present);
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
-    if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId"] : []));
+    if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId", "hourlyRate", "costRate"] : []));
+    // A new project's rates are an amount in the default currency, from a date; only the amount shows.
+    const rate = (value) => value === undefined || (value !== null && typeof value === "object" && only(value, ["amount", "since"]) &&
+        Number.isSafeInteger(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
+    if (projects && !current && !(rate(body.hourlyRate) && rate(body.costRate))) return;
     // A project PUT replaces every writable field: billable, client, color and note change as sent. A client must
     // exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
     if (projects && current) {
@@ -220,8 +224,8 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
                 record.memberships = [{ userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }];
                 if (!administers(role) && !modeled) record.hourlyRate = null;
-                else if (currency) record.hourlyRate = { amount: 0, currency };
-                record.costRate = null;
+                else if (currency) record.hourlyRate = { amount: body.hourlyRate?.amount ?? 0, currency };
+                record.costRate = body.costRate && currency ? { amount: body.costRate.amount, currency } : null;
             }
             record.template ??= false;
             const setting = ctx.workspace.workspaceSettings.defaultBillableProjects;
