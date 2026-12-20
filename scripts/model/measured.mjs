@@ -93,3 +93,56 @@ export function verifyRedelivery(corpus,c) {
     if(c.statement!==redeliveryStatement(c.value))fail("inconsistent statement");
     return scanned(c,rows);
 }
+
+// Omissions: three consecutive rows of one omissions recording, a read of the record, the update whose
+// body leaves out the claimed field, and the same read again. The write row names the read field that
+// shows the effect. A refused update must leave that field as it was. "cleared" covers null, absent
+// and an emptied list. A kept false, 0, "" or empty value could equally be a reset to that default, so
+// it is not claimable.
+export function omissionStatement({field,onOmit,to}) {
+    if(onOmit==="kept")return "In the recorded update, omitting "+field+" left it unchanged.";
+    if(onOmit==="cleared")return "In the recorded update, omitting "+field+" cleared it.";
+    if(onOmit==="refused")return "In the recorded update, omitting "+field+" was refused and the record was left unchanged.";
+    return "In the recorded update, omitting "+field+" reset it to "+JSON.stringify(to)+".";
+}
+
+const at=(value,path)=>path.split(".").reduce((v,k)=>(v && typeof v==="object" && !Array.isArray(v)?v[k]:undefined),value);
+const empty=v=>v==null || (Array.isArray(v) && v.length===0);
+
+export function omissionOutcome(before,write,after) {
+    const path=write.row.read,field=write.row.entity?.omitted;
+    if(typeof path!=="string" || typeof field!=="string")return;
+    const sent=write.row.request?.body;
+    const parent=field.includes(".")?at(sent,field.split(".").slice(0,-1).join(".")):sent;
+    if(parent && typeof parent==="object" && Object.hasOwn(parent,field.split(".").at(-1)))return;
+    const item=obs=>{
+        const {row}=obs,body=Array.isArray(row.response)?(row.response.length===1?row.response[0]:undefined):row.response;
+        if(row.method!=="GET" || row.status!==200 || !body || typeof body.id!=="string" ||
+            !write.row.request.path.split("/").includes(body.id))return;
+        return body;
+    };
+    const [a,b]=[item(before),item(after)];
+    if(!a || !b || before.row.request.path!==after.row.request.path || !equal(before.row.request.query,after.row.request.query))return;
+    const was=at(a,path),now=at(b,path);
+    if(was===undefined)return;
+    // A 5xx is a server failure, not a validation refusal; it decides no clears value.
+    if(write.row.status>=500)return;
+    if(write.row.status>=400)return equal(was,now)?{field,onOmit:"refused"}:undefined;
+    if(write.row.status<200 || write.row.status>=300)return;
+    if(equal(was,now))return was===false || was===0 || was==="" || empty(was)?undefined:{field,onOmit:"kept"};
+    if(empty(now))return {field,onOmit:"cleared"};
+    if(["string","number","boolean"].includes(typeof now))return {field,onOmit:"reset",to:now};
+}
+
+export function verifyMeasuredClears(corpus,op,c) {
+    const {rows,fail}=cited(corpus,c,"omissions");
+    if(rows.length!==3)fail("expected a read, the update and a read");
+    const [before,write,after]=rows;
+    if(before.record!==write.record || write.index!==before.index+1 || after.index!==write.index+1)fail("rows are not consecutive");
+    if(!op || write.row.operationId!==op.operationId)fail("row of another operation");
+    if(!equal(contextOf(write),c.context) || c.context.state?.omitted!==c.value.field)fail("unverified context");
+    const outcome=omissionOutcome(before,write,after);
+    if(!outcome || !equal(outcome,c.value))fail("disagrees with the cited rows");
+    if(c.statement!==omissionStatement(c.value))fail("inconsistent statement");
+    return scanned(c,rows);
+}

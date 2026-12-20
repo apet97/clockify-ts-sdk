@@ -1,0 +1,4631 @@
+{
+ "description": "What a PUT or PATCH update does to a field its body leaves out (timeoff, admin API key): per field a read, the update without that field, a read and a restore, on developer.clockify.me. The owner made every fixture. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:51:06.857Z",
+ "producer": "scripts/live/update-omission-probe.mjs",
+ "context": {
+  "role": "admin",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-timeoff-project",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "fixture.task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-task"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "fixture.group",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-timeoff-admin"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "fixture.policy",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     },
+     "timeUnit": "HOURS"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "prime",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.name",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.name",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Name is required"
+   },
+   "entity": {
+    "omitted": "name"
+   },
+   "read": "name"
+  },
+  {
+   "case": "after.name",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.name",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.allowHalfDay",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.allowHalfDay",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "allowHalfDay"
+   },
+   "read": "allowHalfDay"
+  },
+  {
+   "case": "after.allowHalfDay",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": false,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.allowHalfDay",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.allowNegativeBalance",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.allowNegativeBalance",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "allowNegativeBalance"
+   },
+   "read": "allowNegativeBalance"
+  },
+  {
+   "case": "after.allowNegativeBalance",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": false,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.allowNegativeBalance",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "base.everyoneIncludingNew",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": true,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.everyoneIncludingNew",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": true,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000008",
+     "000000000000000000000009",
+     "000000000000000000000010",
+     "000000000000000000000011",
+     "000000000000000000000012",
+     "000000000000000000000005",
+     "000000000000000000000013",
+     "000000000000000000000014",
+     "000000000000000000000006",
+     "000000000000000000000015"
+    ],
+    "userGroupIds": [
+     "000000000000000000000016",
+     "000000000000000000000017",
+     "000000000000000000000018",
+     "000000000000000000000019",
+     "000000000000000000000020",
+     "000000000000000000000021",
+     "000000000000000000000022",
+     "000000000000000000000023",
+     "000000000000000000000024",
+     "000000000000000000000025",
+     "000000000000000000000026",
+     "000000000000000000000027",
+     "000000000000000000000028",
+     "000000000000000000000029",
+     "000000000000000000000030",
+     "000000000000000000000031",
+     "000000000000000000000004",
+     "000000000000000000000032",
+     "000000000000000000000033",
+     "000000000000000000000034",
+     "000000000000000000000035",
+     "000000000000000000000036",
+     "000000000000000000000037",
+     "000000000000000000000038",
+     "000000000000000000000039",
+     "000000000000000000000040",
+     "000000000000000000000041",
+     "000000000000000000000042",
+     "000000000000000000000043",
+     "000000000000000000000044",
+     "000000000000000000000045",
+     "000000000000000000000046"
+    ]
+   }
+  },
+  {
+   "case": "omit.everyoneIncludingNew",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "everyoneIncludingNew"
+   },
+   "read": "everyoneIncludingNew"
+  },
+  {
+   "case": "after.everyoneIncludingNew",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.everyoneIncludingNew",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "base.archived",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": true,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "code": 400,
+    "message": "Updating policy status is not allowed"
+   }
+  },
+  {
+   "case": "before.archived",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.archived",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "archived"
+   },
+   "read": "archived"
+  },
+  {
+   "case": "after.archived",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.archived",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.hasExpiration",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.hasExpiration",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "hasExpiration"
+   },
+   "read": "hasExpiration"
+  },
+  {
+   "case": "after.hasExpiration",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.hasExpiration",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.approve",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.approve",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "must not be null"
+   },
+   "entity": {
+    "omitted": "approve"
+   },
+   "read": "approve"
+  },
+  {
+   "case": "after.approve",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.approve",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.approve.userIds",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.approve.userIds",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "approve.userIds"
+   },
+   "read": "approve.userIds"
+  },
+  {
+   "case": "after.approve.userIds",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": []
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.approve.userIds",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.approve.requiresApproval",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.approve.requiresApproval",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "approve.requiresApproval"
+   },
+   "read": "approve.requiresApproval"
+  },
+  {
+   "case": "after.approve.requiresApproval",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": false,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.approve.requiresApproval",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.color",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.color",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "color"
+   },
+   "read": "color"
+  },
+  {
+   "case": "after.color",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": null,
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.color",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.icon",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.icon",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "icon"
+   },
+   "read": "icon"
+  },
+  {
+   "case": "after.icon",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": null,
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.icon",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.automaticAccrual",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.automaticAccrual",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "automaticAccrual"
+   },
+   "read": "automaticAccrual"
+  },
+  {
+   "case": "after.automaticAccrual",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": null,
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.automaticAccrual",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.negativeBalance",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.negativeBalance",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "negativeBalance"
+   },
+   "read": "negativeBalance"
+  },
+  {
+   "case": "after.negativeBalance",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": null,
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.negativeBalance",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.negativeBalance.shouldReset",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.negativeBalance.shouldReset",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "negativeBalance.shouldReset"
+   },
+   "read": "negativeBalance.shouldReset"
+  },
+  {
+   "case": "after.negativeBalance.shouldReset",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": false
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.negativeBalance.shouldReset",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.automaticTimeEntryCreation",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.automaticTimeEntryCreation",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "automaticTimeEntryCreation"
+   },
+   "read": "automaticTimeEntryCreation"
+  },
+  {
+   "case": "after.automaticTimeEntryCreation",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.automaticTimeEntryCreation",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.users",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.users",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "users"
+   },
+   "read": "userIds"
+  },
+  {
+   "case": "after.users",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "restore.users",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.userGroups",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "omit.userGroups",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "userGroups"
+   },
+   "read": "userGroupIds"
+  },
+  {
+   "case": "after.userGroups",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+    "allowHalfDay": true,
+    "allowNegativeBalance": true,
+    "everyoneIncludingNew": false,
+    "archived": false,
+    "approve": {
+     "requiresApproval": true,
+     "teamManagers": true,
+     "specificMembers": true,
+     "userIds": [
+      "000000000000000000000005"
+     ]
+    },
+    "color": "#8BC34A",
+    "icon": "PLANE",
+    "automaticAccrual": {
+     "amount": 3,
+     "timeUnit": "HOURS",
+     "period": "MONTH"
+    },
+    "negativeBalance": {
+     "amount": 2,
+     "timeUnit": "HOURS",
+     "period": "MONTH",
+     "shouldReset": true
+    },
+    "automaticTimeEntryCreation": {
+     "enabled": true,
+     "defaultEntities": {
+      "projectId": "000000000000000000000002",
+      "taskId": "000000000000000000000003"
+     }
+    },
+    "userIds": [
+     "000000000000000000000005",
+     "000000000000000000000006"
+    ],
+    "userGroupIds": []
+   }
+  },
+  {
+   "case": "restore.userGroups",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpqsz-policy",
+     "allowHalfDay": true,
+     "allowNegativeBalance": true,
+     "everyoneIncludingNew": false,
+     "archived": false,
+     "hasExpiration": true,
+     "approve": {
+      "requiresApproval": true,
+      "specificMembers": true,
+      "teamManagers": true,
+      "userIds": [
+       "000000000000000000000005"
+      ]
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000006",
+       "000000000000000000000005"
+      ],
+      "status": "ACTIVE"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ACTIVE"
+     },
+     "color": "#8BC34A",
+     "icon": "PLANE",
+     "automaticAccrual": {
+      "amount": 3,
+      "period": "MONTH",
+      "timeUnit": "HOURS"
+     },
+     "negativeBalance": {
+      "amount": 2,
+      "period": "MONTH",
+      "shouldReset": true,
+      "timeUnit": "HOURS"
+     },
+     "automaticTimeEntryCreation": {
+      "enabled": true,
+      "defaultEntities": {
+       "projectId": "000000000000000000000002",
+       "taskId": "000000000000000000000003"
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "prime",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "base.status",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "status": "ARCHIVED"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.status",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "archived": true
+   }
+  },
+  {
+   "case": "omit.status",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {}
+   },
+   "response": {
+    "code": 400,
+    "message": "Invalid status"
+   },
+   "entity": {
+    "omitted": "status"
+   },
+   "read": "archived"
+  },
+  {
+   "case": "after.status",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "archived": true
+   }
+  },
+  {
+   "case": "restore.status",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "status": "ACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "cleanup.policy-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007",
+    "body": {
+     "status": "ARCHIVED"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "cleanup.policy",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000007"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.group",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

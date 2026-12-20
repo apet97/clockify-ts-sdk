@@ -1,0 +1,826 @@
+{
+ "description": "What a PUT or PATCH update does to a field its body leaves out (sharedreport, owner API key): per field a read, the update without that field, a read and a restore, on developer.clockify.me. The owner made every fixture. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:50:50.010Z",
+ "producer": "scripts/live/update-omission-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-project",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "fixture.task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-task"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "fixture.group",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "fixture.report",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ],
+     "type": "SUMMARY",
+     "filter": {
+      "exportType": "JSON_V1",
+      "dateRangeStart": "2099-06-01T00:00:00Z",
+      "dateRangeEnd": "2099-06-08T00:00:00Z",
+      "summaryFilter": {
+       "groups": [
+        "USER"
+       ]
+      }
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "prime",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "before.name",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "omit.name",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "code": 400,
+    "message": "updateSharedReportV1.arg0.name: Name can't be empty."
+   },
+   "entity": {
+    "omitted": "name"
+   },
+   "read": "name"
+  },
+  {
+   "case": "after.name",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "restore.name",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "before.isPublic",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "omit.isPublic",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   },
+   "entity": {
+    "omitted": "isPublic"
+   },
+   "read": "isPublic"
+  },
+  {
+   "case": "after.isPublic",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": false,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "restore.isPublic",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "before.fixedDate",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "omit.fixedDate",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   },
+   "entity": {
+    "omitted": "fixedDate"
+   },
+   "read": "fixedDate"
+  },
+  {
+   "case": "after.fixedDate",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": false,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "restore.fixedDate",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "before.visibleToUsers",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "omit.visibleToUsers",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   },
+   "entity": {
+    "omitted": "visibleToUsers"
+   },
+   "read": "visibleToUsers"
+  },
+  {
+   "case": "after.visibleToUsers",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "restore.visibleToUsers",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "before.visibleToUserGroups",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": [
+     {
+      "id": "000000000000000000000004",
+      "name": "zz-measure-m-clears2-owner-mxwdprlf-sharedreport-owner"
+     }
+    ]
+   }
+  },
+  {
+   "case": "omit.visibleToUserGroups",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   },
+   "entity": {
+    "omitted": "visibleToUserGroups"
+   },
+   "read": "visibleToUserGroups"
+  },
+  {
+   "case": "after.visibleToUserGroups",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+    "isPublic": true,
+    "fixedDate": true,
+    "visibleToUsers": [
+     {
+      "id": "000000000000000000000005",
+      "name": "Mike Admin"
+     }
+    ],
+    "visibleToUserGroups": []
+   }
+  },
+  {
+   "case": "restore.visibleToUserGroups",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-owner-mxwdprlf-report",
+     "isPublic": true,
+     "fixedDate": true,
+     "visibleToUsers": [
+      "000000000000000000000005"
+     ],
+     "visibleToUserGroups": [
+      "000000000000000000000004"
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "cleanup.report",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports/000000000000000000000006"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.group",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

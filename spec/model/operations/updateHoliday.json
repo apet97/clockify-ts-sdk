@@ -36,6 +36,476 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateHoliday.omit.name",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/5",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/6",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.datePeriod",
+        "family": "clears",
+        "statement": "In the recorded update, omitting datePeriod was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "datePeriod"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/9",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/10",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "datePeriod",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.datePeriod.endDate",
+        "family": "clears",
+        "statement": "In the recorded update, omitting datePeriod.endDate was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "datePeriod.endDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/13",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/14",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "datePeriod.endDate",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.occursAnnually",
+        "family": "clears",
+        "statement": "In the recorded update, omitting occursAnnually reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "occursAnnually"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/17",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/18",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/19"
+            ]
+          }
+        ],
+        "value": {
+          "field": "occursAnnually",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateHoliday.omit.everyoneIncludingNew",
+        "family": "clears",
+        "statement": "In the recorded update, omitting everyoneIncludingNew reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "everyoneIncludingNew"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/22",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/23",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/24"
+            ]
+          }
+        ],
+        "value": {
+          "field": "everyoneIncludingNew",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateHoliday.omit.users",
+        "family": "clears",
+        "statement": "In the recorded update, omitting users cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "users"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/26",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/27",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/28"
+            ]
+          }
+        ],
+        "value": {
+          "field": "users",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.userGroups",
+        "family": "clears",
+        "statement": "In the recorded update, omitting userGroups cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userGroups"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/30",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/31",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/32"
+            ]
+          }
+        ],
+        "value": {
+          "field": "userGroups",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.automaticTimeEntryCreation",
+        "family": "clears",
+        "statement": "In the recorded update, omitting automaticTimeEntryCreation reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "automaticTimeEntryCreation"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/34",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/35",
+              "spec/evidence/recordings/omissions-holiday-owner.json#rows/36"
+            ]
+          }
+        ],
+        "value": {
+          "field": "automaticTimeEntryCreation",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateHoliday.omit.name.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/5",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/6",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.datePeriod.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting datePeriod was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "datePeriod"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/9",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/10",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "datePeriod",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.datePeriod.endDate.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting datePeriod.endDate was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "datePeriod.endDate"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/13",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/14",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "datePeriod.endDate",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.occursAnnually.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting occursAnnually reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "occursAnnually"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/17",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/18",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/19"
+            ]
+          }
+        ],
+        "value": {
+          "field": "occursAnnually",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateHoliday.omit.everyoneIncludingNew.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting everyoneIncludingNew reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "everyoneIncludingNew"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/22",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/23",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/24"
+            ]
+          }
+        ],
+        "value": {
+          "field": "everyoneIncludingNew",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateHoliday.omit.users.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting users cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "users"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/26",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/27",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/28"
+            ]
+          }
+        ],
+        "value": {
+          "field": "users",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.userGroups.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting userGroups cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "userGroups"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/30",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/31",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/32"
+            ]
+          }
+        ],
+        "value": {
+          "field": "userGroups",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateHoliday.omit.automaticTimeEntryCreation.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting automaticTimeEntryCreation reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "automaticTimeEntryCreation"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/34",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/35",
+              "spec/evidence/recordings/omissions-holiday-admin.json#rows/36"
+            ]
+          }
+        ],
+        "value": {
+          "field": "automaticTimeEntryCreation",
+          "onOmit": "reset",
+          "to": false
+        }
       }
     ],
     "lag": [

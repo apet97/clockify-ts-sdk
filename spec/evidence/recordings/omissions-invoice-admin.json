@@ -1,0 +1,2185 @@
+{
+ "description": "What a PUT or PATCH update does to a field its body leaves out (invoice, admin API key): per field a read, the update without that field, a read and a restore, on developer.clockify.me. The owner made every fixture. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:51:05.196Z",
+ "producer": "scripts/live/update-omission-probe.mjs",
+ "context": {
+  "role": "admin",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpr4l-invoice-project",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "fixture.task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpr4l-task"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "fixture.group",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpr4l-invoice-admin"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpr4l-client"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "fixture.client2",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpr4l-client2"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000005",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "prime",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.clientId",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.clientId",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "clientId"
+   },
+   "read": "clientId"
+  },
+  {
+   "case": "after.clientId",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.clientId",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.currency",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.currency",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "entity": {
+    "omitted": "currency"
+   },
+   "read": "currency"
+  },
+  {
+   "case": "after.currency",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.currency",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.dueDate",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.dueDate",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [dueDate]. Values that represent [dueDate] can't be null and can't be empty. Please make sure that the [dueDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [dueDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "omitted": "dueDate"
+   },
+   "read": "dueDate"
+  },
+  {
+   "case": "after.dueDate",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.dueDate",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.issuedDate",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.issuedDate",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [issuedDate]. Values that represent [issuedDate] can't be null and can't be empty. Please make sure that the [issuedDate] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issuedDate] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "omitted": "issuedDate"
+   },
+   "read": "issuedDate"
+  },
+  {
+   "case": "after.issuedDate",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.issuedDate",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.number",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.number",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Invoice number is required"
+   },
+   "entity": {
+    "omitted": "number"
+   },
+   "read": "number"
+  },
+  {
+   "case": "after.number",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.number",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.note",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.note",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "note"
+   },
+   "read": "note"
+  },
+  {
+   "case": "after.note",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": null,
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.note",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.subject",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.subject",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "subject"
+   },
+   "read": "subject"
+  },
+  {
+   "case": "after.subject",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": null,
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.subject",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.discountPercent",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.discountPercent",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "discountPercent"
+   },
+   "read": "discount"
+  },
+  {
+   "case": "after.discountPercent",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 0,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.discountPercent",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.taxPercent",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.taxPercent",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "taxPercent"
+   },
+   "read": "tax"
+  },
+  {
+   "case": "after.taxPercent",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 0,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.taxPercent",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.tax2Percent",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.tax2Percent",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "tax2Percent"
+   },
+   "read": "tax2"
+  },
+  {
+   "case": "after.tax2Percent",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 0,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.tax2Percent",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.taxType",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.taxType",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "taxType"
+   },
+   "read": "taxType"
+  },
+  {
+   "case": "after.taxType",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.taxType",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.visibleZeroFields",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.visibleZeroFields",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "visibleZeroFields"
+   },
+   "read": "visibleZeroFields"
+  },
+  {
+   "case": "after.visibleZeroFields",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.visibleZeroFields",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.billFrom",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.billFrom",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "billFrom"
+   },
+   "read": "billFrom"
+  },
+  {
+   "case": "after.billFrom",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.billFrom",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "before.clientAddress",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "omit.clientAddress",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   },
+   "entity": {
+    "omitted": "clientAddress"
+   },
+   "read": "clientAddress"
+  },
+  {
+   "case": "after.clientAddress",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "clientId": "000000000000000000000006",
+    "currency": "EUR",
+    "dueDate": "2099-02-01T00:00:00Z",
+    "issuedDate": "2099-01-01T00:00:00Z",
+    "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+    "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+    "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "visibleZeroFields": [
+     "TAX"
+    ],
+    "billFrom": null,
+    "clientAddress": null
+   }
+  },
+  {
+   "case": "restore.clientAddress",
+   "role": "admin",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007",
+    "body": {
+     "clientId": "000000000000000000000006",
+     "currency": "EUR",
+     "dueDate": "2099-02-01T00:00:00Z",
+     "issuedDate": "2099-01-01T00:00:00Z",
+     "number": "zz-measure-m-clears2-admin-mxwdpr4l-invoice",
+     "note": "zz-measure-m-clears2-admin-mxwdpr4l-note",
+     "subject": "zz-measure-m-clears2-admin-mxwdpr4l-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX"
+     ],
+     "billFrom": "zz-measure-m-clears2-admin-mxwdpr4l-from",
+     "clientAddress": "zz-measure-m-clears2-admin-mxwdpr4l-address"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "prime",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/status",
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "before.invoiceStatus",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "status": "SENT"
+   }
+  },
+  {
+   "case": "omit.invoiceStatus",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+   },
+   "entity": {
+    "omitted": "invoiceStatus"
+   },
+   "read": "status"
+  },
+  {
+   "case": "after.invoiceStatus",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "status": "SENT"
+   }
+  },
+  {
+   "case": "restore.invoiceStatus",
+   "role": "admin",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/status",
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.client2-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpr4l-client2",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "cleanup.client2",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000006"
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000005",
+    "body": {
+     "name": "zz-measure-m-clears2-admin-mxwdpr4l-client",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000005"
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "cleanup.group",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

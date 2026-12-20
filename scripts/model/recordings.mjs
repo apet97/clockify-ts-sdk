@@ -60,7 +60,7 @@ export function checkMembership(records,paths) {
 
 function supplement(feature,data) {
     if(feature==="control") return [];
-    if(["units","outcomes","redelivery"].includes(feature)) return measuredUnits(data);
+    if(["units","outcomes","redelivery","omissions"].includes(feature)) return measuredUnits(data,feature);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
     }));
@@ -76,16 +76,21 @@ function supplement(feature,data) {
 
 // A measured recording keeps whole requests and projected responses from one
 // API key in the developer workspace. Its rows carry that run's context.
-function measuredUnits(data) {
+// An omissions recording runs one role's key; each row names the role that sent it, and
+// an omitting write names the read field that shows its effect.
+const measuredRoles=["owner","admin","member","team_manager","project_manager"];
+function measuredUnits(data,feature) {
     const {role,plan,tokenType}=data.context??{};
-    if(data.environment!=="developer" || !Array.isArray(data.rows) || role!=="owner" || typeof plan!=="string" ||
+    const roles=feature==="omissions"?measuredRoles:["owner"];
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || !roles.includes(role) || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity})=>{
-        if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
+    return data.rows.map(({case:name,method,path,status,request,response,entity,role:sender=role,read})=>{
+        if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !roles.includes(sender) ||
+            (feature!=="omissions" && sender!==role)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
-        return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
-            ...(entity?{entity}:{})};
+        return {case:name,operationId,method,path,status,request,response,role:sender,plan,tokenType,environment:"developer",
+            ...(entity?{entity}:{}),...(feature==="omissions" && typeof read==="string"?{read}:{})};
     });
 }
 
@@ -161,7 +166,7 @@ export function checkPurpose(record,purpose) {
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
-        if(!["units","outcomes","redelivery"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
+        if(!["units","outcomes","redelivery","omissions"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");

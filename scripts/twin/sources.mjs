@@ -9,6 +9,7 @@ const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 // Measured developer-workspace rows decide the model's invoice unit claims only; the twin does not replay them.
+// The same holds for every spec/evidence/recordings/omissions-* recording (update omission claims).
 const measuredFiles = ["spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json"];
 const matrix = "spec/evidence/role-access-matrix.json";
@@ -39,6 +40,7 @@ export function baselineSources() {
     const actual = paths.sort().map(file => [file, hash(read(file))]);
     checkInputs(Object.entries(pinned), actual);
     const synthetic = paths.filter(path => ![scopeFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles].includes(path)
+        && !path.startsWith("spec/evidence/recordings/omissions-")
         && !Object.hasOwn(deliveries, path));
     const scopes = [];
     const { answers } = JSON.parse(read(scopeFile));

@@ -36,6 +36,64 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "changeInvoiceStatus.omit.invoiceStatus",
+        "family": "clears",
+        "statement": "In the recorded update, omitting invoiceStatus was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "invoiceStatus"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/64",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/65",
+              "spec/evidence/recordings/omissions-invoice-owner.json#rows/66"
+            ]
+          }
+        ],
+        "value": {
+          "field": "invoiceStatus",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "changeInvoiceStatus.omit.invoiceStatus.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting invoiceStatus was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "invoiceStatus"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/64",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/65",
+              "spec/evidence/recordings/omissions-invoice-admin.json#rows/66"
+            ]
+          }
+        ],
+        "value": {
+          "field": "invoiceStatus",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

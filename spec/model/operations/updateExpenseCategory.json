@@ -36,6 +36,242 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateExpenseCategory.omit.name",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/7",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/8",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/9"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.unit",
+        "family": "clears",
+        "statement": "In the recorded update, omitting unit was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "unit"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/11",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/12",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/13"
+            ]
+          }
+        ],
+        "value": {
+          "field": "unit",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.priceInCents",
+        "family": "clears",
+        "statement": "In the recorded update, omitting priceInCents reset it to 0.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "priceInCents"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/15",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/16",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "field": "priceInCents",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.hasUnitPrice",
+        "family": "clears",
+        "statement": "In the recorded update, omitting hasUnitPrice reset it to false.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "hasUnitPrice"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/19",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/20",
+              "spec/evidence/recordings/omissions-expense-owner.json#rows/21"
+            ]
+          }
+        ],
+        "value": {
+          "field": "hasUnitPrice",
+          "onOmit": "reset",
+          "to": false
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.name.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/7",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/8",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/9"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.unit.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting unit was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "unit"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/11",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/12",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/13"
+            ]
+          }
+        ],
+        "value": {
+          "field": "unit",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.priceInCents.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting priceInCents reset it to 0.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "priceInCents"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/15",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/16",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "field": "priceInCents",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateExpenseCategory.omit.hasUnitPrice.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting hasUnitPrice reset it to false.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "hasUnitPrice"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/19",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/20",
+              "spec/evidence/recordings/omissions-expense-admin.json#rows/21"
+            ]
+          }
+        ],
+        "value": {
+          "field": "hasUnitPrice",
+          "onOmit": "reset",
+          "to": false
+        }
       }
     ],
     "lag": [

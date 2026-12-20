@@ -36,6 +36,386 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateRecurringAssignment.omit.start",
+        "family": "clears",
+        "statement": "In the recorded update, omitting start was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "start"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/5",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/6",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "start",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.end",
+        "family": "clears",
+        "statement": "In the recorded update, omitting end was refused and the record was left unchanged.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "end"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/9",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/10",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "end",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.hoursPerDay",
+        "family": "clears",
+        "statement": "In the recorded update, omitting hoursPerDay reset it to 0.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "hoursPerDay"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/13",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/14",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "hoursPerDay",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.billable",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable reset it to true.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/21",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/22",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "reset",
+          "to": true
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.note",
+        "family": "clears",
+        "statement": "In the recorded update, omitting note cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "note"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/25",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/26",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/27"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.taskId",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taskId cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taskId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/29",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/30",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/31"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taskId",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.startTime",
+        "family": "clears",
+        "statement": "In the recorded update, omitting startTime cleared it.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "startTime"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/33",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/34",
+              "spec/evidence/recordings/omissions-scheduling-owner.json#rows/35"
+            ]
+          }
+        ],
+        "value": {
+          "field": "startTime",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.start.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting start was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "start"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/5",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/6",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "field": "start",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.end.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting end was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "end"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/9",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/10",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "end",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.hoursPerDay.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting hoursPerDay reset it to 0.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "hoursPerDay"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/13",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/14",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "field": "hoursPerDay",
+          "onOmit": "reset",
+          "to": 0
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.note.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting note cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "note"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/25",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/26",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/27"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.taskId.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting taskId cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "taskId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/29",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/30",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/31"
+            ]
+          }
+        ],
+        "value": {
+          "field": "taskId",
+          "onOmit": "cleared"
+        }
+      },
+      {
+        "id": "updateRecurringAssignment.omit.startTime.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting startTime cleared it.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "startTime"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/33",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/34",
+              "spec/evidence/recordings/omissions-scheduling-admin.json#rows/35"
+            ]
+          }
+        ],
+        "value": {
+          "field": "startTime",
+          "onOmit": "cleared"
+        }
       }
     ],
     "lag": [
