@@ -86,9 +86,10 @@ const DEFAULT_RUNS = [
     { id: "fault-controls", spec: FAULTS, cfg: FAULTS_CFG, expect: "pass" },
     { id: "iter-pages", spec: ITER, cfg: ITER_CFG, expect: "pass" },
     { id: "ambiguous-write", spec: AMBIG, cfg: AMBIG_CFG, expect: "pass" },
-    // Planted bug, checked on every run: TLC must find the duplicate a resend after a 429 causes.
+    // Planted bug, checked on every run: TLC must find the duplicate that resending after a 429 of another body
+    // (not Clockify's own refusal, which runWrite may resend) causes.
     { id: "planted-resend-after-429", spec: AMBIG, cfg: "sdk/ambiguous-write-resend-429.cfg",
-        breaks: "AM-4 reverted: a write answered 429 is sent again", expect: { mutant: true, invariant: "NoDuplicateApplication" } },
+        breaks: "a write answered with a proxy's 429 is sent again", expect: { mutant: true, invariant: "NoDuplicateApplication" } },
 ];
 
 const MUTANT_RUNS = [
@@ -284,7 +285,9 @@ const MUTANT_RUNS = [
     m("mut-body-signal-detached", SDK, "sdk/sdk-full.cfg", { MUT_BodySignalDetached: "TRUE" }, "AbortCancelsPassthroughBody",
         "request.ts timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
     m("mut-ambiguous-resend-429", AMBIG, AMBIG_CFG, { ResendAfter429: "TRUE" }, "NoBlindResend",
-        "AM-4 reverted: a write answered 429 is sent again without a read-back"),
+        "a write answered with a 429 of another body than Clockify's own refusal is sent again without a read-back"),
+    m("mut-ambiguous-own429-applies", AMBIG, AMBIG_CFG, { RefusalMayApply: "TRUE" }, "NoDuplicateApplication",
+        "runWrite's resend after Clockify's own 429 rests on the measured refusal: were that answer to apply the write, the resend would duplicate it"),
     m("mut-ambiguous-trust-first-absence", AMBIG, AMBIG_CFG, { TrustFirstAbsence: "TRUE" }, "NoDuplicateApplication",
         "plan apply resends after one empty search, before lag.confirmedAbsent waits out the visibility lag"),
     m("mut-ambiguous-separate-budgets", AMBIG, AMBIG_CFG, { SeparateBudgets: "TRUE" }, "ReadBudgetBounded",
@@ -981,7 +984,7 @@ const ANCHORS = [
         'return { status: "unreadable", reason: checked.cause, error: checked.error };',
         'return { status: "unreadable", reason: "The marker search did not complete.", error };',
     ]),
-    a("wrapper/write-outcome.ts", "Resolve runs the write once and starts a supplied search only on uncertainty", [
+    a("wrapper/write-outcome.ts", "Resolve runs the write once (resent only after Clockify's own refusal, modelled in AmbiguousWrite) and starts a supplied search only on uncertainty", [
         "async function rawFailure(response: Response): Promise<Refused | Uncertain> {",
         "const timer = setTimeout(() => { controller.abort(); }, deadlines.write);",
         "text = await readResponse(response.clone(), controller.signal);",
@@ -994,16 +997,27 @@ const ANCHORS = [
         "const { data, rawResponse } = \"withRawResponse\" in pending",
         "? await pending.withRawResponse()",
         ": { data: await pending, rawResponse: undefined };",
-        "if (data instanceof Response && !data.ok) {",
-        "outcome = await rawFailure(data);",
+        "if (data instanceof Response && !data.ok) return await rawFailure(data);",
         "const extractId = rawResponse?.expectsId === true",
         "? typeof options.extractId === \"function\" ? options.extractId : entityId",
         ": options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);",
-        "outcome = checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);",
-        "outcome = failure(error);",
+        "return checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);",
+        "return failure(error);",
         'if (outcome.status === "possibly-committed" && options.readBack) {',
         "return resolveUncertainWrite(options.readBack, options);",
         "return outcome;",
+    ]),
+    a("wrapper/write-outcome.ts", "DecideWrite: only Clockify's own refusal (own429) is resent, within retry.refusedWrites, after beforeResend; it never applied (AmbiguousWrite)", [
+        "const retries = options.rateLimitRetries ?? retry.refusedWrites;",
+        "outcome = await sendOnce(write, options);",
+        'if (outcome.status !== "possibly-committed" || outcome.cause !== "rate-limited" || !isClockifyRateLimitRefusal(outcome.error)) break;',
+        'reason: { kind: "rate-limited", sends, ...(retryAfterMs === undefined ? {} : { retryAfterMs }) },',
+        "if (sends > retries || !(await pause(refusalPauseMs(sends - 1, retryAfterMs), options.signal))) return refused;",
+        "await options.beforeResend?.();",
+    ]),
+    a("wrapper/errors.ts", "own429: one 429 with Clockify's own message and no earlier ambiguous attempt (AmbiguousWrite)", [
+        "if (hadAmbiguousAttempt(err)) return false;",
+        "promoted.statusCode === 429 && Reflect.get(promoted, BODY_READ_FAILED) !== true &&",
     ]),
     a("wrapper/lag.ts", "WaitForMarker uses scaled, abortable waits. Only first absence reaches confirmation", [
         "const { scale = lagPolicy.scale, signal = new AbortController().signal, sleep } = options;",
@@ -1430,8 +1444,8 @@ const COVERAGE = [
     ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, ReadsResentOnlyAfter429, WriteSentOnce, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
     [GENERATED, "repeatClass, runAttempts, executeRequest", AMBIG, "Limit, CanRepeat, Spend, ReadBudgetBounded"],
     ["wrapper/composed-fetch.ts", "runWithRetries", AMBIG, "Limit, CanRepeat, Spend"],
-    ["wrapper/errors.ts", "classifyWriteOutcome, failedToConnect", AMBIG, "Attempt, DecideWrite"],
-    ["wrapper/write-outcome.ts", "runWrite, failure, resolveUncertainWrite", AMBIG, "DecideWrite, Settle, Search, ConfirmWait, OutcomeTruthful, AmbiguousEnds"],
+    ["wrapper/errors.ts", "classifyWriteOutcome, failedToConnect, isClockifyRateLimitRefusal", AMBIG, "Attempt, DecideWrite"],
+    ["wrapper/write-outcome.ts", "runWrite, sendOnce, refusalPauseMs, pause, failure, resolveUncertainWrite", AMBIG, "DecideWrite, Settle, Search, ConfirmWait, OutcomeTruthful, AmbiguousEnds, RefusalsBounded"],
     ["wrapper/lag.ts", "confirmedAbsent", AMBIG, "Search, ConfirmWait"],
     ["wrapper/internal/plan-engine.ts", "dispatch, settleOutcome", AMBIG, "Attempt, DecideWrite, Absent, NoBlindResend, WriteSentAtMostOnce"],
     ["wrapper/internal/plan-readback.ts", "readBackChange, searchCreated", AMBIG, "Search, Absent"],
