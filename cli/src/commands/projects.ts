@@ -197,7 +197,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         await dispatchedWrite(this, client.projects.update({
                             workspaceId: currentWorkspaceId,
                             projectId,
-                            ...projectUpdate.body(current, { name: current.name, archived: true }),
+                            body: projectUpdate.body(current, { name: current.name, archived: true }),
                         }));
                         archivedByCall = true;
                     },

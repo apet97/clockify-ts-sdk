@@ -60,6 +60,7 @@ class CommittedTimeout extends DOMException {
 }
 
 const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
+const entryFieldWrites = new Set(["timeEntries.create", "timeEntries.createForUser", "timeEntries.update"]);
 // Entry times the fallback accepts: whole-second UTC instants, as every recorded update sends.
 const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
     (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
@@ -396,6 +397,13 @@ export function createClockifyEmulator(options = {}, addon) {
         let prediction = self || rate ? { status: "supported", http: 200 } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions });
+        // No recording shows Clockify's answer to a time-entry write that sets a value for a custom field the workspace
+        // does not have, so the twin never admits one: it abstains unless a recording already refuses the request.
+        if (entryFieldWrites.has(route.action) && (prediction.http === null || prediction.http < 400) &&
+            Array.isArray(request.body?.customFields) && request.body.customFields.some(item =>
+                !state.customFields.some(field => field.id === item?.customFieldId && field.entityType === "TIMEENTRY"))) {
+            return finish(unknown("No recording shows a time-entry value for a custom field the workspace does not have."), prediction);
+        }
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,

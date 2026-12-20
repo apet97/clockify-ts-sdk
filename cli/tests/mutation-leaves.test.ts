@@ -234,10 +234,7 @@ const cases: readonly MutationCase[] = [
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     projectId: "project-1",
-                    name: "Project A",
-                    billable: true,
-                    isPublic: true,
-                    archived: true,
+                    body: { name: "Project A", billable: true, isPublic: true, archived: true },
                 },
             },
             {

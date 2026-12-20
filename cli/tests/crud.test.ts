@@ -57,10 +57,7 @@ describe("projects CRUD", () => {
             "node", "clk115", "--json", "projects", "delete", "p-1",
         ]);
         expect(calls.updates[calls.updates.length - 1]).toMatchObject({
-            archived: true,
-            name: "Acme",
-            billable: true,
-            isPublic: true,
+            body: { archived: true, name: "Acme", billable: true, isPublic: true },
         });
         expect(calls.deletes).toHaveLength(1);
         const payload = lastPayload();
