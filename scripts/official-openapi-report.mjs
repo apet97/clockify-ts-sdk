@@ -124,20 +124,9 @@ export function computeDiff({ official, corrected, officialSchemes, correctedSch
     const officialKeys = new Set(official.keys());
     const correctedKeys = new Set(corrected.keys());
 
-    const newOfficial = [];
-    const customBetter = [];
+    const newOfficial = [...officialKeys].filter((key) => !correctedKeys.has(key)).map((key) => official.get(key));
+    const customBetter = [...correctedKeys].filter((key) => !officialKeys.has(key)).map((key) => corrected.get(key));
     const conflicts = [];
-
-    for (const key of officialKeys) {
-        if (!correctedKeys.has(key)) newOfficial.push(official.get(key));
-    }
-    for (const key of correctedKeys) {
-        const cor = corrected.get(key);
-        if (!officialKeys.has(key)) {
-            customBetter.push(cor);
-        }
-    }
-
     const droppedParameters = [];
     for (const key of officialKeys) {
         if (!correctedKeys.has(key)) continue;
@@ -159,10 +148,8 @@ export function computeDiff({ official, corrected, officialSchemes, correctedSch
 
     const authNotes = [];
     for (const [name, scheme] of Object.entries(officialSchemes)) {
-        const correctedMatch = Object.entries(correctedSchemes).find(
-            ([, c]) => c.header && scheme.header && c.header === scheme.header,
-        );
-        if (!correctedMatch) {
+        const matched = Object.values(correctedSchemes).some((c) => c.header && scheme.header && c.header === scheme.header);
+        if (!matched) {
             authNotes.push(
                 `official scheme ${name} (${scheme.in}:${scheme.header}) has no header-equivalent in custom`,
             );
@@ -188,22 +175,20 @@ export function computeDiff({ official, corrected, officialSchemes, correctedSch
             conflicts: conflicts.length,
             droppedParameters: droppedParameters.length,
         },
-        newOfficial: sortOps(newOfficial),
-        customBetter: sortOps(customBetter),
-        conflicts: conflicts.sort((a, b) => a.key.localeCompare(b.key)),
-        droppedParameters: droppedParameters.sort((a, b) => a.key.localeCompare(b.key)),
+        newOfficial: newOfficial.sort(byKey),
+        customBetter: customBetter.sort(byKey),
+        conflicts: conflicts.sort(byKey),
+        droppedParameters: droppedParameters.sort(byKey),
         authNotes: authNotes.sort(),
         hostNotes: hostNotes.sort(),
     };
 }
 
+const byKey = (a, b) => a.key.localeCompare(b.key);
+
 function hostKeyword(url) {
     const match = url.match(/https?:\/\/([^/]+)/);
     return match ? match[1].split(".")[0] : url;
-}
-
-function sortOps(ops) {
-    return [...ops].sort((a, b) => a.key.localeCompare(b.key));
 }
 
 export function renderReportLines(diff) {

@@ -202,18 +202,8 @@ try {
 
     const spdx = JSON.parse(readFileSync(artifacts.sbom, "utf8"));
     validateSpdxDocument(spdx, version);
-    const actualArtifacts = {
-        mcpb: {
-            file: path.basename(artifacts.bundle),
-            bytes: lstatSync(artifacts.bundle).size,
-            sha256: sha256(artifacts.bundle),
-        },
-        spdx: {
-            file: path.basename(artifacts.sbom),
-            bytes: lstatSync(artifacts.sbom).size,
-            sha256: sha256(artifacts.sbom),
-        },
-    };
+    const describe = (file) => ({ file: path.basename(file), bytes: lstatSync(file).size, sha256: sha256(file) });
+    const actualArtifacts = { mcpb: describe(artifacts.bundle), spdx: describe(artifacts.sbom) };
     const receipt = JSON.parse(readFileSync(artifacts.receipt, "utf8"));
     validateBuildReceipt(receipt, version, actualArtifacts);
     const toolSelector = manifest.server.mcp_config.env.CLOCKIFY_MCP_TOOLS;
