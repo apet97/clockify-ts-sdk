@@ -1,3 +1,4 @@
+import { REDELIVERY } from "./emulator-behavior.generated.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 
 const retentionMs = 7 * 86_400_000;
@@ -13,8 +14,10 @@ const maxPageSize = 200;
 // 18 to 61 s, then 660 s, then 1,860 s later. Clockify's sweep runs about once a
 // minute, so the first gap varies; the twin uses its upper end.
 export const MEASURED_RETRY_MS = Object.freeze([60_000, 660_000, 1_860_000]);
-// Owner-provided (2026-12-19), not measured: redelivery stops 24 hours after the first attempt.
-export const REDELIVERY_WINDOW_MS = 86_400_000;
+// Owner-stated (2026-12-19), not measured (claim delivery.redelivery-window): redelivery stops 24 hours after the
+// first attempt, and how often it happens inside that window is unknown. After the measured gaps the twin repeats
+// the last measured gap; that spacing is the twin's choice, not a Clockify fact.
+export const REDELIVERY_WINDOW_MS = REDELIVERY.windowMs;
 const keysOnly = (value, keys) => Object.keys(value).every((key) => keys.includes(key));
 const integer = (value, low, high) => typeof value === "string" && /^\d+$/.test(value) &&
     Number(value) >= low && Number(value) <= high;

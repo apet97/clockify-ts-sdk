@@ -67,9 +67,9 @@ In precedence order (highest wins):
 `--region` (`global`, `eu`, `us`, `uk`, `au`, or `developer`) selects a Clockify
 routing profile; `--subdomain` selects a workspace subdomain and requires
 `--region` to be `eu`/`us`/`uk`/`au`. Both are mutually exclusive with
-`--base-url`/`CLOCKIFY_BASE_URL`. Only the `global` profile is live-confirmed;
-naming any other region is itself the acknowledgement that its route is
-unproven for data residency.
+`--base-url`/`CLOCKIFY_BASE_URL`. Every profile follows the base URLs in
+Clockify's [API docs](https://docs.clockify.me/#section/API-URLs); only `global`
+has also been checked live, and the CLI notes any other profile on stderr.
 
 Rc file shape:
 

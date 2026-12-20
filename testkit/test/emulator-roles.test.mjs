@@ -141,3 +141,41 @@ test("a timer before the cutoff stays unlocked while it runs, then locks when st
     const stopped = await send("/user/" + e.userId + "/time-entries", "PATCH", { end: "2026-12-13T06:01:00.000Z" });
     assert.equal(stopped.isLocked, true);
 });
+
+test("a plan below Pro answers each role as measured where the role and the feature exist", async () => {
+    const actions = ["projects.list", "projects.create", "tags.create", "clients.list"];
+    for (const role of ["owner", "member", "project_manager", "team_manager"]) {
+        const measured = actions.map(action => predictClockifyResponse(action, { ...context, role, entity: {} }));
+        for (const plan of ["FREE", "BASIC", "STANDARD"]) {
+            const lacking = (role === "project_manager" && plan === "FREE") || (role === "team_manager" && plan !== "STANDARD");
+            for (const [index, action] of actions.entries()) {
+                const lower = predictClockifyResponse(action, { ...context, plan, role, entity: {} });
+                if (lacking) {
+                    assert.equal(lower.status, "unknown", plan + " " + role + " " + action);
+                    assert.match(lower.reason, /role does not exist on/);
+                    assert.equal(lower.match.plan.inheritanceSource, "spec/evidence/capability-plans.json#/roles");
+                    continue;
+                }
+                assert.equal(lower.status, measured[index].status, plan + " " + role + " " + action);
+                assert.equal(lower.http, measured[index].http, plan + " " + role + " " + action);
+                if (lower.evidence === "observed") {
+                    assert.equal(lower.match.plan.inheritanceSource, "spec/evidence/capability-plans.json#/roles");
+                }
+            }
+        }
+    }
+});
+
+test("a plan below Pro refuses a feature it lacks with the documented gate, over HTTP too", async () => {
+    const gate = predictClockifyResponse("approvals.list", { ...context, plan: "BASIC", role: "member", entity: {} });
+    assert.equal(gate.status, "restricted");
+    assert.equal(gate.evidence, "documented");
+    assert.equal(gate.requiredPlan, "STANDARD");
+    const e = createClockifyEmulator({ plan: "FREE", role: "member", rateLimit: false });
+    const projects = await e.fetch(url(e) + "/projects");
+    assert.equal(projects.status, 200);
+    const groups = await e.fetch(url(e) + "/user-groups");
+    assert.equal(groups.status, 403);
+    assert.equal(groups.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    assert.deepEqual(await groups.json(), { code: 403, message: "Wrong subscription plan" });
+});

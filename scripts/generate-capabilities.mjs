@@ -776,6 +776,8 @@ export const CAPABILITY_TIERS = ${JSON.stringify(plans.tiers)} as const;
 type Tier = (typeof CAPABILITY_TIERS)[number];
 export const PLAN_ALIASES: Readonly<Partial<Record<string, Tier>>> = ${JSON.stringify(plans.aliases)};
 export const PLAN_SOURCES = ${JSON.stringify(plans.sources)} as const;
+/** The lowest documented tier on which each role exists (PLAN_SOURCES.roles). */
+export const ROLE_PLANS: Readonly<Record<"owner" | "admin" | "member" | "project_manager" | "team_manager", Tier>> = ${JSON.stringify(plans.roles)};
 type Requirement = { readonly plan: Tier; readonly features: readonly string[] };
 export const PLAN_REQUIREMENTS: Readonly<Record<OperationName, Requirement & {
     readonly source: string;

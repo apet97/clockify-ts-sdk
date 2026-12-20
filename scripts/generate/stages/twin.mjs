@@ -56,11 +56,19 @@ function twinModule(bundle) {
     const plans=["FREE","TRIAL","BASIC","STANDARD","PRO","ENTERPRISE"];
     const rates={apiKey:Object.fromEntries(plans.map(p=>[p,quota("rate.apiKey."+p)])),addonToken:quota("rate.addon.limit"),
         messages:{apiKey:message("http.apiKey.limit","rate.apiKey.message"),addonToken:message("http.addon.limit","rate.addon.message")}};
+    // The owner-stated redelivery window: no delivery after it, frequency inside it unknown.
+    const window=claims.get("delivery.redelivery-window");
+    if(!window || window.label==="unknown" || window.value?.rule!=="redelivery-window" || !Number.isSafeInteger(window.value.windowHours)) {
+        throw new Error("twin needs the redelivery window claim delivery.redelivery-window");
+    }
+    const redelivery={windowMs:window.value.windowHours*3_600_000,afterWindow:window.value.afterWindow,
+        frequency:window.value.frequency,claim:window.id,label:window.label};
     return HEADER+"\nconst deep = (value) => {\n    if (value && typeof value === \"object\") for (const item of Object.values(Object.freeze(value))) deep(item);\n    return value;\n};\n\n"+
         "export const PAGING = deep("+JSON.stringify(paging,null,4)+");\n\n"+
         "export const ERRORS = deep("+JSON.stringify(errors,null,4)+");\n\n"+
         "export const MATCHERS = deep("+JSON.stringify(matchers,null,4)+");\n\n"+
         "export const RATES = deep("+JSON.stringify(rates,null,4)+");\n\n"+
+        "export const REDELIVERY = deep("+JSON.stringify(redelivery,null,4)+");\n\n"+
         "// [role, plan, entity facts, status, code]\n"+
         "export const OUTCOMES = deep({\n"+Object.keys(outcomes).sort().map(a=>"    "+JSON.stringify(a)+": [\n"+
             outcomes[a].map(r=>"        "+JSON.stringify(r)).join(",\n")+"\n    ]").join(",\n")+"\n});\n";

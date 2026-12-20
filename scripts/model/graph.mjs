@@ -72,6 +72,8 @@ function checkValues(c,names) {
             }
         }
         if(c.label==="documented")ensure(c,evidence.some(e=>e.kind==="document"),"Missing document");
+        // An owner statement is cited as a dated report and nothing else: it is neither measured nor quoted.
+        if(c.label==="owner-stated")ensure(c,evidence.length>0 && evidence.every(e=>e.kind==="report"),"Missing owner report");
         if(c.subject) {
             if(c.family==="effect") {
                 const rule={identity:"echo",aggregation:"aggregate"}[c.subject]??c.subject;

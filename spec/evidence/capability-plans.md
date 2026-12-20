@@ -188,6 +188,18 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | `workspaces.updateUserHourlyRate` | BASIC | `billable-rates` | — | — |
 | `workspaces.updateUserStatus` | FREE | `team` | — | — |
 
+## Roles by plan
+
+The lowest documented tier on which each role exists, as a feature of the introduced table. A role answers the same on every tier that has it: the API follows the web app permissions, and the role pages name no tier-specific permission. A tier changes which features exist (actions) and which role switches an admin can edit (rolePermissions).
+
+| Role | First tier | Clockify sources |
+| --- | --- | --- |
+| `owner` | FREE | [users](https://clockify.me/help/administration/inviting-users), [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what) |
+| `admin` | FREE | [users](https://clockify.me/help/administration/inviting-users), [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what) |
+| `member` | FREE | [users](https://clockify.me/help/administration/inviting-users), [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what) |
+| `project_manager` | BASIC | [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what), [manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role) |
+| `team_manager` | STANDARD | [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what), [manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role), [users](https://clockify.me/help/administration/inviting-users) |
+
 ## Features by plan
 
 | First tier | Feature | Clockify sources |
@@ -217,7 +229,7 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | BASIC | `limited-members` | [limited](https://clockify.me/help/track-time-and-expenses/limited-users), [pricing](https://clockify.me/pricing) |
 | BASIC | `private-projects` | [free](https://clockify.me/help/administration/updates-to-clockify-free-plan), [schema](https://docs.clockify.me/openapi.json) |
 | BASIC | `project-access` | [projects](https://clockify.me/help/projects/managing-people-on-projects) |
-| BASIC | `project-managers` | [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what) |
+| BASIC | `project-managers` | [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what), [manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role) |
 | BASIC | `project-templates` | [subscriptions](https://clockify.me/help/administration/subscription-plans), [pricing](https://clockify.me/pricing) |
 | BASIC | `report-customization` | [subscriptions](https://clockify.me/help/administration/subscription-plans) |
 | BASIC | `report-exports` | [subscriptions](https://clockify.me/help/administration/subscription-plans), [free](https://clockify.me/help/administration/updates-to-clockify-free-plan), [reports](https://clockify.me/help/getting-started/understand-use-your-reports) |
@@ -237,7 +249,7 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | STANDARD | `rounding` | [subscriptions](https://clockify.me/help/administration/subscription-plans), [rounding](https://clockify.me/help/track-time-and-expenses/time-rounding) |
 | STANDARD | `targets-and-reminders` | [subscriptions](https://clockify.me/help/administration/subscription-plans) |
 | STANDARD | `task-rates` | [subscriptions](https://clockify.me/help/administration/subscription-plans), [task rates](https://clockify.me/help/reports/task-rates), [tasks](https://clockify.me/help/projects/working-with-tasks) |
-| STANDARD | `team-managers` | [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what), [users](https://clockify.me/help/administration/inviting-users) |
+| STANDARD | `team-managers` | [roles](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what), [manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role), [users](https://clockify.me/help/administration/inviting-users) |
 | STANDARD | `time-off` | [subscriptions](https://clockify.me/help/administration/subscription-plans), [pricing](https://clockify.me/pricing) |
 | PRO | `activity-monitoring` | [subscriptions](https://clockify.me/help/administration/subscription-plans) |
 | PRO | `alerts` | [subscriptions](https://clockify.me/help/administration/subscription-plans) |

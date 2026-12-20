@@ -167,10 +167,20 @@ routing service URL > the `servers` override of the operation > the default host
 So a `custom` profile that names only `regular` leaves `reports` and `audit` on
 their own routes.
 
-Only the `global` profile is live-confirmed. Every regional and `subdomain`
-profile needs `acknowledgeUnconfirmedRegion: true`. `custom` needs
-`allowCustomHttpsHosts: true`. Treat non-`global` routing as unproven for data
-residency until a live check against a real regional workspace confirms it.
+The regional profiles (`eu`, `us`, `uk`, `au`), `subdomain` and `developer`
+follow the base URLs that Clockify documents in the
+[API URLs section](https://docs.clockify.me/#section/API-URLs) of the API docs and on
+[Data regions](https://clockify.me/help/getting-started/data-regions): the regular API
+at `https://{euc1|use2|euw2|apse2}.clockify.me/api/v1` and reports at the same host
+under `/report/v1`, or under the workspace subdomain for a `subdomain` profile. They
+need no acknowledgement; `acknowledgeUnconfirmedRegion` is still accepted and ignored.
+Only the `global` profile has also been checked live. Choosing a data region needs
+Pro or Enterprise. `custom` names URLs that Clockify does not document, so it still
+needs `allowCustomHttpsHosts: true`.
+
+An add-on should not pick a profile at all: the installation token's `backendUrl`
+and `reportsUrl` claims name the workspace's own hosts
+([Environments](https://dev-docs.marketplace.cake.com/clockify/build/environments-and-regions.html)).
 
 `createClockifyClient` does not accept the `serviceBaseUrls` map of the generated
 runtime. Use `routing`, so that host validation and the regional acknowledgement

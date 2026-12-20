@@ -35,12 +35,12 @@ describe("routingFromRegion", () => {
         assert.deepEqual(routingFromRegion("global", undefined, errors), { profile: "global" });
         for (const region of CLOCKIFY_REGIONS.filter((name) => name !== "global")) {
             const routing = routingFromRegion(region, undefined, errors);
-            assert.deepEqual(routing, { profile: region, acknowledgeUnconfirmedRegion: true });
+            assert.deepEqual(routing, { profile: region });
             assert.doesNotThrow(() => validateRoutingOptions(routing));
         }
         for (const region of CLOCKIFY_REGIONAL_PREFIXES) {
             const routing = routingFromRegion(region, "acme", errors);
-            assert.deepEqual(routing, { profile: "subdomain", region, subdomain: "acme", acknowledgeUnconfirmedRegion: true });
+            assert.deepEqual(routing, { profile: "subdomain", region, subdomain: "acme" });
             assert.doesNotThrow(() => validateRoutingOptions(routing));
         }
     });
@@ -70,14 +70,18 @@ describe("validateRoutingOptions", () => {
         );
     });
 
-    test("rejects a non-global region without acknowledgeUnconfirmedRegion (JS caller, no compiler)", () => {
-        assert.throws(
-            () => validateRoutingOptions({ profile: "eu" } as unknown as ClockifyRoutingOptions),
-            /acknowledgeUnconfirmedRegion/,
-        );
+    test("accepts every documented region and subdomain without acknowledgeUnconfirmedRegion", () => {
+        for (const profile of ["eu", "us", "uk", "au", "developer"] as const) {
+            assert.doesNotThrow(() => validateRoutingOptions({ profile }));
+        }
+        assert.doesNotThrow(() => validateRoutingOptions({ profile: "subdomain", region: "eu", subdomain: "acme" }));
+        assert.deepEqual(buildServiceBaseUrlOverrides({ profile: "eu" }), {
+            regular: "https://euc1.clockify.me/api/v1",
+            reports: "https://euc1.clockify.me/report/v1",
+        });
     });
 
-    test("accepts a non-global region with acknowledgeUnconfirmedRegion: true", () => {
+    test("still accepts the deprecated acknowledgeUnconfirmedRegion: true", () => {
         assert.doesNotThrow(() =>
             validateRoutingOptions({ profile: "eu", acknowledgeUnconfirmedRegion: true }),
         );
