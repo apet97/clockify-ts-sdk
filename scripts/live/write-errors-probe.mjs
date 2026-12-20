@@ -84,7 +84,8 @@ export function cases(spec) {
 }
 
 async function main() {
-    const { values } = parseArgs({ options: { area: { type: "string" }, out: { type: "string" }, minimal: { type: "boolean" } } });
+    const { values } = parseArgs({ options: { area: { type: "string" }, out: { type: "string" }, minimal: { type: "boolean" },
+        "all-roles": { type: "boolean" }, "skip-owner": { type: "boolean" } } });
     if (!values.area || !values.out) throw new Error("usage: --area <name> --out <file>");
     const keys = loadKeys();
     const ws = DEVELOPER_WORKSPACE;
@@ -155,7 +156,10 @@ async function main() {
     try {
         await area.setup?.(fx, fixture, cleanup);
         for (const spec of area.specs(fx)) {
-            for (const c of (values.minimal ? minimalCases : cases)(spec)) {
+            // With --all-roles each minimal call is also sent with the admin, project manager, team manager and member keys.
+            const sent = (values.minimal ? minimalCases : cases)(spec).flatMap((c) => !values["all-roles"] ? [c] :
+                [...(values["skip-owner"] ? [] : [c]), ...ROLES.map((role) => ({ ...c, role }))]);
+            for (const c of sent) {
                 if (spec.skip?.includes(c.probe)) continue;
                 // A write that may consume its target gets a fresh one per call.
                 if (spec.enabled && !spec.enabled(fx)) continue;
