@@ -622,7 +622,7 @@
         "rate.addon.applied",
         "rate.apiKey.applied"
       ],
-      "reason": "A replayable body is not proof that replay is harmless."
+      "reason": "A replayable body is not proof that replay is harmless: the transport loop resends only a read after a 429. A write that Clockify refused with its own rate-limit message is sent again by the outer send() or runWrite (retry.refusedWrites), never by the transport loop."
     },
     {
       "id": "retry.after429",
@@ -3688,7 +3688,7 @@
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "A mutation is never sent again after a 429, whatever its body (AM-4).",
+      "reason": "The client's transport loop never sends a mutation again after a 429, whatever its body (AM-4). A write that Clockify refused with its own rate-limit message is sent again by the outer send() through the SDK's resendRefusedWrite (retry.refusedWrites), never by this loop.",
       "source": [
         {
           "repo": "A",
