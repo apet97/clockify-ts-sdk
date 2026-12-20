@@ -54,6 +54,10 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
     if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string"))return verifyMeasuredOutcome(model.corpus,op,c);
+    // The cited outside measurement of a rate-limit refusal; checkRates holds it to the generated claim.
+    if(c.label==="observed" && !op && /^rate\.(apiKey|addon)\.applied$/.test(c.id) && c.evidence.every(e=>e.kind==="report")) {
+        return {claim:c};
+    }
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
         if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);

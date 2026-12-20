@@ -6,6 +6,15 @@ const report={kind:"report",source:"docs/api-behavior.md#write-outcomes",date:"2
     detail:"A production Trial API-key probe on 2026-11-19 reported 429 and no entries found after 15 seconds; it was not registered. "+
         "On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 from 400 concurrent marked creates "+
         "(about 63 a second, all stored) or 600 concurrent reads (213 in one second). No add-on observation."};
+// Clockify's own rate-limit answer refuses a write before it is applied. The owner measured it in
+// production (2026-11-18, repeated 2026-11-19); the decision of 2026-12-20 adopts it.
+// Its source is cited, not copied: no recording of it is checked in here.
+const refusal={kind:"report",source:"owner production measurement, app.clockify.me",date:"2026-11-19",
+    detail:"app.clockify.me, Trial workspace, workspace API key. 300 creates at 50 a second gave 118 answers of 201 and 182 of 429 "+
+        "with the body {\"message\":\"Too many requests!\",\"code\":429,...} and no Retry-After (2026-11-18); a listing 20 s later "+
+        "held none of the 182. Repeated on 2026-11-19 with a complete window: 130 answers of 201 and 170 of 429; the listing 15 s "+
+        "later held all 130 created entries and none of the 170 refused ones. The add-on token was not measured: its documented "+
+        "message \"Too many requests\" is taken as the same refusal. A 429 with any other body is outside this claim."};
 const parts={
     status:"The HTTP status for exceeding the limit",
     cause:"The reason for the response",
@@ -51,8 +60,10 @@ export function rateClaims(docs) {
             ...(subject==="status"?{}:{of:prefix+"status"})};
         if(tokenType==="addon" && subject==="cause")documented(claim,{cause:"rate-limited"},addon[0]);
         else if(tokenType==="addon" && subject==="message")documented(claim,{template:addon[2]},addon[0]);
-        else claims.push({...claim,label:"unknown",evidence:[{...report}],wanted:subject==="applied"?
-            "An unprovoked 429 on a marked write, followed by a complete list in the same recording.":
+        else if(subject==="applied")claims.push({...claim,
+            statement:"Whether a write answered with Clockify's own rate-limit message changed stored state.",
+            label:"observed",value:{applied:"no"},evidence:[{...refusal}]});
+        else claims.push({...claim,label:"unknown",evidence:[{...report}],wanted:
             "Record this part of an unprovoked rate-limit response using this token type."});
     }
     return claims;

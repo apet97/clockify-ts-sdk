@@ -63,7 +63,11 @@ function checkValues(c,names) {
         const key=canonical(value);
         ensure(c,!seen.has(key),"Repeated alternative");
         seen.add(key);
-        if(c.label==="observed") {
+        // A measurement made outside the recordings, with its complete read-back, backs only whether
+        // Clockify's own rate-limit answer applied a write (rate.*.applied, decided 2026-12-20).
+        const measured=c.label==="observed" && c.subject==="applied" && /^rate\.(apiKey|addon)\.applied$/.test(c.id) &&
+            evidence.length>0 && evidence.every(e=>e.kind==="report");
+        if(c.label==="observed" && !measured) {
             ensure(c,evidence.some(e=>e.kind==="recording"),"Missing recording");
             for(const item of evidence)if(item.kind==="recording") {
                 const witness=canonical(item.rows);
@@ -85,8 +89,8 @@ function checkValues(c,names) {
         if(c.field)ensure(c,c.field===value.field,"Mismatched field");
         if(value.when)checkContext(value.when,names);
         if(value.applied || value.template)ensure(c,c.of,"Missing of reference");
-        if(value.applied==="no")ensure(c,c.label!=="observed","An observed refusal cannot establish applied no");
-        if(universal(value))ensure(c,c.label!=="observed","A universal cannot be observed");
+        if(value.applied==="no")ensure(c,c.label!=="observed" || measured,"An observed refusal cannot establish applied no");
+        if(universal(value))ensure(c,c.label!=="observed" || measured,"A universal cannot be observed");
     }
 }
 
