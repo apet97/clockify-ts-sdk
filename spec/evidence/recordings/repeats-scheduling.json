@@ -1,0 +1,1036 @@
+{
+ "description": "The same write sent twice on developer.clockify.me with one owner API key (batch scheduling). Rows repeat.<label>.first and .second are identical requests; .after-first and .after-second read the affected state after each (a count of marked records or a hash of the record). Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T21:54:31.764Z",
+ "producer": "scripts/live/repeat-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "unchanged": true,
+   "lockSeen": false,
+   "before": {
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "currencies": [
+     {
+      "code": "USD",
+      "id": "000000000000000000000002",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "workspaceSettings": {
+     "activeBillableHours": true,
+     "adminOnlyPages": [],
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "auditLogSettings": {
+      "auditEnabled": false,
+      "clientAuditing": false,
+      "clientStartedRecording": null,
+      "expensesAuditing": false,
+      "expensesStartedRecording": null,
+      "projectAuditing": false,
+      "projectStartedRecording": null,
+      "tagAuditing": false,
+      "tagStartedRecording": null,
+      "timeEntryAuditing": false,
+      "timeEntryStartedRecording": null
+     },
+     "automaticLock": null,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "canManagerEditUsersTime": false,
+     "canManagerLaunchKiosk": false,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "companyAddress": "",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "decimalFormat": false,
+     "defaultBillableProjects": true,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE",
+      "whoCanCreateTasks": "EVERYONE"
+     },
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "expensesEnabled": true,
+     "favoriteEntriesEnabled": false,
+     "forceDescription": false,
+     "forceProjects": true,
+     "forceTags": false,
+     "forceTasks": false,
+     "highResolutionScreenshots": false,
+     "invoicingEnabled": true,
+     "isCostRateActive": true,
+     "isProjectPublicByDefault": true,
+     "kioskAuthType": null,
+     "kioskAutologinEnabled": false,
+     "kioskEnabled": false,
+     "kioskPhotoCaptureEnabled": false,
+     "kioskProjectsAndTasksEnabled": false,
+     "locationsEnabled": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeeBillableRates": true,
+     "onlyAdminsSeeDashboard": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "overtimeCalculationPeriod": "DAILY",
+     "projectFavorites": true,
+     "projectGroupingLabel": "CLIENT",
+     "projectLabel": "project",
+     "projectPickerSpecialFilter": false,
+     "round": {
+      "minutes": "15",
+      "round": "Round to nearest"
+     },
+     "schedulingEnabled": true,
+     "schedulingSettings": {
+      "canSeeBillableAndCostAmount": false,
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS"
+     },
+     "screenshotsEnabled": false,
+     "taskBillableEnabled": false,
+     "taskLabel": "task",
+     "taskRateEnabled": false,
+     "timeApprovalEnabled": true,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "timeRoundingInReports": false,
+     "timeTrackingMode": "DEFAULT",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "trackTimeDownToSecond": true,
+     "weekStart": "MONDAY",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ]
+    }
+   },
+   "after": {
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "currencies": [
+     {
+      "code": "USD",
+      "id": "000000000000000000000002",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "workspaceSettings": {
+     "activeBillableHours": true,
+     "adminOnlyPages": [],
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "auditLogSettings": {
+      "auditEnabled": false,
+      "clientAuditing": false,
+      "clientStartedRecording": null,
+      "expensesAuditing": false,
+      "expensesStartedRecording": null,
+      "projectAuditing": false,
+      "projectStartedRecording": null,
+      "tagAuditing": false,
+      "tagStartedRecording": null,
+      "timeEntryAuditing": false,
+      "timeEntryStartedRecording": null
+     },
+     "automaticLock": null,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "canManagerEditUsersTime": false,
+     "canManagerLaunchKiosk": false,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "companyAddress": "",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "decimalFormat": false,
+     "defaultBillableProjects": true,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE",
+      "whoCanCreateTasks": "EVERYONE"
+     },
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "expensesEnabled": true,
+     "favoriteEntriesEnabled": false,
+     "forceDescription": false,
+     "forceProjects": true,
+     "forceTags": false,
+     "forceTasks": false,
+     "highResolutionScreenshots": false,
+     "invoicingEnabled": true,
+     "isCostRateActive": true,
+     "isProjectPublicByDefault": true,
+     "kioskAuthType": null,
+     "kioskAutologinEnabled": false,
+     "kioskEnabled": false,
+     "kioskPhotoCaptureEnabled": false,
+     "kioskProjectsAndTasksEnabled": false,
+     "locationsEnabled": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeeBillableRates": true,
+     "onlyAdminsSeeDashboard": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "overtimeCalculationPeriod": "DAILY",
+     "projectFavorites": true,
+     "projectGroupingLabel": "CLIENT",
+     "projectLabel": "project",
+     "projectPickerSpecialFilter": false,
+     "round": {
+      "minutes": "15",
+      "round": "Round to nearest"
+     },
+     "schedulingEnabled": true,
+     "schedulingSettings": {
+      "canSeeBillableAndCostAmount": false,
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS"
+     },
+     "screenshotsEnabled": false,
+     "taskBillableEnabled": false,
+     "taskLabel": "task",
+     "taskRateEnabled": false,
+     "timeApprovalEnabled": true,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "timeRoundingInReports": false,
+     "timeTrackingMode": "DEFAULT",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "trackTimeDownToSecond": true,
+     "weekStart": "MONDAY",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ]
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "setup.project",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-m-repeat-scheduling-mxwdvqed-project",
+     "isPublic": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "repeat.assignment.create.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000002",
+     "start": "2098-06-01T00:00:00Z",
+     "end": "2098-06-05T23:59:59Z",
+     "hoursPerDay": 2,
+     "includeNonWorkingDays": false,
+     "billable": true,
+     "note": "zz-measure-m-repeat-scheduling-mxwdvqed",
+     "recurringAssignment": {
+      "repeat": false,
+      "weeks": 1
+     }
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.create.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.assignment.create.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000002",
+     "start": "2098-06-01T00:00:00Z",
+     "end": "2098-06-05T23:59:59Z",
+     "hoursPerDay": 2,
+     "includeNonWorkingDays": false,
+     "billable": true,
+     "note": "zz-measure-m-repeat-scheduling-mxwdvqed",
+     "recurringAssignment": {
+      "repeat": false,
+      "weeks": 1
+     }
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000005"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.create.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 2
+   }
+  },
+  {
+   "case": "repeat.assignment.update.first",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {
+     "start": "2098-06-01T00:00:00Z",
+     "end": "2098-06-04T23:59:59Z",
+     "hoursPerDay": 3,
+     "billable": false,
+     "note": "zz-measure-m-repeat-scheduling-mxwdvqed",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.update.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "hash": "e57ec53e5b6d5d64"
+   }
+  },
+  {
+   "case": "repeat.assignment.update.second",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "body": {
+     "start": "2098-06-01T00:00:00Z",
+     "end": "2098-06-04T23:59:59Z",
+     "hoursPerDay": 3,
+     "billable": false,
+     "note": "zz-measure-m-repeat-scheduling-mxwdvqed",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.update.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "hash": "e57ec53e5b6d5d64"
+   }
+  },
+  {
+   "case": "repeat.assignment.copy.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {
+     "userId": "000000000000000000000003",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000006"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.copy.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 3
+   }
+  },
+  {
+   "case": "repeat.assignment.copy.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000004/copy",
+    "body": {
+     "userId": "000000000000000000000003",
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000007"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.copy.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 4
+   }
+  },
+  {
+   "case": "repeat.assignment.publish.first",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {
+     "start": "2098-06-01T00:00:00Z",
+     "end": "2098-06-30T23:59:59Z",
+     "notifyUsers": false,
+     "userFilter": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.assignment.publish.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "hash": "d307bf311d2d375b"
+   }
+  },
+  {
+   "case": "repeat.assignment.publish.second",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+    "body": {
+     "start": "2098-06-01T00:00:00Z",
+     "end": "2098-06-30T23:59:59Z",
+     "notifyUsers": false,
+     "userFilter": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "repeat.assignment.publish.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "hash": "d307bf311d2d375b"
+   }
+  },
+  {
+   "case": "setup.series",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+    "body": {
+     "userId": "000000000000000000000003",
+     "projectId": "000000000000000000000002",
+     "start": "2098-06-10T00:00:00Z",
+     "end": "2098-06-11T23:59:59Z",
+     "hoursPerDay": 2,
+     "includeNonWorkingDays": false,
+     "billable": true,
+     "note": "zz-measure-m-repeat-scheduling-mxwdvqed",
+     "recurringAssignment": {
+      "repeat": true,
+      "weeks": 2
+     }
+    }
+   },
+   "response": {
+    "count": 2,
+    "ids": [
+     "000000000000000000000008",
+     "000000000000000000000009"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.series.first",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000008",
+    "body": {
+     "repeat": true,
+     "weeks": 1
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000008"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.series.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "hash": "92a6a8da905d1e59"
+   }
+  },
+  {
+   "case": "repeat.assignment.series.second",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000008",
+    "body": {
+     "repeat": true,
+     "weeks": 1
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000008"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.series.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "hash": "92a6a8da905d1e59"
+   }
+  },
+  {
+   "case": "repeat.assignment.project-totals.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "search": "zz-measure-m-repeat-scheduling-mxwdvqed",
+     "page": 1,
+     "pageSize": 10
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.assignment.project-totals.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "search": "zz-measure-m-repeat-scheduling-mxwdvqed",
+     "page": 1,
+     "pageSize": 10
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.assignment.user-totals.first",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "userFilter": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ACTIVE"
+     },
+     "page": 1,
+     "pageSize": 10
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.assignment.user-totals.second",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "userFilter": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ACTIVE"
+     },
+     "page": 1,
+     "pageSize": 10
+    }
+   },
+   "response": {
+    "count": 1
+   }
+  },
+  {
+   "case": "repeat.assignment.delete.first",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "query": {
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000004"
+    ]
+   }
+  },
+  {
+   "case": "repeat.assignment.delete.after-first",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 4
+   }
+  },
+  {
+   "case": "repeat.assignment.delete.second",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "query": {
+     "seriesUpdateOption": "THIS_ONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "repeat.assignment.delete.after-second",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2098-05-25T00:00:00Z",
+     "end": "2098-07-20T00:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": {
+    "count": 4
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000009",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000008",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000008"
+    ]
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000007",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000007"
+    ]
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000006",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000006"
+    ]
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000005",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": {
+    "count": 1,
+    "ids": [
+     "000000000000000000000005"
+    ]
+   }
+  },
+  {
+   "case": "cleanup.assignment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000004",
+    "query": {
+     "seriesUpdateOption": "ALL"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  }
+ ]
+}

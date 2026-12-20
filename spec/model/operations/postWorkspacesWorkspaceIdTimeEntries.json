@@ -700,10 +700,31 @@
       {
         "id": "postWorkspacesWorkspaceIdTimeEntries.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request changed the state again and answered 201.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-entries.json#rows/1",
+              "spec/evidence/recordings/repeats-entries.json#rows/2",
+              "spec/evidence/recordings/repeats-entries.json#rows/3",
+              "spec/evidence/recordings/repeats-entries.json#rows/4"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 201
+          }
+        }
       }
     ]
   }

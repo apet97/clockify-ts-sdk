@@ -304,10 +304,32 @@
       {
         "id": "postWorkspacesWorkspaceIdClients.repeatSafe",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-core.json#rows/12",
+              "spec/evidence/recordings/repeats-core.json#rows/13",
+              "spec/evidence/recordings/repeats-core.json#rows/14",
+              "spec/evidence/recordings/repeats-core.json#rows/15"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
       }
     ]
   }
