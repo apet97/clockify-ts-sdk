@@ -1254,7 +1254,7 @@ describe("fields a replace-style PUT resets when omitted (spec/evidence/recordin
         }, ["description", "taskId", "tagIds", "end"]],
     ];
     it.each(cases)("%s update bodies carry every field that resets", (_entity, update, current, fields) => {
-        const body = update.body(current, {}) as Json;
+        const body = update.body(current) as Json;
         for (const field of fields) expect(body[field], field).toBeDefined();
     });
 });
