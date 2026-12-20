@@ -131,6 +131,26 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
 - A name is taken while its project, client or tag exists, archived or not, and a create with it answers 400. It is free
   again after the delete.
+- Input limits, measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/recordings/input-limits.json),
+  [more](../spec/evidence/recordings/input-limits-more.json)); refusals are 400 with code 501 and the message is exact.
+  Names: tag and client 100 (`Tag name cannot be longer than 100.`), project 2 to 250, task 1 to 1000, custom field 2
+  to 250, expense category 250, time-off policy 2 to 100, holiday 2 to 100 on create but 2 to 50 on update (`length
+  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`; `<` or `>` in a tag name is refused.
+  A duplicate (padded or archived too) of a tag, client, project, task, custom field, category or policy is refused,
+  another case is accepted, and invoice numbers may repeat. Text: client note and address 3000, project note 16384,
+  entry description 3000 (kept untrimmed), expense notes 3000, payment note 1000. Numbers: rates and budgets at least
+  0 (`Amount has to be a positive value.`), whole numbers below 2^31 (12.345 is stored as 12; larger is a 3002 JSON
+  parse error); expense amounts may be negative and are stored in cents, half up; payments at least 1; tax -100 to
+  100; balances at most 10000. Dates: entry, expense and invoice dates need seconds and a zone (a date, no zone or no
+  seconds is refused); milliseconds are cut and offsets stored in UTC; an end before the start is refused, as is an
+  entry over 999 hours; zero length, over 24 hours, across midnight, overlapping and future entries are accepted.
+  Bulk: an empty ID list is refused, 1000 unknown IDs are checked one by one, and 500 IDs in a bulk delete's query get
+  an HTML 400. `@apet97/clockify115-sdk/input-limits` checks these before sending. With the admin, team manager,
+  project manager and member keys (`input-limits-<role>.json`) the same limit answers come first, before any role
+  check: a member gets `Tag name cannot be longer than 100.` even where it may not create the record. A valid request
+  the role may not make answers 403 `Access Denied` (a duplicate client or project create, an invoice duplicate, item
+  or import, a project's custom field or members for team and project managers and members). An empty invoice number
+  was answered `Invoice number is required` or `Invoice ID has to be between 1 and 3000 characters long`.
 
 ## Write outcomes
 
@@ -148,27 +168,35 @@ For these operations, `runWrite`, `toOperationReceipt` and CLI batch require a n
 A receipt with a missing ID throws `ClockifyResponseDecodeError`. For a custom promise, set
 `expectsId: true` on the receipt or supply `WriteOptions.extractId` for a different response shape.
 Use `extractId: false` for a write that returns no ID. A missing ID, a timeout after dispatch, a lost
-connection, a 3xx or 5xx response, an oversized or unreadable body, any 429 and any other 4xx all leave the result
-uncertain (AM-4): `runWrite` reports a 429 as `possibly-committed` with cause `rate-limited`, and another 4xx with
-cause `error-reply`.
+connection, a 3xx or 5xx response, an oversized or unreadable body, a 429 without Clockify's own message and any
+other 4xx all leave the result uncertain (AM-4): `runWrite` reports such a 429 as `possibly-committed` with cause
+`rate-limited`, and another 4xx with cause `error-reply`.
 
 `isClockifyRateLimitBody` recognizes Clockify's own 429: a complete UTF-8 JSON body within 64 KiB whose `message` is
-exactly `Too many requests!` or `Too many requests`. That match does not make a write a refusal. **Seen elsewhere** in a production probe on 2026-11-19, an API key sent 300
-creates in a Trial workspace. A complete list 15 s later contained all 130 accepted entries and none of the
-170 entries that received 429. The probe saw `{"code":429,"message":"Too many requests!"}`. Clockify documents
-the spelling without the exclamation mark for add-ons. The add-on response body remains unmeasured. That probe was not
-registered. On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 at all: 400 concurrent
-marked creates (about 63 a second, every one stored) and 600 concurrent reads (213 in one second) were all answered
-2xx (`scripts/live/rate-applied-probe.mjs`). So whether a write answered 429 was applied stays unknown for both token
-types, and no layer resends one.
+exactly `Too many requests!` or `Too many requests`. Clockify's own rate limit refuses a write before applying it
+(`rate.apiKey.applied` and `rate.addon.applied` are owner-stated `no`, decided 2026-12-20). The owner measured it in
+production on app.clockify.me in a Trial workspace with an API key: on 2026-11-18, 300 creates at 50 a
+second drew 182 answers of 429 with `{"message":"Too many requests!","code":429,"rateLimitCode":null,"customMessage":"You have reached limit of 20 requests per second allowed on Trial plan."}`
+and no `Retry-After`, and a listing 20 s later held none of them; on 2026-11-19 a complete list 15 s after 300 more
+creates held all 130 accepted entries and none of the 170 refused ones. Clockify documents the spelling without the
+exclamation mark for add-ons; the add-on response body remains unmeasured and is taken as the same refusal.
+So `runWrite` sends a write that Clockify refused this way again after a pause, at most
+10 retries: the refusal's `Retry-After` (at most 60 s), or else 1 s
+doubled per resend up to ten times that pause, plus a random jitter of up to half that pause, so writers
+refused together do not resend at once (pass `random` to fix it in tests). `beforeResend` runs before each resend (check a job's fence
+there). Every other writer uses the same loop, `resendRefusedWrite`: plan `apply` and `reconcile` (within the write deadline, and
+`beforeSend` again before each resend), the CLI batch command, the MCP server's write tools and the add-on SDK's client. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
+may come from something in front of Clockify after the write was applied, so it is never resent; nor is a timeout or
+a 5xx. A call whose earlier attempt was ambiguous stays uncertain whatever the later 429 says.
 
-The SDK retries reads by default. It never sends a write again after an answer, a 429 included: a PUT or DELETE
+The SDK retries reads by default. Its transports never send a write again after an answer, a 429 included: a PUT or DELETE
 opt-in on the client or in its retry policy repeats only an operation with observed evidence
 that a repeat is harmless, and none has it today. A custom list of statuses cannot override this rule.
 The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
 An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
-The CLI batch command retries only reads after a 429. A write answered 429 or another 4xx is `unknown`; the batch
-never resends it and stops.
+The CLI batch command retries only reads after a 429, and resends a write only after Clockify's own refusal, as above; a
+write refused every time is `rejected` and stops the batch. A write answered with another 429 or another 4xx is `unknown`;
+the batch never resends it and stops.
 
 An empty 404 from `workspaces.addLimitedUsersWithInfo` is uncertain. On 2026-10-26, a production
 probe received that response after Clockify added the member. Check the workspace membership before taking action.

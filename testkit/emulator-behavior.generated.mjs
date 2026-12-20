@@ -580,18 +580,6 @@ export const MATCHERS = deep([
         "source": 9
     },
     {
-        "id": "sdk.duplicate",
-        "input": "detail",
-        "statuses": [
-            400
-        ],
-        "pattern": "with name '.*' already exists",
-        "flags": "i",
-        "sample": "Category with name 'zz-measure-m-errors2-mxwdr34w-category' already exists",
-        "claim": "addExpenseCategory.duplicate-name.message",
-        "source": 27
-    },
-    {
         "id": "general.missing",
         "input": "local",
         "statuses": [],
