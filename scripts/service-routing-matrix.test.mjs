@@ -38,33 +38,48 @@ function minimalValidMatrix() {
     };
 }
 
+// Each row: what the test rejects, how it breaks the valid matrix, and the reason text it must produce.
+const REJECTIONS = [
+    ["a profile missing a required service key", (matrix) => { delete matrix.profiles.global.audit; }, "audit"],
+    ["a service URL with no sourcePointer (not backed by source evidence)", (matrix) => { matrix.profiles.global.reports = { url: "https://reports.api.clockify.me/v1" }; }, "sourcePointer"],
+    ["plain HTTP on a non-loopback service URL", (matrix) => { matrix.profiles.global.regular = validRow("http://api.clockify.me/api/v1"); }, "https"],
+    ["credentials embedded in a service URL", (matrix) => { matrix.profiles.global.regular = validRow("https://user:pass@api.clockify.me/api/v1"); }, "credentials"],
+    ["wildcard host text", (matrix) => { matrix.profiles.global.regular = validRow("https://*.clockify.me/api/v1"); }, "wildcard"],
+    ["an unreviewed row (missing proofKind) even with a sourcePointer present", (matrix) => { matrix.profiles.global.regular = { url: "https://api.clockify.me/api/v1", sourcePointer: "somewhere" }; }, "proofKind"],
+    ["duplicate profile aliases", (matrix) => {
+        matrix.profiles.eu = matrix.profiles.global;
+        matrix.profileAliases = { europe: "eu", eu: "eu" };
+    }, "duplicate"],
+    ["conflicting profile templates for the same profile/service", (matrix) => {
+        matrix.profiles.eu = {
+            regular: {
+                urlTemplate: "https://euc1.clockify.me/api/v1",
+                alternateTemplates: ["https://euc1-alt.clockify.me/api/v1"],
+                sourcePointer: "spec/official",
+                proofKind: "official-doc-only",
+            },
+            reports: unsupportedRow("n/a"),
+            audit: unsupportedRow("n/a"),
+            pto: unsupportedRow("n/a"),
+        };
+    }, "conflicting"],
+    ["a matrix that is not approved:true", (matrix) => { matrix.approved = false; }, "approved"],
+    ["a matrix missing approvedBy/approvedDate/sourceRevision", (matrix) => { delete matrix.approvedBy; }, "approvedBy"],
+    ["an unresolved conflict (needsHumanResolution:true) in an approved matrix", (matrix) => { matrix.conflicts = [{ id: "x", description: "y", needsHumanResolution: true }]; }, "unresolved conflict"],
+];
+for (const [label, breakMatrix, reason] of REJECTIONS) {
+    test(`rejects ${label}`, () => {
+        const matrix = minimalValidMatrix();
+        breakMatrix(matrix);
+        const result = validateServiceRoutingMatrix(matrix);
+        assert.equal(result.ok, false);
+        assert.ok(result.reasons.some((r) => r.includes(reason)), JSON.stringify(result.reasons));
+    });
+}
+
 test("accepts a minimal well-formed matrix", () => {
     const result = validateServiceRoutingMatrix(minimalValidMatrix());
     assert.equal(result.ok, true, JSON.stringify(result.reasons));
-});
-
-test("rejects a profile missing a required service key", () => {
-    const matrix = minimalValidMatrix();
-    delete matrix.profiles.global.audit;
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("audit")), JSON.stringify(result.reasons));
-});
-
-test("rejects a service URL with no sourcePointer (not backed by source evidence)", () => {
-    const matrix = minimalValidMatrix();
-    matrix.profiles.global.reports = { url: "https://reports.api.clockify.me/v1" };
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("sourcePointer")), JSON.stringify(result.reasons));
-});
-
-test("rejects plain HTTP on a non-loopback service URL", () => {
-    const matrix = minimalValidMatrix();
-    matrix.profiles.global.regular = validRow("http://api.clockify.me/api/v1");
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("https")), JSON.stringify(result.reasons));
 });
 
 test("accepts plain HTTP on loopback (test/mock override)", () => {
@@ -72,14 +87,6 @@ test("accepts plain HTTP on loopback (test/mock override)", () => {
     matrix.profiles.global.regular = validRow("http://localhost:4010/api/v1");
     const result = validateServiceRoutingMatrix(matrix);
     assert.equal(result.ok, true, JSON.stringify(result.reasons));
-});
-
-test("rejects credentials embedded in a service URL", () => {
-    const matrix = minimalValidMatrix();
-    matrix.profiles.global.regular = validRow("https://user:pass@api.clockify.me/api/v1");
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("credentials")), JSON.stringify(result.reasons));
 });
 
 test("rejects a query string or fragment in a service base URL", () => {
@@ -90,31 +97,6 @@ test("rejects a query string or fragment in a service base URL", () => {
         assert.equal(result.ok, false, bad);
         assert.ok(result.reasons.some((r) => r.includes("query") || r.includes("fragment")), JSON.stringify(result.reasons));
     }
-});
-
-test("rejects wildcard host text", () => {
-    const matrix = minimalValidMatrix();
-    matrix.profiles.global.regular = validRow("https://*.clockify.me/api/v1");
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("wildcard")), JSON.stringify(result.reasons));
-});
-
-test("rejects an unreviewed row (missing proofKind) even with a sourcePointer present", () => {
-    const matrix = minimalValidMatrix();
-    matrix.profiles.global.regular = { url: "https://api.clockify.me/api/v1", sourcePointer: "somewhere" };
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("proofKind")), JSON.stringify(result.reasons));
-});
-
-test("rejects duplicate profile aliases", () => {
-    const matrix = minimalValidMatrix();
-    matrix.profiles.eu = matrix.profiles.global;
-    matrix.profileAliases = { europe: "eu", eu: "eu" };
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("duplicate")), JSON.stringify(result.reasons));
 });
 
 test("rejects an unrecognized regional prefix referenced by a template", () => {
@@ -128,48 +110,6 @@ test("rejects an unrecognized regional prefix referenced by a template", () => {
     const result = validateServiceRoutingMatrix(matrix);
     assert.equal(result.ok, false);
     assert.ok(result.reasons.some((r) => r.includes("zz9") || r.includes("regional prefix")), JSON.stringify(result.reasons));
-});
-
-test("rejects conflicting profile templates for the same profile/service", () => {
-    const matrix = minimalValidMatrix();
-    matrix.profiles.eu = {
-        regular: {
-            urlTemplate: "https://euc1.clockify.me/api/v1",
-            alternateTemplates: ["https://euc1-alt.clockify.me/api/v1"],
-            sourcePointer: "spec/official",
-            proofKind: "official-doc-only",
-        },
-        reports: unsupportedRow("n/a"),
-        audit: unsupportedRow("n/a"),
-        pto: unsupportedRow("n/a"),
-    };
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("conflicting")), JSON.stringify(result.reasons));
-});
-
-test("rejects a matrix that is not approved:true", () => {
-    const matrix = minimalValidMatrix();
-    matrix.approved = false;
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("approved")), JSON.stringify(result.reasons));
-});
-
-test("rejects a matrix missing approvedBy/approvedDate/sourceRevision", () => {
-    const matrix = minimalValidMatrix();
-    delete matrix.approvedBy;
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("approvedBy")), JSON.stringify(result.reasons));
-});
-
-test("rejects an unresolved conflict (needsHumanResolution:true) in an approved matrix", () => {
-    const matrix = minimalValidMatrix();
-    matrix.conflicts = [{ id: "x", description: "y", needsHumanResolution: true }];
-    const result = validateServiceRoutingMatrix(matrix);
-    assert.equal(result.ok, false);
-    assert.ok(result.reasons.some((r) => r.includes("unresolved conflict")), JSON.stringify(result.reasons));
 });
 
 test("accepts a resolved conflict (needsHumanResolution:false) in an approved matrix", () => {
