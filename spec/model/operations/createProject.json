@@ -478,6 +478,1142 @@
             ]
           }
         ]
+      },
+      {
+        "id": "createProject.empty-body.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.empty-body.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.empty-body.admin.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose name is already taken by another record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.duplicate-name.admin.outcome",
+        "statement": "A write whose name is already taken by another record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "zz-measure-m-errors-admin-project-p-mxwfgtds project for client  already exists."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.unknown-clientId.admin.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.malformed-clientId.admin.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Client doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.archived-clientId.admin.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You can not create entities for archived client."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.empty-body.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.empty-body.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.empty-body.team-manager.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose name is already taken by another record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.duplicate-name.team-manager.outcome",
+        "statement": "A write whose name is already taken by another record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.unknown-clientId.team-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.malformed-clientId.team-manager.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.archived-clientId.team-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.empty-body.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.empty-body.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.empty-body.project-manager.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose name is already taken by another record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.duplicate-name.project-manager.outcome",
+        "statement": "A write whose name is already taken by another record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.unknown-clientId.project-manager.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.malformed-clientId.project-manager.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.archived-clientId.project-manager.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.empty-body.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is empty was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.empty-body.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.empty-body.member.outcome",
+        "statement": "A write whose body is empty was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "emptyBody": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose name is already taken by another record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.duplicate-name.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.duplicate-name.member.outcome",
+        "statement": "A write whose name is already taken by another record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "duplicateName": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.unknown-clientId.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.unknown-clientId.member.outcome",
+        "statement": "A request field holding a well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.malformed-clientId.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.malformed-clientId.member.outcome",
+        "statement": "A request field holding an ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "refField": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createProject.archived-clientId.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createProject.archived-clientId.member.outcome",
+        "statement": "A write naming an archived record (or a done task) in the named field was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "archivedRef": "clientId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/22"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

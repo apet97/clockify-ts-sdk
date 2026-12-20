@@ -693,6 +693,17 @@
       "subject": "message"
     },
     {
+      "id": "text.duplicate-name",
+      "family": "errors",
+      "statement": "The general response text for a name another record already holds is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
       "id": "text.active-delete",
       "family": "errors",
       "statement": "The general response text for deleting an active record is unverified.",
