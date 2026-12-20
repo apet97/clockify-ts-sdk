@@ -1220,10 +1220,23 @@ describe("project memberships body", () => {
         });
     });
 
-    it("sends a given rate as given and leaves new members as sent", () => {
+    it("sends a given rate as given and keeps the members the list leaves out", () => {
         expect(projectMembershipsBody(project, { memberships: [{ userId: "a", hourlyRate: { amount: 1 } }, { userId: "c" }] })).toEqual({
-            memberships: [{ userId: "a", hourlyRate: { amount: 1 }, costRate: { amount: 3300 } }, { userId: "c" }],
+            memberships: [{ userId: "a", hourlyRate: { amount: 1 }, costRate: { amount: 3300 } }, { userId: "c" }, { userId: "b" }],
         });
+    });
+
+    it("keeps an unlisted member with its stored rates, and drops it only when asked to replace the set", () => {
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "b" }] }).memberships).toEqual([
+            { userId: "b" },
+            { userId: "a", hourlyRate: { amount: 7700 }, costRate: { amount: 3300 } },
+        ]);
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "b" }] }, { replace: true }).memberships).toEqual([{ userId: "b" }]);
+    });
+
+    it("does not carry a membership held through a group (unmeasured: groups go in userGroups, not the users list)", () => {
+        const viaGroup = { memberships: [{ userId: "g", membershipType: "USERGROUP" }] };
+        expect(projectMembershipsBody(viaGroup, { memberships: [{ userId: "a" }] }).memberships).toEqual([{ userId: "a" }]);
     });
 });
 

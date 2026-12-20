@@ -271,11 +271,12 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 }
 
                 const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: args.projectId });
-                // A membership sent without a rate has that project rate cleared: carry each stored rate.
+                // The tool replaces the member set as documented; a membership sent without a rate would have
+                // that project rate cleared, so each stored rate is carried.
                 const request = {
                     workspaceId: ctx.workspaceId,
                     projectId: args.projectId,
-                    memberships: projectMembershipsBody(current, { memberships: resolvedMemberships }).memberships,
+                    memberships: projectMembershipsBody(current, { memberships: resolvedMemberships }, { replace: true }).memberships,
                     ...(resolvedUserGroups !== undefined
                         ? { userGroups: resolvedUserGroups }
                         : {}),

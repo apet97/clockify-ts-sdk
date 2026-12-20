@@ -929,6 +929,90 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateProjectEstimate.omitted-timeEstimate.resetOption.outcome.team-manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.resetOption"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-roles-team-manager.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.omitted-timeEstimate.resetOption.outcome.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.resetOption"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-roles-member.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.omitted-timeEstimate.resetOption.outcome.project-manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A replace update whose body omits the named field was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "timeEstimate.resetOption"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-roles-project-manager.json#rows/9"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
