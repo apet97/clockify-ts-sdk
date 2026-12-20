@@ -93,6 +93,201 @@
             ]
           }
         ]
+      },
+      {
+        "id": "duplicateInvoice.input-duplicate-invoice.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-invoice"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin-more.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "duplicateInvoice.input-duplicate-invoice.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-invoice"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager-more.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "duplicateInvoice.input-duplicate-invoice.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "duplicateInvoice.input-duplicate-invoice.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-invoice"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager-more.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "duplicateInvoice.input-duplicate-invoice.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-invoice"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager-more.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "duplicateInvoice.input-duplicate-invoice.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "duplicateInvoice.input-duplicate-invoice.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-invoice"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager-more.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "duplicateInvoice.input-duplicate-invoice.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-invoice"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member-more.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "duplicateInvoice.input-duplicate-invoice.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "duplicateInvoice.input-duplicate-invoice.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "duplicate-invoice"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member-more.json#rows/2"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

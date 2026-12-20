@@ -75,10 +75,12 @@ function supplement(feature,data) {
 }
 
 // A measured recording keeps whole requests and projected responses from one
-// API key in the developer workspace. Its rows carry that run's context.
+// API key in the developer workspace. Its rows carry that run's context; the
+// input-limit recordings were also made with the other four roles' keys.
+const measuredRoles=["owner","admin","team_manager","project_manager","member"];
 function measuredUnits(data) {
     const {role,plan,tokenType}=data.context??{};
-    if(data.environment!=="developer" || !Array.isArray(data.rows) || role!=="owner" || typeof plan!=="string" ||
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || !measuredRoles.includes(role) || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
     return data.rows.map(({case:name,method,path,status,request,response,entity})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");

@@ -7,7 +7,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../../", import.meta.url);
-export const FILES = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json"];
+export const FILES = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json",
+    ...["admin", "team-manager", "project-manager", "member"].flatMap((role) =>
+        [`spec/evidence/recordings/input-limits-${role}.json`, `spec/evidence/recordings/input-limits-${role}-more.json`])];
 const STATEMENT = "A write whose input is the named limit case was answered with this status and code.";
 const MESSAGE = "A write whose input is the named limit case was answered with this message.";
 
@@ -17,9 +19,10 @@ export function inputClaims(file, recording) {
         const input = row.entity?.input;
         if (typeof input !== "string" || seen.has(row.operationId + " " + input)) return;
         seen.add(row.operationId + " " + input);
-        const context = { role: "owner", plan: recording.context.plan, tokenType: "apiKey", environment: "developer", state: { input } };
+        const { role } = recording.context;
+        const context = { role, plan: recording.context.plan, tokenType: "apiKey", environment: "developer", state: { input } };
         const evidence = [{ kind: "recording", rows: [`${file}#rows/${index}`] }];
-        const id = `${row.operationId}.input-${input}`;
+        const id = `${row.operationId}.input-${input}${role === "owner" ? "" : ".as-" + role.replace("_", "-")}`;
         const code = row.status >= 400 && Number.isInteger(row.response?.code) ? { code: row.response.code } : {};
         const list = claims.get(row.operationId) ?? [];
         list.push({ id: id + ".outcome", family: "errors", subject: "outcome", statement: STATEMENT, context, label: "observed",
@@ -44,7 +47,7 @@ function main() {
     for (const [op, list] of all) {
         const path = new URL(`spec/model/operations/${op}.json`, root);
         const source = JSON.parse(readFileSync(path));
-        const kept = (source.claims.errors ?? []).filter((c) => !/\.input-[^.]+\.(outcome|message)$/.test(c.id));
+        const kept = (source.claims.errors ?? []).filter((c) => !/\.input-[^.]+(\.as-[a-z-]+)?\.(outcome|message)$/.test(c.id));
         source.claims.errors = [...kept, ...list];
         writeFileSync(path, JSON.stringify(source, null, 2) + "\n");
         count += list.length;
