@@ -365,7 +365,7 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
         return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: ROLE_DATA.files[denied[5]] + "#/rows/" + denied[6] };
     })() : undefined;
     return { decision, operationId, role, source, ...(denial ? { denial } : {}),
-        ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]] } : {}) };
+        ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]]${ts?"!":""} } : {}) };
 }
 `;
 
