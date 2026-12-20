@@ -282,8 +282,9 @@ const ENTITIES: readonly Entity[] = [
             automaticAccrual: null,
             automaticTimeEntryCreation: null,
             negativeBalance: null,
-            color: "#03A9F4",
-            icon: "CALENDAR",
+            // Measured: an update without color or icon reads back null (updateTimeOffPolicy.omit.color, .omit.icon).
+            color: null,
+            icon: null,
             ...body,
             userIds: scoped(users),
             userGroupIds: scoped(userGroups),
