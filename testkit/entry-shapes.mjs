@@ -29,6 +29,8 @@ export function zonedWallClock(instant, timeZone) {
 /**
  * A time entry as Clockify replies with it (developer workspace, 2026-12-19): the approval fields,
  * null until the entry is submitted, and zonedStart/zonedEnd beside a known timeZone. State keeps neither.
+ * Every recorded reply also carries projectId, taskId, type and customFieldValues, so a seed that leaves
+ * them out reads back with Clockify's empty values (null, "REGULAR", []).
  */
 export function entryReply(row) {
     if (!row) return row;
@@ -37,7 +39,8 @@ export function entryReply(row) {
     const zoned = zone && interval.zonedStart === undefined ? { ...interval,
         zonedStart: zonedWallClock(interval.start, zone),
         zonedEnd: interval.end ? zonedWallClock(interval.end, zone) : null } : interval;
-    return { ...row, ...(interval && { timeInterval: zoned }), approvalStatus: row.approvalStatus ?? null,
+    return { projectId: null, taskId: null, type: "REGULAR", customFieldValues: [], ...row,
+        ...(interval && { timeInterval: zoned }), approvalStatus: row.approvalStatus ?? null,
         detailedApprovalStatus: row.detailedApprovalStatus ?? null, currentApprovalLevel: row.currentApprovalLevel ?? null };
 }
 

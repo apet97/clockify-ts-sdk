@@ -297,6 +297,10 @@ test("a seeded entry reads back with the recorded duration form", async () => {
     const durations = [];
     for (const { id } of entries) durations.push((await json(get(e, "/time-entries/" + id), 200)).timeInterval.duration);
     assert.deepEqual(durations, ["PT1H30M", "PT45S"]);
+    // A seed without the fields every recorded reply carries reads back with Clockify's empty values,
+    // so the full-update helper can carry them.
+    const read = await json(get(e, "/time-entries/" + entries[0].id), 200);
+    assert.deepEqual([read.projectId, read.taskId, read.type, read.customFieldValues], [null, null, "REGULAR", []]);
 });
 
 test("an owner's API-key read of a missing or malformed ID answers the measured 400, other roles abstain", async () => {
