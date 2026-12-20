@@ -37,6 +37,29 @@ export function modelDecision(action, { role, plan, facts = {} }) {
 
 const has = value => value !== undefined && value !== null && value !== "";
 
+/**
+ * A new entry the caller records for themselves, with a usable project, task and tags. The model's outcome claims
+ * carry no workspace settings, so its required-project, task, tag and description claims from different settings
+ * overlap. Recorded writes settle them: a timer start never needs those fields, and a manual entry is refused
+ * with 400 when a forced one is missing. Anything else is left to the model.
+ */
+export function entryDecision({ action, params }, { body }, { state, userId }, settings) {
+    if (!["timeEntries.create", "timeEntries.createForUser"].includes(action) || !body || typeof body !== "object") return;
+    if (action === "timeEntries.createForUser" && params.userId !== userId) return;
+    if (body.type !== undefined && body.type !== "REGULAR") return;
+    const project = has(body.projectId) ? find(state.projects, body.projectId) : undefined;
+    if (has(body.projectId) && (!project || project.archived !== false ||
+        (!project.public && !project.memberships?.some(row => row.userId === userId)))) return;
+    if (has(body.taskId) && (!project || find(state.tasks, body.taskId)?.projectId !== project.id ||
+        find(state.tasks, body.taskId)?.status !== "ACTIVE")) return;
+    const tags = body.tagIds ?? [];
+    if (!Array.isArray(tags) || tags.some(id => find(state.tags, id)?.archived !== false)) return;
+    if (!has(body.end)) return has(body.start) ? { status: 201, code: null } : undefined;
+    const missing = (settings.forceProjects === true && !project) || (settings.forceTasks === true && !has(body.taskId)) ||
+        (settings.forceTags === true && !tags.length) || (settings.forceDescription === true && !has(body.description?.trim?.()));
+    return missing ? { status: 400, code: 501 } : undefined;
+}
+
 // Visibility, archive state and, for a private project, whether the caller is a member.
 function projectFacts(facts, project, userId) {
     facts.visibility = project.public ? "public" : "private";
