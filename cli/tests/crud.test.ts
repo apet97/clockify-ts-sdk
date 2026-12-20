@@ -66,6 +66,26 @@ describe("projects CRUD", () => {
     });
 });
 
+describe("projects on a Free workspace (updateProject.free-plan-public, owner-stated)", () => {
+    it("update and delete's archive send isPublic: true for a project that reads as private", async () => {
+        const updates: Record<string, unknown>[] = [];
+        const client = {
+            workspaces: { get: async () => ({ id: "ws", featureSubscriptionType: "FREE", workspaceSettings: {} }) },
+            projects: {
+                get: async () => ({ id: "p-1", name: "Acme", archived: false, billable: true, public: false }),
+                update: async (req: Record<string, unknown>) => {
+                    updates.push(req);
+                    return { id: "p-1", name: "Acme" };
+                },
+                delete: async () => undefined,
+            },
+        } as unknown as ClockifyClient;
+        await makeProgram(registerProjectsCommand, client).parseAsync(["node", "clk115", "--json", "projects", "update", "p-1", "--name", "Renamed"]);
+        await makeProgram(registerProjectsCommand, client).parseAsync(["node", "clk115", "--json", "projects", "delete", "p-1"]);
+        expect(updates.map((req) => (req.body as Record<string, unknown>).isPublic)).toEqual([true, true]);
+    });
+});
+
 describe("clients CRUD", () => {
     function makeClient(name = "Globex"): {
         client: ClockifyClient;

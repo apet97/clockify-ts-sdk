@@ -208,6 +208,11 @@ const cases: readonly MutationCase[] = [
                 expected: { workspaceId: WORKSPACE_ID, projectId: "project-1" },
             },
             {
+                path: "workspaces.get",
+                result: { id: WORKSPACE_ID, workspaceSettings: {}, featureSubscriptionType: "PRO" },
+                expected: { workspaceId: WORKSPACE_ID },
+            },
+            {
                 path: "projects.update",
                 result: { id: "project-1", name: "Project B" },
                 expected: {
@@ -227,6 +232,11 @@ const cases: readonly MutationCase[] = [
                 path: "projects.get",
                 result: { id: "project-1", name: "Project A", archived: false, billable: true, public: true },
                 expected: { workspaceId: WORKSPACE_ID, projectId: "project-1" },
+            },
+            {
+                path: "workspaces.get",
+                result: { id: WORKSPACE_ID, workspaceSettings: {}, featureSubscriptionType: "PRO" },
+                expected: { workspaceId: WORKSPACE_ID },
             },
             {
                 path: "projects.update",

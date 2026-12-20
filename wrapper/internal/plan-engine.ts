@@ -60,7 +60,7 @@ export async function buildPlan(
     const check = preflight(ws, changes.length ? await entryContext(ws, context) : context);
     const items: PlannedChange[] = [];
     for (const [index, change] of changes.entries()) {
-        const diff = await changeDiff(client, ws.workspaceId, change);
+        const diff = await changeDiff(client, ws.workspaceId, change, { plan: context.plan });
         const permission = await check(change, diff);
         // A restricted plan is never applied, so only an applicable create needs its snapshot.
         const existing = diff.kind === "create" && permission.restriction === undefined
@@ -99,9 +99,9 @@ async function validatePlan(ws: Workspace, context: WorkspaceContext, plan: Work
 }
 
 async function confirmFresh(
-    client: ClockifyApiClient, workspaceId: string, item: PlannedChange,
+    client: ClockifyApiClient, workspaceId: string, item: PlannedChange, plan: string | undefined,
 ): Promise<ChangeDiff> {
-    const current = await changeDiff(client, workspaceId, item.change);
+    const current = await changeDiff(client, workspaceId, item.change, { plan });
     // Compare only what the client controls: server-computed fields change with our own earlier writes.
     if (await planDigest(freshnessView({ ...current, change: item.change })) !== await planDigest(freshnessView(item))) {
         throw new MutationPlanError("stale", "The source or proposed mutation changed. Review a new plan.", item.change.key);
@@ -316,7 +316,7 @@ export async function applyPlan(
             const parent = dependencies(item.change, item);
             if (prior.has(item)) continue;
             if (parent) verify.set(item, parent.matches);
-            const current = await confirmFresh(client, ws.workspaceId, item);
+            const current = await confirmFresh(client, ws.workspaceId, item, context.plan);
             const permission = await check(item.change, current, parent !== undefined);
             if (permission.restriction !== undefined) {
                 throw new MutationPlanError("restricted", permission.restriction, item.change.key);
@@ -333,7 +333,7 @@ export async function applyPlan(
             if (item.kind === "unchanged") {
                 outcome = { status: "unchanged" };
             } else {
-                if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item);
+                if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item, context.plan);
                 const confirmParent = verify.get(item);
                 if (confirmParent && !await confirmParent()) {
                     throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);
