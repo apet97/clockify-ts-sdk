@@ -766,7 +766,7 @@ const ANCHORS = [
         "await safeHook(signal, hooks?.beforeRequest, ctx);",
         "response = await transport.abortable(signal, send, transport.discardBody);",
         "assertNotRedirect(response, redirect);",
-        "if (hasSuccessStatus(response)) {",
+        "if (response.ok) {",
         "transport.latch(input, transport.ANSWERED_2XX, response.status);",
         "if (readAhead) await transport.readResponse(response.clone(), signal, false);",
         "await safeHook(signal, hooks?.afterResponse, { ...ctx, response, durationMs });",
@@ -1166,8 +1166,7 @@ const ANCHORS = [
         "label: `tag:${name}`,\n            classifyFailure: tagWrite.classify,\n            required: false,", "tagWrite.sending();",
         "const outcome = await runComposition(steps);",
         "leftBehindNote(outcome.status.rollbackWarnings)",
-        "if (outcome.warnings.length > 0) {",
-        "changed,\n                warnings: outcome.warnings,\n                next,",
+        "changed,\n            warnings: outcome.warnings,\n            next: packageNext(projectId, taskId, tagIds),",
         'classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),',
     ]),
     a("mcp/src/remote/confirmations.ts", "consume: one autocommit DELETE ... RETURNING keyed by owner (ConsumeDelete)", [
