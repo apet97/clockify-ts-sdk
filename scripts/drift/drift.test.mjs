@@ -34,8 +34,8 @@ test("the report shows which model claims and SDK assumptions were checked and w
     assert.equal(coverage.totals.claims, Object.entries(coverage.totals).filter(([k]) => k !== "claims").reduce((sum, [, n]) => sum + n, 0));
     assert.ok(coverage.checkedClaims.includes("updateProject.omit.billable"));
     const status = Object.fromEntries(coverage.assumptions.map((a) => [a.id, a]));
-    for (const id of ["clears.project-billable", "paging.origin", "paging.last-page", "paging.cap", "entries.window"]) assert.equal(status[id].status, "pass", id);
-    for (const id of ["money.minor-units", "errors.numeric-code"]) assert.match(status[id].reason, /twin has no recorded control/, id);
+    for (const id of ["clears.project-billable", "paging.origin", "paging.last-page", "paging.cap", "entries.window", "errors.numeric-code"]) assert.equal(status[id].status, "pass", id);
+    assert.match(status["money.minor-units"].reason, /twin has no recorded control/);
     assert.match(status["entries.wall-clock"].reason, /no offset/);
     assert.match(status["rate.limit"].reason, /429/);
     assert.match(markdown, /## SDK assumptions/);
