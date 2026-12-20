@@ -23,6 +23,48 @@ function withField(overrides) {
     return clone;
 }
 
+// Each row: what the test rejects, the field override, and the error prefix it must produce.
+const REJECTIONS = [
+    ["an absolute composerPath", { composerPath: "/etc/passwd" }, "composerPath"],
+    ["a non-HTTPS-GitHub repository URL", { repositoryUrl: "git@github.com:example-org/example-openapi.git" }, "repositoryUrl"],
+    ["a local-path repository URL", { repositoryUrl: "/Users/15x/Downloads/WORKING/addons-me/GOCLMCP" }, "repositoryUrl"],
+    ["the branch name main as a commit", { commit: "main" }, "commit"],
+    ["a short SHA as a commit", { commit: "0123abcd" }, "commit"],
+    ["a tag-shaped commit", { commit: "v1.2.3" }, "commit"],
+    ["an absolute source path", { sourcePath: "/etc/passwd" }, "sourcePath"],
+    ["a parent-traversal source path", { sourcePath: "../../etc/passwd" }, "sourcePath"],
+    ["a zero byte count", { sourceBytes: 0 }, "sourceBytes"],
+    ["a negative byte count", { sourceBytes: -12 }, "sourceBytes"],
+    ["a non-integer byte count", { sourceBytes: 12.5 }, "sourceBytes"],
+    ["a placeholder commit value", { commit: "TODO-fill-in-real-commit-sha-please-40chars" }, "commit"],
+    ["a placeholder approvedBy value", { approvedBy: "CHANGEME" }, "approvedBy"],
+    ["a placeholder-bracketed source path", { sourcePath: "<paste-real-path-here>" }, "sourcePath"],
+    ["supplying both composer pin forms at once", { composerVersion: "1.0.0" }, "composer"],
+    ["supplying neither composer form", { composerSha256: undefined }, "composer"],
+    ["an unparseable approvedAt", { approvedAt: "not-a-date" }, "approvedAt"],
+    ["a wrong-length source SHA-256", { sourceSha256: "abcd" }, "sourceSha256"],
+    ["a non-hex source SHA-256", { sourceSha256: "z".repeat(64) }, "sourceSha256"],
+];
+for (const [label, overrides, prefix] of REJECTIONS) {
+    test(`rejects ${label}`, () => {
+        const errors = validateOpenApiSourceLockShape(withField(overrides));
+        assert.ok(
+            errors.some((message) => message.startsWith(`${prefix}:`)),
+            `expected ${prefix} error, got: ${JSON.stringify(errors)}`,
+        );
+    });
+}
+
+for (const [label, field] of [["composerPath", "composerPath"], ["repository URL", "repositoryUrl"]]) {
+    test(`rejects a missing ${label}`, () => {
+        const errors = validateOpenApiSourceLockShape(withField({ [field]: undefined }));
+        assert.ok(
+            errors.includes(`missing required field: ${field}`),
+            `expected missing-field error, got: ${JSON.stringify(errors)}`,
+        );
+    });
+}
+
 test("accepts a well-formed shape (composerSha256 form)", () => {
     assert.deepEqual(validateOpenApiSourceLockShape(VALID_LOCK), []);
 });
@@ -33,186 +75,6 @@ test("accepts a well-formed shape (composerVersion form)", () => {
         composerVersion: "1.4.0",
     });
     assert.deepEqual(validateOpenApiSourceLockShape(candidate), []);
-});
-
-test("rejects a missing composerPath", () => {
-    const candidate = withField({ composerPath: undefined });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.includes("missing required field: composerPath"),
-        `expected missing-field error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects an absolute composerPath", () => {
-    const candidate = withField({ composerPath: "/etc/passwd" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("composerPath:")),
-        `expected composerPath error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a missing repository URL", () => {
-    const candidate = withField({ repositoryUrl: undefined });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.includes("missing required field: repositoryUrl"),
-        `expected missing-field error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a non-HTTPS-GitHub repository URL", () => {
-    const candidate = withField({ repositoryUrl: "git@github.com:example-org/example-openapi.git" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("repositoryUrl:")),
-        `expected repositoryUrl error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a local-path repository URL", () => {
-    const candidate = withField({ repositoryUrl: "/Users/15x/Downloads/WORKING/addons-me/GOCLMCP" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("repositoryUrl:")),
-        `expected repositoryUrl error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects the branch name main as a commit", () => {
-    const candidate = withField({ commit: "main" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("commit:")),
-        `expected commit error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a short SHA as a commit", () => {
-    const candidate = withField({ commit: "0123abcd" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("commit:")),
-        `expected commit error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a tag-shaped commit", () => {
-    const candidate = withField({ commit: "v1.2.3" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("commit:")),
-        `expected commit error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects an absolute source path", () => {
-    const candidate = withField({ sourcePath: "/etc/passwd" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourcePath:")),
-        `expected sourcePath error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a parent-traversal source path", () => {
-    const candidate = withField({ sourcePath: "../../etc/passwd" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourcePath:")),
-        `expected sourcePath error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a wrong-length source SHA-256", () => {
-    const candidate = withField({ sourceSha256: "abcd" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourceSha256:")),
-        `expected sourceSha256 error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a non-hex source SHA-256", () => {
-    const candidate = withField({ sourceSha256: "z".repeat(64) });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourceSha256:")),
-        `expected sourceSha256 error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a zero byte count", () => {
-    const candidate = withField({ sourceBytes: 0 });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourceBytes:")),
-        `expected sourceBytes error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a negative byte count", () => {
-    const candidate = withField({ sourceBytes: -12 });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourceBytes:")),
-        `expected sourceBytes error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a non-integer byte count", () => {
-    const candidate = withField({ sourceBytes: 12.5 });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourceBytes:")),
-        `expected sourceBytes error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a placeholder commit value", () => {
-    const candidate = withField({ commit: "TODO-fill-in-real-commit-sha-please-40chars" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("commit:")),
-        `expected commit error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a placeholder approvedBy value", () => {
-    const candidate = withField({ approvedBy: "CHANGEME" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("approvedBy:")),
-        `expected approvedBy error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects a placeholder-bracketed source path", () => {
-    const candidate = withField({ sourcePath: "<paste-real-path-here>" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("sourcePath:")),
-        `expected sourcePath error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects supplying both composer pin forms at once", () => {
-    const candidate = withField({ composerVersion: "1.0.0" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("composer:")),
-        `expected composer conflict error, got: ${JSON.stringify(errors)}`,
-    );
-});
-
-test("rejects supplying neither composer form", () => {
-    const candidate = withField({ composerSha256: undefined });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("composer:")),
-        `expected composer conflict error, got: ${JSON.stringify(errors)}`,
-    );
 });
 
 test("rejects an unknown field", () => {
@@ -230,11 +92,3 @@ test("rejects a non-object candidate", () => {
     assert.deepEqual(validateOpenApiSourceLockShape([1, 2, 3]), ["lock must be a JSON object"]);
 });
 
-test("rejects an unparseable approvedAt", () => {
-    const candidate = withField({ approvedAt: "not-a-date" });
-    const errors = validateOpenApiSourceLockShape(candidate);
-    assert.ok(
-        errors.some((message) => message.startsWith("approvedAt:")),
-        `expected approvedAt error, got: ${JSON.stringify(errors)}`,
-    );
-});
