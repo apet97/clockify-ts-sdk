@@ -99,10 +99,44 @@
       {
         "id": "getWorkspacesWorkspaceIdClients.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: a request without page-size returned 50 rows; page-size 5000 was accepted and 5001 refused (400, \"Page size cannot be larger than 5,000.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "defaultSize": 50,
+          "largestAccepted": 5000,
+          "serverMax": 5000,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 5,000."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-paging.json#rows/40",
+              "spec/evidence/recordings/reads-paging.json#rows/41",
+              "spec/evidence/recordings/reads-paging.json#rows/42",
+              "spec/evidence/recordings/reads-paging.json#rows/43",
+              "spec/evidence/recordings/reads-paging.json#rows/44",
+              "spec/evidence/recordings/reads-paging.json#rows/45",
+              "spec/evidence/recordings/reads-paging.json#rows/46",
+              "spec/evidence/recordings/reads-paging.json#rows/47"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -123,6 +157,110 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null.:item.email",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].email",
+        "statement": "response[].email was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].email",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null.:item.ccEmails",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].ccEmails",
+        "statement": "response[].ccEmails was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].ccEmails",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null.:item.address",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].address",
+        "statement": "response[].address was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].address",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.measured-null.:item.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].note",
+        "statement": "response[].note was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/4"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

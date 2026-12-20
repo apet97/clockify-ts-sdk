@@ -66,10 +66,34 @@
       {
         "id": "getWorkspacesWorkspaceIdSharedReports.pageSize",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 5001 was accepted.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "pageSize",
+          "largestAccepted": 5001
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/88",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/89",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/90",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/91",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/92",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/93",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/94",
+              "spec/evidence/recordings/reads-sweep-paging.json#rows/95"
+            ]
+          }
+        ]
       }
     ],
     "errors": [

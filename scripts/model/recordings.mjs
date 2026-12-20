@@ -60,7 +60,7 @@ export function checkMembership(records,paths) {
 
 function supplement(feature,data) {
     if(feature==="control") return [];
-    if(["units","outcomes","redelivery","repeats"].includes(feature)) return measuredUnits(data,feature);
+    if(["units","outcomes","redelivery","clears","paging","nulls","repeats"].includes(feature)) return measuredUnits(data,feature);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
     }));
@@ -76,19 +76,19 @@ function supplement(feature,data) {
 
 // A measured recording keeps whole requests and projected responses from one
 // API key in the developer workspace. Its rows carry that run's context.
-// Repeats are measured with every role's key; the other features with the owner's.
+// Repeats are measured with every role's key; the other features with the owner, admin or project manager key.
 const REPEAT_ROLES=new Set(["owner","admin","team_manager","project_manager","member"]);
 function measuredUnits(data,feature) {
     const {role,plan,tokenType}=data.context??{};
     if(data.environment!=="developer" || !Array.isArray(data.rows) ||
-        !(role==="owner" || (feature==="repeats" && REPEAT_ROLES.has(role))) || typeof plan!=="string" ||
+        !(["owner","admin","project_manager"].includes(role) || (feature==="repeats" && REPEAT_ROLES.has(role))) || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity})=>{
+    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
         return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
-            ...(entity?{entity}:{})};
+            ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{})};
     });
 }
 
@@ -164,7 +164,7 @@ export function checkPurpose(record,purpose) {
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
-        if(!["units","outcomes","redelivery","repeats"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
+        if(!["units","outcomes","redelivery","clears","paging","nulls","repeats"].includes(feature) || purpose!==feature) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");

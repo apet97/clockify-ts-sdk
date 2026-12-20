@@ -10,6 +10,8 @@ import {
     expenseChangeFields,
     holidayUpdate,
     invoiceUpdate,
+    projectEstimateBody,
+    projectMembershipsBody,
     projectUpdate,
     tagUpdate,
     taskUpdate,
@@ -218,13 +220,15 @@ const ENTITIES: readonly Entity[] = [
             workspaceDefaultValue: fc.oneof(text, flag, money, fc.constant(null), fc.array(text, { maxLength: 2 })),
         }),
         patch: partial({ name, allowedValues: fc.array(text), required: flag, description: text }),
+        // Measured omissions (spec/evidence/recordings/clears-owner.json): description, placeholder and
+        // workspaceDefaultValue clear to null, onlyAdminCanEdit resets to false and status to INACTIVE.
         replace: (body) => ({
             allowedValues: [],
-            description: "",
-            placeholder: "",
+            description: null,
+            placeholder: null,
             onlyAdminCanEdit: false,
             required: false,
-            status: "VISIBLE",
+            status: "INACTIVE",
             workspaceDefaultValue: null,
             ...body,
         }),
@@ -1167,5 +1171,57 @@ describe("expenseChangeFields", () => {
                 amount: 1, date: "d", projectId: "p", taskId: "t", categoryId: "c", notes: "n", billable: true, file: "f", userId: "u",
             }),
         ).toEqual(["AMOUNT", "DATE", "PROJECT", "TASK", "CATEGORY", "NOTES", "BILLABLE", "FILE", "USER"]);
+    });
+});
+
+describe("project estimate body", () => {
+    const project = {
+        timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false },
+        budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, resetOption: null, includeExpenses: true },
+    };
+
+    it("carries the stored resetOption and include flags the PATCH would clear or reset", () => {
+        expect(projectEstimateBody(project, { timeEstimate: { estimate: "PT20H" } })).toEqual({
+            timeEstimate: { estimate: "PT20H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false },
+            budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, includeExpenses: true },
+        });
+    });
+
+    it("keeps the other estimate, which leaving it out would turn off", () => {
+        const body = projectEstimateBody(project, { budgetEstimate: { estimate: 5000 } });
+        expect(body.timeEstimate).toEqual(project.timeEstimate);
+        expect(body.budgetEstimate).toEqual({ estimate: 5000, type: "MANUAL", active: false, includeExpenses: true });
+    });
+
+    it("turns the other estimate off when the patch turns one on", () => {
+        const body = projectEstimateBody(project, { budgetEstimate: { active: true } });
+        expect(body.budgetEstimate).toMatchObject({ active: true, includeExpenses: true });
+        expect(body.timeEstimate).toMatchObject({ active: false, resetOption: "MONTHLY" });
+    });
+
+    it("sends only the patch for a project without estimates", () => {
+        expect(projectEstimateBody({ timeEstimate: null, budgetEstimate: null }, { timeEstimate: { estimate: "PT1H", active: true } }))
+            .toEqual({ timeEstimate: { estimate: "PT1H", active: true } });
+    });
+});
+
+describe("project memberships body", () => {
+    const project = {
+        memberships: [
+            { userId: "a", hourlyRate: { amount: 7700, currency: "USD" }, costRate: { amount: 3300, currency: "USD" } },
+            { userId: "b", hourlyRate: null, costRate: null },
+        ],
+    };
+
+    it("carries the stored rates a membership without them would clear", () => {
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "a" }, { userId: "b" }] })).toEqual({
+            memberships: [{ userId: "a", hourlyRate: { amount: 7700 }, costRate: { amount: 3300 } }, { userId: "b" }],
+        });
+    });
+
+    it("sends a given rate as given and leaves new members as sent", () => {
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "a", hourlyRate: { amount: 1 } }, { userId: "c" }] })).toEqual({
+            memberships: [{ userId: "a", hourlyRate: { amount: 1 }, costRate: { amount: 3300 } }, { userId: "c" }],
+        });
     });
 });

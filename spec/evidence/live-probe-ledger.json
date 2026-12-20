@@ -8453,6 +8453,62 @@
       "calls": 0
     },
     {
+      "cassette": "spec/evidence/recordings/clears-admin.json",
+      "sha256": "f69f2e76e865e2ed896ac14f21601f90bc815e0b0c4423cbb59e1a84dadc8c31",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 135
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-approvals.json",
+      "sha256": "a9c7e4f417078f40fe2e7e05f54a9594b063bf440909e022f86428906620d9a2",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 3
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-owner.json",
+      "sha256": "a20d23cc8c0f2357479a1d5f8d1e1538223f98594ae44596c85626b465e0b3f1",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 135
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-project-manager.json",
+      "sha256": "ed654533b9e967f4329514ea8d25ab82bdd12d7e14979648e83856ba36508bcb",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 18
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-paging.json",
+      "sha256": "26629f094eaa1be8e57c71a3bd0a1765db20bd15de385a4f3f58e0f025835414",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 120
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-nulls.json",
+      "sha256": "900b478b5bb375b3b1e17c5249ed07d2c95c2346543279bc3f2ffba3662445ef",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 33
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-sweep-paging.json",
+      "sha256": "776e7ba09d3164994fe6f7da41ea2c72509b8f998b7235f6d912a6b56e9d5f58",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 136
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-sweep-nulls.json",
+      "sha256": "752c6d18509794bcb5b6871b8371f865e993f8b72435ef6c2b0f0ebf9268866e",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 33
+    },
+    {
       "cassette": "spec/evidence/recordings/repeats-approvals.json",
       "sha256": "18ea319dc3761dba4bfd50c7e94ea54ea95345a0d21a597c893d67abd47cbb6c",
       "feature": "repeats",

@@ -107,6 +107,110 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getMemberProfile.measured-null.userCustomFieldValues:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.userCustomFieldValues[].value",
+        "statement": "response.userCustomFieldValues[].value was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.userCustomFieldValues[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMemberProfile.measured-null.userCustomFieldValues:item.customField.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.userCustomFieldValues[].customField.description",
+        "statement": "response.userCustomFieldValues[].customField.description was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.userCustomFieldValues[].customField.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMemberProfile.measured-null.userCustomFieldValues:item.customField.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.userCustomFieldValues[].customField.placeholder",
+        "statement": "response.userCustomFieldValues[].customField.placeholder was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.userCustomFieldValues[].customField.placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMemberProfile.measured-null.userCustomFieldValues:item.customField.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.userCustomFieldValues[].customField.workspaceDefaultValue",
+        "statement": "response.userCustomFieldValues[].customField.workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.userCustomFieldValues[].customField.workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-sweep-nulls.json#rows/17"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

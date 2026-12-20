@@ -81,7 +81,19 @@ export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     /** Send a view GET or action POST as the component's script does: same-origin metadata, a fresh x-addon-token, and Origin on POST only. */
     sendFromComponent(path: string, options?: ComponentRequestOptions): Promise<Response>;
     sendWebhook(event: string, payload: unknown, options?: WebhookOptions): Promise<Response>;
+    /**
+     * Make a change as the workspace user does in Clockify's app, change twin state and deliver the signed
+     * webhooks it causes to subscribed manifest paths. Plan and role are not checked: ask canPerform first.
+     */
+    act(change: AddonEmulatorChange, input?: Readonly<Record<string, unknown>>): Promise<{ change: AddonEmulatorChange; record: unknown }>;
 }
+
+/** The changes act() makes. Payload shapes follow the SDK webhook codecs; most are constructed, not recorded. */
+export const ADDON_EMULATOR_CHANGES: readonly AddonEmulatorChange[];
+export type AddonEmulatorChange =
+    | "approvals.submit" | "approvals.updateStatus" | "timeOff.changeTimeOffRequestStatus" | "timeOff.update" | "timeOff.start"
+    | "workspaces.addUser" | "workspaces.addLimitedUsers" | "workspaces.joinUser" | "workspaces.updateUserStatus"
+    | "workspaces.removeMember" | "workspaces.changeUserEmail" | "timeEntries.restore" | "timeEntries.split" | "expenses.restore";
 
 /** Use a fresh RSA key, one workspace and the manifest's add-on paths and scopes. */
 export function emulateAddon<const M extends AddonManifest>(options: EmulateAddonOptions<M>): AddonEmulator;

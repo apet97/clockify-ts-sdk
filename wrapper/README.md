@@ -1486,8 +1486,13 @@ After verifying the delivery, use `decodeWebhookPayload(event, payload, { worksp
 from `@apet97/clockify115-sdk/webhook-codecs`. The optional workspace check requires a
 matching top-level `workspaceId`. On success the decoder returns the original payload
 and its evidence level. A failure reports `invalid-payload`, `event-mismatch` or
-`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. Two shapes
-have recorded deliveries, three have constructed examples and 46 remain unverified.
+`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. 40 shapes
+have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/`) and
+11 remain unverified. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
+`INVOICE_UPDATED`, `USER_ACTIVATED_ON_WORKSPACE`, `USER_DEACTIVATED_ON_WORKSPACE`) carry no
+top-level `workspaceId`. With the `workspaceId` option the decoder accepts a missing field for
+those four and for `USER_JOINED_WORKSPACE`, `USER_DELETED_FROM_WORKSPACE`, `USER_EMAIL_CHANGED` and
+`USER_UPDATED`, which share the user payload (inferred, not recorded), and still refuses a different one.
 
 Clockify sends a webhook's 32-character signing secret in the
 `Clockify-Signature` header and the event name in

@@ -410,6 +410,8 @@
       "invoiceUpdate",
       "webhookTriggerSource",
       "expenseChangeFields",
+      "projectEstimateBody",
+      "projectMembershipsBody",
       "WEBHOOK_TRIGGER_SOURCE_TYPES"
     ],
     "./operations": [

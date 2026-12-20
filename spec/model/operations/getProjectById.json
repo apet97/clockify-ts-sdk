@@ -202,6 +202,180 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getProjectById.measured-null.memberships:item.hourlyRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.memberships[].hourlyRate",
+        "statement": "response.memberships[].hourlyRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.memberships[].hourlyRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getProjectById.measured-null.memberships:item.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.memberships[].costRate",
+        "statement": "response.memberships[].costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.memberships[].costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getProjectById.measured-null.costRate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.costRate",
+        "statement": "response.costRate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.costRate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getProjectById.measured-null.timeEstimate.resetOption",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeEstimate.resetOption",
+        "statement": "response.timeEstimate.resetOption was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeEstimate.resetOption",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getProjectById.measured-null.budgetEstimate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.budgetEstimate",
+        "statement": "response.budgetEstimate was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.budgetEstimate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getProjectById.measured-null.estimateReset",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.estimateReset",
+        "statement": "response.estimateReset was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.estimateReset",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-nulls.json#rows/8"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
