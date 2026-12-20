@@ -319,7 +319,8 @@ function controlledEntry(action, entry, body, ctx, base, links) {
 function withoutEmptyFields(action, entry, body, seed) {
     if (action !== "timeEntries.update" || !plain(body) || !Array.isArray(body.customFields) || body.customFields.length ||
         entry.customFieldValues?.length || seed.customFields?.some((field) => field.entityType === "TIMEENTRY")) return body;
-    const { customFields: _none, ...rest } = body;
+    const rest = { ...body };
+    delete rest.customFields;
     return rest;
 }
 
