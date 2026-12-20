@@ -143,7 +143,7 @@ test("audit denials link each trial credential to its own response without claim
     const audit = lookup("auditLogReport.search");
     const { url, responses } = audit.planDenial;
     const [file, line] = url.slice(base.length).split("#L");
-    assert.equal(file, "spec/evidence/capability-plans.json");
+    assert.equal(file, "spec/model/plans.json");
     assert.match(read(file).split("\n")[line - 1], /clockify\.me\/help\/administration\/audit-log/);
     assert.deepEqual(new Set(responses.map(item => item.role)), new Set(roles));
     for (const { role, plan, http, source } of responses) {

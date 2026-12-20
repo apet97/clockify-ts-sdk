@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const file = "spec/evidence/capability-plans.json";
+const file = "spec/model/plans.json";
 const read = () => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
 
 const fields = new Map([
@@ -102,7 +102,55 @@ export function compilePlans(actions, table = read()) {
         }
         requirements[action] = requirement;
     }
-    return { tiers, aliases, requirements, roles, sources: references };
+    return { tiers, aliases, requirements, roles, sources: references, ...compileSettings(table, rank) };
+}
+
+const official = () => JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json", import.meta.url)));
+
+/** Check the Feature flag, workspace setting and unavailable-answer tables against the official schema. */
+function compileSettings(table, rank) {
+    const { tiers, sources } = table;
+    const schemas = official().components.schemas;
+    const flagNames = schemas.Feature.oneOf[0].enum;
+    const settingNames = Object.keys(schemas.WorkspaceSettingsDtoV1.properties);
+    const tierOf = (feature) => feature === null ? tiers[0] : rank.has(feature) ? tiers[rank.get(feature)] : null;
+    const cited = (ids) => Array.isArray(ids) && ids.length && ids.every((id) => Object.hasOwn(sources, id));
+
+    const { featureFlags, settings, unavailable, planNames, ownerStated } = table;
+    assert(cited(featureFlags?.sources) && cited(settings?.sources) && cited(planNames?.sources), "missing plan table evidence");
+    assert.deepEqual(Object.keys(featureFlags.flags).sort(), [...flagNames].sort(), "feature flags differ from the official Feature enum");
+    const flags = {};
+    for (const [flag, feature] of Object.entries(featureFlags.flags)) {
+        assert(feature === null || rank.has(feature), "unknown feature for flag " + flag);
+        flags[flag] = feature === null ? null : { feature, plan: tierOf(feature) };
+    }
+    assert.deepEqual(Object.keys(settings.keys).sort(), [...settingNames].sort(), "settings differ from WorkspaceSettingsDtoV1");
+    const settingRules = {};
+    for (const [key, { feature, on, note }] of Object.entries(settings.keys)) {
+        assert(feature === null || feature === "unknown" || rank.has(feature), "unknown feature for setting " + key);
+        assert(note === undefined || typeof note === "string", "invalid note for setting " + key);
+        if (feature !== null && feature !== "unknown") {
+            assert(Array.isArray(on) && on.length && on.every((rule) => Array.isArray(rule.notIn) &&
+                Object.keys(rule).every((name) => name === "notIn" || (name === "path" && typeof rule.path === "string"))),
+            "setting " + key + " needs the values that use its feature");
+        }
+        settingRules[key] = feature === null ? { plan: tiers[0] } : feature === "unknown" ? { plan: null } :
+            { plan: tierOf(feature), feature, on };
+    }
+    assert.equal(new RegExp(planNames.pattern).test(planNames.observed.value), true, "observed plan name does not match");
+    const { features: answers, default: fallback } = unavailable;
+    for (const [feature, answer] of Object.entries(answers)) {
+        assert(rank.has(feature), "unknown feature with an unavailable answer " + feature);
+        const recorded = answer.featureOff ?? answer.settingOn;
+        assert(recorded && Number.isInteger(recorded.status) && recorded.label === "recorded" && typeof recorded.source === "string",
+            "unrecorded answer for " + feature);
+        assert(["inferred", "documented-text"].includes(answer.plan), "unlabelled plan answer for " + feature);
+    }
+    for (const fact of ownerStated) assert(tiers.includes(fact.plan) && typeof fact.fact === "string", "invalid owner-stated fact");
+    return {
+        flags, settingRules, planPattern: planNames.pattern,
+        unavailable: { fallback, features: answers }, ownerStated,
+    };
 }
 
 /** Keep the review copy adjacent to the source used by the compiler. */
@@ -118,7 +166,7 @@ export function renderPlanTable({ requirements, tiers }, table = read()) {
     const lines = [
         "# Workspace plan requirements",
         "",
-        "Generated from the [reviewed evidence](./capability-plans.json) and the [operation catalog](../surface/operation-parity.json). " +
+        "Generated from the [reviewed evidence](./plans.json) and the [operation catalog](../surface/operation-parity.json). " +
             "Run `node scripts/generate-capabilities.mjs` after editing the evidence.",
         "",
         table.scope, "", table.evaluation, "",
@@ -150,5 +198,35 @@ export function renderPlanTable({ requirements, tiers }, table = read()) {
             lines.push("| " + [tier, code(feature), sources].join(" | ") + " |");
         }
     }
+    const tierOf = feature => tiers.find(name => Object.hasOwn(table.introduced[name], feature));
+    const featureSources = feature => table.introduced[tierOf(feature)][feature].map(id => link(id)).join(", ");
+    lines.push("", "## Feature flags by plan", "", text(table.featureFlags.scope), "",
+        "| Feature flag | First tier | Feature | Clockify sources |", "| --- | --- | --- | --- |");
+    for (const [flag, feature] of Object.entries(table.featureFlags.flags).sort()) {
+        lines.push("| " + (feature === null ? [code(flag), "not documented", "—", link("featureEnum", "Feature enum")] :
+            [code(flag), tierOf(feature), code(feature), featureSources(feature)]).join(" | ") + " |");
+    }
+    lines.push("", "## Workspace settings by plan", "", text(table.settings.scope), "",
+        "| Setting | First tier | Feature | Values that use it | Clockify sources |", "| --- | --- | --- | --- | --- |");
+    const values = on => on.map(({ path, notIn }) => (path ? code(path) + " " : "") + "not " + notIn.map(value => code(JSON.stringify(value))).join(" or ")).join("; ");
+    for (const [key, { feature, on, note }] of Object.entries(table.settings.keys).sort()) {
+        const cells = feature === null ? ["FREE", "—", "any", link("workspaceSettings", "workspace settings")] :
+            feature === "unknown" ? ["not documented", "—", "—", link("workspaceSettings", "workspace settings")] :
+                [tierOf(feature), code(feature), values(on), featureSources(feature)];
+        lines.push("| " + [code(key), ...cells].join(" | ") + (note ? " " + text(note) : "") + " |");
+    }
+    lines.push("", "## Answers when a feature is unavailable", "", text(table.unavailable.scope), "",
+        "| Feature | Switch | Recorded answer | Evidence | Answer on a plan without it |", "| --- | --- | --- | --- | --- |");
+    const fallback = table.unavailable.default;
+    for (const [feature, answer] of Object.entries(table.unavailable.features)) {
+        const recorded = answer.featureOff ?? answer.settingOn;
+        const planAnswer = answer.plan === "inferred" ? "same body, inferred" :
+            fallback.status + " " + code(JSON.stringify(fallback.body)) + ", documented text, synthetic status";
+        lines.push("| " + [code(feature), code(answer.setting), recorded.status + " " + code(JSON.stringify(recorded.body)) +
+            " (" + code(recorded.action) + ")", recorded.source, planAnswer].join(" | ") + " |");
+    }
+    lines.push("", "Other features: " + fallback.status + " " + code(JSON.stringify(fallback.body)) + " (documented text, synthetic status).",
+        "", "## Owner-stated facts", "");
+    for (const fact of table.ownerStated) lines.push("- " + fact.plan + ", " + code(fact.action) + ": " + text(fact.fact));
     return lines.join("\n") + "\n";
 }

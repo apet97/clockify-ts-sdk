@@ -136,7 +136,7 @@ Every injected fault reply carries `X-Clockify-Emulator-Fault: <kind>`.
 | Switch | Effect |
 | --- | --- |
 | `plan` | `FREE`, `TRIAL`, `BASIC`, `STANDARD`, `PRO` or `ENTERPRISE`. Changes documented plan gates and, unless the test set `rateLimit` itself, the quota. Quotas and the 429 text come from the behaviour model (`emulator-behavior.generated.mjs`). |
-| `planGates` | `refuse` (default) answers a documented plan gate with a synthetic 403 `Wrong subscription plan` and `X-Clockify-Emulator-Plan` naming the plan that has the feature. `abstain` answers a local 501 that names the plan instead. Also a creation option. |
+| `planGates` | `refuse` (default) answers a documented plan gate with a synthetic reply and `X-Clockify-Emulator-Plan` naming the plan that has the feature: the recorded feature-off body (403 code 501 `Access Denied`, `X-Clockify-Emulator-Evidence: inferred`) where [the plan matrix](../spec/model/plans.md#answers-when-a-feature-is-unavailable) holds one, else 403 `Wrong subscription plan` (`documented-text`). `abstain` answers a local 501 that names the plan instead. Also a creation option. |
 | `settings` | Merged into the primary caller's workspace settings. |
 | `currencies` | Replace the workspace currencies, for example `[{ code: "EUR", isDefault: true }]`. New projects and clients use the default. A general report prices a single default currency; with several it abstains. A stored rate keeps its currency. |
 | `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |

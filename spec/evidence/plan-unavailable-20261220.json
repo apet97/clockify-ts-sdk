@@ -1,0 +1,141 @@
+{
+ "description": "Answers recorded on developer.clockify.me (plan ENTERPRISE_YEAR_2021) with one workspace feature switched off or one restricting setting on, copied from the m-settings settings-variation probe; workspace name and record ids removed. A feature that is off answers 403 code 501 Access Denied for every role, but request validation (400) runs before that gate (row 9).",
+ "environment": "developer",
+ "recordedAt": "2026-12-20",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "rows": [
+  {
+   "case": "approvals.list",
+   "label": "timeApprovalEnabled=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "source": "mission/runs/R12/m-settings/raw/approvals-off.json#rows/62"
+  },
+  {
+   "case": "timeEntries.create",
+   "label": "timeTrackingMode=STOPWATCH_ONLY",
+   "role": "admin",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 403,
+   "response": {
+    "code": 4030,
+    "message": "Manual time tracking disabled on '<workspace>' workspace. Creating time entry with 'end' value is not allowed"
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/23"
+  },
+  {
+   "case": "timeEntries.update",
+   "label": "lockTimeEntries=fixed-today",
+   "role": "member",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{id}",
+   "status": 403,
+   "response": {
+    "code": 1003,
+    "message": "Can't edit locked time entry."
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/28"
+  },
+  {
+   "case": "expenses.list",
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/89"
+  },
+  {
+   "case": "invoices.list",
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/104"
+  },
+  {
+   "case": "timeOffPolicies.list",
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/120"
+  },
+  {
+   "case": "scheduling.list",
+   "label": "timeOff.active=false+schedulingEnabled=false",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/121"
+  },
+  {
+   "case": "timeEntries.updateForUser",
+   "label": "forceTags=true",
+   "role": "member",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/user/{id}/time-entries",
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/21"
+  },
+  {
+   "case": "projects.create",
+   "label": "whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/145"
+  },
+  {
+   "case": "invoices.create",
+   "label": "expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
+   "role": "admin",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Currency is required"
+   },
+   "source": "mission/runs/R12/m-settings/raw/one.jsonl#lines/90"
+  }
+ ]
+}

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The twin follows the plan matrix (`spec/model/plans.json`). The workspace carries the plan's `features` list; a plan switch, and a new workspace, switch off settings the plan lacks; `configure({ settings })` refuses, before anything changes, a value that needs a feature the plan lacks (for example `timeTrackingMode: "STOPWATCH_ONLY"` below Pro). A call whose feature the plan lacks answers with the recorded feature-off body (403 code 501 Access Denied for approvals, time off, expenses, invoicing, scheduling, task rates and cost rates; header `X-Clockify-Emulator-Evidence: inferred`), else the documented `Wrong subscription plan` (`documented-text`).
+
 Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes below. [`docs/migration-1.0.md`](../docs/migration-1.0.md) collects them with what to change.
 
 ### Breaking changes

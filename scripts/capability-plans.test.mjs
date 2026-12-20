@@ -7,7 +7,7 @@ import { tsImport } from "tsx/esm/api";
 import { compilePlans } from "./lib/capability-plans.mjs";
 
 const { canPerform, capabilitySnapshot, capabilityActions } = await tsImport("../wrapper/capabilities.ts", import.meta.url);
-const table = JSON.parse(readFileSync(new URL("../spec/evidence/capability-plans.json", import.meta.url)));
+const table = JSON.parse(readFileSync(new URL("../spec/model/plans.json", import.meta.url)));
 
 const excluded = {
     FREE: [],
@@ -27,7 +27,7 @@ function expectUpgrade(action, context, required) {
     assert.match(answer.recovery, /upgrade/i, label);
     assert.ok(answer.recovery.toUpperCase().includes(required), label);
     if (required === "ENTERPRISE") assert.doesNotMatch(answer.recovery, /higher/i);
-    assert.equal(answer.source, "spec/evidence/capability-plans.json#/actions/" + action, label);
+    assert.equal(answer.source, "spec/model/plans.json#/actions/" + action, label);
     assert.ok(answer.match, label);
 }
 

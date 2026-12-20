@@ -685,9 +685,11 @@ describe("evidence-backed predictions", () => {
             expect(lower.status).toBe(canPerform("projects.create", { ...context, plan: "PRO" }).status);
             expect(lower.match.plan.inheritanceSource).toContain("#/roles");
         }
-        for (const plan of ["STANDARD_2021", "unknown"]) {
-            expect(canPerform("projects.create", { ...context, plan }).status).toBe("unknown");
-        }
+        // FeaturePlan names carry their tier as the leading word (spec/model/plans.json#/planNames).
+        expect(canPerform("projects.create", { ...context, plan: "STANDARD_2021" }).status)
+            .toBe(canPerform("projects.create", { ...context, plan: "STANDARD" }).status);
+        expect(canPerform("projects.create", { ...context, plan: "STANDARD_2021" }).match.plan.normalized).toBe("STANDARD");
+        expect(canPerform("projects.create", { ...context, plan: "unknown" }).status).toBe("unknown");
     });
 
     it("names the missing creation policy while ignoring controlled differences", () => {

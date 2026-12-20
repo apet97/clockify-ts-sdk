@@ -250,7 +250,7 @@ export function buildBehaviorReference({ revision = "main", agreement } = {}) {
     const base = repository.url.replace(/\.git$/, "") + "/blob/" + revision + "/";
     const recording = recordings(base);
     const compiled = registeredCapabilities();
-    const planFile = "spec/evidence/capability-plans.json";
+    const planFile = "spec/model/plans.json";
     const roleFile = "spec/evidence/capability-roles.json";
     const settingsFile = "spec/evidence/capability-settings.json";
     const tables = new Map([planFile, roleFile, settingsFile].map(file => [file, read(file).split("\n")]));

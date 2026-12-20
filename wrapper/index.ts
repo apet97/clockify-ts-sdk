@@ -49,6 +49,11 @@ export {
 } from "./create-client.js";
 export { Workspace, wrapResource } from "./scoped-client.js";
 export {
+    PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, featureFlags,
+    normalizePlan, planEntity, planFeatureFlags, planGuard, settingUsesFeature, settingsForPlan, unavailableAnswer, workspacePlanFacts,
+    type PlanGuard, type SettingsConflictReason, type UnavailableAnswer, type WorkspacePlanFacts,
+} from "./plan-guard.js";
+export {
     composedFetch,
     defaultUserAgent,
     generateRequestId,

@@ -733,7 +733,7 @@ These facts come from Clockify's documentation, not from measurements. The SDK a
 - Features start at the tier on the [pricing page](https://clockify.me/pricing): for example hide time and pages,
   required fields, user groups and project templates on Basic; approval, time off, invoicing and the manager role on
   Standard; expenses, scheduling, custom fields and data regions on Pro; the audit log on Enterprise. The
-  [plan table](../spec/evidence/capability-plans.md) gives the minimum for each SDK action.
+  [plan table](../spec/model/plans.md) gives the minimum for each SDK action.
 - The help center names no permission that differs by plan for a role that exists, and the API follows the web app's
   permissions ([API overview](https://clockify.me/help/getting-started/clockify-api-overview)).
 
@@ -746,5 +746,5 @@ So on Free, Basic and Standard:
 2. A role that the plan lacks, such as a Team manager on Basic, stays `unknown`: the reason names the plan where the
    role starts.
 3. Otherwise the answer is the one measured on the Pro-feature trial in the tables above. `match.plan.inheritanceSource`
-   points at the [role table](../spec/evidence/capability-plans.md#roles-by-plan).
+   points at the [role table](../spec/model/plans.md#roles-by-plan).
 
