@@ -50,7 +50,7 @@
 - `description` (`string`, optional)
 - `end` (`string`, optional) — Omit to start a running timer
 - `projectId` (`string`, optional)
-- `start` (`string`, optional) — Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Optional: omit it (or send {}) to start a running timer at the current server time (201 Created). An empty string is rejected with 400.
+- `start` (`string`, required) — Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Required: a PUT replaces the entry, and the live API answers 400 when start is omitted.
 - `tagIds` (`string[]`, optional)
 - `taskId` (`string`, optional)
 - `type` (`"REGULAR" \| "BREAK"`, optional)
@@ -62,7 +62,7 @@
 - `description` (`string`, optional)
 - `end` (`string`, optional) — Omit to start a running timer
 - `projectId` (`string`, optional)
-- `start` (`string`, optional) — Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Optional: omit it (or send {}) to start a running timer at the current server time (201 Created). An empty string is rejected with 400.
+- `start` (`string`, required) — Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Required: a PUT replaces the entry, and the live API answers 400 when start is omitted.
 - `tagIds` (`string[]`, optional)
 - `taskId` (`string`, optional)
 - `type` (`"REGULAR" \| "BREAK"`, optional)

@@ -8962,6 +8962,8 @@ paths:
                 name:
                   description: Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
                   type: string
+              required:
+                - name
               type: object
         required: true
       responses:
@@ -22132,8 +22134,16 @@ components:
         - TIME_OFF
       type: string
     TimeEntryUpdate:
+      required:
+        - start
       allOf:
         - $ref: "#/components/schemas/TimeEntryCreate"
+        - properties:
+            start:
+              description: "Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Required: a PUT replaces the entry, and the live API answers 400 when start is omitted."
+              format: date-time
+              minLength: 1
+              type: string
     TimeEntryWithRatesDtoV1:
       properties:
         billable:

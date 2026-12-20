@@ -27270,6 +27270,13 @@
   },
   {
    "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/put/requestBody/content/application~1json/schema/required",
+   "value": [
+    "name"
+   ]
+  },
+  {
+   "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/put/requestBody/content/application~1json/schema/type",
    "value": "object"
   },
@@ -65621,11 +65628,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/TimeEntryUpdate/required",
-   "was": "db44f7fb88e027e9"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/TimeEntryUpdate/type",
    "was": "626992da9517ee49"
   },
@@ -65645,6 +65647,16 @@
    "value": [
     {
      "$ref": "#/components/schemas/TimeEntryCreate"
+    },
+    {
+     "properties": {
+      "start": {
+       "description": "Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Required: a PUT replaces the entry, and the live API answers 400 when start is omitted.",
+       "format": "date-time",
+       "minLength": 1,
+       "type": "string"
+      }
+     }
     }
    ]
   },

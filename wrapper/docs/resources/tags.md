@@ -44,12 +44,12 @@
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `tagId` (`string`, required)
 - `archived` (`boolean`, optional)
-- `name` (`string`, optional) — Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
+- `name` (`string`, required) — Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `tagId` (`string`, required)
 - `body` (`UpdateTagsRequestBody`, required)
 - `archived` (`boolean`, optional)
-- `name` (`string`, optional) — Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
+- `name` (`string`, required) — Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
 
 ### `delete`
 
