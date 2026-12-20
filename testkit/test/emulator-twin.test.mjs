@@ -241,3 +241,33 @@ test("a two-currency report prices each currency separately and adds the scalar 
         dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
         amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } })).status, 501, "a rate outside the workspace currencies abstains");
 });
+
+test("change lists answer an untracked type only for a window that ends before the journal begins", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const since = new Date(e.now?.() ?? Date.now());
+    const window = (start, end) => "?type=CUSTOM_FIELDS&start=" + start.toISOString().replace(/\.\d+Z$/, "Z") +
+        "&end=" + end.toISOString().replace(/\.\d+Z$/, "Z") + "&limit=1";
+    const before = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)));
+    assert.equal(before.status, 200);
+    assert.deepEqual(await before.json(), []);
+    const after = await call(e, "/entities/created" + window(new Date(since - 3_600_000), new Date(+since + 86_400_000)));
+    assert.equal(after.status, 501);
+    const unknown = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)).replace("CUSTOM_FIELDS", "WIDGETS"));
+    assert.notEqual(unknown.status, 200);
+});
+
+test("an administrator's rate writes update the workspace or one member and reply with the workspace", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const member = { userId: e.userId, hourlyRate: null, costRate: null, membershipStatus: "ACTIVE" };
+    e.workspace.memberships.push(member);
+    const billable = await call(e, "/hourly-rate", "PUT", { amount: 1234, currency: e.workspace.hourlyRate.currency });
+    assert.equal(billable.status, 200);
+    const workspace = await billable.json();
+    assert.equal(workspace.hourlyRate.amount, 1234);
+    assert.deepEqual(workspace.currencies, []);
+    const cost = await call(e, "/users/" + member.userId + "/cost-rate", "PUT", { amount: 500 });
+    assert.equal(cost.status, 200);
+    const updated = (await cost.json()).memberships.find(row => row.userId === member.userId);
+    assert.deepEqual(updated.costRate, { amount: 500, currency: workspace.hourlyRate.currency });
+    assert.equal((await call(e, "/users/" + "f".repeat(24) + "/cost-rate", "PUT", { amount: 500 })).status, 501);
+});

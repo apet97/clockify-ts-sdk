@@ -77,12 +77,13 @@ test("a single holiday keeps its empty audience and never creates a time entry",
     await send(501, "PUT", path, { ...changed, users: { ...holiday.users, ids: [local.userId] } });
     assert.deepEqual(await send(200, "PUT", path, changed), { ...saved, name: changed.name });
     await send(403, "DELETE", path, undefined, member);
-    const removed = await send(200, "DELETE", path);
-    assert.equal(removed.id, saved.id);
-    assert.equal(removed.name, changed.name);
+    // A renamed holiday's delete reply carries only its ID and name, as recorded.
+    assert.deepEqual(await send(200, "DELETE", path), { id: saved.id, name: changed.name });
+    assert.deepEqual(await send(200, "GET", holidays), []);
+    const kept = await send(200, "POST", holidays, { ...holiday, name: "Kept name" });
+    const removed = await send(200, "DELETE", holidays + "/" + kept.id);
     assert.equal(removed.automaticTimeEntryCreation.enabled, false);
     assert.deepEqual(removed.userGroupIds, [group.id]);
-    assert.deepEqual(await send(200, "GET", holidays), []);
     assert.deepEqual(local.state.entries, before);
     await send(200, "DELETE", groups + "/" + group.id);
 });

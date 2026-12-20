@@ -5,6 +5,58 @@ import { keyCount, projectedReply, shapeDifference } from "./score.mjs";
 
 const templateFields = new Set(["entries", "projectsAndTasks"]);
 
+// The recorder's key vocabulary (testkit/cassettes.mjs) grew in the working copy while the first live
+// sessions ran on 2026-12-13, between commits 3c2a1030 and e79aa4e0. A recording made before a key joined
+// the vocabulary cannot show that key, whatever Clockify returned, so the twin's reply drops it as well.
+// Each time is the first recording that retains the key. Keys no recording retains before their commit
+// take the commit time. This describes the recorder, never a reply: it is keyed by field name only.
+const vocabulary = { all: {
+    "2026-12-13T05:08:04Z": "template",
+    "2026-12-13T05:35:52Z": "workspaceWebhookCount webhooks enabled webhookEvent triggerSourceType deliveryEnabled planEnabled",
+    "2026-12-13T05:39:29Z": "memberships membershipStatus teamManagers userGroupIds everyoneIncludingNew automaticTimeEntryCreation " +
+        "allowNegativeBalance allowHalfDay timeUnit approve requiresApproval specificMembers",
+    "2026-12-13T05:40:42Z": "projectsAndTasks",
+    "2026-12-13T05:47:06Z": "userGroups",
+    "2026-12-13T05:48:58Z": "fileId",
+    "2026-12-13T05:50:09Z": "period hoursPerDay published recurring",
+    "2026-12-13T05:57:52Z": "onlyAdminCanEdit",
+    "2026-12-13T06:01:09Z": "paid containsImportedTimes containsImportedExpenses",
+    "2026-12-13T06:08:11Z": "changeDay firstDay dayOfMonth olderThanPeriod olderThanValue",
+    "2026-12-13T06:58:31Z": "customFields customFieldValues",
+    "2026-12-13T09:27:51Z": "from to importExpenses projectFilter roundTimeEntryDuration timeEntryGroupType timeEntryPrimaryGroupBy " +
+        "timeEntrySecondaryGroupBy invoiceStatus hasExpiration remove toilSyncMethod repeat weeks notifyUsers seriesUpdateOption " +
+        "webhookId statusCode retryCount isTemplate templateProjectId invoiced timeEntryIds defaultValue",
+}, plain: {
+    "2026-12-13T05:47:06Z": "users",
+    "2026-12-13T09:27:51Z": "ids contains",
+}, reports: {
+    "2026-12-13T03:51:27Z": "hourlyRate costRate isDefault",
+    "2026-12-13T03:54:58Z": "numOfCurrencies _id totalAmount totalAmountByCurrency children totalsByDay amountByCurrency days rate",
+    "2026-12-13T03:59:09Z": "date",
+    "2026-12-13T04:05:27Z": "containedInTimeentry get_id withoutDescription since exportType",
+    "2026-12-13T04:40:14Z": "billableAmount",
+    "2026-12-13T06:26:24Z": "costAmount profitAmount",
+    "2026-12-13T09:27:51Z": "attendanceFilter actions authors authorIds",
+} };
+
+/** The keys the recorder did not yet retain when this session was recorded. */
+export function unretained(recordedAt, reports) {
+    const time = Date.parse(recordedAt), keys = new Set();
+    for (const [group, table] of Object.entries(vocabulary)) {
+        if (group === (reports ? "plain" : "reports")) continue;
+        for (const [since, words] of Object.entries(table)) {
+            if (time < Date.parse(since)) for (const key of words.split(" ")) keys.add(key);
+        }
+    }
+    return keys;
+}
+
+function strip(value, keys) {
+    if (Array.isArray(value)) return value.map(item => strip(item, keys));
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.has(key)).map(([key, item]) => [key, strip(item, keys)]));
+}
+
 export function projection(record, row, settings = {}) {
     const { operationId } = row;
     const feature = record.feature.replace(/-(?:incomplete|mismatch)$/, "");
@@ -40,6 +92,13 @@ function extend(raw, body, fields, clean) {
 }
 
 export function project(data, status, mode) {
+    const result = projectBody(data, status, mode);
+    if (!mode.unretained?.size || result.body == null || result.invalidList) return result;
+    const body = strip(result.body, mode.unretained);
+    return { ...result, body, dropped: result.dropped + keyCount(result.body) - keyCount(body) };
+}
+
+function projectBody(data, status, mode) {
     const projected = projectedReply(data, status, mode);
     if (status < 200 || status >= 300) return projected;
     if (mode.withhold) return { ...projected, withheld:true };

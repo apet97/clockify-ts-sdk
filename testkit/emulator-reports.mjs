@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { actorMatches, activeRosterUser, administers } from "./emulator-controls.mjs";
+import { actorMatches, activeRosterUser, administers, holdsRole } from "./emulator-controls.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals, wallClockInstant } from "./report-rows.mjs";
 
@@ -367,9 +367,39 @@ export function report({ verb, query, body, page }, ctx, control) {
         case "summary": return summaryReport(body, ctx);
         case "weekly": return ctx.environment?.decisions === "model" ? weeklyReport(body, ctx) :
             "Weekly reports are answered only for the recorded one-minute control.";
-        case "attendance": return "Attendance reports have no modeled answer.";
+        case "attendance": return ctx.environment?.decisions === "model" ? attendanceReport(body, ctx) :
+            "Attendance reports have no modeled answer.";
         default: return assertNever(verb);
     }
+}
+
+/**
+ * An attendance report has a row per user and day of the range. As recorded, an administrator or team manager
+ * gets the totals with the period; anyone else sees only their own days, latest first, grouped under themselves.
+ */
+function attendanceReport(body, { state, userId, role }) {
+    if (!body || !Object.keys(body).every(key => ["attendanceFilter", "dateRangeStart", "dateRangeEnd"].includes(key))) {
+        return "Attendance reports are recorded with only a date range and a first page.";
+    }
+    const filter = body.attendanceFilter;
+    if (filter !== undefined && (filter?.page !== 1 || !Number.isSafeInteger(filter.pageSize) || filter.pageSize < 1 ||
+        Object.keys(filter).length !== 2)) return "Attendance reports are recorded on their first page only.";
+    const from = Date.parse(body.dateRangeStart), to = Date.parse(body.dateRangeEnd);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to < from || to - from > 366 * 86_400_000) {
+        return "An attendance report needs a valid date range of at most a year.";
+    }
+    const days = [];
+    for (let at = Date.parse(body.dateRangeStart.slice(0, 10) + "T00:00:00Z"); at <= to; at += 86_400_000) {
+        days.push(new Date(at).toISOString().slice(0, 10));
+    }
+    if (administers(role) || holdsRole(role, "team_manager")) {
+        const users = state.users.filter(user => user.status === "ACTIVE");
+        return { totals: { entriesCount: users.length * days.length, period: { start: days[0], end: days.at(-1) } } };
+    }
+    const user = state.users.find(row => row.id === userId);
+    if (!user) return "The caller is not a workspace user.";
+    const children = days.reverse().map(date => ({ _id: date + "T00:00:00.000Z", date: date + "T00:00:00.000Z", name: date }));
+    return { totals: { entriesCount: days.length }, groupOne: [{ _id: user.id, name: user.name ?? "", children }] };
 }
 
 function minuteReport(verb, input, { entry, user, tag, project }, page) {
@@ -387,6 +417,8 @@ function minuteReport(verb, input, { entry, user, tag, project }, page) {
             timeInterval: { start: minuteStart, end: minuteEnd, timeZone: entry.timeInterval.timeZone, duration: 60 },
             projectId: entry.projectId, taskId: entry.taskId, billable: false, isLocked: false, approvalRequestId: null,
             currency: "USD", type: "REGULAR", ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
+            // A row with a project names the project's client, an empty string when it has none.
+            ...(project && { clientId: project.clientId ?? "" }),
             ...(!hidden && { amount: 0, costAmount: 0, profitAmount: 0, costRate: 0, ...(amountShown !== "PROFIT" && { rate: 0 }) }),
         };
         return { totals: [total], timeentries: page([detail]) };

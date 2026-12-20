@@ -58,6 +58,9 @@ function request(policy, userId, body, { state, workspaceId, nextId, userId: cal
     };
 }
 
+// Recorded withdraw and status-change replies carry no time unit; only the create replies do.
+const withoutUnit = record => Object.fromEntries(Object.entries(record).filter(([key]) => key !== "timeUnit"));
+
 /** Compute a time-off reply. Undefined means the request is outside what local state can answer. */
 export function timeOff(action, { params, query, body = {} }, ctx) {
     const { state, workspaceId, role, userId } = ctx;
@@ -109,9 +112,7 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
             if (!record) return;
             return () => {
                 state.timeOffRequests.splice(state.timeOffRequests.indexOf(record), 1);
-                // The recorded withdraw reply carries no time unit.
-                const shown = Object.fromEntries(Object.entries(record).filter(([key]) => key !== "timeUnit"));
-                return { ...shown, status: { ...record.status, statusType: "WITHDRAWN" } };
+                return { ...withoutUnit(record), status: { ...record.status, statusType: "WITHDRAWN" } };
             };
         }
         case "timeOff.changeTimeOffRequestStatus": {
@@ -119,7 +120,7 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
             if (!record || !text(body.status)) return;
             return () => {
                 record.status = { ...record.status, statusType: body.status, changedByUserId: userId, note: body.note ?? null };
-                return record;
+                return withoutUnit(record);
             };
         }
         case "timeOff.list": {

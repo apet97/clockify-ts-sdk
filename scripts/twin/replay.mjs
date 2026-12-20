@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { emulatorRoles } from "../../testkit/emulator-controls.mjs";
 import { lockProfile } from "../../testkit/fixtures.mjs";
-import { project, projection } from "./projection.mjs";
+import { project, projection, unretained } from "./projection.mjs";
 import { compare } from "./score.mjs";
 import { observe } from "./seed.mjs";
 
@@ -72,7 +72,11 @@ function sender(first, settings, now) {
         // notes, so rebuild the form from those fields with a distinct placeholder note for each write.
         if (["createExpense", "updateExpense"].includes(operationId) && request.body && typeof request.body === "object") {
             const form = new FormData();
-            for (const [key, value] of Object.entries(request.body)) form.append(key, String(value));
+            // The recorder keeps only a receipt's file name; send it as the file part a client uploads.
+            for (const [key, value] of Object.entries(request.body)) {
+                if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
+                else form.append(key, String(value));
+            }
             if (!form.has("notes")) form.append("notes", "Withheld note " + calls);
             init.body = form;
             delete init.headers;
@@ -83,7 +87,8 @@ function sender(first, settings, now) {
         const last = response.headers.get("Last-Page")?.trim().toLowerCase();
         const lastPage = last === "true" || last === "false" ? last === "true" : undefined;
         return { status: response.status, lastPage, provenance: response.headers.get("X-Clockify-Emulator"),
-            data: text ? JSON.parse(text) : undefined, empty: !text, unsupported };
+            data: text && /json/i.test(response.headers.get("Content-Type") ?? "json") ? JSON.parse(text) : undefined,
+            empty: !text, unsupported };
     }
     const actorId = role => role === "owner" ? local.userId : roster.get(role).id;
     return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options),
@@ -108,6 +113,7 @@ export async function replay(record, run, accept, seedFrom) {
             if (target && row.entity?.subject === "self" && !known.has(target)) known.set(target, engine.actorId(row.role));
             const input = inputFor(row, known);
             const mode = projection(record, input, run.settings);
+            mode.unretained = unretained(run.recordedAt, mode.reports);
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);
@@ -123,6 +129,10 @@ export async function replay(record, run, accept, seedFrom) {
                 !reply.unsupported && reply.provenance !== "unknown" && typeof made?.id === "string" &&
                 typeof seen?.id === "string") {
                 known.set(seen.id, made.id);
+                // A created expense's receipt has its own ID, which later receipt downloads name.
+                if (typeof made.fileId === "string" && typeof seen.fileId === "string" && made.fileId && seen.fileId) {
+                    known.set(seen.fileId, made.fileId);
+                }
             }
             accept({ input, reply, projected, score, rewritten:mode.rewritten, options: engine.options });
             if (seedFrom) engine.seed(row, seedFrom(row), mode, known);

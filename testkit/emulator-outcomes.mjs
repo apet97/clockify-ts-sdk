@@ -1,6 +1,7 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
+import { administers, holdsRole } from "./emulator-controls.mjs";
 import { find } from "./emulator-values.mjs";
 
 const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
@@ -36,6 +37,42 @@ export function modelDecision(action, { role, plan, facts = {} }) {
 
 const has = value => value !== undefined && value !== null && value !== "";
 
+/** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
+export function settledDecision(route, request, local, settings) {
+    return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local);
+}
+
+/** An administrator's holiday that names no user, no group and not everyone is refused, as recorded. */
+function holidayDecision({ action }, { body }, { role }) {
+    if (action !== "holidays.create" || !administers(role) || !body || typeof body !== "object") return;
+    const empty = target => target === undefined || (Array.isArray(target?.ids) && target.ids.length === 0);
+    return body.everyoneIncludingNew === false && empty(body.users) && empty(body.userGroups) ?
+        { status: 400, code: 501 } : undefined;
+}
+
+/**
+ * A new entry the caller records for themselves, with a usable project, task and tags. The model's outcome claims
+ * carry no workspace settings, so its required-project, task, tag and description claims from different settings
+ * overlap. Recorded writes settle them: a timer start never needs those fields, and a manual entry is refused
+ * with 400 when a forced one is missing. Anything else is left to the model.
+ */
+function entryDecision({ action, params }, { body }, { state, userId }, settings) {
+    if (!["timeEntries.create", "timeEntries.createForUser"].includes(action) || !body || typeof body !== "object") return;
+    if (action === "timeEntries.createForUser" && params.userId !== userId) return;
+    if (body.type !== undefined && body.type !== "REGULAR") return;
+    const project = has(body.projectId) ? find(state.projects, body.projectId) : undefined;
+    if (has(body.projectId) && (!project || project.archived !== false ||
+        (!project.public && !project.memberships?.some(row => row.userId === userId)))) return;
+    if (has(body.taskId) && (!project || find(state.tasks, body.taskId)?.projectId !== project.id ||
+        find(state.tasks, body.taskId)?.status !== "ACTIVE")) return;
+    const tags = body.tagIds ?? [];
+    if (!Array.isArray(tags) || tags.some(id => find(state.tags, id)?.archived !== false)) return;
+    if (!has(body.end)) return has(body.start) ? { status: 201, code: null } : undefined;
+    const missing = (settings.forceProjects === true && !project) || (settings.forceTasks === true && !has(body.taskId)) ||
+        (settings.forceTags === true && !tags.length) || (settings.forceDescription === true && !has(body.description?.trim?.()));
+    return missing ? { status: 400, code: 501 } : undefined;
+}
+
 // Visibility, archive state and, for a private project, whether the caller is a member.
 function projectFacts(facts, project, userId) {
     facts.visibility = project.public ? "public" : "private";
@@ -44,7 +81,7 @@ function projectFacts(facts, project, userId) {
 }
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
-export function stateFacts({ action, params }, { body, query }, { state, userId }) {
+export function stateFacts({ action, params }, { body, query }, { state, userId, role, workspace }) {
     const facts = {};
     const entity = action.split(".")[0];
     const self = target => target === undefined ? undefined : target === userId ? "self" : "other";
@@ -75,7 +112,59 @@ export function stateFacts({ action, params }, { body, query }, { state, userId 
             facts.tag = Array.isArray(tags) && tags.length > 0;
             facts.description = has(body?.description ?? entry?.description);
         }
-    } else if (["projects", "tasks"].includes(entity)) {
+        // One visible entry field: whether it is required, its type and, for another user's entry, whether the
+        // request names it. The recorder keeps a supplied field's ID and drops its value.
+        const fields = (state.customFields ?? []).filter(field => field.entityType === "TIMEENTRY" && field.status === "VISIBLE");
+        const writes = ["timeEntries.create", "timeEntries.createForUser", "timeEntries.updateForUser"].includes(action);
+        if (writes && fields.length === 1 && typeof fields[0].required === "boolean") {
+            const [field] = fields;
+            Object.assign(facts, { requiredCustomField: field.required, fieldType: field.type, fieldTarget: "TIMEENTRY" });
+            if (field.type === "CHECKBOX") facts.checkboxDefault = field.workspaceDefaultValue ?? null;
+            if (action === "timeEntries.createForUser") {
+                const supplied = Array.isArray(body?.customFields) ? body.customFields.find(item => item?.customFieldId === field.id) : undefined;
+                facts.customFieldSupplied = supplied !== undefined;
+                if (field.type === "CHECKBOX" && typeof supplied?.value === "boolean") facts.customFieldChecked = supplied.value;
+            }
+        }
+    } else if (action === "scheduling.publish") {
+        // Whether any assignment falls in the range to publish, and whether members are notified.
+        const start = Date.parse(body?.start), end = Date.parse(body?.end);
+        if (typeof body?.notifyUsers === "boolean") facts.notifyUsers = body.notifyUsers;
+        if (Number.isFinite(start) && Number.isFinite(end)) {
+            facts.empty = !(state.assignments ?? []).some(row =>
+                Date.parse(row.period?.start) <= end && Date.parse(row.period?.end) >= start);
+        }
+    } else if (entity === "scheduling") {
+        // An assignment's member, project and state; whether the caller manages that project.
+        const assignment = find(state.assignments ?? [], params.assignmentId);
+        const subject = self(body?.userId ?? assignment?.userId);
+        if (subject) facts.subject = subject;
+        const project = find(state.projects, body?.projectId ?? assignment?.projectId);
+        if (project) {
+            projectFacts(facts, project, userId);
+            if (administers(role)) facts.managed = true;
+            else if (holdsRole(role, "project_manager")) {
+                const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
+                facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
+            } else facts.managed = false;
+        }
+        if (assignment) {
+            facts.published = assignment.published === true;
+            facts.recurring = assignment.recurring != null;
+        } else if (action === "scheduling.createRecurring") {
+            facts.published = false;
+            facts.recurring = body?.recurringAssignment != null;
+        }
+    } else if (action === "projects.createFromTemplate") {
+        // The template decides the outcome. The model records teamManagerCreation only where only admins
+        // create projects; with that setting off it does not apply, so claims that carry it do not match.
+        const template = find(state.projects, body?.templateProjectId);
+        if (template) {
+            projectFacts(facts, template, userId);
+            facts.template = template.template === true;
+        }
+        if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
+    } else if (["projects", "tasks"].includes(entity) || action === "customFields.listForProject") {
         const project = find(state.projects, params.projectId);
         if (project) projectFacts(facts, project, userId);
     } else if (entity === "expenses") {
@@ -86,6 +175,9 @@ export function stateFacts({ action, params }, { body, query }, { state, userId 
     } else if (entity === "invoices" || entity === "invoicePayments") {
         const invoice = find(state.invoices, params.invoiceId);
         if (invoice?.status) facts.invoiceStatus = invoice.status;
+    } else if (/^workspaces\.updateUser(Hourly|Cost)Rate$/.test(action) &&
+        workspace?.memberships?.some(row => row.userId === params.userId)) {
+        facts.subject = self(params.userId);
     }
     return facts;
 }

@@ -86,6 +86,28 @@ function listedUsers(rows, query, page, workspaceId, modeled) {
     return page(selected);
 }
 
+/** A new project from a template: its client, billability and members, plus the caller, with the name and visibility sent. */
+function projectFromTemplate(body, { state, view, workspace, workspaceId, userId, nextId }, present) {
+    if (!only(body, ["name", "isPublic", "templateProjectId"]) || typeof body.name !== "string" || !body.name.trim() ||
+        typeof body.isPublic !== "boolean") return;
+    const template = find(state.projects, body.templateProjectId);
+    if (template?.template !== true || template.workspaceId !== workspaceId || typeof template.billable !== "boolean" ||
+        !Array.isArray(template.memberships) || template.userGroups?.length ||
+        state.projects.some(row => row.name?.toLowerCase() === body.name.toLowerCase())) return;
+    const currency = workspace.currencies?.find(row => row.isDefault)?.code;
+    if (!currency) return;
+    const blank = { hourlyRate: null, costRate: null };
+    const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
+    if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
+    return () => {
+        const record = { name: body.name, workspaceId, archived: false, public: body.isPublic, memberships,
+            hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable,
+            clientId: template.clientId ?? "", id: nextId(), duration: "PT0S" };
+        view.write("projects", record.id, record);
+        return present(record);
+    };
+}
+
 function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
     const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
     const tasks = table === "tasks";
@@ -149,9 +171,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             return projects ? present(current) : current;
         };
     }
+    if (projects && verb === "createFromTemplate") return projectFromTemplate(body, ctx, present);
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
-    if (projects && !current && administers(role)) fields.push("billable");
+    if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId"] : []));
     if (projects && modeled && current) fields.push("billable", "clientId", "color", "note");
     if (projects && modeled && body.clientId != null && body.clientId !== "" && !find(state.clients, body.clientId)) return;
     if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
@@ -193,8 +216,12 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 record.costRate = null;
             }
             record.template ??= false;
-            record.billable = body.billable ?? (current ? false : measuredProjectBillable(
-                role, body.isPublic, ctx.workspace.workspaceSettings.defaultBillableProjects, ctx.recordedSettings));
+            const setting = ctx.workspace.workspaceSettings.defaultBillableProjects;
+            // Every measured default follows the workspace setting whatever the visibility, so model
+            // decisions read an unmeasured visibility from the measured public one.
+            record.billable = body.billable ?? (current ? false :
+                measuredProjectBillable(role, body.isPublic, setting, ctx.recordedSettings) ??
+                (modeled ? measuredProjectBillable(role, true, setting, ctx.recordedSettings) : undefined));
             if (record.billable === undefined) return;
             if (modeled && body.clientId !== undefined) record.clientId = body.clientId ?? "";
             if (modeled && typeof body.color === "string") record.color = body.color;
@@ -300,7 +327,10 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     const { timeEntryId: id } = params;
     const visible = view.read("entries");
     const masked = !administers(ctx.role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === true;
-    const shown = row => entryReply(masked && row ? { ...row, hourlyRate: null, costRate: null } : row);
+    // Clockify keeps an entry written without a description as an empty one: write replies echo null,
+    // recorded reads show a string. Model decisions read it back that way.
+    const read = row => ctx.environment?.decisions === "model" && row?.description === null ? { ...row, description: "" } : row;
+    const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
@@ -413,7 +443,9 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
         isLocked: end !== null && entity.locked,
-        customFieldValues: body.customFields ?? (entity.requiredCustomField === undefined ? [] :
+        // An entry's field values name the field and its value; the request's sourceType is not echoed.
+        customFieldValues: body.customFields?.map(item => ({ customFieldId: item?.customFieldId, value: item?.value })) ??
+            (entity.requiredCustomField === undefined ? [] :
             state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
                 .map((f) => ({ customFieldId: f.id }))),
     };
@@ -486,6 +518,26 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;
             return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
                 ...(billable && { hourlyRate: null }) })) };
+        }
+        case "workspaces.updateBillableRate":
+        case "workspaces.updateCostRate":
+        case "workspaces.updateUserHourlyRate":
+        case "workspaces.updateUserCostRate": {
+            // An administrator sets the workspace or one member's rate; the reply is the whole workspace.
+            const field = /HourlyRate$|BillableRate$/.test(action) ? "hourlyRate" : "costRate";
+            const currency = workspace.hourlyRate?.currency ?? workspace.costRate?.currency;
+            if (!administers(ctx.role) || !Number.isSafeInteger(body?.amount) || body.amount < 0 || !currency ||
+                (body.currency !== undefined && body.currency !== currency)) return;
+            const member = params.userId === undefined ? undefined :
+                workspace.memberships?.find(row => row.userId === params.userId);
+            if (params.userId !== undefined && !member) return;
+            return () => {
+                const rate = { amount: body.amount, currency };
+                if (member) member[field] = rate;
+                else workspace[field] = rate;
+                // Rate replies list no currencies, unlike a workspace read.
+                return { ...workspace, currencies: [] };
+            };
         }
         case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId, modeled);
         case "holidays.list": return page(state.holidays);

@@ -5,7 +5,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
-import { modelDecision, stateFacts } from "./emulator-outcomes.mjs";
+import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
@@ -49,6 +49,7 @@ class CommittedTimeout extends DOMException {
 }
 
 function json(status, data, headers, kind) {
+    if (data instanceof Blob) return new Response(data, { status, headers: { ...headers, "Content-Type": data.type, [marker]: kind } });
     return new Response(data == null || status === 204 ? null : JSON.stringify(data), {
         status, headers: { ...headers, "Content-Type": "application/json", [marker]: kind },
     });
@@ -255,6 +256,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
     // A change journal of record writes, read by the entity change lists.
     const journal = [];
+    journal.since = clock.now();
     const replicaWrite = view.write;
     view.write = (table, id, next, ...rest) => {
         const previous = state[table]?.find(row => row.id === id);
@@ -379,7 +381,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (environment.decisions === "model" && prediction.http === null &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };
-            const decided = modelDecision(route.action, { role, plan: identity.plan, facts });
+            const decided = settledDecision(route, request, local, settings) ?? modelDecision(route.action, { role, plan: identity.plan, facts });
             if (decided) {
                 modeled = true;
                 prediction = decided.status < 400 ?
