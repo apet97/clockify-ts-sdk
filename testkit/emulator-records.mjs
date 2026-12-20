@@ -175,15 +175,16 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
     if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId"] : []));
-    if (projects && modeled && current) fields.push("billable", "clientId", "color", "note");
-    // A project PUT replaces every writable field, so the SDK resends the ones it keeps. Those equal
-    // to the stored value change nothing and are accepted; a changed one stays unmodeled.
-    if (projects && !modeled && current) {
-        const blank = (key, value) => (key === "clientId" || key === "note") && (value ?? "") === "";
-        fields.push(...["billable", "clientId", "color", "note"].filter((key) => Object.hasOwn(body, key) &&
-            (body[key] === current[key] || (blank(key, body[key]) && blank(key, current[key])))));
+    // A project PUT replaces every writable field: billable, client, color and note change as sent. A client must
+    // exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
+    if (projects && current) {
+        fields.push("billable", "clientId", "color", "note");
+        if ((body.billable !== undefined && typeof body.billable !== "boolean") ||
+            (body.color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(body.color)) ||
+            (body.note !== undefined && body.note !== null && typeof body.note !== "string")) return;
     }
-    if (projects && modeled && body.clientId != null && body.clientId !== "" && !find(state.clients, body.clientId)) return;
+    if (projects && (modeled || current) && body.clientId != null && body.clientId !== "" &&
+        find(state.clients, body.clientId)?.archived !== false) return;
     if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
         (body.archived !== undefined && typeof body.archived !== "boolean") ||
         (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
@@ -230,9 +231,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 measuredProjectBillable(role, body.isPublic, setting, ctx.recordedSettings) ??
                 (modeled ? measuredProjectBillable(role, true, setting, ctx.recordedSettings) : undefined));
             if (record.billable === undefined) return;
-            if (modeled && body.clientId !== undefined) record.clientId = body.clientId ?? "";
-            if (modeled && typeof body.color === "string") record.color = body.color;
-            if (modeled && typeof body.note === "string") record.note = body.note;
+            const writes = modeled || current;
+            if (writes && body.clientId !== undefined) record.clientId = body.clientId ?? "";
+            if (writes && typeof body.color === "string") record.color = body.color;
+            if (writes && body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
         } else if (table === "clients" && !current) {
             const currency = ctx.workspace.currencies?.find(row => row.isDefault);

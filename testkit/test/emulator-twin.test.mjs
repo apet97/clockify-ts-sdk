@@ -305,3 +305,26 @@ test("with only admins seeing all entries, a member's report omits other users' 
     assert.equal(await read({ ...e.settings, onlyAdminsSeeAllTimeEntries: false }), 1);
     assert.equal(await read({ ...e.settings, onlyAdminsSeeAllTimeEntries: true }), 0);
 });
+
+test("recorded decisions answer project and entry updates that change fields", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const project = await (await call(e, "/projects", "POST", { name: "Changing", isPublic: true })).json();
+    const client = e.state.clients.find(row => row.archived === false);
+    const body = { name: project.name, isPublic: true, archived: false, billable: false, clientId: client.id,
+        color: "#FF0000", note: "Changed" };
+    const updated = await call(e, "/projects/" + project.id, "PUT", body);
+    assert.equal(updated.status, 200);
+    const shown = await updated.json();
+    assert.deepEqual([shown.billable, shown.clientId, shown.color, shown.note], [false, client.id, "#FF0000", "Changed"]);
+    assert.equal((await call(e, "/projects/" + project.id, "PUT", { ...body, color: "red" })).status, 501);
+    const field = await (await call(e, "/custom-fields", "POST",
+        { name: "Ticket", type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", required: false })).json();
+    const entry = await (await call(e, "/time-entries", "POST",
+        { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z", description: "Work" })).json();
+    const edit = await call(e, "/time-entries/" + entry.id, "PUT", { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z",
+        description: "Work", billable: true, customFields: [{ customFieldId: field.id, value: "T-1" }] });
+    assert.equal(edit.status, 200);
+    const saved = await edit.json();
+    assert.equal(saved.billable, true);
+    assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value: "T-1" }]);
+});

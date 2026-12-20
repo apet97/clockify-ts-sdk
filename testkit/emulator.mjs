@@ -48,6 +48,11 @@ class CommittedTimeout extends DOMException {
     }
 }
 
+const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
+// Entry times the fallback accepts: whole-second UTC instants, as every recorded update sends.
+const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
+    (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
+
 function json(status, data, headers, kind) {
     if (data instanceof Blob) return new Response(data, { status, headers: { ...headers, "Content-Type": data.type, [marker]: kind } });
     return new Response(data == null || status === 204 ? null : JSON.stringify(data), {
@@ -381,7 +386,12 @@ export function createClockifyEmulator(options = {}, addon) {
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions });
         let modeled = false;
-        if (environment.decisions === "model" && prediction.http === null &&
+        // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
+        // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
+        // outside timer-only tracking, whose edit refusals the model does not hold.
+        const modelUpdate = environment.decisions !== "model" && fullUpdates.has(route.action) && prediction.http === null &&
+            wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode);
+        if ((environment.decisions === "model" || modelUpdate) && prediction.http === null &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };
             const decided = settledDecision(route, request, local, settings) ?? modelDecision(route.action, { role, plan: identity.plan, facts });
@@ -411,7 +421,8 @@ export function createClockifyEmulator(options = {}, addon) {
             prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
         } else if (status === "supported") {
             try {
-                prepared = rate?.commit ?? prepareRequest(route, request, prediction, local, headers);
+                prepared = rate?.commit ?? prepareRequest(route, request, prediction,
+                    modeled && modelUpdate ? { ...local, environment: { ...environment, decisions: "model" } } : local, headers);
             } catch (error) {
                 // A model decision can admit input the strict admission never let through.
                 if (!modeled) throw error;
