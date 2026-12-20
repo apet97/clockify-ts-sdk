@@ -312,7 +312,7 @@
       },
       "statement": "Whether a write answered with Clockify's own rate-limit message changed stored state.",
       "of": "rate.apiKey.status",
-      "label": "observed",
+      "label": "owner-stated",
       "value": {
         "applied": "no"
       },
@@ -417,7 +417,7 @@
       },
       "statement": "Whether a write answered with Clockify's own rate-limit message changed stored state.",
       "of": "rate.addon.status",
-      "label": "observed",
+      "label": "owner-stated",
       "value": {
         "applied": "no"
       },

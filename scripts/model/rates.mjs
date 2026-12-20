@@ -7,8 +7,8 @@ const report={kind:"report",source:"docs/api-behavior.md#write-outcomes",date:"2
         "On 2026-12-20 the developer workspace (ENTERPRISE, owner API key) drew no 429 from 400 concurrent marked creates "+
         "(about 63 a second, all stored) or 600 concurrent reads (213 in one second). No add-on observation."};
 // Clockify's own rate-limit answer refuses a write before it is applied. The owner measured it in
-// production (2026-11-18, repeated 2026-11-19); the decision of 2026-12-20 adopts it.
-// Its source is cited, not copied: no recording of it is checked in here.
+// production (2026-11-18, repeated 2026-11-19); the decision of 2026-12-20 adopts it. No recording of
+// it is checked in here, so the claim is owner-stated: its source is cited, not copied.
 const refusal={kind:"report",source:"owner production measurement, app.clockify.me",date:"2026-11-19",
     detail:"app.clockify.me, Trial workspace, workspace API key. 300 creates at 50 a second gave 118 answers of 201 and 182 of 429 "+
         "with the body {\"message\":\"Too many requests!\",\"code\":429,...} and no Retry-After (2026-11-18); a listing 20 s later "+
@@ -62,7 +62,7 @@ export function rateClaims(docs) {
         else if(tokenType==="addon" && subject==="message")documented(claim,{template:addon[2]},addon[0]);
         else if(subject==="applied")claims.push({...claim,
             statement:"Whether a write answered with Clockify's own rate-limit message changed stored state.",
-            label:"observed",value:{applied:"no"},evidence:[{...refusal}]});
+            label:"owner-stated",value:{applied:"no"},evidence:[{...refusal}]});
         else claims.push({...claim,label:"unknown",evidence:[{...report}],wanted:
             "Record this part of an unprovoked rate-limit response using this token type."});
     }

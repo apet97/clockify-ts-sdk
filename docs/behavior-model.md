@@ -48,8 +48,8 @@ After a 429 no transport sends a write again (`retry.after429` and
 `addon.replayAfter429` are `reads-only`). Clockify's own rate-limit answer, a
 429 whose `message` is "Too many requests!" or "Too many requests", refuses a
 write before applying it (`rate.apiKey.applied` and `rate.addon.applied` are
-observed `no`, from the owner's production measurement of 2026-11-18 and
-2026-11-19), so `runWrite` sends such a write again after a pause
+owner-stated `no`, from the owner's production measurement of 2026-11-18 and
+2026-11-19, which no checked-in recording holds), so `runWrite` sends such a write again after a pause
 (`retry.refusedWrites`). A 429 with any other body cannot establish whether a
 write took effect, and nothing resends it.
 

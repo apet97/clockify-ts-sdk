@@ -16,9 +16,6 @@ function table() {
     return {items,add};
 }
 
-// An observation measured outside the recordings cites a dated report and no rows (rate.*.applied).
-const reported=c=>/^rate\.(apiKey|addon)\.applied$/.test(c.id) && c.evidence.length>0 && c.evidence.every(e=>e.kind==="report");
-
 // A claim can have a scan without having a conclusion. Count those
 // observations separately from the evidence for a value.
 function scope(c,scan,files,contexts) {
@@ -32,7 +29,7 @@ function scope(c,scan,files,contexts) {
         pools[pool]=c.label==="unknown"?{supports:0,contradicts:0,unresolved:n}:{supports:n,contradicts:0,unresolved:0};
     }
     if(rows!==scan.rows || scan.files.size>rows || scan.days.size>scan.files.size ||
-        rows>0 && (!scan.files.size || !scan.contexts.size) || !rows && c.label==="observed" && !reported(c)) {
+        rows>0 && (!scan.files.size || !scan.contexts.size) || !rows && c.label==="observed") {
         throw new Error("Inconsistent audit row count "+c.id);
     }
     return {rows,pools,fileCount:scan.files.size,dayCount:scan.days.size,

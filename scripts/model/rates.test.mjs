@@ -9,7 +9,7 @@ const docs=documents();
 test("all rate-limit parts in the checked-in model agree with the pinned source",()=>{
     checkRates(shared.claims,docs);
 });
-test("the add-on message is documented, the refusal is observed, and the other API-key response fields are unresolved",()=>{
+test("the add-on message is documented, the refusal is owner-stated, and the other API-key response fields are unresolved",()=>{
     const claims=rateClaims(docs);
     const index=graph(claims.map(claim=>({claim})),new Set());
     const find=id=>index.get("rate."+id).claim;
@@ -25,7 +25,7 @@ test("the add-on message is documented, the refusal is observed, and the other A
         if(part!=="status")assert.equal(c.of,"rate."+token+".status");
         if(token==="addon" && ["message","cause"].includes(part))continue;
         if(part==="applied") {
-            assert.equal(c.label,"observed");
+            assert.equal(c.label,"owner-stated");
             assert.deepEqual(c.value,{applied:"no"});
             assert.equal(c.evidence[0].kind,"report");
             assert.equal(c.evidence[0].date,"2026-11-19");

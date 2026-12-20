@@ -95,8 +95,8 @@ function readsInFile(id,file) {
 }
 
 test("the published retry policies rest on the rate-limit refusal claims and preserve distinct matcher inputs",()=>{
-    // Clockify's own 429 is observed not to apply a write (measured 2026-11-18/19, decided 2026-12-20).
-    const refused=new Set(shared.claims.filter(c=>c.label==="observed" && c.subject==="applied" && c.value?.applied==="no").map(c=>c.id));
+    // Clockify's own 429 does not apply a write: owner-stated (measured 2026-11-18/19, decided 2026-12-20).
+    const refused=new Set(shared.claims.filter(c=>c.label==="owner-stated" && c.subject==="applied" && c.value?.applied==="no").map(c=>c.id));
     assert.deepEqual([...refused].sort(),["rate.addon.applied","rate.apiKey.applied"]);
     const find=id=>data.policies.find(p=>p.id===id);
     for(const id of ["retry.after429","addon.replayAfter429"]) {

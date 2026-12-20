@@ -54,10 +54,6 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
     if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string"))return verifyMeasuredOutcome(model.corpus,op,c);
-    // The cited outside measurement of a rate-limit refusal; checkRates holds it to the generated claim.
-    if(c.label==="observed" && !op && /^rate\.(apiKey|addon)\.applied$/.test(c.id) && c.evidence.every(e=>e.kind==="report")) {
-        return {claim:c};
-    }
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
         if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
@@ -81,7 +77,11 @@ export function verifyAuthored(model,transitions,op,c) {
             if(!equal(effect,c))throw new Error("Unverified documented purpose "+c.id);
         }
     } else if(c.label==="owner-stated") {
-        if(op || c.family!=="effect" || c.value?.rule!=="redelivery-window")throw new Error("Unsupported owner statement "+c.id);
+        // The webhook redelivery window, and whether Clockify's own 429 applied a write (checkRates holds
+        // that one to the claim generated from the owner's production measurement).
+        const window=c.family==="effect" && c.value?.rule==="redelivery-window";
+        const refusal=c.family==="errors" && /^rate\.(apiKey|addon)\.applied$/.test(c.id) && c.value?.applied==="no";
+        if(op || !window && !refusal)throw new Error("Unsupported owner statement "+c.id);
     } else if(c.label==="inferred") {
         // All recording-backed inferences were matched by exact derivation.
         // Remaining inferences must be the consequences of documented reads.

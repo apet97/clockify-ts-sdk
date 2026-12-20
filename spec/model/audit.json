@@ -14,8 +14,8 @@
       "observed": 4889,
       "inferred": 2910,
       "documented": 194,
-      "owner-stated": 1,
-      "unknown": 6417
+      "owner-stated": 3,
+      "unknown": 6415
     },
     "families": {
       "effect": 281,
@@ -59,8 +59,8 @@
         "observed": 4657,
         "inferred": 4,
         "documented": 9,
-        "owner-stated": 0,
-        "unknown": 5201
+        "owner-stated": 2,
+        "unknown": 5199
       },
       "nullability": {
         "observed": 206,
@@ -5348,10 +5348,8 @@
     "putWorkspacesWorkspaceIdUserUserIdTimeEntries.presence.response:item.customFieldValues",
     "putWorkspacesWorkspaceIdUserUserIdTimeEntries.presence.response:item.timeInterval.timeZone",
     "putWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe",
-    "rate.addon.applied",
     "rate.addon.code",
     "rate.addon.status",
-    "rate.apiKey.applied",
     "rate.apiKey.cause",
     "rate.apiKey.code",
     "rate.apiKey.message",
@@ -7111,7 +7109,6 @@
     "addon.auditWindow",
     "addon.base",
     "addon.cap",
-    "addon.csvAttempts",
     "addon.csvTick",
     "addon.csvTicks",
     "addon.csvWindow",
@@ -7123,17 +7120,14 @@
     "addon.errorBytes",
     "addon.eventPrecedence",
     "addon.fallback",
-    "addon.fencedMethods",
     "addon.fractionalHint",
     "addon.hintCap",
     "addon.incoming",
     "addon.jobLease",
     "addon.jobRenewal",
-    "addon.nonRead429",
     "addon.peerRetries",
     "addon.readMethods",
     "addon.releaseOnRetry",
-    "addon.replayAfter429",
     "addon.settlementMs",
     "addon.shutdown",
     "addon.transientReads",
@@ -7231,12 +7225,10 @@
     "paging.toolRoles",
     "paging.walk",
     "paging.workspaceRoles",
-    "retry.after429",
     "retry.batchBase",
     "retry.batchCap",
     "retry.batchInner",
     "retry.batchWaits",
-    "retry.batchWrite429",
     "retry.cap",
     "retry.composedBase",
     "retry.composedCap",
@@ -7251,10 +7243,6 @@
     "retry.mcpForwardMax",
     "retry.mcpForwardMin",
     "retry.mcpInitial",
-    "retry.mutationDefault",
-    "retry.optInMethods",
-    "retry.plan",
-    "retry.planReapply429",
     "retry.queue",
     "retry.rateDivisor",
     "retry.readMethods",
@@ -16504,8 +16492,7 @@
         "wanted": "Keep a refused webhook registered for more than 24 hours and read its delivery log until the event is FAILED, to measure the attempts after the first 42 minutes."
       },
       {
-        "id": "rate.addon.applied",
-        "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
+        "id": "rate.addon.applied"
       },
       {
         "id": "rate.addon.code",
@@ -16516,8 +16503,7 @@
         "wanted": "Record this part of an unprovoked rate-limit response using this token type."
       },
       {
-        "id": "rate.apiKey.applied",
-        "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
+        "id": "rate.apiKey.applied"
       },
       {
         "id": "rate.apiKey.cause",
@@ -33774,7 +33760,7 @@
     "putWorkspacesWorkspaceIdUserUserIdTimeEntries.presence.response:item.userId":{"label":"inferred","family":"nullability","rule":"no-counter-example","result":"verified","scan":2527,"witnesses":[],"parents":["putWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.a21059fd5673f271688c"],"counts":{"parents":977,"present":977,"absent":0,"incomplete":0,"retained":34,"nulls":0,"projectedNulls":0}},
     "putWorkspacesWorkspaceIdUserUserIdTimeEntries.presence.response:item.workspaceId":{"label":"inferred","family":"nullability","rule":"no-counter-example","result":"verified","scan":2527,"witnesses":[],"parents":["putWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.a21059fd5673f271688c"],"counts":{"parents":977,"present":977,"absent":0,"incomplete":0,"retained":34,"nulls":0,"projectedNulls":0}},
     "putWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe":{"label":"unknown","family":"repeatSafe","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
-    "rate.addon.applied":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
+    "rate.addon.applied":{"label":"owner-stated","family":"errors","rule":"owner-report","result":"verified","scan":0,"witnesses":[]},
     "rate.addon.cause":{"label":"documented","family":"errors","rule":"quotation","result":"verified","scan":0,"witnesses":[]},
     "rate.addon.code":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "rate.addon.limit":{"label":"documented","family":"errors","rule":"quotation","result":"verified","scan":0,"witnesses":[]},
@@ -33786,7 +33772,7 @@
     "rate.apiKey.PRO":{"label":"documented","family":"errors","rule":"quotation","result":"verified","scan":0,"witnesses":[]},
     "rate.apiKey.STANDARD":{"label":"documented","family":"errors","rule":"quotation","result":"verified","scan":0,"witnesses":[]},
     "rate.apiKey.TRIAL":{"label":"documented","family":"errors","rule":"quotation","result":"verified","scan":0,"witnesses":[]},
-    "rate.apiKey.applied":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
+    "rate.apiKey.applied":{"label":"owner-stated","family":"errors","rule":"owner-report","result":"verified","scan":0,"witnesses":[]},
     "rate.apiKey.cause":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "rate.apiKey.code":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "rate.apiKey.message":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
