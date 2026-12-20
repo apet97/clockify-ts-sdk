@@ -150,10 +150,10 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/repeats-roles-team-manager.json#rows/24",
-              "spec/evidence/recordings/repeats-roles-team-manager.json#rows/25",
-              "spec/evidence/recordings/repeats-roles-team-manager.json#rows/26",
-              "spec/evidence/recordings/repeats-roles-team-manager.json#rows/27"
+              "spec/evidence/recordings/repeats-team-manager-entries.json#rows/32",
+              "spec/evidence/recordings/repeats-team-manager-entries.json#rows/33",
+              "spec/evidence/recordings/repeats-team-manager-entries.json#rows/34",
+              "spec/evidence/recordings/repeats-team-manager-entries.json#rows/35"
             ]
           }
         ],

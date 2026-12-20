@@ -94,6 +94,33 @@
     ],
     "repeatSafe": [
       {
+        "id": "getUsersCapacityTotals.repeatSafe.team_manager",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-scheduling.json#rows/16",
+              "spec/evidence/recordings/repeats-team-manager-scheduling.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
         "id": "getUsersCapacityTotals.repeatSafe",
         "family": "repeatSafe",
         "statement": "The same read sent twice answered 200 the second time.",
@@ -110,6 +137,87 @@
             "rows": [
               "spec/evidence/recordings/repeats-scheduling.json#rows/24",
               "spec/evidence/recordings/repeats-scheduling.json#rows/25"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "getUsersCapacityTotals.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-scheduling.json#rows/16",
+              "spec/evidence/recordings/repeats-project-manager-scheduling.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "getUsersCapacityTotals.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-scheduling.json#rows/16",
+              "spec/evidence/recordings/repeats-member-scheduling.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "getUsersCapacityTotals.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "The same read sent twice answered 200 the second time.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-scheduling.json#rows/24",
+              "spec/evidence/recordings/repeats-admin-scheduling.json#rows/25"
             ]
           }
         ],

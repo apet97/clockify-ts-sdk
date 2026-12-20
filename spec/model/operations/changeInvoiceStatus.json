@@ -107,6 +107,35 @@
             "status": 200
           }
         }
+      },
+      {
+        "id": "changeInvoiceStatus.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/59",
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/60",
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/61",
+              "spec/evidence/recordings/repeats-admin-finance.json#rows/62"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

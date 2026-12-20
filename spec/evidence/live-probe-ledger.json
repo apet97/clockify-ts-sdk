@@ -8591,6 +8591,202 @@
       "feature": "repeats",
       "pool": "measured",
       "calls": 37
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-core.json",
+      "sha256": "74aaa9feff89bd6807ab1d2a4eb57ad31b6e13cd1f744f1be823e31c337eb31f",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 48
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-entries.json",
+      "sha256": "5fab59eac93f0b4020c5169a41cb1475c02e50a8cf25017edf962d45ec895ca8",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 53
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-finance.json",
+      "sha256": "b6d7520ba53906c10cd885917b4884b77fedda7d6a36364ce164a0eb02ef37f2",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 90
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-holidays.json",
+      "sha256": "31c225b43ae50b30b0999152229685dda6f563eb659fa83491dc2e4a14817243",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 13
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-reads.json",
+      "sha256": "c65503f3e6dd0476bc136bb46d734dc9dd6eac89b70ac419d2e35263356d89c2",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 14
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-scheduling.json",
+      "sha256": "082a58fd94fd3813789bedda93ef410310eef7f2eb91d7403a4ea2cfa783665a",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 38
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-core.json",
+      "sha256": "f6988ef9a8af3267da7368c77443ab23d8686712a744d63ee5c1813e69e90b2e",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 21
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-entries.json",
+      "sha256": "2e19582abfbf0272b50d2af1e2da357c80837005cc1a939cd08f3214edc9c685",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 53
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-finance.json",
+      "sha256": "dcb132ff77ed037f1e5ff19883c1896073836191cb96f6591acbdb5dffbfd36b",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-holidays.json",
+      "sha256": "691588266697ad625d5c2ffbd4d5456eb7f3a7f866c2f1e08068763a40e49e18",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 4
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-reads.json",
+      "sha256": "b41167ce04733f32eab00e6fb94a52f06f207f4f0ce184c4c7d6fc39e67b4c6b",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 14
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-scheduling.json",
+      "sha256": "ba58a3c04d952094a124145ee3686b3d47281ae6010fc9a48873dd6287da2ecd",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 22
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-core.json",
+      "sha256": "3684107c943eed04408b3b3d2d61c09e9e7f91da00280514445ea1d76fdb32ef",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 21
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-entries.json",
+      "sha256": "67932f3c42b6487c5932aa6b6a1be34c3d4a9be66511d224243fd2ed4b74d5a2",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 48
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-finance.json",
+      "sha256": "b8e8f8bb2d9c8360a4d42a17be7214cfc6e33ffb3676285c6202ab978754b656",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-holidays.json",
+      "sha256": "8ac669e63fdf072a9c139169d60ea76860d5b4a137ecaf439af4f0fd154bac5d",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 4
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-reads.json",
+      "sha256": "dc504ff53f8c4231350b5e4eb39a7b2e94cacfead4f860ce520f11eca23ec5ce",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 14
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-scheduling.json",
+      "sha256": "0de1a996bb6a56fae48c542bbf397fa80f408ae3d954f1e34fe3a2bbf60063f6",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 22
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-core.json",
+      "sha256": "39c1011ff59ac91239d2003c982afbef00410c551f2c38b14d87959863b95b9d",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 21
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-entries.json",
+      "sha256": "369f69095d4372e89908f3e0317ff203e793f87a338bf088e3ece0e822744d12",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 53
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-finance.json",
+      "sha256": "6f7c21dab16843910dc52b6b5cd6fb52a1505911115ca9116a7b56e4cefefd61",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-holidays.json",
+      "sha256": "4b8678467322b1cf6016a38639789e1f3c3cea232b40b85eb5818260405b6891",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 4
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-reads.json",
+      "sha256": "37fc59d0fa8983028803d3030743320395c21b81a3954da24028fa20e618c1f6",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 14
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-scheduling.json",
+      "sha256": "65a3fab39b55aaa1a21885743432a19e0a1226fb6bea0ee97227e7028296b050",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 22
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-admin-fixes.json",
+      "sha256": "1a2675e6f97bd6edff841f507f4dee3fb51dde9a2e5b5ade75a1b187cefb5b6c",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-member-fixes.json",
+      "sha256": "4495c69995546ae9199fcd96d7633c52e9ae1330813a68a687f965c66fe05555",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-project-manager-fixes.json",
+      "sha256": "32c6cab86d6b51e18a1963fe27cbdb8ca517e3d7fe9ce5be2fe27b71a7742cb0",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/repeats-team-manager-fixes.json",
+      "sha256": "5c9aee73566824ddd86bb081c29ccf12c375dff2a174b3732f42058a1dc131ad",
+      "feature": "repeats",
+      "pool": "measured",
+      "calls": 25
     }
   ]
 }

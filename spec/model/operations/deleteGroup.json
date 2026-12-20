@@ -108,6 +108,36 @@
             "code": 501
           }
         }
+      },
+      {
+        "id": "deleteGroup.repeatSafe.admin",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-admin-core.json#rows/40",
+              "spec/evidence/recordings/repeats-admin-core.json#rows/41",
+              "spec/evidence/recordings/repeats-admin-core.json#rows/42",
+              "spec/evidence/recordings/repeats-admin-core.json#rows/43"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
       }
     ]
   }

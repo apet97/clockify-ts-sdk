@@ -59,13 +59,14 @@ async function settingsLockFree() {
     }
 }
 
-export function createProbe({ key, ws }) {
+export function createProbe({ key, ws, setupKey = key }) {
     if (ws !== DEVELOPER_WORKSPACE) throw new Error("Not the developer workspace");
     const redact = redactor(ws);
     redact(ws);
     const rows = [];
     const made = [];
-    async function send(operationId, params = {}, { body, query, form, host, keep } = {}) {
+    const skipped = [];
+    async function send(operationId, params = {}, { body, query, form, host, keep, asOwner } = {}) {
         const op = OPS.get(operationId);
         if (!op) throw new Error("Unknown operation " + operationId);
         let path = op.path;
@@ -75,7 +76,7 @@ export function createProbe({ key, ws }) {
         const base = host ?? (/\/(reports|shared-reports)\b/.test(op.path) ? REPORTS : API);
         const url = new URL(base + path);
         for (const [name, value] of Object.entries(query ?? {})) for (const item of [value].flat()) url.searchParams.append(name, String(item));
-        const headers = { "X-Api-Key": key };
+        const headers = { "X-Api-Key": asOwner ? setupKey : key };
         let payload;
         if (form) {
             payload = new FormData();
@@ -105,9 +106,13 @@ export function createProbe({ key, ws }) {
             request: { path: result.path, ...(query && { query }), ...(body !== undefined && { body }), ...(form && { form: Object.fromEntries(Object.entries(form).map(([k, v]) => [k, typeof v === "string" ? v : "{file}"])) }) },
             response: response === undefined ? kept(result.status, result.data, result.text) : response }));
     }
+    // Setup and cleanup go with the owner's key, so another role's repeats run on the owner's marked records
+    // and nothing that role cannot delete is left behind. Those rows name the owner as actor.
     async function call(name, operationId, params, options = {}) {
-        const result = await send(operationId, params, options);
+        const asOwner = setupKey !== key && /^(setup|cleanup)\./.test(name);
+        const result = await send(operationId, params, { ...options, asOwner });
         record(name, result, options);
+        if (asOwner) rows[rows.length - 1].actor = "owner";
         await sleep(60);
         return result;
     }
@@ -125,6 +130,12 @@ export function createProbe({ key, ws }) {
     }
     /** Sends the same request twice with a state read after each. Returns both answers. */
     async function twice(label, operationId, params, options, read) {
+        // A record an earlier refusal never made: there is nothing to send.
+        if (Object.values(params ?? {}).some((value) => value === undefined)) {
+            skipped.push(label);
+            console.log(label.padEnd(34), "skipped: a record it needs was not made");
+            return [{ status: 0 }, { status: 0 }];
+        }
         const first = await call("repeat." + label + ".first", operationId, params, options);
         await state("repeat." + label + ".after-first", read);
         const second = await call("repeat." + label + ".second", operationId, params, options);
@@ -132,7 +143,7 @@ export function createProbe({ key, ws }) {
         console.log(label.padEnd(34), first.status, second.status, JSON.stringify(kept(second.status, second.data, second.text)).slice(0, 140));
         return [first, second];
     }
-    return { rows, made, call, send, twice, state };
+    return { rows, made, skipped, call, send, twice, state };
 }
 
 function safeJson(text) {
@@ -164,7 +175,7 @@ async function main() {
     const me = await fetch(`${API}/user`, { headers: { "X-Api-Key": key } }).then((r) => r.json());
     const pm = process.env.CLOCKIFY_PM_API_KEY
         ? await fetch(`${API}/user`, { headers: { "X-Api-Key": process.env.CLOCKIFY_PM_API_KEY } }).then((r) => r.json()) : null;
-    const probe = createProbe({ key, ws });
+    const probe = createProbe({ key, ws, setupKey: settingsKey });
     const mark = "zz-measure-m-repeat-" + values.batch + "-" + Date.now().toString(36);
     let failure = null;
     try {
@@ -198,6 +209,7 @@ async function main() {
         context: { role, plan: before.plan, tokenType: "apiKey",
             settings: { unchanged, lockSeen: run.lockSeen, before: redact(before.settings), after: redact(after.settings) } },
         rows: probe.rows,
+        skipped: probe.skipped,
     }, null, 1) + "\n");
     if (failure || !unchanged || run.lockSeen) process.exitCode = 1;
 }
