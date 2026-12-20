@@ -271,3 +271,11 @@ test("an administrator's rate writes update the workspace or one member and repl
     assert.deepEqual(updated.costRate, { amount: 500, currency: workspace.hourlyRate.currency });
     assert.equal((await call(e, "/users/" + "f".repeat(24) + "/cost-rate", "PUT", { amount: 500 })).status, 501);
 });
+
+test("an add-on webhook list for an add-on with no registrations is empty and counts none", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
+    const listed = await call(e, "/addons/" + "0".repeat(24) + "/webhooks");
+    assert.equal(listed.status, 200);
+    assert.deepEqual(await listed.json(), { workspaceWebhookCount: 0, webhooks: [] });
+    assert.notEqual((await call(e, "/addons/not-an-id/webhooks")).status, 200);
+});

@@ -510,6 +510,13 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "invoices" || table === "invoicePayments") return draftInvoice(input, ctx);
     if (table === "expenses") return expense(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
+    if (action === "webhooks.listForAddon") {
+        // Measured live: an add-on with no registrations, or an unknown add-on ID, lists none and counts none.
+        // Webhooks created through the API belong to no add-on. An installed test add-on's own list is unmeasured.
+        if (ctx.addonInstalled || !/^[0-9a-f]{24}$/.test(params.addonId ?? "")) return;
+        const rows = state.webhooks.filter(hook => hook.addonId === params.addonId);
+        return { workspaceWebhookCount: rows.length, webhooks: rows };
+    }
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {

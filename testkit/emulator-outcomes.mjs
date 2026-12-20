@@ -80,6 +80,16 @@ function projectFacts(facts, project, userId) {
     if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
 }
 
+// Whether the caller manages the project: administrators always, a project manager only for the projects
+// its role binding names (a binding that names none manages none), anyone else never.
+function managedFact(facts, project, role, state, userId) {
+    if (administers(role)) facts.managed = true;
+    else if (holdsRole(role, "project_manager")) {
+        const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
+        facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
+    } else facts.managed = false;
+}
+
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
 export function stateFacts({ action, params }, { body, query }, { state, userId, role, workspace }) {
     const facts = {};
@@ -142,11 +152,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         const project = find(state.projects, body?.projectId ?? assignment?.projectId);
         if (project) {
             projectFacts(facts, project, userId);
-            if (administers(role)) facts.managed = true;
-            else if (holdsRole(role, "project_manager")) {
-                const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
-                facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
-            } else facts.managed = false;
+            managedFact(facts, project, role, state, userId);
         }
         if (assignment) {
             facts.published = assignment.published === true;
@@ -166,7 +172,14 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
     } else if (["projects", "tasks"].includes(entity) || action === "customFields.listForProject") {
         const project = find(state.projects, params.projectId);
-        if (project) projectFacts(facts, project, userId);
+        if (project) {
+            projectFacts(facts, project, userId);
+            managedFact(facts, project, role, state, userId);
+        }
+        // As for projects: teamManagerCreation is recorded only where only admins create tasks.
+        if (action === "tasks.create" && workspace?.workspaceSettings?.onlyAdminsCreateTask === false) {
+            facts.teamManagerCreation = null;
+        }
     } else if (entity === "expenses") {
         const expense = find(state.expenses, params.expenseId);
         const subject = self(expense?.userId ?? body?.userId ?? query?.["user-id"]);
