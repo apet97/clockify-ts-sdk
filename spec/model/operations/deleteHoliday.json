@@ -66,6 +66,306 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteHoliday.missing-id-holidayId.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "HOLIDAY with ID '000000000000000000000003' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteHoliday.missing-id-holidayId-admin.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "HOLIDAY with ID '000000000000000000000003' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteHoliday.missing-id-holidayId-project_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteHoliday.missing-id-holidayId-team_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteHoliday.missing-id-holidayId-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteHoliday.missing-id-holidayId-member.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "holidayId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/14"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

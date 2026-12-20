@@ -66,6 +66,1001 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createExpense.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User ID is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-amount.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "amount"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-amount.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.omitted-field-amount.outcome",
+        "statement": "A write whose body leaves out the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "amount"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-categoryId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-categoryId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.omitted-field-categoryId.outcome",
+        "statement": "A write whose body leaves out the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "EXPENSE_CATEGORY with ID 'null' not found."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-date.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "date"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-date.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.omitted-field-date.outcome",
+        "statement": "A write whose body leaves out the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "date"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-userId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body leaves out the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "userId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.omitted-field-userId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.omitted-field-userId.outcome",
+        "statement": "A write whose body leaves out the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "omitted-field",
+            "field": "userId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User ID is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.unknown-reference-categoryId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body names, in the named field, a well-formed ID of no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "unknown-reference",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.unknown-reference-categoryId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.unknown-reference-categoryId.outcome",
+        "statement": "A write whose body names, in the named field, a well-formed ID of no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "unknown-reference",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Category doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.archived-reference-categoryId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write that names an archived record in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "archived-reference",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.archived-reference-categoryId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.archived-reference-categoryId.outcome",
+        "statement": "A write that names an archived record in the named field was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "archived-reference",
+            "field": "categoryId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Archived category cannot be used"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.unknown-reference-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body names, in the named field, a well-formed ID of no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "unknown-reference",
+            "field": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.unknown-reference-projectId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.unknown-reference-projectId.outcome",
+        "statement": "A write whose body names, in the named field, a well-formed ID of no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "unknown-reference",
+            "field": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Project doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.archived-reference-projectId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write that names an archived record in the named field was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "archived-reference",
+            "field": "projectId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.unknown-reference-userId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body names, in the named field, a well-formed ID of no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "unknown-reference",
+            "field": "userId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.unknown-reference-userId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.unknown-reference-userId.outcome",
+        "statement": "A write whose body names, in the named field, a well-formed ID of no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "unknown-reference",
+            "field": "userId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.role-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.role-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.role-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.role-project_manager.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.role-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.role-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.role-team_manager.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.role-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.role-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.role-member.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Amount is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createExpense.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User ID is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/3"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

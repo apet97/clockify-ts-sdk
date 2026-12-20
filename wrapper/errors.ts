@@ -7,6 +7,7 @@ import {
 } from "./error-codes.js";
 import {
     errorsMatchSdkDelete,
+    errorsMatchSdkDuplicate,
     errorsMatchSdkEnableRates,
     errorsMatchSdkFeature,
     errorsMatchSdkLocked,
@@ -381,6 +382,8 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     if (err.statusCode === 400 && matches(errorsMatchSdkMissing, text)) {
         return "not_found";
     }
+
+    if (err.statusCode === 400 && matches(errorsMatchSdkDuplicate, text)) return "conflict";
 
     const byStatus = errorCodeForSdkStatus(err.statusCode);
     if (byStatus != null) return byStatus;

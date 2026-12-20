@@ -66,6 +66,561 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/34"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.missing-id-expenseId.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "EXPENSE with ID '000000000000000000000007' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/34"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.malformed-id-expenseId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "probe": "malformed-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.malformed-id-expenseId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.malformed-id-expenseId.outcome",
+        "statement": "A write whose named path ID is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true,
+            "probe": "malformed-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "EXPENSE with ID 'not-an-id' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.role-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.role-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.role-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.role-project_manager.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.role-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.role-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.role-team_manager.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.role-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.role-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.role-member.outcome",
+        "statement": "The owner's valid write sent with this role's API key was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "role"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.missing-id-expenseId-admin.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "EXPENSE with ID '000000000000000000000003' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.missing-id-expenseId-project_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "EXPENSE with ID '000000000000000000000003' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.missing-id-expenseId-team_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "EXPENSE with ID '000000000000000000000003' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.missing-id-expenseId-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteExpense.missing-id-expenseId-member.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "expenseId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "EXPENSE with ID '000000000000000000000003' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-expenses-roles.json#rows/11"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

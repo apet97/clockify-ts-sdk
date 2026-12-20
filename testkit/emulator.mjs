@@ -10,6 +10,7 @@ import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
+import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
@@ -68,6 +69,14 @@ function replaceRefusal(route, body, seed) {
     if (value !== undefined && !(need.empty && value === "")) return undefined;
     if (!seed[need.table].some(row => row.id === route.params[need.id])) return undefined;
     return json(400, { code: 501, message: need.message }, {}, "observed");
+}
+
+function emptyBodyRefusal(route, body, seed) {
+    const answer = EMPTY_BODY_REFUSALS[route.action];
+    if (!answer || !body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return undefined;
+    const held = Object.keys(route.params).filter(key => Object.hasOwn(heldTables, key));
+    if (held.some(key => !seed[heldTables[key]].some(row => row.id === route.params[key]))) return undefined;
+    return json(answer.status, { code: answer.code, message: answer.message }, {}, "observed");
 }
 
 class ConnectionClosed extends TypeError {
@@ -430,6 +439,11 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedReplace = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             replaceRefusal(route, request.body, seed);
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
+        // Measured with the owner's API key (spec/evidence/recordings/write-errors-*.json): a write whose body is an empty
+        // object is refused this way, for a record the caller can see.
+        const refusedEmpty = (prediction.http === null || prediction.http < 400) && role === "owner" &&
+            emptyBodyRefusal(route, request.body, seed);
+        if (refusedEmpty) return finish(budget.allow() ? refusedEmpty : quota(), prediction);
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,

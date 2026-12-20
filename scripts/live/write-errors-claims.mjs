@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+// Turns the rows of write-errors recordings (scripts/live/write-errors-probe.mjs) into observed errors claims: one
+// outcome claim (status and code) and, for a refusal with a message, one message claim per probe row. Registers each
+// recording in the ledger and the twin's pinned inputs. Rerunning replaces the claims it wrote before.
+//
+// Usage: node scripts/live/write-errors-claims.mjs spec/evidence/recordings/write-errors-<area>.json …
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { probeStatements } from "../model/measured.mjs";
+
+const root = new URL("../../", import.meta.url);
+const read = (path) => readFileSync(new URL(path, root), "utf8");
+const write = (path, data) => writeFileSync(new URL(path, root), JSON.stringify(data, null, 2) + "\n");
+const catalog = JSON.parse(read("spec/surface/operation-parity.json")).operations;
+const routes = new Map(catalog.map((op) => [op.method + " " + op.path, op.operationId]));
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+const slug = (text) => text.replace(/[^A-Za-z0-9_-]+/g, "-");
+
+export function claimsFor(file, data) {
+    const out = new Map();
+    for (const [index, row] of data.rows.entries()) {
+        const state = row.entity;
+        if (!state?.probe) continue;
+        const operationId = routes.get(row.method + " " + row.path);
+        if (!operationId) throw new Error("Unknown route " + row.method + " " + row.path);
+        const role = row.role ?? data.context.role;
+        const context = { role, plan: data.context.plan, tokenType: data.context.tokenType, environment: "developer", state };
+        const base = [operationId, state.probe + (state.field ? "-" + slug(state.field) : "") + (role !== "owner" ? "-" + role : "")].join(".");
+        const [statement, message] = probeStatements[state.probe];
+        const evidence = [{ kind: "recording", rows: [`${file}#rows/${index}`] }];
+        const code = row.status >= 400 && Number.isInteger(row.response?.code) ? row.response.code : undefined;
+        const list = out.get(operationId) ?? [];
+        list.push({ id: base + ".outcome", family: "errors", subject: "outcome", statement, context, label: "observed",
+            value: { status: row.status, ...(code !== undefined && { code }) }, evidence });
+        if (row.status >= 300 && typeof row.response?.message === "string") {
+            list.push({ id: base + ".message", family: "errors", subject: "message", of: base + ".outcome", statement: message, context, label: "observed",
+                value: { template: row.response.message }, evidence });
+        }
+        out.set(operationId, list);
+    }
+    return out;
+}
+
+// The twin answers an owner's write whose body is an empty object the way Clockify did (testkit/emulator.mjs), for each
+// operation with exactly one measured answer. Expense create and update are left out: their multipart bodies are
+// validated in no fixed order (two runs named different missing fields).
+const sdkAction = new Map(catalog.map((op) => [op.operationId, op.sdk.replace(/^client\./, "")]));
+const unstable = new Set(["createExpense", "updateExpense"]);
+export function twinTable(recordings) {
+    const table = {};
+    for (const data of recordings) {
+        for (const row of data.rows) {
+            if (row.entity?.probe !== "empty-body" || row.role || row.status < 400) continue;
+            const operationId = routes.get(row.method + " " + row.path);
+            if (unstable.has(operationId)) continue;
+            table[sdkAction.get(operationId)] = { status: row.status, code: row.response?.code ?? null, message: row.response?.message ?? null };
+        }
+    }
+    return Object.fromEntries(Object.entries(table).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+function main(files) {
+    const ledger = JSON.parse(read("spec/evidence/live-probe-ledger.json"));
+    const pins = JSON.parse(read("scripts/twin/baseline-inputs.json"));
+    for (const file of files) {
+        const text = read(file);
+        const data = JSON.parse(text);
+        const entry = { cassette: file, sha256: sha(text), feature: "outcomes", pool: "measured", calls: data.rows.length };
+        const at = ledger.additional.findIndex((r) => r.cassette === file);
+        if (at >= 0) ledger.additional[at] = entry;
+        else {
+            ledger.additional.push(entry);
+            ledger.additional.sort((a, b) => a.cassette.localeCompare(b.cassette));
+        }
+        pins[file] = sha(text);
+        for (const [operationId, claims] of claimsFor(file, data)) {
+            const path = `spec/model/operations/${operationId}.json`;
+            const model = JSON.parse(read(path));
+            const kept = model.claims.errors.filter((c) => !c.evidence.some((e) => e.rows?.some((r) => r.startsWith(file + "#"))));
+            const seen = new Set(kept.map((c) => c.id));
+            for (const c of claims) if (seen.has(c.id)) throw new Error("Duplicate claim id " + c.id);
+            model.claims.errors = [...kept, ...claims];
+            write(path, model);
+        }
+    }
+    const all = readdirSync(new URL("spec/evidence/recordings/", root)).filter((n) => n.startsWith("write-errors-"))
+        .map((n) => JSON.parse(read("spec/evidence/recordings/" + n)));
+    writeFileSync(new URL("testkit/emulator-write-refusals.mjs", root),
+        "// Generated by scripts/live/write-errors-claims.mjs from spec/evidence/recordings/write-errors-*.json. Do not edit.\n" +
+        "// An owner's write whose JSON body is an empty object, answered as Clockify answered it (status, body code, message).\n" +
+        "export const EMPTY_BODY_REFUSALS = Object.freeze(" + JSON.stringify(twinTable(all), null, 4) + ");\n");
+    write("spec/evidence/live-probe-ledger.json", ledger);
+    pins["spec/evidence/live-probe-ledger.json"] = sha(read("spec/evidence/live-probe-ledger.json"));
+    write("scripts/twin/baseline-inputs.json", Object.fromEntries(Object.entries(pins).sort(([a], [b]) => a.localeCompare(b))));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main(process.argv.slice(2));

@@ -340,6 +340,18 @@ test("an owner's replace update without its needed field answers the measured 40
     assert.equal(refusal.code, "emulator_unknown");
 });
 
+test("an owner's write with an empty body answers the measured refusal, other roles do not", async () => {
+    const e = createClockifyEmulator();
+    for (const [route, method, message] of [["/expenses/categories", "POST", "Category name is required"],
+        ["/holidays", "POST", "must not be null"], ["/user-groups", "POST", "User group name is required"],
+        ["/approval-requests", "POST", "The periodStart parameter is required."]]) {
+        assert.deepEqual(await json(submit(e, route, {}, method), 400), { code: 501, message }, route);
+    }
+    assert.notEqual((await submit(e, "/user-groups", { name: "Ops" })).status, 400);
+    const member = createClockifyEmulator({ role: "member" });
+    assert.notDeepEqual(await (await submit(member, "/user-groups", {})).json(), { code: 501, message: "User group name is required" });
+});
+
 test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {
     for (const role of ["owner", "team_manager", "project_manager", "member"]) {
         const e = createClockifyEmulator({ role, scenarios: ["approved"] });

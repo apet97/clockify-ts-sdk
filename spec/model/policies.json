@@ -137,6 +137,11 @@
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
           "hash": "b05d0b2657f400b8dcca58e7f92bba7ab3ad3f9d57a1e81413bc8f4f739229aa"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "hash": "08263f6259266a13035480c9eedaee3912472fcdf2383c3617bb049bd3c6b341"
         }
       ],
       "value": [
@@ -273,6 +278,18 @@
           "sample": "Client doesn't belong to Workspace",
           "claim": "text.absent",
           "source": 9
+        },
+        {
+          "id": "sdk.duplicate",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "with name '.*' already exists",
+          "flags": "i",
+          "sample": "Category with name 'zz-measure-m-errors2-mxwdr34w-category' already exists",
+          "claim": "addExpenseCategory.duplicate-name.message",
+          "source": 27
         },
         {
           "id": "general.missing",
@@ -538,7 +555,8 @@
         "text.required-description",
         "text.member-status",
         "text.invoice-status",
-        "text.incomplete"
+        "text.incomplete",
+        "addExpenseCategory.duplicate-name.message"
       ],
       "reason": "Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect. Callers read the generated matchers, keeping the ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard."
     },

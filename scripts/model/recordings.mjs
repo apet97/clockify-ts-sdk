@@ -80,11 +80,14 @@ function measuredUnits(data) {
     const {role,plan,tokenType}=data.context??{};
     if(data.environment!=="developer" || !Array.isArray(data.rows) || role!=="owner" || typeof plan!=="string" ||
         tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity})=>{
+    return data.rows.map(row=>{
+        const {case:name,method,path,status,request,response,entity}=row;
         if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
-        return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
+        // A row sent with another role's key (scripts/live/write-errors-probe.mjs) names that role.
+        if(row.role!==undefined && !["admin","member","team_manager","project_manager"].includes(row.role)) throw new Error("Invalid measured row role");
+        return {case:name,operationId,method,path,status,request,response,role:row.role??role,plan,tokenType,environment:"developer",
             ...(entity?{entity}:{})};
     });
 }

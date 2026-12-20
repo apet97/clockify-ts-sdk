@@ -34,6 +34,9 @@ export const errorsMatchSdkFeature = /* @__PURE__ */ deepFreeze({"id":"sdk.featu
 /** Item `sdk.missing` of policy `errors.match`. */
 export const errorsMatchSdkMissing = /* @__PURE__ */ deepFreeze({"id":"sdk.missing","input":"detail","statuses":[400],"pattern":"does(?:n'?t| not) (?:belong to|exist)","flags":"i","sample":"Client doesn't belong to Workspace","claim":"text.absent","source":9});
 
+/** Item `sdk.duplicate` of policy `errors.match`. */
+export const errorsMatchSdkDuplicate = /* @__PURE__ */ deepFreeze({"id":"sdk.duplicate","input":"detail","statuses":[400],"pattern":"with name '.*' already exists","flags":"i","sample":"Category with name 'zz-measure-m-errors2-mxwdr34w-category' already exists","claim":"addExpenseCategory.duplicate-name.message","source":27});
+
 /** Item `general.missing` of policy `errors.match`. */
 export const errorsMatchGeneralMissing = /* @__PURE__ */ deepFreeze({"id":"general.missing","input":"local","statuses":[],"pattern":"does(?:n'?t| not) (?:belong to|exist)","flags":"i","sample":"Client does not exist","claim":"text.absent","source":10});
 
@@ -99,7 +102,7 @@ export const errorsMatchAddonPermission = /* @__PURE__ */ deepFreeze({"id":"addo
 
 export const errors = /* @__PURE__ */ deepFreeze({
     /** Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect. Callers read the generated matchers, keeping the ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard. Unit: matches. Policy `errors.match`. */
-    "match": [errorsMatchHttpApiKeyLimit, errorsMatchHttpAddonLimit, errorsMatchSdkRestricted, errorsMatchSdkPlanBody, errorsMatchSdkPlanFallback, errorsMatchSdkDelete, errorsMatchSdkManual, errorsMatchSdkLocked, errorsMatchSdkEnableRates, errorsMatchSdkFeature, errorsMatchSdkMissing, errorsMatchGeneralMissing, errorsMatchGeneralPlan, errorsMatchGeneralAuthorization, errorsMatchGeneralUpstream, errorsMatchGeneralInvalid, errorsMatchGeneralNotFound, errorsMatchGeneralRate, errorsMatchGeneralConnection, errorsMatchGeneralAbort, errorsMatchLagNewRecord, errorsMatchTimerRequiredProject, errorsMatchTimerRequiredTask, errorsMatchTimerRequiredTag, errorsMatchTimerRequiredDescription, errorsMatchMcpAlreadyActive, errorsMatchMcpAlreadyInactive, errorsMatchMcpAutoPayment, errorsMatchAddonIncomplete, errorsMatchAddonRestricted, errorsMatchAddonPlan, errorsMatchAddonPermission],
+    "match": [errorsMatchHttpApiKeyLimit, errorsMatchHttpAddonLimit, errorsMatchSdkRestricted, errorsMatchSdkPlanBody, errorsMatchSdkPlanFallback, errorsMatchSdkDelete, errorsMatchSdkManual, errorsMatchSdkLocked, errorsMatchSdkEnableRates, errorsMatchSdkFeature, errorsMatchSdkMissing, errorsMatchSdkDuplicate, errorsMatchGeneralMissing, errorsMatchGeneralPlan, errorsMatchGeneralAuthorization, errorsMatchGeneralUpstream, errorsMatchGeneralInvalid, errorsMatchGeneralNotFound, errorsMatchGeneralRate, errorsMatchGeneralConnection, errorsMatchGeneralAbort, errorsMatchLagNewRecord, errorsMatchTimerRequiredProject, errorsMatchTimerRequiredTask, errorsMatchTimerRequiredTag, errorsMatchTimerRequiredDescription, errorsMatchMcpAlreadyActive, errorsMatchMcpAlreadyInactive, errorsMatchMcpAutoPayment, errorsMatchAddonIncomplete, errorsMatchAddonRestricted, errorsMatchAddonPlan, errorsMatchAddonPermission],
     /** Pace on this HTTP status even if the response is from a proxy. Unit: statuses. Policy `errors.rateStatus`. */
     "rateStatus": [429],
 });

@@ -17,6 +17,23 @@ const MALFORMED_ID_MESSAGE="An ID that is not 24 hexadecimal characters was answ
 const OMITTED_STATEMENT="A replace update whose body omits the named field was answered with this status and code.";
 const OMITTED_MESSAGE="A replace update whose body omits the named field was answered with this message.";
 
+// Write refusals measured by scripts/live/write-errors-probe.mjs name their case in state.probe (and the field or path
+// parameter in state.field). Each case has one fixed sentence for the outcome and one for the message.
+const PROBES={
+    "empty-body":"A write whose body is an empty JSON object",
+    "omitted-field":"A write whose body leaves out the named field",
+    "missing-id":"A write whose named path ID is well-formed but names no record",
+    "malformed-id":"A write whose named path ID is not 24 hexadecimal characters",
+    "unknown-reference":"A write whose body names, in the named field, a well-formed ID of no record",
+    "archived-reference":"A write that names an archived record in the named field",
+    "duplicate":"A write that repeats another record's value in the named field",
+    "role":"The owner's valid write sent with this role's API key",
+    "role-missing-id":"A write sent with this role's API key for a well-formed path ID that names no record",
+    "active-record":"A delete of a record that is still active",
+};
+export const probeStatements=Object.freeze(Object.fromEntries(Object.entries(PROBES).map(([k,v])=>[k,
+    [v+" was answered with this status and code.",v+" was answered with this message."]])));
+
 function cited(corpus,c,purpose) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
     if(c.label!=="observed" || c.conflict || c.evidence.length!==1 || c.evidence[0].kind!=="recording")fail("unsupported measured evidence");
@@ -38,7 +55,14 @@ export function verifyMeasuredOutcome(corpus,op,c) {
     if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
     if(!equal(contextOf(obs),c.context))fail("unverified context");
     const state=c.context.state ?? {};
-    const [statement,message]=typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
+    if(typeof state.probe==="string") {
+        if(!Object.hasOwn(probeStatements,state.probe))fail("unknown probe");
+        const body=obs.row.request?.body;
+        if(state.probe==="omitted-field" && (typeof state.field!=="string" || Object.hasOwn(body ?? {},state.field)))fail("the cited request sends the omitted field");
+        if(state.probe==="empty-body" && !equal(body,{}))fail("the cited request body is not empty");
+        if(state.probe.startsWith("role") && obs.row.role==="owner")fail("an owner row cannot decide a role probe");
+    }
+    const [statement,message]=typeof state.probe==="string"?probeStatements[state.probe]:typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");
     if(c.subject==="outcome") {
