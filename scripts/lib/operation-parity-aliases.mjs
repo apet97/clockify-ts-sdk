@@ -8,23 +8,24 @@ export const resourceAliases = new Map([
     ["invoice_payments", "invoices"],
 ]);
 
-export function methodAliases(snake) {
-    const aliases = new Set([snake]);
-    if (snake === "filter") aliases.add("list");
-    if (snake === "generate_detailed_report_v1") aliases.add("list");
-    if (snake === "submit") aliases.add("create");
-    if (snake === "update_status") aliases.add("update_status");
-    if (snake === "list_in_progress") aliases.add("list");
-    return [...aliases];
-}
+/**
+ * SDK method names whose MCP tool may also carry a conventional name. `update_status` maps to itself: it has no second
+ * name, but the parity tests still check that the name reaches a real operation.
+ */
+const methodAliasTable = new Map([
+    ["filter", "list"],
+    ["generate_detailed_report_v1", "list"],
+    ["submit", "create"],
+    ["update_status", "update_status"],
+    ["list_in_progress", "list"],
+]);
 
-export const methodAliasKeys = [
-    "filter",
-    "generate_detailed_report_v1",
-    "submit",
-    "update_status",
-    "list_in_progress",
-];
+export const methodAliasKeys = [...methodAliasTable.keys()];
+
+export function methodAliases(snake) {
+    const alias = methodAliasTable.get(snake);
+    return alias === undefined || alias === snake ? [snake] : [snake, alias];
+}
 
 export function toSnake(value) {
     return String(value ?? "")
