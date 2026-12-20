@@ -17,17 +17,9 @@ function maybeReadJson(relativePath) {
     return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
 }
 
-function listExports(pkg) {
-    return Object.keys(pkg.exports ?? {}).sort((a, b) => a.localeCompare(b));
-}
-
-function packageFiles(pkg) {
-    return [...(pkg.files ?? [])].sort((a, b) => a.localeCompare(b));
-}
-
-function prepublishGate(pkg) {
-    return pkg.scripts?.prepublishOnly ?? null;
-}
+const byName = (a, b) => a.localeCompare(b);
+const packageFiles = (pkg) => [...(pkg.files ?? [])].sort(byName);
+const prepublishGate = (pkg) => pkg.scripts?.prepublishOnly ?? null;
 
 const wrapperPkg = readJson("wrapper/package.json");
 const cliPkg = readJson("cli/package.json");
@@ -58,22 +50,13 @@ function goMcpMetadata() {
     };
 }
 
-function requirePositiveInteger(label, value) {
+function declaredCount(field) {
+    const value = (mcpTools.summary ?? {})[field];
     if (!Number.isInteger(value) || value <= 0) {
-        throw new Error(`${label} must be a positive integer`);
+        throw new Error(`spec/surface/mcp-tools.json summary.${field} must be a positive integer`);
     }
     return value;
 }
-
-const tsMcpSummary = mcpTools.summary ?? {};
-const tsMcpToolCounts = {
-    total: requirePositiveInteger("spec/surface/mcp-tools.json summary.totalTools", tsMcpSummary.totalTools),
-    workflow: requirePositiveInteger(
-        "spec/surface/mcp-tools.json summary.workflowTools",
-        tsMcpSummary.workflowTools,
-    ),
-    domain: requirePositiveInteger("spec/surface/mcp-tools.json summary.domainTools", tsMcpSummary.domainTools),
-};
 
 const workflows = [
     {
@@ -248,7 +231,7 @@ const surface = {
             version: wrapperPkg.version,
             node: wrapperPkg.engines?.node,
             files: packageFiles(wrapperPkg),
-            publicExports: listExports(wrapperPkg),
+            publicExports: Object.keys(wrapperPkg.exports ?? {}).sort(byName),
             prepublishOnly: prepublishGate(wrapperPkg),
             gates: ["npm run type-check", "npm test", "npm run build", "npm run build:smoke", "npm pack --dry-run"],
         },
@@ -258,7 +241,7 @@ const surface = {
             version: cliPkg.version,
             node: cliPkg.engines?.node,
             sdkPeer: cliPkg.peerDependencies?.[wrapperPkg.name] ?? null,
-            bins: Object.keys(cliPkg.bin ?? {}).sort((a, b) => a.localeCompare(b)),
+            bins: Object.keys(cliPkg.bin ?? {}).sort(byName),
             files: packageFiles(cliPkg),
             prepublishOnly: prepublishGate(cliPkg),
             gates: ["npm run type-check", "npm test", "npm run build", "npm pack --dry-run"],
@@ -269,11 +252,11 @@ const surface = {
             version: mcpPkg.version,
             node: mcpPkg.engines?.node,
             sdkPeer: mcpPkg.peerDependencies?.[wrapperPkg.name] ?? null,
-            bins: Object.keys(mcpPkg.bin ?? {}).sort((a, b) => a.localeCompare(b)),
+            bins: Object.keys(mcpPkg.bin ?? {}).sort(byName),
             files: packageFiles(mcpPkg),
-            declaredToolCount: tsMcpToolCounts.total,
-            declaredWorkflowToolCount: tsMcpToolCounts.workflow,
-            declaredDomainToolCount: tsMcpToolCounts.domain,
+            declaredToolCount: declaredCount("totalTools"),
+            declaredWorkflowToolCount: declaredCount("workflowTools"),
+            declaredDomainToolCount: declaredCount("domainTools"),
             prepublishOnly: prepublishGate(mcpPkg),
             gates: ["npm run type-check", "npm test", "npm run build", "npm pack --dry-run"],
         },
@@ -308,11 +291,7 @@ const surface = {
     },
 };
 
-function jsonFor(surfaceValue) {
-    return `${JSON.stringify(surfaceValue, null, 2)}\n`;
-}
-
-const expectedJson = jsonFor(surface);
+const expectedJson = JSON.stringify(surface, null, 2) + "\n";
 
 if (args.has("--write")) {
     fs.writeFileSync(jsonPath, expectedJson);
@@ -322,10 +301,8 @@ if (args.has("--write")) {
 
 if (args.has("--check")) {
     const currentJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, "utf8") : "";
-    const stale = [];
-    if (currentJson !== expectedJson) stale.push("spec/surface/product-surface.json");
-    if (stale.length > 0) {
-        console.error(`Product surface drift: ${stale.join(", ")}. Run make product-surface.`);
+    if (currentJson !== expectedJson) {
+        console.error("Product surface drift: spec/surface/product-surface.json. Run make product-surface.");
         process.exit(1);
     }
     if (!goMcpVerified) {

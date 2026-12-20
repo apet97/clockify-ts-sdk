@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -84,13 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         matrix: read("spec/evidence/role-access-matrix.json"),
     });
     if (process.argv.includes("--check")) {
-        const current = (() => {
-            try {
-                return readFileSync(root + OUT, "utf8");
-            } catch {
-                return "";
-            }
-        })();
+        const current = existsSync(root + OUT) ? readFileSync(root + OUT, "utf8") : "";
         if (current !== text) {
             console.error(`${OUT} is stale: run node scripts/evidence-summary.mjs`);
             process.exit(1);
