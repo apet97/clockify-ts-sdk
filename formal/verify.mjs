@@ -766,7 +766,7 @@ const ANCHORS = [
         "await safeHook(signal, hooks?.beforeRequest, ctx);",
         "response = await transport.abortable(signal, send, transport.discardBody);",
         "assertNotRedirect(response, redirect);",
-        "if (response.ok) {",
+        "if (hasSuccessStatus(response)) {",
         "transport.latch(input, transport.ANSWERED_2XX, response.status);",
         "if (readAhead) await transport.readResponse(response.clone(), signal, false);",
         "await safeHook(signal, hooks?.afterResponse, { ...ctx, response, durationMs });",
