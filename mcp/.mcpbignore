@@ -10,9 +10,7 @@ tests/
 scripts/
 examples/
 *.tsbuildinfo
-tsconfig.json
-tsconfig.lint.json
-tsconfig.app.json
+tsconfig*.json
 vitest.config.ts
 eslint.config.mjs
 stryker.conf.json
