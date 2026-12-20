@@ -5,10 +5,9 @@ import type { Command } from "commander";
 
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -39,24 +38,21 @@ export const registerProjectsCommand: Registrar = (program, services) => {
             if (opts.archived) req.archived = true;
             if (opts.client) req.clients = [opts.client];
             const items = await client.projects.list(req);
-            const rows = items.map((raw) => {
-                const p: {
-                    id?: string;
-                    name?: string;
-                    clientId?: string;
-                    color?: string;
-                    archived?: boolean;
-                    billable?: boolean;
-                } = raw;
-                return {
-                    id: p.id ?? "",
-                    name: p.name ?? "",
-                    clientId: p.clientId ?? "",
-                    color: p.color ?? "",
-                    archived: p.archived === true,
-                    billable: p.billable === true,
-                };
-            });
+            const rows = items.map(({ id, name, clientId, color, archived, billable }: {
+                id?: string;
+                name?: string;
+                clientId?: string;
+                color?: string;
+                archived?: boolean;
+                billable?: boolean;
+            }) => ({
+                id: id ?? "",
+                name: name ?? "",
+                clientId: clientId ?? "",
+                color: color ?? "",
+                archived: archived === true,
+                billable: billable === true,
+            }));
             printRecords(rows, output);
         });
 
@@ -95,23 +91,20 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 clientId: created.clientId ?? "",
                 color: created.color ?? "",
             };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "projects.create",
-                    entity: "project",
-                    ids: { projectId: data.id },
-                    data,
-                    changed: { created: [{ type: "project", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: `clk115 tasks list ${data.id} --json`,
-                            reason: "Review tasks for this project.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "projects.create",
+                entity: "project",
+                verb: "created",
+                ids: { projectId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: `clk115 tasks list ${data.id} --json`,
+                        reason: "Review tasks for this project.",
+                    },
+                ],
+            });
         });
 
     leafCommand(projects, "get", "read")
@@ -165,23 +158,20 @@ export const registerProjectsCommand: Registrar = (program, services) => {
             const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
             const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.projects.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "projects.update",
-                    entity: "project",
-                    ids: { projectId: data.id },
-                    data,
-                    changed: { updated: [{ type: "project", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: `clk115 projects get ${data.id} --json`,
-                            reason: "Verify the update.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "projects.update",
+                entity: "project",
+                verb: "updated",
+                ids: { projectId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: `clk115 projects get ${data.id} --json`,
+                        reason: "Verify the update.",
+                    },
+                ],
+            });
         });
 
     leafCommand(projects, "delete", "destructive")

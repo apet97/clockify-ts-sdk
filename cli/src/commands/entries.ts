@@ -62,19 +62,16 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             if (opts.description) req.description = opts.description;
             if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
             const items = await client.timeEntries.listForUser(req);
-            const rows = items.map((raw) => {
-                const e: Partial<ClockifyApi.TimeEntry> = raw;
-                return {
-                    id: e.id ?? "",
-                    description: e.description ?? "",
-                    project: e.projectId ?? "",
-                    task: e.taskId ?? "",
-                    billable: e.billable === true,
-                    start: e.timeInterval?.start ?? "",
-                    end: e.timeInterval?.end ?? "",
-                    duration: e.timeInterval?.duration ?? "",
-                };
-            });
+            const rows = items.map(({ id, description, projectId, taskId, billable, timeInterval }: Partial<ClockifyApi.TimeEntry>) => ({
+                id: id ?? "",
+                description: description ?? "",
+                project: projectId ?? "",
+                task: taskId ?? "",
+                billable: billable === true,
+                start: timeInterval?.start ?? "",
+                end: timeInterval?.end ?? "",
+                duration: timeInterval?.duration ?? "",
+            }));
             printRecords(rows, output);
         });
 

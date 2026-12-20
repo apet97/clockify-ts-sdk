@@ -4,10 +4,9 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -36,14 +35,11 @@ export const registerTagsCommand: Registrar = (program, services) => {
             if (opts.name) req.name = opts.name;
             if (opts.archived) req.archived = true;
             const items = await client.tags.list(req);
-            const rows = items.map((raw) => {
-                const t: { id?: string; name?: string; archived?: boolean } = raw;
-                return {
-                    id: t.id ?? "",
-                    name: t.name ?? "",
-                    archived: t.archived === true,
-                };
-            });
+            const rows = items.map(({ id, name, archived }: { id?: string; name?: string; archived?: boolean }) => ({
+                id: id ?? "",
+                name: name ?? "",
+                archived: archived === true,
+            }));
             printRecords(rows, output);
         });
 
@@ -59,20 +55,17 @@ export const registerTagsCommand: Registrar = (program, services) => {
                 name?: string;
             } = await dispatchedWrite(this, client.tags.create(req));
             const data = { id: created.id ?? "", name: created.name ?? "" };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "tags.create",
-                    entity: "tag",
-                    ids: { tagId: data.id },
-                    data,
-                    changed: { created: [{ type: "tag", id: data.id, name: data.name }] },
-                    next: [
-                        { command: `clk115 tags get ${data.id} --json`, reason: "Verify the tag." },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "tags.create",
+                entity: "tag",
+                verb: "created",
+                ids: { tagId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    { command: `clk115 tags get ${data.id} --json`, reason: "Verify the tag." },
+                ],
+            });
         });
 
     leafCommand(tags, "get", "read")
@@ -109,18 +102,15 @@ export const registerTagsCommand: Registrar = (program, services) => {
             const req: ClockifyApi.UpdateTagsRequest = { workspaceId, tagId: id, body };
             const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tags.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "tags.update",
-                    entity: "tag",
-                    ids: { tagId: data.id },
-                    data,
-                    changed: { updated: [{ type: "tag", id: data.id, name: data.name }] },
-                    next: [{ command: `clk115 tags get ${data.id} --json`, reason: "Verify the update." }],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "tags.update",
+                entity: "tag",
+                verb: "updated",
+                ids: { tagId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [{ command: `clk115 tags get ${data.id} --json`, reason: "Verify the update." }],
+            });
         });
 
     leafCommand(tags, "delete", "destructive")

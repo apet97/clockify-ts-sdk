@@ -8,10 +8,9 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { printDeleted, resolveContext, splitList } from "./helpers.js";
+import { printDeleted, printWrote, resolveContext, splitList } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 import { registerWebhookDeliveryCommands } from "./webhook-delivery.js";
@@ -77,24 +76,21 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const options = type ? requestOptions({ queryParams: { type } }) : undefined;
             const items = webhooksOf(await client.webhooks.list({ workspaceId }, options));
-            const rows = items.map((raw) => {
-                const w: {
-                    id?: string;
-                    name?: string;
-                    url?: string;
-                    webhookEvent?: string;
-                    enabled?: boolean;
-                    triggerSourceType?: string;
-                } = raw;
-                return {
-                    id: w.id ?? "",
-                    name: w.name ?? "",
-                    event: w.webhookEvent ?? "",
-                    url: w.url ?? "",
-                    enabled: w.enabled !== false,
-                    triggerSourceType: w.triggerSourceType ?? "",
-                };
-            });
+            const rows = items.map(({ id, name, url, webhookEvent, enabled, triggerSourceType }: {
+                id?: string;
+                name?: string;
+                url?: string;
+                webhookEvent?: string;
+                enabled?: boolean;
+                triggerSourceType?: string;
+            }) => ({
+                id: id ?? "",
+                name: name ?? "",
+                event: webhookEvent ?? "",
+                url: url ?? "",
+                enabled: enabled !== false,
+                triggerSourceType: triggerSourceType ?? "",
+            }));
             printRecords(rows, output);
         });
 
@@ -157,23 +153,20 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 url: created.url ?? "",
                 enabled: created.enabled !== false,
             };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "webhooks.create",
-                    entity: "webhook",
-                    ids: { webhookId: data.id },
-                    data,
-                    changed: { created: [{ type: "webhook", id: data.id, name: data.name }] },
-                    next: [
-                        {
-                            command: "clk115 webhooks list --json",
-                            reason: "Verify the webhook appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "webhooks.create",
+                entity: "webhook",
+                verb: "created",
+                ids: { webhookId: data.id },
+                data,
+                ref: { id: data.id, name: data.name },
+                next: [
+                    {
+                        command: "clk115 webhooks list --json",
+                        reason: "Verify the webhook appears.",
+                    },
+                ],
+            });
         });
 
     leafCommand(webhooks, "delete", "destructive")

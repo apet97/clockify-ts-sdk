@@ -6,7 +6,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, resolveBaseContext, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printWrote, resolveBaseContext, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -49,15 +49,12 @@ export const registerUsersCommand: Registrar = (program, services) => {
             };
             if (opts.name) req.name = opts.name;
             const items = await client.users.list(req);
-            const rows = items.map((raw) => {
-                const u: { id?: string; name?: string; email?: string; status?: string } = raw;
-                return {
-                    id: u.id ?? "",
-                    name: u.name ?? "",
-                    email: u.email ?? "",
-                    status: u.status ?? "",
-                };
-            });
+            const rows = items.map(({ id, name, email, status }: { id?: string; name?: string; email?: string; status?: string }) => ({
+                id: id ?? "",
+                name: name ?? "",
+                email: email ?? "",
+                status: status ?? "",
+            }));
             printRecords(rows, output);
         });
 
@@ -157,23 +154,20 @@ export const registerUsersCommand: Registrar = (program, services) => {
             const updated = (await dispatchedWrite(this, client.memberProfiles.update({ workspaceId, userId, body }))) as {
                 id?: string;
             };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "users.update-profile",
-                    entity: "member_profile",
-                    ids: { workspaceId, userId },
-                    data: {
-                        id: updated.id ?? userId,
-                        userId,
-                        message: `updated profile for ${userId}`,
-                    },
-                    changed: { updated: [{ type: "member_profile", id: userId }] },
-                    next: [
-                        { command: "clk115 users list --json", reason: "Verify the member list." },
-                    ],
+            printWrote(output, {
+                action: "users.update-profile",
+                entity: "member_profile",
+                verb: "updated",
+                ids: { workspaceId, userId },
+                data: {
+                    id: updated.id ?? userId,
+                    userId,
+                    message: `updated profile for ${userId}`,
                 },
-                output,
-            );
+                ref: { id: userId },
+                next: [
+                    { command: "clk115 users list --json", reason: "Verify the member list." },
+                ],
+            });
         });
 };

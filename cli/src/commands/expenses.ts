@@ -7,7 +7,6 @@ import { InvalidArgumentError, type Command } from "commander";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
 import { pickFields, printObject, printRecords, printWarning, warnUnknownFields } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
@@ -17,6 +16,7 @@ import {
     parseIntArg,
     printDeleted,
     printScan,
+    printWrote,
     promoteDateBoundary,
     requireCurrentUserId,
     resolveContext,
@@ -123,36 +123,35 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 if (!requested && cause instanceof RangeError) throw new UsageError(cause.message);
                 throw cause;
             });
-            const rows = result.items.map((raw) => {
-                const e: {
-                    id?: string;
-                    category?: { name?: string } | string | null;
-                    project?: { id?: string } | null;
-                    quantity?: number;
-                    total?: number;
-                    amount?: number;
-                    currency?: string;
-                    date?: string;
-                    billable?: boolean;
-                } = raw;
+            const rows = result.items.map(({ id, category: categoryField, project, quantity, total, amount, currency, date, billable }: {
+                id?: string;
+                category?: { name?: string } | string | null;
+                project?: { id?: string } | null;
+                quantity?: number;
+                total?: number;
+                amount?: number;
+                currency?: string;
+                date?: string;
+                billable?: boolean;
+            }) => {
                 const category =
-                    typeof e.category === "object" && e.category !== null
-                        ? e.category.name ?? ""
-                        : typeof e.category === "string"
-                          ? e.category
+                    typeof categoryField === "object" && categoryField !== null
+                        ? categoryField.name ?? ""
+                        : typeof categoryField === "string"
+                          ? categoryField
                           : "";
                 return {
-                    id: e.id ?? "",
-                    date: e.date ?? "",
+                    id: id ?? "",
+                    date: date ?? "",
                     category,
-                    projectId: e.project?.id ?? "",
-                    ...(output.mode === "table" ? { amount: e.total ?? "—" } : {
-                        amount: e.total ?? e.amount ?? e.quantity ?? 0,
-                        totalMinor: e.total ?? null,
-                        amountSource: e.total == null ? "unavailable" : "total",
+                    projectId: project?.id ?? "",
+                    ...(output.mode === "table" ? { amount: total ?? "—" } : {
+                        amount: total ?? amount ?? quantity ?? 0,
+                        totalMinor: total ?? null,
+                        amountSource: total == null ? "unavailable" : "total",
                     }),
-                    currency: e.currency ?? "",
-                    billable: e.billable === true,
+                    currency: currency ?? "",
+                    billable: billable === true,
                 };
             });
             for (const warning of result.warnings) printWarning(warning, output);
@@ -218,23 +217,20 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 workspaceId,
             }));
             const data = { id: created.id ?? "" };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "expenses.create",
-                    entity: "expense",
-                    ids: { expenseId: data.id },
-                    data,
-                    changed: { created: [{ type: "expense", id: data.id }] },
-                    next: [
-                        {
-                            command: `clk115 expenses get ${data.id} --json`,
-                            reason: "Verify the new expense.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "expenses.create",
+                entity: "expense",
+                verb: "created",
+                ids: { expenseId: data.id },
+                data,
+                ref: { id: data.id },
+                next: [
+                    {
+                        command: `clk115 expenses get ${data.id} --json`,
+                        reason: "Verify the new expense.",
+                    },
+                ],
+            });
         });
 
     leafCommand(expenses, "get", "read")
@@ -287,23 +283,20 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 workspaceId,
             }));
             const data = { id: updated.id ?? id };
-            printReceipt(
-                {
-                    ok: true,
-                    action: "expenses.update",
-                    entity: "expense",
-                    ids: { expenseId: data.id },
-                    data,
-                    changed: { updated: [{ type: "expense", id: data.id }] },
-                    next: [
-                        {
-                            command: `clk115 expenses get ${data.id} --json`,
-                            reason: "Verify the update.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printWrote(output, {
+                action: "expenses.update",
+                entity: "expense",
+                verb: "updated",
+                ids: { expenseId: data.id },
+                data,
+                ref: { id: data.id },
+                next: [
+                    {
+                        command: `clk115 expenses get ${data.id} --json`,
+                        reason: "Verify the update.",
+                    },
+                ],
+            });
         });
 
     leafCommand(expenses, "delete", "destructive")
