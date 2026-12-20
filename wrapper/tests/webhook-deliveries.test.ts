@@ -39,11 +39,14 @@ describe("recorded webhook deliveries", () => {
     it.each(deliveries)("$file decodes as recorded evidence and parses with its token", ({ headers, payload, expectedToken }) => {
         const event = headers["Clockify-Webhook-Event-Type"];
         expect(decodeWebhookPayload(event, payload)).toEqual({ ok: true, event, payload, evidence: "recorded" });
-        // Invoice and user deliveries carry no top-level workspaceId, so the workspace check refuses them.
-        expect(decodeWebhookPayload(event, payload, { workspaceId: "0123456789abcdef01234567" })).toMatchObject(
-            WITHOUT_WORKSPACE.includes(event) ? { ok: false, reason: "workspace-mismatch" } : { ok: true },
-        );
+        // Invoice and user deliveries carry no top-level workspaceId; the workspace check still accepts them.
+        expect(decodeWebhookPayload(event, payload, { workspaceId: "0123456789abcdef01234567" })).toEqual({
+            ok: true, event, payload, evidence: "recorded",
+        });
         expect(Object.hasOwn(payload, "workspaceId")).toBe(!WITHOUT_WORKSPACE.includes(event));
+        expect(decodeWebhookPayload(event, { ...payload, workspaceId: "ffffffffffffffffffffffff" }, {
+            workspaceId: "0123456789abcdef01234567",
+        })).toMatchObject({ ok: false, reason: "workspace-mismatch" });
         expect(WEBHOOK_PAYLOAD_EVIDENCE[event]).toBe("recorded");
         expect(constructEvent({ headers, payload: JSON.stringify(payload), expectedToken })).toEqual({ ...payload, event });
     });

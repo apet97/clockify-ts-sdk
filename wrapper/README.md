@@ -1486,7 +1486,8 @@ and its evidence level. A failure reports `invalid-payload`, `event-mismatch` or
 have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/`) and
 11 remain unverified. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
 `INVOICE_UPDATED`, `USER_ACTIVATED_ON_WORKSPACE`, `USER_DEACTIVATED_ON_WORKSPACE`) carry no
-top-level `workspaceId`, so leave out the `workspaceId` option for them.
+top-level `workspaceId`. With the `workspaceId` option the decoder accepts a missing field for
+the invoice and user events only, and still refuses a different one.
 
 Clockify sends a webhook's 32-character signing secret in the
 `Clockify-Signature` header and the event name in
