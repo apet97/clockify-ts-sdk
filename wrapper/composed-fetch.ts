@@ -218,7 +218,7 @@ async function dispatch(
         response = await transport.abortable(signal, send, transport.discardBody);
         assertNotRedirect(response, redirect);
         const durationMs = Date.now() - start;
-        if (hasSuccessStatus(response)) {
+        if (response.ok) {
             transport.latch(input, transport.ANSWERED_2XX, response.status);
             if (readAhead) await transport.readResponse(response.clone(), signal, false);
         }
@@ -233,10 +233,6 @@ async function dispatch(
         await emitMetrics(signal, hooks, ctx.method, durationMs);
         throw error;
     }
-}
-
-function hasSuccessStatus(response: Response | undefined): boolean {
-    return response?.ok === true;
 }
 
 function requireResponse(response: Response | undefined): Response {

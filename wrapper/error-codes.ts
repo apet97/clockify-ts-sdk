@@ -316,21 +316,21 @@ export function errorCodeForStatus(status: number | undefined): ClockifyErrorCod
     return CLOCKIFY_ERROR_CODES.find((entry) => (entry.httpStatus as readonly number[]).includes(status))?.code;
 }
 
+// Tried in order: the first matcher that matches the message names the code.
+const MESSAGE_CODES: readonly (readonly [Parameters<typeof matches>[0], ClockifyErrorCode])[] = [
+    [errorsMatchGeneralMissing, "not_found"],
+    [errorsMatchGeneralPlan, "feature_unavailable"],
+    [errorsMatchGeneralAuthorization, "auth_or_permission"],
+    [errorsMatchGeneralUpstream, "clockify_upstream_error"],
+    [errorsMatchGeneralInvalid, "invalid_request"],
+    [errorsMatchGeneralNotFound, "not_found"],
+    [errorsMatchGeneralRate, "rate_limited"],
+    [errorsMatchGeneralConnection, "connection_error"],
+    [errorsMatchGeneralAbort, "aborted"],
+];
+
 export function errorCodeForMessage(message: string): ClockifyErrorCode {
-    if (matches(errorsMatchGeneralMissing, message)) return "not_found";
-    if (matches(errorsMatchGeneralPlan, message)) return "feature_unavailable";
-    if (matches(errorsMatchGeneralAuthorization, message)) return "auth_or_permission";
-    if (matches(errorsMatchGeneralUpstream, message)) {
-        return "clockify_upstream_error";
-    }
-    if (matches(errorsMatchGeneralInvalid, message)) {
-        return "invalid_request";
-    }
-    if (matches(errorsMatchGeneralNotFound, message)) return "not_found";
-    if (matches(errorsMatchGeneralRate, message)) return "rate_limited";
-    if (matches(errorsMatchGeneralConnection, message)) return "connection_error";
-    if (matches(errorsMatchGeneralAbort, message)) return "aborted";
-    return "error";
+    return MESSAGE_CODES.find(([matcher]) => matches(matcher, message))?.[1] ?? "error";
 }
 
 export function errorCodeEntry(code: ClockifyErrorCode): ClockifyErrorCodeEntry {

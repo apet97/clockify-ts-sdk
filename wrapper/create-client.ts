@@ -289,27 +289,11 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
 
     const region = rawBaseUrl !== undefined || rawEnvironment !== undefined || routing?.profile === "custom"
         ? {} : { region: routing?.profile === "subdomain" ? routing.region : routing?.profile ?? "global" as const };
-    if (effectiveApiKey != null) {
-        return attachHealth(
-            attachWorkspace(
-                new ClockifyApiClient({
-                    ...base,
-                    apiKey: effectiveApiKey,
-                }),
-                { ...region, tokenType: "apiKey" },
-            ),
-        );
-    }
-
-    return attachHealth(
-        attachWorkspace(
-            new ClockifyApiClient({
-                ...base,
-                addonToken: effectiveAddonToken!,
-            }),
-            { ...region, tokenType: "addonToken" },
-        ),
-    );
+    const client = effectiveApiKey != null
+        ? new ClockifyApiClient({ ...base, apiKey: effectiveApiKey })
+        : new ClockifyApiClient({ ...base, addonToken: effectiveAddonToken! });
+    const tokenType = effectiveApiKey != null ? "apiKey" : "addonToken";
+    return attachHealth(attachWorkspace(client, { ...region, tokenType }));
 }
 
 function rejectBaseUrlQuery<T>(value: T, option: string): T {

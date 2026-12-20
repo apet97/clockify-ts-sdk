@@ -99,10 +99,11 @@ export function clockifyDiagnostics(
     const base = baseUrlCheck(baseUrl, baseUrlSource);
     const route = effectiveRegularRoute(input);
     const routeRecovery = route.source === "unavailable" ? route.recovery : undefined;
+    const facts: DiagnosticsFacts = { runtime, auth, workspace, base, routeRecovery, envApiKey, envAddonToken };
 
     return {
         ok: runtime.ok && auth.ok,
-        readiness: readinessFor({ runtime, auth, routeRecovery }),
+        readiness: readinessFor(facts),
         checks: {
             runtime,
             auth,
@@ -110,8 +111,8 @@ export function clockifyDiagnostics(
             baseUrl: base,
             effectiveRegularRoute: route,
         },
-        warnings: buildWarnings({ envApiKey, envAddonToken, workspace, base, routeRecovery }),
-        next: nextSteps({ runtime, auth, workspace, base, routeRecovery }),
+        warnings: buildWarnings(facts),
+        next: nextSteps(facts),
     };
 }
 
@@ -268,24 +269,24 @@ function diagnosticBaseUrlValue(baseUrl: string): string {
     return baseUrl;
 }
 
-function readinessFor(input: {
+interface DiagnosticsFacts {
     runtime: ClockifyDiagnosticCheck;
     auth: ClockifyDiagnosticCheck;
+    workspace: ClockifyDiagnosticCheck;
+    base: ClockifyDiagnosticCheck;
     routeRecovery: string | undefined;
-}): ClockifyDiagnosticsReadiness {
+    envApiKey: boolean;
+    envAddonToken: boolean;
+}
+
+function readinessFor(input: DiagnosticsFacts): ClockifyDiagnosticsReadiness {
     if (!input.runtime.ok) return "runtime_unsupported";
     if (input.auth.status === "conflict") return "configuration_conflict";
     if (!input.auth.ok || input.routeRecovery !== undefined) return "configuration_incomplete";
     return "ready_for_health";
 }
 
-function buildWarnings(input: {
-    envApiKey: boolean;
-    envAddonToken: boolean;
-    workspace: ClockifyDiagnosticCheck;
-    base: ClockifyDiagnosticCheck;
-    routeRecovery: string | undefined;
-}): string[] {
+function buildWarnings(input: DiagnosticsFacts): string[] {
     const warnings: string[] = [];
     if (input.envApiKey && input.envAddonToken) {
         warnings.push(
@@ -316,13 +317,7 @@ function buildWarnings(input: {
     return warnings;
 }
 
-function nextSteps(input: {
-    runtime: ClockifyDiagnosticCheck;
-    auth: ClockifyDiagnosticCheck;
-    workspace: ClockifyDiagnosticCheck;
-    base: ClockifyDiagnosticCheck;
-    routeRecovery: string | undefined;
-}): string[] {
+function nextSteps(input: DiagnosticsFacts): string[] {
     const steps: string[] = [];
     if (!input.runtime.ok) steps.push(`Install ${MIN_NODE_TEXT} or newer.`);
     if (input.auth.status === "conflict")

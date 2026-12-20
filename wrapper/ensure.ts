@@ -126,12 +126,8 @@ export interface ArchiveThenDeleteAdapter<TCurrent extends object> {
     delete: (target: ArchiveThenDeleteTarget) => Promise<void>;
 }
 
-interface ArchiveThenDeleteOptions<TCurrent extends object> {
+interface ArchiveThenDeleteOptions<TCurrent extends object> extends ArchiveThenDeleteEntityOptions<TCurrent> {
     noun: "project" | "client";
-    workspaceId: string;
-    id: string;
-    adapter: ArchiveThenDeleteAdapter<TCurrent>;
-    alreadyArchived?: boolean;
 }
 
 type ArchiveAction = "already-archived" | "archived-by-call";
@@ -192,23 +188,11 @@ export interface ArchiveThenDeleteEntityOptions<TCurrent extends object> {
 export function archiveThenDeleteProject<TCurrent extends object>(
     opts: ArchiveThenDeleteEntityOptions<TCurrent>,
 ): Promise<ArchiveThenDeleteResult> {
-    return archiveThenDelete({
-        noun: "project",
-        workspaceId: opts.workspaceId,
-        id: opts.id,
-        adapter: opts.adapter,
-        ...(opts.alreadyArchived !== undefined ? { alreadyArchived: opts.alreadyArchived } : {}),
-    });
+    return archiveThenDelete({ ...opts, noun: "project" });
 }
 
 export function archiveThenDeleteClient<TCurrent extends object>(
     opts: ArchiveThenDeleteEntityOptions<TCurrent>,
 ): Promise<ArchiveThenDeleteResult> {
-    return archiveThenDelete({
-        noun: "client",
-        workspaceId: opts.workspaceId,
-        id: opts.id,
-        adapter: opts.adapter,
-        ...(opts.alreadyArchived !== undefined ? { alreadyArchived: opts.alreadyArchived } : {}),
-    });
+    return archiveThenDelete({ ...opts, noun: "client" });
 }

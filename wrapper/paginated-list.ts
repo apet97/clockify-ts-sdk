@@ -1,4 +1,3 @@
-import { assertNever } from "./internal/assert-never.js";
 import type { PageFetcher } from "./internal/response-page.js";
 import { iterAll, iterPages, type IterOptions, type PageEnvelope, type PaginatedRequest } from "./iter.js";
 
@@ -22,15 +21,6 @@ type ListSource<T> = [
     options: IterOptions,
 ];
 
-function collectionResult<T>(items: T[], status: "complete" | "truncated" | "limited"): PaginatedListCollectResult<T> {
-    switch (status) {
-        case "complete": return { items, truncated: false };
-        case "truncated": return { items, truncated: true };
-        case "limited": return { items, truncated: false, limited: true };
-        default: return assertNever(status);
-    }
-}
-
 export class PaginatedList<TItem> implements AsyncIterable<TItem> {
     private readonly source: ListSource<TItem>;
 
@@ -51,17 +41,17 @@ export class PaginatedList<TItem> implements AsyncIterable<TItem> {
             throw new RangeError("limit must be a non-negative finite integer");
         }
         const items: TItem[] = [];
-        if (limit === 0) return collectionResult(items, "limited");
+        if (limit === 0) return { items, truncated: false, limited: true };
         for await (const { items: rows, hasNextPage } of this.pages()) {
             for (const [index, item] of rows.entries()) {
                 items.push(item);
                 if (items.length === limit && (hasNextPage || index + 1 < rows.length)) {
-                    return collectionResult(items, "limited");
+                    return { items, truncated: false, limited: true };
                 }
             }
-            if (!hasNextPage) return collectionResult(items, "complete");
+            if (!hasNextPage) return { items, truncated: false };
         }
-        return collectionResult(items, "truncated");
+        return { items, truncated: true };
     }
 
     [Symbol.asyncIterator](): AsyncIterator<TItem> {
