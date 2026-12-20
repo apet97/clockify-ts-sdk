@@ -9035,7 +9035,7 @@
     },
     {
       "cassette": "spec/evidence/recordings/omit-defaults.json",
-      "sha256": "1fe3e900b8e8152fbe5fab74a6a42f745d699d588cef8f477e202bf56573d0e1",
+      "sha256": "737be901a448846d9e673d53ee13217f0a562b9673e3f91cfcb46f9888224899",
       "feature": "outcomes",
       "pool": "measured",
       "calls": 119
