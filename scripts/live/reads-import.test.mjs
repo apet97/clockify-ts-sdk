@@ -25,6 +25,9 @@ test("only developer-host answers import; text is masked and nulls are kept", ()
     parsed.response.body = { id: "6a0000000000000000000001", color: null };
     assert.deepEqual(importRow(parsed, ws).response, { id: "6a0000000000000000000001", color: null });
     assert.equal(importRow(parsed, ws).operationId, "getWorkspacesWorkspaceIdTagsTagId");
+    const audit = row("developer.clockify.me", 405, {});
+    audit.request = { method: "POST", path: "/workspaces/{workspaceId}/audit-log", body: {} };
+    assert.equal(importRow(audit, ws), null);
     const hostless = row(undefined, 200, {});
     hostless.request.path = "/api" + hostless.request.path;
     assert.equal(importRow(hostless, ws).path, "/workspaces/{workspaceId}/tags/{tagId}");

@@ -682,31 +682,6 @@
    }
   },
   {
-   "case": "imported.searchAuditLogs",
-   "operationId": "searchAuditLogs",
-   "method": "POST",
-   "path": "/workspaces/{workspaceId}/audit-log",
-   "status": 405,
-   "request": {
-    "path": "/workspaces/000000000000000000000001/audit-log",
-    "body": {
-     "start": "2026-12-20T00:00:00Z",
-     "end": "2026-12-22T00:00:00Z",
-     "authors": {
-      "contains": "CONTAINS",
-      "authorIds": [
-       "000000000000000000000003"
-      ]
-     },
-     "actions": [],
-     "page": 1,
-     "page-size": 10
-    }
-   },
-   "headers": {},
-   "response": null
-  },
-  {
    "case": "imported.putWorkspacesWorkspaceIdTagsTagId",
    "operationId": "putWorkspacesWorkspaceIdTagsTagId",
    "method": "PUT",

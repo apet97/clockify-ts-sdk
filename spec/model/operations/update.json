@@ -98,7 +98,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/145"
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/138"
             ]
           }
         ]
@@ -124,7 +124,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/145"
+              "spec/evidence/recordings/reads-effect-e3-admin.json#rows/138"
             ]
           }
         ]
@@ -150,7 +150,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-team-manager.json#rows/41"
+              "spec/evidence/recordings/reads-effect-e3-team-manager.json#rows/40"
             ]
           }
         ]
@@ -176,7 +176,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-team-manager.json#rows/41"
+              "spec/evidence/recordings/reads-effect-e3-team-manager.json#rows/40"
             ]
           }
         ]
@@ -202,7 +202,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-project-manager.json#rows/41"
+              "spec/evidence/recordings/reads-effect-e3-project-manager.json#rows/40"
             ]
           }
         ]
@@ -228,7 +228,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-project-manager.json#rows/41"
+              "spec/evidence/recordings/reads-effect-e3-project-manager.json#rows/40"
             ]
           }
         ]
@@ -254,7 +254,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-member.json#rows/41"
+              "spec/evidence/recordings/reads-effect-e3-member.json#rows/40"
             ]
           }
         ]
@@ -280,7 +280,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-effect-e3-member.json#rows/41"
+              "spec/evidence/recordings/reads-effect-e3-member.json#rows/40"
             ]
           }
         ]

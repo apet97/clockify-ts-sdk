@@ -33,6 +33,8 @@ export function importRow(raw, workspaceId = WS) {
     // The recording format holds workspace routes only (GET /user and GET /workspaces stay out).
     // The method and route decide the operation; worker op names are sometimes aliases (getLoggedUser).
     if (!route || !route.template.startsWith("/workspaces/{workspaceId}")) return null;
+    // The official audit-log search lives on its own host; the workers' developer-host variants are not it.
+    if (route.operationId === "searchAuditLogs") return null;
     let body = raw.response.body ?? null;
     if (typeof body === "string") try { body = body ? JSON.parse(body) : null; } catch { body = null; }
     // Query values keep sizes, pages, enums and instants; free text such as an email or a name is masked.
