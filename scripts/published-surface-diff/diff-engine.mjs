@@ -10,14 +10,12 @@ export function parseSemver(version) {
 }
 
 export function deriveBumpClass(publishedVersion, candidateVersion) {
-    const p = parseSemver(publishedVersion);
-    const c = parseSemver(candidateVersion);
-    if (c.major > p.major) return "major";
-    if (c.major < p.major) return "downgrade";
-    if (c.minor > p.minor) return "minor";
-    if (c.minor < p.minor) return "downgrade";
-    if (c.patch > p.patch) return "patch";
-    if (c.patch < p.patch) return "downgrade";
+    const published = parseSemver(publishedVersion);
+    const candidate = parseSemver(candidateVersion);
+    for (const level of ["major", "minor", "patch"]) {
+        if (candidate[level] > published[level]) return level;
+        if (candidate[level] < published[level]) return "downgrade";
+    }
     return "none";
 }
 
