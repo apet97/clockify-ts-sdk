@@ -4,7 +4,7 @@ import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.
 import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
-import { planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
+import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
@@ -463,7 +463,20 @@ export function createClockifyEmulator(options = {}, addon) {
         if (absent && held.some(key => removedIds.has(route.params[key]))) {
             return finish(unknown("No recording shows a read of a deleted record."), prediction);
         }
-        if (http === null && status === "restricted" && prediction.requiredPlan && environment.planGates === "refuse") {
+        const gated = http === null && status === "restricted" && prediction.requiredPlan;
+        const stated = environment.planGates === "refuse" && ownerStatedRefusal(route.action, identity.plan, request.body);
+        if ((gated || stated) && environment.planGates === "refuse") {
+            // Clockify validates the body before the plan or feature gate.
+            const invalid = bodyRefusal(route.action, method, request.body);
+            if (invalid) {
+                return finish(json(invalid.status, invalid.body, { "X-Clockify-Emulator-Evidence": invalid.label }, "synthetic"), prediction);
+            }
+        }
+        if (stated && !gated) {
+            return finish(json(stated.answer.status, stated.answer.body, { "X-Clockify-Emulator-Plan": stated.requiredPlan,
+                "X-Clockify-Emulator-Evidence": stated.answer.label }, "synthetic"), prediction);
+        }
+        if (gated && environment.planGates === "refuse") {
             const answer = planAnswer(prediction.requiredFeatures);
             return finish(json(answer.status, answer.body, { "X-Clockify-Emulator-Plan": prediction.requiredPlan,
                 "X-Clockify-Emulator-Evidence": answer.label }, "synthetic"), prediction);

@@ -56,3 +56,31 @@ test("setting an unavailable setting is refused before anything changes", () => 
     e.configure({ plan: "PRO", settings: { timeTrackingMode: "STOPWATCH_ONLY" } });
     assert.equal(e.workspace.workspaceSettings.timeTrackingMode, "STOPWATCH_ONLY");
 });
+
+const send = (e, url, method, body) => e.fetch("/workspaces/" + e.workspaceId + url, { method, body: JSON.stringify(body) });
+
+test("the body is validated (400) before the plan gate, as Clockify does", async () => {
+    const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const invalid = await send(e, "/user-groups", "POST", {});
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.headers.get("X-Clockify-Emulator-Evidence"), "inferred");
+    assert.deepEqual(await invalid.json(), { code: 501, message: "Name is required" });
+    const gated = await send(e, "/user-groups", "POST", { name: "zz-group" });
+    assert.equal(gated.status, 403);
+    assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+});
+
+test("a Free project PUT must send isPublic true (owner-stated)", async () => {
+    const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const [project] = await (await call(e, "/projects")).json();
+    const refused = await send(e, "/projects/" + project.id, "PUT", { name: project.name });
+    assert.equal(refused.status, 403);
+    assert.equal(refused.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    assert.equal(refused.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+    const allowed = await send(e, "/projects/" + project.id, "PUT", { name: project.name, isPublic: true });
+    assert.notEqual(allowed.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+    const basic = createClockifyEmulator({ plan: "BASIC", rateLimit: false });
+    const [own] = await (await call(basic, "/projects")).json();
+    const kept = await send(basic, "/projects/" + own.id, "PUT", { name: own.name });
+    assert.notEqual(kept.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+});

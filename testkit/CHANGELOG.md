@@ -4,7 +4,7 @@
 
 ### Added
 
-- The twin follows the plan matrix (`spec/model/plans.json`). The workspace carries the plan's `features` list; `configure({ settings })` refuses, before anything changes, a value that needs a feature the plan lacks (for example `timeTrackingMode: "STOPWATCH_ONLY"` below Pro). A call whose feature the plan lacks answers with the recorded feature-off body (403 code 501 Access Denied for approvals, time off, expenses, invoicing, scheduling, task rates and cost rates; header `X-Clockify-Emulator-Evidence: inferred`), else the documented `Wrong subscription plan` (`documented-text`).
+- The twin follows the plan matrix (`spec/model/plans.json`). The workspace carries the plan's `features` list; `configure({ settings })` refuses, before anything changes, a value that needs a feature the plan lacks (for example `timeTrackingMode: "STOPWATCH_ONLY"` below Pro). A call whose feature the plan lacks answers with the recorded feature-off body (403 code 501 Access Denied for approvals, time off, expenses, invoicing, scheduling, task rates and cost rates; header `X-Clockify-Emulator-Evidence: inferred`), else the documented `Wrong subscription plan` (`documented-text`). As Clockify does, the body is validated first: a gated write missing a field the official schema requires answers 400 code 501 `<Field> is required` (`inferred`). On Free a project PUT without `isPublic: true` answers the private-projects refusal (`X-Clockify-Emulator-Plan: BASIC`, evidence `owner-stated`), as the SDK guard does.
 
 Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes below. [`docs/migration-1.0.md`](../docs/migration-1.0.md) collects them with what to change.
 
