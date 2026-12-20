@@ -515,7 +515,13 @@ test("a project write fans out only to the registered paths and each path has it
     for (const [index, request] of requests.slice(1).entries()) {
         assert.equal(request.headers.get("clockify-signature"), webhooks[index].authToken);
         assert.equal(new URL(request.url).pathname, webhooks[index].path);
-        assert.deepEqual(await request.json(), project);
+        // The delivery keeps every field of the reply and adds the ones recorded on live NEW_PROJECT deliveries.
+        const { memberships, ...delivered } = await request.json();
+        const { memberships: replied, ...reply } = project;
+        assert.deepEqual({ ...delivered, ...reply }, delivered);
+        assert.deepEqual(memberships.map(row => row.userId), replied.map(row => row.userId));
+        assert.equal(delivered.timeEstimate.type, "AUTO");
+        assert.deepEqual(memberships[0].membershipTypeOrDefault, "PROJECT");
     }
     await assert.rejects(local.sendWebhook("NEW_PROJECT", project), /path/);
     await local.sendWebhook("NEW_PROJECT", project, { path: "/two" });
@@ -981,7 +987,7 @@ test("expense, assignment and invoice events use the stored record even for empt
     const path = "/expenses/" + created.id;
     const [updated] = await commit(path, expense("PUT", "Train"), "EXPENSE_UPDATED");
     const [deleted] = await commit(path, { method: "DELETE" }, "EXPENSE_DELETED");
-    assert.equal(deleted.expenseId, created.id);
+    assert.equal(deleted.id, created.id);
     assert.equal(deleted.notes, "Train");
     assert.deepEqual(deleted, updated);
 
@@ -990,7 +996,7 @@ test("expense, assignment and invoice events use the stored record even for empt
     const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z", note: project.name };
     const [draft] = await commit(base, write({ ...period, userId: local.userId, projectId: project.id,
         recurringAssignment: { repeat: false, weeks: 1 }, hoursPerDay: 1 }), "ASSIGNMENT_CREATED");
-    const target = base + "/" + draft.assignmentId;
+    const target = base + "/" + draft.id;
     const [saved] = await commit(target, write({ ...period, seriesUpdateOption: "THIS_ONE", hoursPerDay: 2 }, "PATCH"), "ASSIGNMENT_UPDATED");
     const [removed] = await commit(target + "?seriesUpdateOption=THIS_ONE", { method: "DELETE" }, "ASSIGNMENT_DELETED");
     assert.deepEqual(removed, saved);
@@ -1000,7 +1006,9 @@ test("expense, assignment and invoice events use the stored record even for empt
         issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z" };
     const [invoice] = await commit("/invoices", write(input), "NEW_INVOICE");
     assert.equal(invoice.number, input.number);
-    assert.equal(invoice.workspaceId, local.workspaceId);
+    // Recorded live: invoice deliveries name no workspace and no client name.
+    assert.equal(Object.hasOwn(invoice, "workspaceId"), false);
+    assert.equal(Object.hasOwn(invoice, "clientName"), false);
     await commit("/invoices/" + invoice.id, write({ ...input, note: "Local review" }, "PUT"), "INVOICE_UPDATED");
 });
 
@@ -1035,7 +1043,7 @@ test("each automatic named record and user delivery decodes as the event on its 
     assert.equal(user.id, id);
 });
 
-test("app-only changes and time-off writes deliver decodable payloads that carry the workspace", async () => {
+test("app-only changes and time-off writes deliver decodable payloads in the recorded shapes", async () => {
     const events = ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED", "TIME_OFF_REQUESTED", "TIME_OFF_REQUEST_UPDATED",
         "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_STARTED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN",
         "BALANCE_UPDATED", "USERS_INVITED_TO_WORKSPACE", "USER_JOINED_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE",
@@ -1088,12 +1096,25 @@ test("app-only changes and time-off writes deliver decodable payloads that carry
             "USER_EMAIL_CHANGED", "USER_DELETED_FROM_WORKSPACE", "LIMITED_USERS_ADDED_TO_WORKSPACE", "TIME_ENTRY_SPLIT",
             "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED"]);
         for (const [event, payload] of seen) {
-            const decoded = decodeWebhookPayload(event, payload, { workspaceId: local.workspaceId });
-            assert.ok(decoded.ok, event + " " + JSON.stringify(payload));
+            const named = Object.hasOwn(payload, "workspaceId") ? { workspaceId: local.workspaceId } : {};
+            assert.ok(decodeWebhookPayload(event, payload, named).ok, event + " " + JSON.stringify(payload));
         }
         const byEvent = Object.fromEntries(seen);
+        // Field for field against the live deliveries recorded for the same events.
+        for (const event of ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED", "TIME_OFF_REQUESTED",
+            "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN", "BALANCE_UPDATED",
+            "USER_ACTIVATED_ON_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE"]) {
+            const file = event.toLowerCase().replaceAll("_", "-") + ".json";
+            const { payload: live } = JSON.parse(readFileSync(new URL("../../spec/evidence/webhook-deliveries/" + file, import.meta.url)));
+            const keys = value => Object.keys(value).sort();
+            assert.deepEqual(keys(byEvent[event]), keys(live), event);
+            for (const nested of ["status", "owner", "creator", "timeOffPeriod"]) {
+                if (live[nested]) assert.deepEqual(keys(byEvent[event][nested]), keys(live[nested]), event + "." + nested);
+            }
+        }
+        assert.equal(Object.hasOwn(byEvent.USER_DEACTIVATED_ON_WORKSPACE, "workspaceId"), false);
+        assert.match(byEvent.BALANCE_UPDATED.value, /^\+3d$/);
         assert.equal(byEvent.USER_EMAIL_CHANGED.oldEmail, "new@example.com");
-        assert.equal(byEvent.BALANCE_UPDATED.value, "3");
         assert.equal(byEvent.TIME_OFF_REQUEST_APPROVED.status.changedByUserId, local.userId);
         assert.deepEqual(byEvent.USERS_INVITED_TO_WORKSPACE.invitedUserEmails, ["new@example.com"]);
         await assert.rejects(local.act("tags.create"), /Choose a change/);

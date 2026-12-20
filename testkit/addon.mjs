@@ -216,32 +216,55 @@ export const ADDON_EMULATOR_CHANGES = Object.freeze([
     "workspaces.removeMember", "workspaces.changeUserEmail", "timeEntries.restore", "timeEntries.split", "expenses.restore",
 ]);
 
-const userPayload = (local, id) => {
-    const { name, email } = local.state.users.find(user => user.id === id) ?? {};
-    return { id, name: name ?? "", email: email ?? "", workspaceId: local.workspaceId };
-};
+// Payload builders. Shapes follow the live deliveries recorded on 2026-12-20 under
+// spec/evidence/webhook-deliveries where one exists; the rest follow the SDK webhook codecs.
+// Recorded user and invoice deliveries carry no workspaceId: the signed token names the workspace.
 
-function approvalPayload(local, event, row) {
-    const { owner, ...rest } = row;
-    // NEW_APPROVAL_REQUEST names the owner in full; the constructed status update keeps the flat ownerId.
-    return event === "NEW_APPROVAL_REQUEST" ? { ...rest, workspaceId: local.workspaceId, owner } :
-        { ...rest, workspaceId: local.workspaceId, ownerId: owner.userId };
+/** A user as recorded for USER_ACTIVATED_ON_WORKSPACE and USER_DEACTIVATED_ON_WORKSPACE. */
+function userPayload(user) {
+    return { id: user.id, email: user.email ?? "", name: user.name ?? "", profilePicture: user.profilePicture ?? "",
+        settings: structuredClone(user.settings ?? {}) };
+}
+const findUser = (local, id) => local.state.users.find(user => user.id === id) ?? { id };
+const zoneOf = user => user?.settings?.timeZone ?? "UTC";
+
+/** An approval request as recorded for NEW_APPROVAL_REQUEST and APPROVAL_REQUEST_STATUS_UPDATED. */
+function approvalPayload(local, row) {
+    const creator = findUser(local, row.owner.userId);
+    const { start, end } = row.dateRange;
+    const entries = local.state.entries.filter(entry => entry.userId === row.owner.userId &&
+        entry.timeInterval?.start >= start && entry.timeInterval?.start <= end);
+    return {
+        id: row.id, workspaceId: local.workspaceId, dateRange: row.dateRange, owner: row.owner,
+        status: { currentApprovalLevel: 1, ...row.status }, statuses: [], type: "TIMESHEET_AND_EXPENSE",
+        creator: { userId: creator.id, userTimeZone: zoneOf(creator), userName: creator.name ?? "", userEmail: creator.email ?? "" },
+        timeEntries: entries.map(entry => ({ id: entry.id, projectId: entry.projectId ?? null })), expenses: [],
+        timeViewMode: "TIME_SENSITIVE_VIEW", approvalHistories: [],
+    };
 }
 
+/** A time-off request as recorded for TIME_OFF_REQUESTED, _APPROVED, _REJECTED and _WITHDRAWN. */
 function timeOffPayload(local, row) {
-    const user = local.state.users.find(item => item.id === row.userId);
+    const user = findUser(local, row.userId);
+    const requester = findUser(local, row.requesterUserId ?? row.userId);
     const { start, end } = row.timeOffPeriod?.period ?? {};
+    const status = row.status ?? {};
+    // Recorded: every administrator receives the request.
+    const recipients = local.state.users.filter(item => item.status === "ACTIVE" &&
+        item.roles?.some(binding => ["OWNER", "WORKSPACE_ADMIN"].includes(binding?.role))).map(item => item.id);
     return {
-        id: row.id, workspaceId: local.workspaceId, userId: row.userId, policyId: row.policyId,
-        timeZone: user?.settings?.timeZone ?? "UTC", halfDay: row.timeOffPeriod?.halfDay ?? false,
-        timeOffPeriod: { period: { start, end: end ?? start } }, note: row.note || null, balanceDiff: row.balanceDiff ?? 0,
-        createdAt: row.createdAt ?? new Date(local.now()).toISOString(), requesterUserId: row.requesterUserId ?? row.userId,
-        excludeDays: [], negativeBalanceUsed: 0, balanceValueAtRequest: row.balanceValueAtRequest ?? 0,
-        status: {
-            statusType: row.status?.statusType ?? "PENDING", changedByUserId: row.status?.changedByUserId ?? null,
-            changedByUserName: row.status?.changedByUserName ?? null, changedAt: row.status?.changedAt ?? null,
-            note: row.status?.note ?? null,
-        },
+        id: row.id, workspaceId: local.workspaceId, policyId: row.policyId, userId: row.userId,
+        requesterUserId: requester.id, timeZone: zoneOf(user),
+        timeOffPeriod: { period: { start, end: end ?? start }, halfDay: row.timeOffPeriod?.halfDay ?? false,
+            halfDayPeriod: row.timeOffPeriod?.halfDayPeriod ?? "NOT_DEFINED", halfDayHours: row.timeOffPeriod?.halfDayHours ?? null },
+        status: { statusType: status.statusType ?? "PENDING", changedByUserId: status.changedByUserId ?? null,
+            changedByUserName: status.changedByUserName ?? requester.name ?? null, changedForUserName: user.name ?? null,
+            changedAt: status.changedAt ?? null, changedAtTimeZone: status.changedAt ? zoneOf(requester) : null,
+            note: status.note ?? null },
+        note: row.note ?? "", createdAt: row.createdAt ?? new Date(local.now()).toISOString(), excludeDays: [],
+        balanceDiff: row.balanceDiff ?? 0, negativeBalanceUsed: 0, balanceValueAtRequest: row.balanceValueAtRequest ?? 0,
+        recipientsCount: Object.fromEntries(recipients.map(id => [id, 1])), recipients,
+        updatedAt: row.updatedAt ?? null, updatedBy: row.updatedBy ?? null,
     };
 }
 
@@ -255,9 +278,24 @@ function ratePayload(local, params, project, change) {
         modifiedEntity: {
             userId: params.userId ?? local.userId, targetId: project.id,
             membershipType: "PROJECT", membershipStatus: member?.membershipStatus ?? "ACTIVE",
+            sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT",
             hourlyRate: { amount: rates.hourlyRate?.amount ?? 0 }, costRate: { amount: rates.costRate?.amount ?? 0 },
         },
     };
+}
+
+/** The zone fields recorded on entry deliveries: offsets in seconds (0 for the recorded UTC user) and local times. */
+function zoned(start, end, timeZone) {
+    const at = iso => {
+        if (!iso) return { offset: null, local: null };
+        const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, hourCycle: "h23", year: "numeric",
+            month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+            .formatToParts(new Date(iso)).map(part => [part.type, part.value]));
+        const local = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
+        return { offset: Math.round((Date.parse(local + "Z") - Date.parse(iso)) / 1000), local };
+    };
+    const from = at(start), to = at(end);
+    return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
 }
 
 function entryPayload(local, row) {
@@ -270,7 +308,7 @@ function entryPayload(local, row) {
     const stored = local.state.entries.find(item => item.id === row.id) ?? row;
     return {
         ...entry, description: row.description ?? null, projectId: row.projectId ?? null, billable: row.billable ?? false,
-        isLocked: row.isLocked ?? false, timeInterval: { start, end, duration },
+        isLocked: row.isLocked ?? false, timeInterval: { start, end, duration, ...zoned(start, end, zoneOf(user)) },
         hourlyRate: amount(row.hourlyRate), costRate: amount(row.costRate),
         customFieldValues: (row.customFieldValues ?? []).map(field => ({ ...field, value: field.value ?? null })),
         type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: stored.approvalStatus ?? null,
@@ -285,42 +323,71 @@ function entryPayload(local, row) {
 
 function eventPayload(local, event, { action, params }, row, body) {
     if (action.startsWith("timeEntries.")) return entryPayload(local, row);
-    if (action.startsWith("approvals.")) return approvalPayload(local, event, row);
+    if (action.startsWith("approvals.")) return approvalPayload(local, row);
     if (action.startsWith("timeOff.")) return timeOffPayload(local, row);
     if (event === "BALANCE_UPDATED") {
-        return { workspaceId: local.workspaceId, userId: row.userId, value: String(body.value ?? ""), note: body.note ?? "",
-            updatedBy: local.userId };
+        // Recorded: updatedBy names the user, and value is the signed change with its unit, such as "+5d".
+        const policy = local.state.policies.find(item => item.id === params.policyId);
+        const value = Number(body.value ?? 0);
+        return { id: randomBytes(idBytes).toString("hex"), workspaceId: local.workspaceId, userId: row.userId,
+            updatedBy: findUser(local, local.userId).name ?? "",
+            value: (value < 0 ? "" : "+") + value + (policy?.timeUnit === "HOURS" ? "h" : "d"), note: body.note ?? "" };
     }
     if (event === "USERS_INVITED_TO_WORKSPACE") {
-        return { workspaceId: local.workspaceId, inviter: userPayload(local, local.userId), invitedUserEmails: row.map(user => user.email) };
+        return { workspaceId: local.workspaceId, inviter: userPayload(findUser(local, local.userId)), invitedUserEmails: row.map(user => user.email) };
     }
     if (event === "LIMITED_USERS_ADDED_TO_WORKSPACE") {
-        return { workspaceId: local.workspaceId, inviter: userPayload(local, local.userId), invitedUserNames: row.map(user => user.name) };
+        return { workspaceId: local.workspaceId, inviter: userPayload(findUser(local, local.userId)), invitedUserNames: row.map(user => user.name) };
     }
     if (action.startsWith("workspaces.")) {
-        const user = { id: row.id, name: row.name ?? "", email: row.email ?? "", workspaceId: local.workspaceId };
-        return event === "USER_EMAIL_CHANGED" ? { ...user, oldEmail: row.oldEmail } : user;
+        return event === "USER_EMAIL_CHANGED" ? { ...userPayload(row), oldEmail: row.oldEmail } : userPayload(row);
     }
     if (event === "BILLABLE_RATE_UPDATED") return ratePayload(local, params, row, body.hourlyRate ?? body);
     if (event === "COST_RATE_UPDATED") return ratePayload(local, params, row, body.costRate ?? body);
-    if (action.startsWith("projects.")) return { ...row, hourlyRate: row.hourlyRate ?? undefined };
+    if (action.startsWith("projects.")) {
+        const client = local.state.clients.find(item => item.id === row.clientId);
+        return {
+            color: "#03A9F4", estimate: { estimate: "PT0S", type: "AUTO" }, duration: "PT0S", clientName: client?.name ?? "",
+            note: "", timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
+            budgetEstimate: null, estimateReset: null, currency: null, sourceType: null, template: false, tasks: [],
+            client: client ? { ...client, sourceType: "PRODUCTION" } : null,
+            ...row, hourlyRate: row.hourlyRate ?? undefined,
+            memberships: (row.memberships ?? []).map(member => ({ ...member, targetId: row.id, membershipType: "PROJECT",
+                sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
+        };
+    }
     // Seen live on 2026-12-20: NEW_TASK, TASK_UPDATED and TASK_DELETED deliveries carry the workspace ID.
-    if (action.startsWith("tasks.")) return { ...row, workspaceId: local.workspaceId };
-    if (action.startsWith("scheduling.")) return { ...row, assignmentId: row.id, workspaceId: local.workspaceId };
+    if (action.startsWith("tasks.")) {
+        return { assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, billable: true,
+            hourlyRate: null, costRate: null, progress: null, sourceType: "PRODUCTION", duration: "PT0S",
+            ...row, workspaceId: local.workspaceId };
+    }
+    if (action.startsWith("clients.")) {
+        const currencyCode = local.workspace.currencies?.find(item => item.id === row.currencyId)?.code ?? null;
+        return { email: null, ccEmails: null, address: null, note: null, sourceType: "PRODUCTION", currencyCode, ...row };
+    }
+    if (action.startsWith("scheduling.")) {
+        return { taskId: null, taskName: null, startTime: null, note: null, excludeDays: [], includeNonWorkingDays: false,
+            published: false, billable: true, recurring: null, billableAmountPerDay: null, costAmountPerDay: null, publishedBy: null,
+            ...row, workspaceId: local.workspaceId };
+    }
     if (action.startsWith("expenses.")) {
-        return { ...row, projectId: row.projectId ?? "", fileId: row.fileId ?? "", expenseId: row.id, total: row.quantity };
+        const { locked: _locked, isLocked: _isLocked, ...expense } = row;
+        return { ...expense, taskId: row.taskId ?? null, projectId: row.projectId ?? "", fileId: row.fileId ?? "",
+            fileUrl: row.fileUrl ?? "", total: row.total ?? row.quantity };
     }
     if (action.startsWith("invoices.")) {
         const invoice = local.state.invoices.find(item => item.id === row.id);
-        const client = local.state.clients.find(item => item.id === invoice.clientId);
+        const pick = ["id", "number", "status", "issuedDate", "dueDate", "currency", "clientId", "userId", "items"];
         return {
-            // The add-on checks every delivery against its workspace.
-            ...invoice, workspaceId: local.workspaceId, clientName: client.name, clientAddress: client.address ?? "", note: invoice.note ?? "", subject: "",
-            subtotal: 0, discount: 0, tax: 0, tax2: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0,
+            ...Object.fromEntries(pick.map(key => [key, invoice[key]])), status: invoice.status ?? "UNSENT",
+            items: invoice.items ?? [], subtotal: 0, discount: 0, tax: 0, tax2: 0, discountPercent: 0, taxPercent: 0,
+            tax2Percent: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0, amount: invoice.amount ?? 0,
+            subject: invoice.subject ?? "", note: invoice.note ?? "", visibleZeroFields: [], companyId: null,
+            recurringSettingsId: null, recurringStatus: null, ccEmails: null, sourceType: null,
         };
     }
-    // Every add-on delivery is checked against its workspace, so user payloads carry it as well.
-    if (event === "USER_UPDATED") return userPayload(local, params.userId);
+    if (event === "USER_UPDATED") return userPayload(findUser(local, params.userId));
     if (action.startsWith("userGroups.")) return { ...row, workspaceId: local.workspaceId, teamManagers: row.teamManagers ?? [] };
     return row;
 }
@@ -530,16 +597,18 @@ export function emulateAddon(options) {
                 start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
                 const end = new Date(start.getTime() + 7 * 86_400_000 - 1000);
                 row = { id: newId(), workspaceId, dateRange: { start: start.toISOString().replace(".000Z", "Z"), end: end.toISOString().replace(".000Z", "Z") },
-                    owner: { userId: owner.id, userName: owner.name ?? "", timezone: owner.settings?.timeZone ?? "UTC",
+                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone: owner.settings?.timeZone ?? "UTC",
                         startOfWeek: owner.settings?.weekStart ?? "MONDAY" },
-                    status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "" } };
+                    status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at,
+                        updatedAtTimeZone: null, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
                 break;
             }
             case "approvals.updateStatus":
                 row = known(state.approvals.find(item => item.id === input.approvalRequestId), "approval request");
                 row.status = { state: one(input.state, ["APPROVED", "REJECTED", "WITHDRAWN_APPROVAL"], "a state"), updatedBy: userId,
-                    updatedByUserName: caller.name ?? "", updatedAt: at, note: input.note ?? "" };
+                    updatedByUserName: caller.name ?? "", updatedAt: at, updatedAtTimeZone: caller.settings?.timeZone ?? "UTC",
+                    note: input.note ?? null, currentApprovalLevel: 1 };
                 break;
             case "timeOff.changeTimeOffRequestStatus":
             case "timeOff.update":
@@ -547,6 +616,7 @@ export function emulateAddon(options) {
                 row = known(state.timeOffRequests.find(item => item.id === input.requestId), "time-off request");
                 if (change === "timeOff.update") {
                     if (input.note !== undefined) row.note = String(input.note);
+                    Object.assign(row, { updatedAt: at, updatedBy: userId });
                     if (input.period) row.timeOffPeriod = { ...row.timeOffPeriod, period: { ...input.period } };
                 } else if (change === "timeOff.start") {
                     if (row.status?.statusType !== "APPROVED") throw new TypeError("Only an approved time-off request starts.");
