@@ -25,7 +25,7 @@ const wrapperPkg = readJson("wrapper/package.json");
 const cliPkg = readJson("cli/package.json");
 const mcpPkg = readJson("mcp/package.json");
 const mcpTools = readJson("spec/surface/mcp-tools.json");
-let goMcpVerified = true;
+/** The Go tool counts: from the sibling catalog when it is there, otherwise echoed from the committed surface. */
 function goMcpMetadata() {
     const goCatalog = maybeReadJson("../GOCLMCP/docs/tool-catalog.json");
     const goTools = Array.isArray(goCatalog?.tools) ? goCatalog.tools : [];
@@ -35,16 +35,11 @@ function goMcpMetadata() {
             acc[category] = (acc[category] ?? 0) + 1;
             return acc;
         }, {});
-        return {
-            detectedToolCount: goTools.length,
-            detectedCategoryCounts,
-        };
+        return { verified: true, detectedToolCount: goTools.length, detectedCategoryCounts };
     }
-
-    goMcpVerified = false;
-    const current = maybeReadJson("spec/surface/product-surface.json");
-    const currentGoMcp = current?.packages?.goMcp ?? {};
+    const currentGoMcp = maybeReadJson("spec/surface/product-surface.json")?.packages?.goMcp ?? {};
     return {
+        verified: false,
         detectedToolCount: currentGoMcp.detectedToolCount ?? null,
         detectedCategoryCounts: currentGoMcp.detectedCategoryCounts ?? {},
     };
@@ -212,7 +207,7 @@ const workflows = [
     },
 ];
 
-const goMcp = goMcpMetadata();
+const { verified: goMcpVerified, ...goMcp } = goMcpMetadata();
 
 const surface = {
     schemaVersion: 1,
