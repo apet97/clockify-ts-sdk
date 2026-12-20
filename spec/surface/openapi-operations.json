@@ -1504,7 +1504,8 @@
       "lastPageHeader": false,
       "hasRequestBody": false,
       "responseCodes": [
-        "200"
+        "200",
+        "403"
       ],
       "parameters": [
         {
@@ -1546,7 +1547,9 @@
       "hasRequestBody": true,
       "responseCodes": [
         "200",
-        "403"
+        "400",
+        "403",
+        "404"
       ],
       "parameters": [
         {
@@ -1576,7 +1579,8 @@
       "hasRequestBody": false,
       "responseCodes": [
         "200",
-        "403"
+        "403",
+        "404"
       ],
       "parameters": [
         {
@@ -2428,6 +2432,7 @@
       "hasRequestBody": true,
       "responseCodes": [
         "200",
+        "400",
         "403"
       ],
       "parameters": [
@@ -3096,6 +3101,7 @@
       "hasRequestBody": true,
       "responseCodes": [
         "200",
+        "400",
         "403"
       ],
       "parameters": [
@@ -3563,6 +3569,7 @@
       "hasRequestBody": true,
       "responseCodes": [
         "201",
+        "400",
         "403"
       ],
       "parameters": [
@@ -4692,7 +4699,8 @@
       "hasRequestBody": true,
       "responseCodes": [
         "204",
-        "403"
+        "403",
+        "404"
       ],
       "parameters": [
         {
@@ -4861,7 +4869,8 @@
       "hasRequestBody": false,
       "responseCodes": [
         "200",
-        "403"
+        "403",
+        "404"
       ],
       "parameters": [
         {
@@ -4891,6 +4900,7 @@
       "hasRequestBody": true,
       "responseCodes": [
         "200",
+        "400",
         "403"
       ],
       "parameters": [
@@ -4951,6 +4961,7 @@
       "hasRequestBody": false,
       "responseCodes": [
         "200",
+        "400",
         "403"
       ],
       "parameters": [
@@ -4980,7 +4991,9 @@
       "lastPageHeader": false,
       "hasRequestBody": true,
       "responseCodes": [
-        "200"
+        "200",
+        "400",
+        "403"
       ],
       "parameters": [
         {
@@ -5101,6 +5114,7 @@
       "hasRequestBody": true,
       "responseCodes": [
         "200",
+        "400",
         "403"
       ],
       "parameters": [

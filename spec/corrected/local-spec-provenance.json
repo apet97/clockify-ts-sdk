@@ -40,9 +40,10 @@
       "TimeEntry and TimeEntriesTimeEntry description nullable: 1,717 recorded POST and PUT time-entry responses in 112 runs (2026-12-13 to 2026-12-16, spec/evidence/cassettes) have description null",
       "DateTimeInterval.start required: each of the 41,645 recorded time entries under spec/evidence has timeInterval.start",
       "POST /workspaces/{workspaceId}/limited-users x-clockify-empty-not-found-is-ambiguous: on 2026-10-26 a production probe received an empty 404 after Clockify had added the member, so the SDK reports the write as possibly committed",
-      "TimeEntry and TimeEntriesTimeEntry approvalStatus, detailedApprovalStatus and currentApprovalLevel (optional, nullable) and TimeEntriesTimeIntervalDto timeZone, zonedStart and zonedEnd: live developer workspace replies of 2026-12-19, spec/evidence/drift/time-entry-approval-fields-2026-12-19.json"
+      "TimeEntry and TimeEntriesTimeEntry approvalStatus, detailedApprovalStatus and currentApprovalLevel (optional, nullable) and TimeEntriesTimeIntervalDto timeZone, zonedStart and zonedEnd: live developer workspace replies of 2026-12-19, spec/evidence/drift/time-entry-approval-fields-2026-12-19.json",
+      "HolidayDto projectId and taskId and ProjectAssignmentsTotal taskId nullable, recorded 400, 403 and 404 reply statuses on 13 operations, and UpdateTimeOffPolicyRequest required as the proposal states it (archived, hasExpiration, users and userGroups optional): corrections from the developer-workspace recordings of 2026-12-19 (spec/model/corrections.json, spec/handover/CORRECTIONS.md)"
     ],
-    "sha256": "48b464f25ac837337929cf92cfec1d3691007b09e50c119a5ae35e5330de94bd",
-    "bytes": 845715
+    "sha256": "e5cb0550b7fa17ee7295870d73690bdb5cef8106861eb734046efb4bea4dcac8",
+    "bytes": 847759
   }
 }

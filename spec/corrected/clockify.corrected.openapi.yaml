@@ -3128,6 +3128,8 @@ paths:
                   $ref: "#/components/schemas/HolidayDto"
                 type: array
           description: List of holidays in the requested period.
+        "403":
+          description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -3228,8 +3230,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/HolidayDto"
           description: Updated holiday.
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -3314,6 +3320,8 @@ paths:
           description: Deleted holiday.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -5154,6 +5162,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Project"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -6801,6 +6811,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Project"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -7194,11 +7206,7 @@ paths:
                 $ref: "#/components/schemas/AttendanceReportResponse"
           description: Attendance report generated successfully.
         "400":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-          description: Bad request.
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "401":
           description: Unauthorized.
         "403":
@@ -8094,6 +8102,8 @@ paths:
                   $ref: "#/components/schemas/SchedulingAssignment"
                 type: array
           description: Created
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -10037,6 +10047,8 @@ paths:
           description: No Content
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -10515,6 +10527,8 @@ paths:
           description: OK
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -10660,6 +10674,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Policy"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -10822,6 +10838,8 @@ paths:
       responses:
         "200":
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -10883,6 +10901,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimeOffRequestFullV1Dto"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
+        "403":
+          description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -11057,6 +11079,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimeOffRequestFullV1Dto"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -18458,9 +18482,11 @@ components:
           type: boolean
         projectId:
           description: Represents projectId for automatic time entry creation.
+          nullable: true
           type: string
         taskId:
           description: Represents taskId for automatic time entry creation.
+          nullable: true
           type: string
         userGroupIds:
           description: Indicates which user groups are included.
@@ -20205,6 +20231,7 @@ components:
           type: string
         taskId:
           description: Represents task identifier across the system.
+          nullable: true
           type: string
         taskName:
           description: Represents task name.
@@ -20630,6 +20657,7 @@ components:
           type: string
         taskId:
           type: string
+          nullable: true
         taskName:
           type: string
         totalHours:
@@ -23032,12 +23060,8 @@ components:
         - allowHalfDay
         - allowNegativeBalance
         - approve
-        - archived
         - everyoneIncludingNew
-        - hasExpiration
         - name
-        - userGroups
-        - users
       type: object
     UpdateUserCustomFieldValueRequest:
       properties:

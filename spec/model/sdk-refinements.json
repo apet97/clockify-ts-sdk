@@ -21501,20 +21501,6 @@
   },
   {
    "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1attendance/post/responses/400",
-   "value": {
-    "content": {
-     "application/json": {
-      "schema": {
-       "$ref": "#/components/schemas/ErrorResponse"
-      }
-     }
-    },
-    "description": "Bad request."
-   }
-  },
-  {
-   "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1reports~1attendance/post/responses/401",
    "value": {
     "description": "Unauthorized."
@@ -42151,7 +42137,7 @@
   {
    "op": "remove",
    "path": "/components/schemas/HolidayDtoV1",
-   "was": "8f2a35d532c2fe7d"
+   "was": "8cc9e650e1084862"
   },
   {
    "op": "remove",
@@ -54423,10 +54409,12 @@
      },
      "projectId": {
       "description": "Represents projectId for automatic time entry creation.",
+      "nullable": true,
       "type": "string"
      },
      "taskId": {
       "description": "Represents taskId for automatic time entry creation.",
+      "nullable": true,
       "type": "string"
      },
      "userGroupIds": {
@@ -59754,6 +59742,7 @@
      },
      "taskId": {
       "description": "Represents task identifier across the system.",
+      "nullable": true,
       "type": "string"
      },
      "taskName": {
@@ -68972,22 +68961,6 @@
    "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/users/$ref",
    "was": "53ecf3b79d0d8225",
    "value": "#/components/schemas/PoliciesUserIdsSchema"
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/UpdateTimeOffPolicyRequest/required",
-   "was": "a7d2039bdfef63f2",
-   "value": [
-    "allowHalfDay",
-    "allowNegativeBalance",
-    "approve",
-    "archived",
-    "everyoneIncludingNew",
-    "hasExpiration",
-    "name",
-    "userGroups",
-    "users"
-   ]
   },
   {
    "op": "order",

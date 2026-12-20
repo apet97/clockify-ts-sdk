@@ -50,9 +50,9 @@ lists whose responses say whether more pages follow.
 | GET | `/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}` | `downloadExpenseReceipt` | Expenses | expenses | downloadReceipt | - | - | 200, 403 |
 | GET | `/workspaces/{workspaceId}/holidays` | `getWorkspaceHolidays` | Holidays | holidays | list | - | - | 200 |
 | POST | `/workspaces/{workspaceId}/holidays` | `createHoliday` | Holidays | holidays | create | - | yes | 200, 400, 403 |
-| GET | `/workspaces/{workspaceId}/holidays/in-period` | `getWorkspaceHolidaysInPeriod` | Holidays | holidays | listInPeriod | - | - | 200 |
-| PUT | `/workspaces/{workspaceId}/holidays/{holidayId}` | `updateHoliday` | Holidays | holidays | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/holidays/{holidayId}` | `deleteHoliday` | Holidays | holidays | delete | - | - | 200, 403 |
+| GET | `/workspaces/{workspaceId}/holidays/in-period` | `getWorkspaceHolidaysInPeriod` | Holidays | holidays | listInPeriod | - | - | 200, 403 |
+| PUT | `/workspaces/{workspaceId}/holidays/{holidayId}` | `updateHoliday` | Holidays | holidays | update | - | yes | 200, 400, 403, 404 |
+| DELETE | `/workspaces/{workspaceId}/holidays/{holidayId}` | `deleteHoliday` | Holidays | holidays | delete | - | - | 200, 403, 404 |
 | PUT | `/workspaces/{workspaceId}/hourly-rate` | `updateWorkspaceBillableRate` | Workspaces | workspaces | updateBillableRate | - | yes | 200, 403 |
 | GET | `/workspaces/{workspaceId}/invoices` | `getWorkspaceInvoices` | Invoices | invoices | list | yes | - | 200, 403 |
 | POST | `/workspaces/{workspaceId}/invoices` | `addInvoice` | Invoices | invoices | create | - | yes | 201, 403 |
@@ -76,7 +76,7 @@ lists whose responses say whether more pages follow.
 | PATCH | `/workspaces/{workspaceId}/member-profile/{userId}` | `updateMemberProfile` | Member profiles | memberProfiles | update | - | yes | 200, 403 |
 | GET | `/workspaces/{workspaceId}/projects` | `getWorkspaceProjects` | Projects | projects | list | yes | - | 200 |
 | POST | `/workspaces/{workspaceId}/projects` | `createProject` | Projects | projects | create | - | yes | 201, 403 |
-| POST | `/workspaces/{workspaceId}/projects/from-template` | `createProjectFromTemplate` | Projects | projects | createFromTemplate | - | yes | 200, 403 |
+| POST | `/workspaces/{workspaceId}/projects/from-template` | `createProjectFromTemplate` | Projects | projects | createFromTemplate | - | yes | 200, 400, 403 |
 | GET | `/workspaces/{workspaceId}/projects/{projectId}` | `getProjectById` | Projects | projects | get | - | - | 200, 400, 403, 404 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}` | `updateProject` | Projects | projects | update | - | yes | 200, 400, 403 |
 | DELETE | `/workspaces/{workspaceId}/projects/{projectId}` | `deleteProject` | Projects | projects | delete | - | - | 200, 400, 403 |
@@ -93,7 +93,7 @@ lists whose responses say whether more pages follow.
 | DELETE | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `deleteTaskFromProject` | Tasks | tasks | delete | - | - | 200, 400, 403 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate` | `updateTaskCostRate` | Tasks | tasks | updateCostRate | - | yes | 200, 403 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate` | `updateTaskBillableRate` | Tasks | tasks | updateBillableRate | - | yes | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/template` | `updateProjectTemplate` | Projects | projects | updateTemplate | - | yes | 200, 403 |
+| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/template` | `updateProjectTemplate` | Projects | projects | updateTemplate | - | yes | 200, 400, 403 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate` | `updateProjectUserCostRate` | Projects | projects | updateUserCostRate | - | yes | 200, 403 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate` | `updateProjectUserHourlyRate` | Projects | projects | updateUserHourlyRate | - | yes | 200, 403 |
 | POST | `/workspaces/{workspaceId}/reports/attendance` | `generateAttendanceReport` | Reports | reports | attendance | - | yes | 200, 400, 401, 403, 404 |
@@ -106,7 +106,7 @@ lists whose responses say whether more pages follow.
 | POST | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals` | `getScheduledAssignmentsPerProject` | Scheduling | scheduling | listPerProject | - | yes | 200, 403 |
 | GET | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}` | `getScheduledAssignmentsOnProject` | Scheduling | scheduling | listOnProject | - | - | 200, 403 |
 | PUT | `/workspaces/{workspaceId}/scheduling/assignments/publish` | `publishAssignments` | Scheduling | scheduling | publish | - | yes | 200, 403 |
-| POST | `/workspaces/{workspaceId}/scheduling/assignments/recurring` | `createRecurringAssignment` | Scheduling | scheduling | createRecurring | - | yes | 201, 403 |
+| POST | `/workspaces/{workspaceId}/scheduling/assignments/recurring` | `createRecurringAssignment` | Scheduling | scheduling | createRecurring | - | yes | 201, 400, 403 |
 | PATCH | `/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}` | `updateRecurringAssignment` | Scheduling | scheduling | updateRecurring | - | yes | 200, 403 |
 | DELETE | `/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}` | `deleteRecurringAssignment` | Scheduling | scheduling | deleteRecurring | - | - | 200, 403 |
 | PUT | `/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}` | `changeRecurringPeriod` | Scheduling | - | - | - | yes | 200, 403 |
@@ -139,18 +139,18 @@ lists whose responses say whether more pages follow.
 | PUT | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | `updateBalanceAssignment` | Balance Assignment | - | - | - | yes | 204, 403 |
 | DELETE | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | `deleteBalanceAssignment` | Balance Assignment | - | - | - | yes | 200, 403 |
 | GET | `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | `getBalancesForPolicy` | Balances | balances | listForPolicy | yes | - | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | `updateBalance` | Balances | balances | update | - | yes | 204, 403 |
+| PATCH | `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | `updateBalance` | Balances | balances | update | - | yes | 204, 403, 404 |
 | GET | `/workspaces/{workspaceId}/time-off/balance/user/{userId}` | `getBalanceForUser` | Balances | balances | getForUser | yes | - | 200, 403 |
 | GET | `/workspaces/{workspaceId}/time-off/policies` | `getTimeOffPolicies` | Time Off Policies | timeOffPolicies | list | yes | - | 200, 403 |
 | POST | `/workspaces/{workspaceId}/time-off/policies` | `createTimeOffPolicy` | Time Off Policies | timeOffPolicies | create | - | yes | 201, 400, 403 |
-| GET | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `getTimeOffPolicy` | Time Off Policies | timeOffPolicies | get | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `updateTimeOffPolicy` | Time Off Policies | timeOffPolicies | update | - | yes | 200, 403 |
+| GET | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `getTimeOffPolicy` | Time Off Policies | timeOffPolicies | get | - | - | 200, 403, 404 |
+| PUT | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `updateTimeOffPolicy` | Time Off Policies | timeOffPolicies | update | - | yes | 200, 400, 403 |
 | PATCH | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `changeTimeOffPolicyStatus` | Time Off Policies | timeOffPolicies | updateStatus | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `deleteTimeOffPolicy` | Time Off Policies | timeOffPolicies | delete | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests` | `createTimeOffRequest` | Time Off | timeOff | submit | - | yes | 200 |
+| DELETE | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `deleteTimeOffPolicy` | Time Off Policies | timeOffPolicies | delete | - | - | 200, 400, 403 |
+| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests` | `createTimeOffRequest` | Time Off | timeOff | submit | - | yes | 200, 400, 403 |
 | PATCH | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}` | `changeTimeOffRequestStatus` | Time Off | - | - | - | yes | 200, 403 |
 | DELETE | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}` | `deleteTimeOffRequest` | Time Off | timeOff | withdraw | - | - | 200, 400, 403 |
-| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests` | `createTimeOffRequestForUser` | Time Off | timeOff | submitForUser | - | yes | 200, 403 |
+| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests` | `createTimeOffRequestForUser` | Time Off | timeOff | submitForUser | - | yes | 200, 400, 403 |
 | POST | `/workspaces/{workspaceId}/time-off/requests` | `getAllTimeOffRequestsOnWorkspace` | Time Off | timeOff | list | - | yes | 200, 403 |
 | GET | `/workspaces/{workspaceId}/user-groups` | `findAllGroupsOnWorkspace` | User Groups | userGroups | list | yes | - | 200, 403 |
 | POST | `/workspaces/{workspaceId}/user-groups` | `addNewGroup` | User Groups | userGroups | create | - | yes | 201, 403 |
