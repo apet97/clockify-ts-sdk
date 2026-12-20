@@ -220,6 +220,5 @@ function getRequestType({ methodName, resource, requestBody, pathParams, queryPa
     if (!requestBody && pathParams.length === 0 && queryParams.length === 0) return undefined;
     const refName = requestBody?.schema?.$ref ? refToName(requestBody.schema.$ref) : undefined;
     if (refName && methodName === "create") return refName;
-    const suffix = toPascal(resource);
-    return `${toPascal(methodName)}${suffix}Request`;
+    return `${toPascal(methodName)}${toPascal(resource)}Request`;
 }

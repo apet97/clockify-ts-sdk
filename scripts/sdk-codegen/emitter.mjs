@@ -3,8 +3,6 @@ import { write, writeReceipt } from "./fs-utils.mjs";
 import { indent, propertyAccess, toPascal } from "./naming.mjs";
 import { bodyFields, fieldLine, requestFields, requestNonBodyFields, schemaToDeclaration, typeFromSchema } from "./schema.mjs";
 
-let activeModel;
-
 const PRUNED_SCHEMA_NAMES = new Set([
     "OpenapiAttendanceFilter",
     "OpenapiDetailedFilter",
@@ -30,7 +28,6 @@ function assertNoUnclassifiedShadowSchemas(schemaNames) {
 }
 
 export async function generate(model, outDir, options = {}) {
-    activeModel = model;
     await write(outDir, "environments.ts", `${GENERATED_BANNER}export const ClockifyApiEnvironment = {\n    Default: "https://api.clockify.me/api/v1",\n} as const;\n\nexport type ClockifyApiEnvironment = typeof ClockifyApiEnvironment.Default;\n`);
     await writeBaseClient(outDir);
     await writeCore(outDir);
@@ -1184,7 +1181,7 @@ async function writeResource(model, outDir, resource, operations) {
     await write(outDir, `api/resources/${resource}/index.ts`, `${GENERATED_BANNER}export * from "./client/index.js";\n`);
     await write(outDir, `api/resources/${resource}/exports.ts`, `${GENERATED_BANNER}export * from "./index.js";\n`);
 
-    const methods = operations.map((operation) => methodSource(operation, className)).join("\n\n");
+    const methods = operations.map((operation) => methodSource(model, operation, className)).join("\n\n");
     await write(outDir, `${clientDir}/Client.ts`, `${GENERATED_BANNER}import type { BaseClientOptions, BaseRequestOptions } from "../../../../BaseClient.js";\nimport { type NormalizedClientOptionsWithAuth, normalizeClientOptionsWithAuth } from "../../../../BaseClient.js";\nimport * as core from "../../../../core/index.js";\nimport type * as ClockifyApi from "../../../index.js";\n\nexport declare namespace ${className} {\n    export type Options = BaseClientOptions;\n    export interface RequestOptions extends BaseRequestOptions {}\n}\n\nexport class ${className} {\n    protected readonly _options: NormalizedClientOptionsWithAuth<${className}.Options>;\n    constructor(options: ${className}.Options) { this._options = normalizeClientOptionsWithAuth(options); }\n\n${indent(methods, 4)}\n}\n`);
     return exportedRequestNames;
 }
@@ -1221,36 +1218,29 @@ function interfaceBody(fields) {
     return fields.map(fieldLine).join("\n") || "    [key: string]: unknown;";
 }
 
-function typeFileSource(declaration) {
-    const imports = /\bClockifyApi\./.test(declaration)
-        ? 'import type * as ClockifyApi from "../index.js";\n\n'
-        : "";
-    return `${GENERATED_BANNER}${imports}${declaration}\n`;
-}
-
-function requestFileSource(declarations) {
-    const needsApiImport = /\bClockifyApi\./.test(declarations);
-    const imports = needsApiImport
-        ? 'import type * as ClockifyApi from "../../../../index.js";\n\n'
-        : "";
+/** A generated file, with the ClockifyApi import only when its declarations name that namespace. */
+function fileSource(apiImportPath, declarations) {
+    const imports = /\bClockifyApi\./.test(declarations) ? `import type * as ClockifyApi from "${apiImportPath}";\n\n` : "";
     return `${GENERATED_BANNER}${imports}${declarations}`;
 }
 
-function methodSource(operation, className) {
-    const responseType = responseTypeFromOperation(operation);
-    const fields = operation.requestType ? requestFields(activeModel, operation) : [];
+const typeFileSource = (declaration) => fileSource("../index.js", `${declaration}\n`);
+const requestFileSource = (declarations) => fileSource("../../../../index.js", declarations);
+
+function methodSource(model, operation, className) {
+    const responseType = responseTypeFromOperation(model, operation);
+    const fields = operation.requestType ? requestFields(model, operation) : [];
     const requestOptional = operation.requestType != null && fields.every((field) => !field.required);
     const requestParameter = operation.requestType
         ? `request${requestOptional ? "?" : ""}: ClockifyApi.${operation.requestType},\n        requestOptions?: ${className}.RequestOptions`
         : `requestOptions?: ${className}.RequestOptions`;
     const requestArg = operation.requestType ? (requestOptional ? "(request ?? {})" : "request") : "{}";
-    return `/**\n * @param {${operation.requestType ? `ClockifyApi.${operation.requestType}` : `${className}.RequestOptions`}} ${operation.requestType ? "request" : "requestOptions"}\n */\npublic ${operation.methodName}(\n    ${requestParameter},\n): core.HttpResponsePromise<${responseType}> {\n    return core.HttpResponsePromise.fromPromise(\n        core.request<${responseType}>(this._options, ${operationSpecSource(operation, requestArg)}, ${operation.requestType ? "requestOptions" : "requestOptions"}),\n    );\n}`;
+    return `/**\n * @param {${operation.requestType ? `ClockifyApi.${operation.requestType}` : `${className}.RequestOptions`}} ${operation.requestType ? "request" : "requestOptions"}\n */\npublic ${operation.methodName}(\n    ${requestParameter},\n): core.HttpResponsePromise<${responseType}> {\n    return core.HttpResponsePromise.fromPromise(\n        core.request<${responseType}>(this._options, ${operationSpecSource(model, operation, requestArg)}, requestOptions),\n    );\n}`;
 }
 
-function operationSpecSource(operation, requestVar) {
+function operationSpecSource(model, operation, requestVar) {
     const pathParams = Object.fromEntries(operation.pathParams.map((parameter) => [parameter.name, propertyAccess(requestVar, parameter.name)]));
     const queryParams = Object.fromEntries(operation.queryParams.map((parameter) => [parameter.name, propertyAccess(requestVar, parameter.name)]));
-    const bodyKeys = bodyFieldNames(operation);
     const lines = [
         "{",
         `    method: "${operation.httpMethod}",`,
@@ -1265,6 +1255,7 @@ function operationSpecSource(operation, requestVar) {
     if (Object.keys(queryParams).length > 0) lines.push(`    queryParams: ${objectExpression(queryParams)},`);
     if (operation.requiredLists?.length > 0) lines.push(`    requiredLists: ${JSON.stringify(operation.requiredLists)},`);
     if (operation.requestBody) {
+        const bodyKeys = bodyFields(model, operation).map((field) => field.name);
         if (bodyKeys.length > 0) lines.push(`    body: core.bodyFromRequest(${requestVar} as unknown as Record<string, unknown>, ${JSON.stringify(bodyKeys)}),`);
         else lines.push(`    body: (${requestVar} as { body?: unknown }).body,`);
         lines.push(`    contentType: "${operation.requestBody.contentType}",`);
@@ -1339,14 +1330,10 @@ export class ClockifyApiClient {
     );
 }
 
-function bodyFieldNames(operation) {
-    return operation.requestBody ? bodyFields(activeModel, operation).map((field) => field.name) : [];
-}
-
-function responseTypeFromOperation(operation) {
+function responseTypeFromOperation(model, operation) {
     if (operation.response.type === "void") return "void";
     if (operation.response.type === "binary") return "core.BinaryResponse";
-    const type = typeFromSchema(operation.response.schema, activeModel);
+    const type = typeFromSchema(operation.response.schema, model);
     const jsonType = operation.response.allowsEmptyBody ? `${type} | undefined` : type;
     return operation.response.type === "mixed" ? `core.BinaryResponse<${jsonType}>` : jsonType;
 }
