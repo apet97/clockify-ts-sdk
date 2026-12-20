@@ -57,9 +57,10 @@ export const batches = {
         const projectRead = { op: "getProjectById", params: { projectId: project }, query: { hydrated: "true" } };
         await twice("project.update", "updateProject", { projectId: project }, { body: { name: projectName, note: mark, billable: true, isPublic: false, color: "#03A9F4" } }, projectRead);
         await twice("project.estimate", "updateProjectEstimate", { projectId: project }, { body: { timeEstimate: { estimate: "PT10H", type: "MANUAL", resetOption: null, active: true, includeNonBillable: true } } }, projectRead);
-        await twice("project.user-hourly-rate", "updateProjectUserHourlyRate", { projectId: project, userId: me }, { body: { amount: 4321 } }, projectRead);
-        await twice("project.user-cost-rate", "updateProjectUserCostRate", { projectId: project, userId: me }, { body: { amount: 1234 } }, projectRead);
-        if (pm) {
+        // The acting user's own rates, memberships rates and roles: owner only, never a role user's.
+        if (!SHARED) await twice("project.user-hourly-rate", "updateProjectUserHourlyRate", { projectId: project, userId: me }, { body: { amount: 4321 } }, projectRead);
+        if (!SHARED) await twice("project.user-cost-rate", "updateProjectUserCostRate", { projectId: project, userId: me }, { body: { amount: 1234 } }, projectRead);
+        if (pm && !SHARED) {
             await twice("project.assign-users", "assignOrRemoveProjectUsers", { projectId: project }, { body: { userIds: [pm], remove: false } }, projectRead);
             await twice("project.memberships", "updateProjectMemberships", { projectId: project }, { body: { memberships: [{ userId: me, hourlyRate: { amount: 5000 } }, { userId: pm, hourlyRate: { amount: 3000 } }] } }, projectRead);
             const roles = { op: "findWorkspaceUsers", query: { "include-roles": "true", "page-size": "200" }, pick: (users) => (users ?? []).filter((u) => u.id === pm).map((u) => u.roles) };
@@ -92,7 +93,7 @@ export const batches = {
         await twice("field.project-remove", "removeProjectCustomField", { projectId: project, customFieldId: field }, {}, projectFields);
         const userFieldName = mark + "-ufield";
         const userField = await call("setup.user-field", "createWorkspaceCustomField", {}, { body: { name: userFieldName, type: "TXT", entityType: "USER", status: "VISIBLE" } });
-        if (ok(userField)) {
+        if (ok(userField) && !SHARED) {
             const uf = userField.data.id;
             made.push(async () => {
                 await call("cleanup.ufield-inactive", "updateWorkspaceCustomField", { customFieldId: uf }, { body: { name: userFieldName, status: "INACTIVE" } });
@@ -251,10 +252,11 @@ export const batches = {
         const read = { op: "getTimeOffPolicy", params: { policyId: pid } };
         await twice("policy.update", "updateTimeOffPolicy", { policyId: pid }, { body: { ...body, allowHalfDay: false } }, read);
         const balances = { op: "getBalancesForPolicy", params: { policyId: pid }, query: { "page-size": "50" } };
-        await twice("balance.update", "updateBalance", { policyId: pid }, { body: { userIds: [me], value: 3, note: mark } }, balances);
+        // Balances are the acting user's own: owner only, never a role user's.
+        if (!SHARED) await twice("balance.update", "updateBalance", { policyId: pid }, { body: { userIds: [me], value: 3, note: mark } }, balances);
         const assignments = { op: "getBalanceAssignmentsForUserAndPolicy", params: { userId: me, policyId: pid }, query: { "page-size": "50" } };
-        const created = await twice("balance-assignment.create", "createBalanceAssignment", {}, { body: { policyId: pid, userIds: [me], balance: 1, note: mark } }, assignments);
-        const listed = await call("setup.assignments", "getBalanceAssignmentsForUserAndPolicy", { userId: me, policyId: pid }, { query: { "page-size": "50" } });
+        const created = SHARED ? [] : await twice("balance-assignment.create", "createBalanceAssignment", {}, { body: { policyId: pid, userIds: [me], balance: 1, note: mark } }, assignments);
+        const listed = SHARED ? { data: [] } : await call("setup.assignments", "getBalanceAssignmentsForUserAndPolicy", { userId: me, policyId: pid }, { query: { "page-size": "50" } });
         const items = Array.isArray(listed.data) ? listed.data : listed.data?.balanceAssignments ?? listed.data?.content ?? Object.values(listed.data ?? {}).find(Array.isArray) ?? [];
         const aid = created.map((r) => r.data?.id ?? r.data?.[0]?.id).find(Boolean) ?? items[0]?.id;
         if (aid) {
