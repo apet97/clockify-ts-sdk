@@ -341,7 +341,7 @@ test("an owner's replace update without its needed field answers the measured 40
 });
 
 test("an owner's write past a measured input limit or with a taken name answers as Clockify did", async () => {
-    const e = createClockifyEmulator();
+    const e = createClockifyEmulator({ rateLimit: false });
     const project = e.fixtures.projects.public.id;
     const refused = async (route, body, message, method = "POST") =>
         assert.deepEqual(await json(submit(e, route, body, method), 400), { code: 501, message }, route + " " + message);
@@ -366,9 +366,18 @@ test("an owner's write past a measured input limit or with a taken name answers 
     await refused("/clients", { name: "Acme" }, "Client with name 'Acme' already exists");
     await json(submit(e, "/projects/" + project + "/tasks", { name: "Plan" }), 201);
     await refused("/projects/" + project + "/tasks", { name: "Plan" }, "Task with name 'Plan' already exists");
-    // Clockify accepts a zero-length entry and one over 24 hours; the twin does not refuse them (it may abstain).
-    for (const end of ["2026-12-02T10:00:00Z", "2026-12-03T12:00:00Z"]) {
-        assert.notEqual((await submit(e, "/time-entries", { start: "2026-12-02T10:00:00Z", end, projectId: project })).status, 400, end);
+    // A project name is taken per client: under the same client it is refused, naming the client; without one,
+    // a name only a client's project holds is free, and a name a client-less project holds is refused.
+    const joined = e.state.projects.find(row => row.clientId);
+    const owner = e.state.clients.find(row => row.id === joined.clientId);
+    await refused("/projects", { name: " " + joined.name + " ", clientId: owner.id }, `${joined.name} project for client ${owner.name} already exists.`);
+    await json(submit(e, "/projects", { name: joined.name, isPublic: true }), 201);
+    await refused("/projects", { name: joined.name, isPublic: true }, `${joined.name} project for client  already exists.`);
+    // Clockify accepted a zero-length entry (PT0S) and one over 24 hours (PT26H), as the recordings show.
+    for (const [end, duration] of [["2026-12-02T10:00:00Z", "PT0S"], ["2026-12-03T12:00:00Z", "PT26H"]]) {
+        const entry = await json(submit(e, "/time-entries", { start: "2026-12-02T10:00:00Z", end, projectId: project }), 201);
+        assert.deepEqual([entry.timeInterval.start, entry.timeInterval.end, entry.timeInterval.duration], ["2026-12-02T10:00:00Z", end, duration]);
+        assert.ok(e.state.entries.some(row => row.id === entry.id));
     }
     const member = createClockifyEmulator({ role: "member" });
     assert.notEqual((await submit(member, "/tags", { name: "x".repeat(101) })).status, 400);
