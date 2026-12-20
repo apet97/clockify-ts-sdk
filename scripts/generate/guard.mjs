@@ -6,7 +6,7 @@ import fs from "node:fs";
 import childProcess from "node:child_process";
 import {registerHooks,syncBuiltinESMExports} from "node:module";
 import {fileURLToPath} from "node:url";
-import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 
 const policy=JSON.parse(process.env.MODEL_GENERATE_GUARD??"null");
 if(!policy)throw new Error("generation guard loaded without a stage policy");
@@ -16,15 +16,35 @@ const self=fileURLToPath(import.meta.url);
 class LayerViolation extends Error {}
 LayerViolation.prototype.name="LayerViolation";
 
+// The ESM loader names modules by their real path, so a checkout reached
+// through a link (macOS /var and /tmp are links into /private) is matched by
+// its real path too. A path is resolved through its deepest existing folder.
+const realpath=fs.realpathSync.native;
+const realRoot=realpath(root);
+function canonical(path) {
+    const rest=[];
+    for(let dir=path;;) {
+        try {return join(realpath(dir),...rest);}
+        catch {
+            const parent=dirname(dir);
+            if(parent===dir)return path;
+            rest.unshift(basename(dir));
+            dir=parent;
+        }
+    }
+}
 // A linked folder inside the checkout keeps its checkout name, so module
 // resolution through the real path cannot step around the rules.
-function within(file) {
-    let path=resolve(String(file));
+function inside(path,base) {
     for(const [target,name] of Object.entries(aliases)) {
-        if(path===target || path.startsWith(target+sep))path=join(root,name,path.slice(target.length));
+        if(path===target || path.startsWith(target+sep))path=join(base,name,path.slice(target.length));
     }
-    const rel=relative(root,path);
+    const rel=relative(base,path);
     return rel===""?".":rel.startsWith("..") || isAbsolute(rel)?undefined:rel.split(sep).join("/");
+}
+function within(file) {
+    const path=resolve(String(file));
+    return inside(canonical(path),realRoot)??inside(path,root);
 }
 const matches=(rel,entries)=>entries.some(entry=>entry.endsWith("/")?rel.startsWith(entry) || rel+"/"===entry:rel===entry);
 function owner(rel) {
