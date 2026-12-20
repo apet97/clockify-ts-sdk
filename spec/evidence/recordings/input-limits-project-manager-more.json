@@ -1,0 +1,539 @@
+{
+ "description": "The rest of the input-limits cases sent with the project_manager API key on developer.clockify.me, one representative request per limit type per operation, against records the owner made and removed. entity.input names the case. Every record made was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:44:18.064Z",
+ "producer": "scripts/live/input-limits-roles-more-probe.mjs",
+ "context": {
+  "role": "project_manager",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "before": {
+    "featureSubscriptionType": "ENTERPRISE_YEAR_2021",
+    "workspaceSettings": {
+     "timeRoundingInReports": false,
+     "onlyAdminsSeeBillableRates": true,
+     "activeBillableHours": true,
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsSeeDashboard": false,
+     "defaultBillableProjects": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "round": {
+      "round": "Round to nearest",
+      "minutes": "15"
+     },
+     "projectFavorites": true,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "projectPickerSpecialFilter": false,
+     "forceProjects": true,
+     "forceTasks": false,
+     "forceTags": false,
+     "forceDescription": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "trackTimeDownToSecond": true,
+     "projectGroupingLabel": "CLIENT",
+     "adminOnlyPages": [],
+     "automaticLock": null,
+     "onlyAdminsCreateTag": false,
+     "timeApprovalEnabled": true,
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "screenshotsEnabled": false,
+     "highResolutionScreenshots": false,
+     "locationsEnabled": true,
+     "onlyAdminsCreateTask": false,
+     "timeTrackingMode": "DEFAULT",
+     "taskBillableEnabled": false,
+     "taskRateEnabled": false,
+     "invoicingEnabled": true,
+     "expensesEnabled": true,
+     "schedulingEnabled": true,
+     "companyAddress": "",
+     "canManagerEditUsersTime": false,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "auditLogSettings": {
+      "timeEntryStartedRecording": null,
+      "projectStartedRecording": null,
+      "clientStartedRecording": null,
+      "tagStartedRecording": null,
+      "expensesStartedRecording": null,
+      "auditEnabled": false,
+      "timeEntryAuditing": false,
+      "projectAuditing": false,
+      "clientAuditing": false,
+      "tagAuditing": false,
+      "expensesAuditing": false
+     },
+     "schedulingSettings": {
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS",
+      "canSeeBillableAndCostAmount": false
+     },
+     "kioskEnabled": false,
+     "kioskAuthType": null,
+     "kioskProjectsAndTasksEnabled": false,
+     "kioskAutologinEnabled": false,
+     "canManagerLaunchKiosk": false,
+     "kioskPhotoCaptureEnabled": false,
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "favoriteEntriesEnabled": false,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "weekStart": "MONDAY",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "overtimeCalculationPeriod": "DAILY",
+     "decimalFormat": false,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateTasks": "EVERYONE",
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE"
+     },
+     "projectLabel": "project",
+     "taskLabel": "task",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ],
+     "isCostRateActive": true,
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "isProjectPublicByDefault": true
+    },
+    "currencies": [
+     {
+      "id": "000000000000000000000011",
+      "code": "USD",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "after": {
+    "featureSubscriptionType": "ENTERPRISE_YEAR_2021",
+    "workspaceSettings": {
+     "timeRoundingInReports": false,
+     "onlyAdminsSeeBillableRates": true,
+     "activeBillableHours": true,
+     "onlyAdminsCanChangeBillableStatus": false,
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsSeeDashboard": false,
+     "defaultBillableProjects": true,
+     "lockTimeEntries": null,
+     "lockTimeZone": "Europe/Belgrade",
+     "round": {
+      "round": "Round to nearest",
+      "minutes": "15"
+     },
+     "projectFavorites": true,
+     "canSeeTimeSheet": true,
+     "canSeeTracker": true,
+     "projectPickerSpecialFilter": false,
+     "forceProjects": true,
+     "forceTasks": false,
+     "forceTags": false,
+     "forceDescription": false,
+     "onlyAdminsSeeAllTimeEntries": false,
+     "onlyAdminsSeePublicProjectsEntries": false,
+     "onlyAdminsSeeProjectStatus": false,
+     "trackTimeDownToSecond": true,
+     "projectGroupingLabel": "CLIENT",
+     "adminOnlyPages": [],
+     "automaticLock": null,
+     "onlyAdminsCreateTag": false,
+     "timeApprovalEnabled": true,
+     "approvalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "screenshotsEnabled": false,
+     "highResolutionScreenshots": false,
+     "locationsEnabled": true,
+     "onlyAdminsCreateTask": false,
+     "timeTrackingMode": "DEFAULT",
+     "taskBillableEnabled": false,
+     "taskRateEnabled": false,
+     "invoicingEnabled": true,
+     "expensesEnabled": true,
+     "schedulingEnabled": true,
+     "companyAddress": "",
+     "canManagerEditUsersTime": false,
+     "timeOff": {
+      "active": true,
+      "regularUserCanSeeOtherUsersTimeOff": false,
+      "showDefaultPoliciesMessageToUsers": []
+     },
+     "auditLogSettings": {
+      "timeEntryStartedRecording": null,
+      "projectStartedRecording": null,
+      "clientStartedRecording": null,
+      "tagStartedRecording": null,
+      "expensesStartedRecording": null,
+      "auditEnabled": false,
+      "timeEntryAuditing": false,
+      "projectAuditing": false,
+      "clientAuditing": false,
+      "tagAuditing": false,
+      "expensesAuditing": false
+     },
+     "schedulingSettings": {
+      "enabled": true,
+      "everyoneCanSeeAllAssignments": false,
+      "whoCanCreateAssignments": "ADMINS",
+      "canSeeBillableAndCostAmount": false
+     },
+     "kioskEnabled": false,
+     "kioskAuthType": null,
+     "kioskProjectsAndTasksEnabled": false,
+     "kioskAutologinEnabled": false,
+     "canManagerLaunchKiosk": false,
+     "kioskPhotoCaptureEnabled": false,
+     "multiFactorEnabled": false,
+     "numberFormat": "PERIOD_COMMA",
+     "currencyFormat": "VALUE_SPACE_CURRENCY",
+     "favoriteEntriesEnabled": false,
+     "breakSettings": {
+      "breaksEnabled": true,
+      "defaultBreakEntities": {
+       "projectId": null,
+       "taskId": null
+      }
+     },
+     "weekStart": "MONDAY",
+     "timeViewMode": "TIME_SENSITIVE_VIEW",
+     "whitelistedForAggregateView": false,
+     "workCapacity": "PT8H",
+     "overtimeCalculationPeriod": "DAILY",
+     "decimalFormat": false,
+     "durationFormat": "FULL",
+     "entityCreationPermissions": {
+      "whoCanCreateTasks": "EVERYONE",
+      "whoCanCreateProjectsAndClients": "ADMINS",
+      "whoCanCreateTags": "EVERYONE"
+     },
+     "projectLabel": "project",
+     "taskLabel": "task",
+     "customLabels": {
+      "projectGroupingLabel": "project",
+      "projectLabel": "project",
+      "taskLabel": "task"
+     },
+     "workingDays": [
+      "FRIDAY",
+      "MONDAY",
+      "THURSDAY",
+      "TUESDAY",
+      "WEDNESDAY"
+     ],
+     "isCostRateActive": true,
+     "expenseApprovalSettings": {
+      "approvalEnabled": true,
+      "approvalPeriod": "WEEKLY",
+      "approvalRoles": [
+       "ADMIN",
+       "TEAM_MANAGER"
+      ]
+     },
+     "isProjectPublicByDefault": true
+    },
+    "currencies": [
+     {
+      "id": "000000000000000000000011",
+      "code": "USD",
+      "isDefault": true
+     }
+    ],
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "changed": false
+  }
+ },
+ "rows": [
+  {
+   "case": "expense",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {
+     "categoryId": "000000000000000000000002",
+     "projectId": "000000000000000000000003",
+     "date": "2024-03-14T00:00:00Z",
+     "amount": "10",
+     "notes": "zz-measure-m-limits-mxwfnkbm-x",
+     "userId": "000000000000000000000004"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "expense.update-notes-3001",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000005",
+    "body": {
+     "categoryId": "000000000000000000000002",
+     "projectId": "000000000000000000000003",
+     "date": "2024-03-14T00:00:00Z",
+     "amount": "10",
+     "notes": "zz-measure-m-limits-mxwfnkbm-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "userId": "000000000000000000000004",
+     "changeFields": "NOTES"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Expense note cannot be longer than 3000 characters"
+   },
+   "entity": {
+    "input": "notes-length-3001"
+   }
+  },
+  {
+   "case": "invoice.duplicate",
+   "operationId": "duplicateInvoice",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000006/duplicate"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "input": "duplicate-invoice"
+   }
+  },
+  {
+   "case": "invoice-item.quantity-negative",
+   "operationId": "addInvoiceItem",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000006/items",
+    "body": {
+     "description": "zz-measure-m-limits-mxwfnkbm-line",
+     "quantity": -1,
+     "unitPrice": 100,
+     "itemType": "Service",
+     "applyTaxes": "NONE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "input": "quantity-negative"
+   }
+  },
+  {
+   "case": "invoice.import-reversed",
+   "operationId": "importInvoiceItems",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000006/items/import",
+    "body": {
+     "from": "2024-02-28T00:00:00Z",
+     "to": "2024-02-01T00:00:00Z",
+     "importExpenses": false,
+     "roundTimeEntryDuration": false,
+     "timeEntryGroupType": "DETAILED",
+     "timeEntryFieldsForDetailedGroup": [
+      "DESCRIPTION"
+     ],
+     "projectFilter": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "input": "date-range-reversed"
+   }
+  },
+  {
+   "case": "field.project-default-text",
+   "operationId": "updateProjectCustomField",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/custom-fields/000000000000000000000007",
+    "body": {
+     "defaultValue": "not-a-number",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "input": "number-field-text-value"
+   }
+  },
+  {
+   "case": "project.members-unknown",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/memberships",
+    "body": {
+     "userIds": [
+      "000000000000000000000008"
+     ],
+     "remove": false
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "input": "unknown-user"
+   }
+  },
+  {
+   "case": "balance.assignment-update-unknown",
+   "operationId": "updateBalanceAssignment",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000004/policy/000000000000000000000010",
+    "body": {
+     "balanceChange": 10001,
+     "note": "zz-measure-m-limits-mxwfnkbm-bal"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Value cannot be larger than 10000"
+   },
+   "entity": {
+    "input": "balance-over-10000"
+   }
+  },
+  {
+   "case": "policy.name-101",
+   "operationId": "createTimeOffPolicy",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "body": {
+     "name": "zz-measure-m-limits-mxwfnkbm-pol101-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "timeUnit": "DAYS",
+     "allowNegativeBalance": false,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "approve": {
+      "requiresApproval": true,
+      "teamManagers": false,
+      "specificMembers": false,
+      "userIds": []
+     },
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000004"
+      ],
+      "status": "ALL"
+     },
+     "userGroups": {
+      "contains": "CONTAINS",
+      "ids": [],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Policy name must be between 2 and 100 characters long"
+   },
+   "entity": {
+    "input": "name-length-101"
+   }
+  }
+ ]
+}

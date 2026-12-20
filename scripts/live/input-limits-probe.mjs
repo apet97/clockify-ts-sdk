@@ -56,9 +56,9 @@ async function waitForSettingsLock() {
 const fakeId = (i) => "ffff" + String(i).padStart(20, "0");
 
 // One measured batch: settings snapshot before, paced and redacted calls, 429 back-off, snapshot after and the file.
-export async function openRun() {
+export async function openRun({ key = process.env.CLOCKIFY_DEV_API_KEY, out, role = "owner" } = {}) {
     const { values } = parseArgs({ options: { workspace: { type: "string" }, out: { type: "string" } } });
-    const key = process.env.CLOCKIFY_DEV_API_KEY;
+    values.out = out ?? values.out;
     if (!key || !values.workspace || !values.out) throw new Error("usage: CLOCKIFY_DEV_API_KEY=… --workspace <id> --out <file>");
     const ws = values.workspace;
     if (ws !== DEVELOPER_WORKSPACE) throw new Error("Not the developer workspace");
@@ -104,7 +104,7 @@ export async function openRun() {
         if (changed) console.log("WORKSPACE SETTINGS CHANGED during the batch: discard and redo.");
         writeFileSync(values.out, JSON.stringify({
             description, environment: "developer", recordedAt: new Date().toISOString(), producer,
-            context: { role: "owner", plan, tokenType: "apiKey", settings: redact({ before, after, changed }) },
+            context: { role, plan, tokenType: "apiKey", settings: redact({ before, after, changed }) },
             rows,
         }, null, 1) + "\n");
         for (const r of rows) if (r.entity) console.log(r.case, r.status, JSON.stringify(r.response).slice(0, 220));

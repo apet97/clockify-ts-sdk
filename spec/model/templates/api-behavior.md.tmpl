@@ -131,6 +131,26 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
 - A name is taken while its project, client or tag exists, archived or not, and a create with it answers 400. It is free
   again after the delete.
+- Input limits, measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/recordings/input-limits.json),
+  [more](../spec/evidence/recordings/input-limits-more.json)); refusals are 400 with code 501 and the message is exact.
+  Names: tag and client 100 (`Tag name cannot be longer than 100.`), project 2 to 250, task 1 to 1000, custom field 2
+  to 250, expense category 250, time-off policy 2 to 100, holiday 2 to 100 on create but 2 to 50 on update (`length
+  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`; `<` or `>` in a tag name is refused.
+  A duplicate (padded or archived too) of a tag, client, project, task, custom field, category or policy is refused,
+  another case is accepted, and invoice numbers may repeat. Text: client note and address 3000, project note 16384,
+  entry description 3000 (kept untrimmed), expense notes 3000, payment note 1000. Numbers: rates and budgets at least
+  0 (`Amount has to be a positive value.`), whole numbers below 2^31 (12.345 is stored as 12; larger is a 3002 JSON
+  parse error); expense amounts may be negative and are stored in cents, half up; payments at least 1; tax -100 to
+  100; balances at most 10000. Dates: entry, expense and invoice dates need seconds and a zone (a date, no zone or no
+  seconds is refused); milliseconds are cut and offsets stored in UTC; an end before the start is refused, as is an
+  entry over 999 hours; zero length, over 24 hours, across midnight, overlapping and future entries are accepted.
+  Bulk: an empty ID list is refused, 1000 unknown IDs are checked one by one, and 500 IDs in a bulk delete's query get
+  an HTML 400. `@apet97/clockify115-sdk/input-limits` checks these before sending. With the admin, team manager,
+  project manager and member keys (`input-limits-<role>.json`) the same limit answers come first, before any role
+  check: a member gets `Tag name cannot be longer than 100.` even where it may not create the record. A valid request
+  the role may not make answers 403 `Access Denied` (a duplicate client or project create, an invoice duplicate, item
+  or import, a project's custom field or members for team and project managers and members). An empty invoice number
+  was answered `Invoice number is required` or `Invoice ID has to be between 1 and 3000 characters long`.
 
 ## Write outcomes
 
