@@ -348,9 +348,10 @@ export const batches = {
         }
         // Rates set to their current value (no change).
         const wsRead = { op: "getWorkspaceInfo", pick: (w) => ({ hourlyRate: w?.hourlyRate, costRate: w?.costRate, memberships: w?.memberships }) };
-        if (info.hourlyRate) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
-        if (info.costRate && Number.isInteger(info.costRate.amount)) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
-        const mine = (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
+        // Workspace rates and the acting user's own rates: owner only.
+        if (info.hourlyRate && !SHARED) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
+        if (info.costRate && Number.isInteger(info.costRate.amount) && !SHARED) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
+        const mine = SHARED ? undefined : (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
         if (mine?.hourlyRate) await twice("user.hourly-rate-same", "updateUserHourlyRate", { userId: me }, { body: { amount: mine.hourlyRate.amount } }, wsRead);
         if (mine?.costRate) await twice("user.cost-rate-same", "updateUserCostRate", { userId: me }, { body: { amount: mine.costRate.amount } }, wsRead);
         // Deprecated templates.
@@ -389,7 +390,7 @@ export const batches = {
             await call("cleanup.project-archive", "updateProject", { projectId: pid }, { body: { archived: true } });
             return call("cleanup.project", "deleteProject", { projectId: pid });
         });
-        if (pm) {
+        if (pm && !SHARED) {
             const roles = { op: "findWorkspaceUsers", query: { "include-roles": "true", "page-size": "200" }, pick: (users) => (users ?? []).filter((u) => u.id === pm).map((u) => u.roles) };
             await twice("role.give", "giveUserManagerRole", { userId: pm }, { body: { role: "PROJECT_MANAGER", entityId: pid } }, roles);
             await twice("role.remove", "removeUserManagerRole", { userId: pm }, { body: { role: "PROJECT_MANAGER", entityId: pid } }, roles);
@@ -425,11 +426,12 @@ export const batches = {
 
     async misc2({ call, twice, made, mark, me, info }) {
         const wsRead = { op: "getWorkspaceInfo", pick: (w) => ({ hourlyRate: w?.hourlyRate, costRate: w?.costRate, memberships: w?.memberships }) };
-        if (info.hourlyRate) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
-        if (info.costRate && Number.isInteger(info.costRate.amount)) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
-        const mine = (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
-        await twice("user.hourly-rate-same", "updateUserHourlyRate", { userId: me }, { body: { amount: mine?.hourlyRate?.amount ?? 0 } }, wsRead);
-        await twice("user.cost-rate-same", "updateUserCostRate", { userId: me }, { body: { amount: mine?.costRate?.amount ?? 0 } }, wsRead);
+        // Workspace rates and the acting user's own rates: owner only.
+        if (info.hourlyRate && !SHARED) await twice("workspace.hourly-rate-same", "updateWorkspaceBillableRate", {}, { body: { amount: info.hourlyRate.amount, currency: info.hourlyRate.currency } }, wsRead);
+        if (info.costRate && Number.isInteger(info.costRate.amount) && !SHARED) await twice("workspace.cost-rate-same", "updateWorkspaceCostRate", {}, { body: { amount: info.costRate.amount } }, wsRead);
+        const mine = SHARED ? undefined : (info.memberships ?? []).find((m) => m.userId === me && m.membershipType === "WORKSPACE");
+        if (!SHARED) await twice("user.hourly-rate-same", "updateUserHourlyRate", { userId: me }, { body: { amount: mine?.hourlyRate?.amount ?? 0 } }, wsRead);
+        if (!SHARED) await twice("user.cost-rate-same", "updateUserCostRate", { userId: me }, { body: { amount: mine?.costRate?.amount ?? 0 } }, wsRead);
         const project = await call("setup.project", "createProject", {}, { body: { name: mark + "-project", isPublic: SHARED } });
         const pid = project.data.id;
         made.push(async () => {
