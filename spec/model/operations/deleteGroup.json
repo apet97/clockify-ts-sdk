@@ -28,9 +28,8 @@
         ]
       },
       {
-        "id": "deleteGroup.effect.applied.admin",
+        "id": "deleteGroup.effect.delete.admin",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "admin",
