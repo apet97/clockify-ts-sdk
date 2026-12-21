@@ -16,6 +16,13 @@ export const PAGING = /* @__PURE__ */ deep({
         ]
     },
     "operations": {
+        "sharedReports.view": {
+            "claim": "getSharedReportsSharedReportId.pageSize.admin",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 2147483647,
+            "sizeParam": "pageSize"
+        },
         "approvals.list": {
             "claim": "getApprovalRequests.pageSize",
             "label": "observed",
@@ -186,6 +193,13 @@ export const PAGING = /* @__PURE__ */ deep({
             "label": "observed",
             "maxPageSize": 1000,
             "sizeParam": "detailedFilter.pageSize"
+        },
+        "expenseReport.generateDetailedReportV1": {
+            "claim": "generateDetailedReportV1.pageSize.admin",
+            "label": "observed",
+            "firstPage": 1,
+            "maxPageSize": 2147483647,
+            "sizeParam": "pageSize"
         },
         "scheduling.list": {
             "claim": "getAllSchedulingAssignments.pageSize",
