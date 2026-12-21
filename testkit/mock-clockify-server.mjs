@@ -3,7 +3,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
+import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
 import {
     defaultReportPageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals,
     entriesInListWindow, roundingProfiles,
@@ -762,12 +762,12 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         defaultWorkspace: workspaceId,
         status: "ACTIVE",
         profilePicture: "",
-        memberships: [],
+        memberships: [activeMembership(workspaceId, user.id, "WORKSPACE")],
         customFields: [],
         settings: { weekStart: "MONDAY", timeZone: index === 0 ? userTimeZone : "UTC", timeFormat: "HOUR24", dateFormat: "YYYY-MM-DD", lang: "en" },
         roles: index === 0 ? ownRoles : [],
     }));
-    const membership = (projectId, id) => ({ userId: id, hourlyRate: null, costRate: null, targetId: projectId, membershipType: "PROJECT", membershipStatus: "ACTIVE" });
+    const membership = (projectId, id) => activeMembership(projectId, id, "PROJECT");
     const project = (kind, members, extra = {}) => ({
         id: FX.projects[kind].id,
         name: FX.projects[kind].name,
@@ -974,6 +974,8 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         };
     };
 
+    // Recorded user reads carry an empty membership list unless the request asks for memberships (reads-role-owner-nulls.json).
+    const shownUser = (user, memberships) => ({ ...user, memberships: memberships || [] });
     const defaultCurrency = () => (workspace.currencies.find((currency) => currency.isDefault) ?? workspace.currencies[0]).code;
     async function handle({ req, res, url, parts, json, readBody, page }) {
         const method = req.method;
@@ -1028,7 +1030,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         };
 
         if (method === "GET" && parts.length === 1 && parts[0] === "user") {
-            return answer("user.current", () => state.users[0]);
+            return answer("user.current", () => shownUser(state.users[0], url.searchParams.get("include-memberships") === "true" && state.users[0].memberships));
         }
         if (method === "GET" && parts.length === 1 && parts[0] === "workspaces") {
             return answer("workspaces.list", () => ({ body: [workspace], headers: { "Last-Page": "true" } }));
@@ -1074,7 +1076,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         if (method === "GET" && resource === "tags" && rest.length === 2 && state.tags.some((item) => item.id === id)) return answer("tag.get", () => state.tags.find((item) => item.id === id));
         if (method === "GET" && resource === "time-off" && rest.length === 3 && id === "policies" && state.policies.some((item) => item.id === sub)) return answer("time_off.policy_get", () => state.policies.find((item) => item.id === sub));
         if (method === "GET" && resource === "time-off" && rest.length === 4 && id === "balance" && sub === "policy") return answer("time_off.balance_policy", () => ({ count: 0, balances: [] }));
-        if (method === "POST" && resource === "users" && rest.length === 2 && id === "info") return answer("users.info", () => list(state.users));
+        if (method === "POST" && resource === "users" && rest.length === 2 && id === "info") return answer("users.info", () => list(state.users.map((user) => shownUser(user))));
         if (method === "POST" && resource === "time-entries" && rest.length === 2 && id === "batch") {
             const body = await readBody(req);
             const wanted = body.timeEntryIds ?? [];
@@ -2007,14 +2009,13 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     let rows = named(state.users, url);
                     const email = url.searchParams.get("email");
                     if (email) rows = rows.filter((item) => item.email.toLowerCase().includes(email.toLowerCase()));
+                    // As the twin does: `status` selects by the user's membership of this workspace, not by the account status.
+                    const here = (item) => (item.memberships ?? []).filter((row) => row.membershipType === "WORKSPACE" && row.targetId === workspaceId);
                     const status = url.searchParams.get("status");
-                    if (status && status !== "ALL") rows = rows.filter((item) => item.status === status);
-                    if (url.searchParams.get("include-roles") !== "true") rows = rows.map((row) => {
-                        const item = { ...row };
-                        delete item.roles;
-                        return item;
-                    });
-                    return list(rows);
+                    if (status && status !== "ALL") rows = rows.filter((item) => here(item)[0]?.membershipStatus === status);
+                    const asked = url.searchParams.get("memberships") === "WORKSPACE";
+                    const withRoles = url.searchParams.get("include-roles") === "true";
+                    return list(rows.map(({ roles, ...row }) => ({ ...shownUser(row, asked && here(row)), ...(withRoles && { roles }) })));
                 });
             }
             if (rest.length === 3 && sub === "managers" && id === userId) return answer("users.managers_own", () => list([]));

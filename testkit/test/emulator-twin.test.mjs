@@ -347,6 +347,8 @@ test("entries on a private project read back for their owner and refuse non-memb
     const project = await (await call(e, "/projects", "POST", { name: "Private work", isPublic: false })).json();
     const member = e.state.users.find(user => user.id !== e.userId && !(user.roles ?? []).length);
     const outsider = { ...structuredClone(member), id: "0000000000000000000000b3", email: "outsider@example.test", name: "Outsider" };
+    // A copy of a default user also copies its workspace membership, which names the user.
+    outsider.memberships[0].userId = outsider.id;
     e.state.users.push(outsider);
     e.state.projects.find(row => row.id === project.id).memberships
         .push({ userId: member.id, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null });

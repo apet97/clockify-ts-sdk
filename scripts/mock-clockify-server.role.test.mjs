@@ -813,3 +813,17 @@ test("the entry list has no answer for a window when the caller has no time zone
         assert.match(rows.body.message, /settings\.timeZone/);
     });
 });
+
+test("a user read carries the workspace membership only when the request asks for it", async () => {
+    await withMock({ role: "owner", profile: "a" }, async ({ mock, baseUrl, workspace, call }) => {
+        // reads-role-member-nulls.json (nulls.getWorkspaceInfo): the membership of an active member, as a member read it.
+        const held = { userId: mock.userId, hourlyRate: null, costRate: null, targetId: mock.workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" };
+        assert.deepEqual(mock.state.users.map((user) => user.memberships.length), [1, 1]);
+        // reads-role-owner-nulls.json (nulls.findWorkspaceUsers, nulls.filterWorkspaceUsers): each listed user has `memberships: []`.
+        assert.deepEqual((await call("GET", baseUrl + "/user")).body.memberships, []);
+        assert.deepEqual((await call("GET", baseUrl + "/user?include-memberships=true")).body.memberships, [held]);
+        assert.deepEqual((await call("GET", workspace + "/users")).body.map((user) => user.memberships), [[], []]);
+        assert.deepEqual((await call("POST", workspace + "/users/info", { page: 1, pageSize: 20 })).body.map((user) => user.memberships), [[], []]);
+        assert.deepEqual((await call("GET", workspace + "/users?memberships=WORKSPACE")).body[0].memberships, [held]);
+    });
+});

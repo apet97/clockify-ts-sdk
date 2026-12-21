@@ -45,7 +45,8 @@ test("roster searches combine status, name and email before pagination and prese
     const all = await list(local, "/users?status=ALL&include-roles=true&page-size=200");
     assert.equal(all.length, 5);
     assert.equal(all.every(row => Array.isArray(row.roles)), true);
-    await unknown(local, "/users?status=INACTIVE");
+    // The default users hold an active membership, so the filter answers for the whole roster.
+    assert.deepEqual(ids(await list(local, "/users?status=INACTIVE")), [first.id, second.id]);
     const saved = local.state.users.find(item => item.id === first.id);
     saved.memberships.push({ ...first.memberships[0], membershipStatus: "ACTIVE" });
     await unknown(local, "/users?status=INACTIVE&name=Brook");
@@ -82,9 +83,10 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
     await unknown(local, path + "task=a");
 });
 
-test("a roster filter that the seeded users cannot answer names the parameter and what the seed lacks", async () => {
-    // The default users hold no workspace membership, so the twin has no answer for a filter on its status.
-    const local = createClockifyEmulator({ rateLimit: false });
+test("a roster filter that a seeded user cannot answer names the parameter and what the seed lacks", async () => {
+    // A seeded user without a workspace membership: the twin has no answer for a filter on its status.
+    const local = createClockifyEmulator({ rateLimit: false,
+        seed: { users: [{ id: "guest", name: "Guest", email: "guest@dept.example", status: "ACTIVE", roles: [] }] } });
     for (const [query, parameter] of [["status=ACTIVE", "status"], ["memberships=WORKSPACE", "memberships"]]) {
         const response = await get(local, "/users?" + query);
         assert.equal(response.status, 501, query);
@@ -94,10 +96,9 @@ test("a roster filter that the seeded users cannot answer names the parameter an
         assert.match(message, /seed.*memberships.*WORKSPACE.*membershipStatus/s, query);
     }
     // With the membership seeded, the same filter answers.
-    const [first] = local.state.users;
-    for (const user of local.state.users) user.memberships = [{ userId: user.id, targetId: local.workspaceId,
-        membershipType: "WORKSPACE", membershipStatus: user === first ? "ACTIVE" : "INACTIVE" }];
-    assert.deepEqual(ids(await list(local, "/users?status=ACTIVE")), [first.id]);
+    local.state.users.find(row => row.id === "guest").memberships = [{ userId: "guest", targetId: local.workspaceId,
+        membershipType: "WORKSPACE", membershipStatus: "INACTIVE" }];
+    assert.deepEqual(ids(await list(local, "/users?status=INACTIVE")), ["guest"]);
 });
 
 const measured = name => JSON.parse(readFileSync(new URL(`../../spec/evidence/drift/${name}.json`, import.meta.url), "utf8"));
@@ -105,14 +106,55 @@ const measured = name => JSON.parse(readFileSync(new URL(`../../spec/evidence/dr
 const emulators = {
     twin() {
         const local = createClockifyEmulator({ rateLimit: false });
-        return { state: local.state, userId: local.userId, get: path => get(local, path), close() {} };
+        return { state: local.state, userId: local.userId, workspaceId: local.workspaceId, get: path => get(local, path), close() {} };
     },
     async "mock server"() {
         const mock = seedWorkspace();
         const workspace = await mock.listen() + "/workspaces/" + mock.workspaceId;
-        return { state: mock.state, userId: mock.userId, get: path => fetch(workspace + path), close: () => mock.close() };
+        return { state: mock.state, userId: mock.userId, workspaceId: mock.workspaceId, get: path => fetch(workspace + path), close: () => mock.close() };
     },
 };
+test("a roster filter still answers after asRole adds a member to the default seed", async () => {
+    const local = createClockifyEmulator({ rateLimit: false });
+    const manager = local.asRole("team_manager");
+    assert.equal(local.state.users.length, 3);
+    assert.equal(ids(await list(local, "/users?status=ACTIVE")).includes(manager.userId), true);
+});
+
+// reads-role-member-nulls.json: the membership of one active member of a real workspace, as a member read it.
+const recordedMembership = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-member-nulls.json", import.meta.url), "utf8"))
+    .rows.find(row => row.case === "nulls.getWorkspaceInfo").response.memberships.find(row => row.membershipStatus === "ACTIVE");
+
+for (const [name, open] of Object.entries(emulators)) {
+    test(`the ${name} answers a roster filter on its default seed, where each user holds one workspace membership`, async () => {
+        const local = await open();
+        try {
+            const listed = async (query) => {
+                const response = await local.get("/users?" + query);
+                assert.equal(response.status, 200, query);
+                return response.json();
+            };
+            const other = local.state.users.find(row => row.id !== local.userId);
+            assert.equal(local.state.users.length, 2);
+            assert.deepEqual(ids(await listed("status=ACTIVE")).sort(), [local.userId, other.id].sort());
+            assert.deepEqual(await listed("status=INACTIVE"), []);
+            // A row carries no membership unless memberships are asked for. Recorded lists hold an empty list there;
+            // the twin leaves the key out unless its decisions come from the model.
+            for (const row of await listed("status=ACTIVE")) assert.deepEqual(row.memberships ?? [], []);
+            for (const row of await listed("memberships=WORKSPACE")) {
+                assert.deepEqual(row.memberships, [{ ...recordedMembership, userId: row.id, targetId: local.workspaceId }]);
+            }
+            // The filter reads the membership, not the account: an active account can hold an inactive membership.
+            other.memberships[0].membershipStatus = "INACTIVE";
+            assert.equal(other.status, "ACTIVE");
+            assert.deepEqual(ids(await listed("status=ACTIVE")), [local.userId]);
+            assert.deepEqual(ids(await listed("status=INACTIVE")), [other.id]);
+        } finally {
+            await local.close();
+        }
+    });
+}
+
 /**
  * What an emulator answers to a measured list: the caller in callerZone, and one 10-minute entry of the listed user
  * at each offset in hours from origin. The answer is the offsets of the returned entries, or the refusal's status.

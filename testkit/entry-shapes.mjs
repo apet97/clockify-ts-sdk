@@ -4,6 +4,14 @@ export function assertNever(value) {
     throw new TypeError("Unexpected variant: " + String(value));
 }
 
+/**
+ * An active membership without a rate of its own, as a member read one in the workspace's list
+ * (reads-role-member-nulls.json, nulls.getWorkspaceInfo).
+ */
+export function activeMembership(targetId, userId, membershipType) {
+    return { userId, hourlyRate: null, costRate: null, targetId, membershipType, membershipStatus: "ACTIVE" };
+}
+
 export function isoDuration(startIso, endIso) {
     const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
     return formatDuration(seconds);

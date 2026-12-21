@@ -121,9 +121,12 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
 
 - For [users](../spec/official/clockify.official.openapi.yaml#L8103), `account-statuses`
   selects an account state. The default includes active users, pending email verification
-  and unregistered accounts. For a workspace `status` such as `INACTIVE`, supply one
-  `memberships` item with `membershipType: "WORKSPACE"`, `targetId` equal to the
-  workspace ID and the corresponding `membershipStatus`. An active account can have
+  and unregistered accounts. A workspace `status` such as `ACTIVE` reads each user's
+  membership. The two default users, and a user that `asRole` adds, each hold one
+  active membership, so `GET /users?status=ACTIVE` answers on the default seed. A
+  user that you seed needs one `memberships` item with `membershipType: "WORKSPACE"`,
+  `targetId` equal to the workspace ID and its `membershipStatus`; without it the
+  filter answers 501 and names what the seed lacks. An active account can have
   an inactive membership. Request `memberships: "WORKSPACE"` to see it in the result.
   Request `"include-roles": true` to include roles.
 - For [entries](../spec/official/clockify.official.openapi.yaml#L7735), combine a single

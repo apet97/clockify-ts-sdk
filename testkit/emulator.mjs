@@ -3,7 +3,7 @@ import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, 
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
-import { assertNever } from "./entry-shapes.mjs";
+import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
@@ -874,7 +874,7 @@ export function createClockifyEmulator(options = {}, addon) {
             if (wanted === "owner") throw new TypeError("The roster already has an owner. Create the emulator with role owner.");
             const id = nextId();
             found = { id, name: "Local " + wanted.replaceAll("_", " "), email: id + "@example.invalid", status: "ACTIVE",
-                roles: bindings, settings: { timeZone: "UTC" } };
+                roles: bindings, settings: { timeZone: "UTC" }, memberships: [activeMembership(workspaceId, id, "WORKSPACE")] };
             state.users.push(found);
         }
         const { settings: current = settings, scope: localScope, recordedSettings: recorded = recordedSettings } = options;
