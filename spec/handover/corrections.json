@@ -23,7 +23,7 @@
   },
   "limits": [
     "Recordings can loosen the official schema. They cannot tighten it. The 84 regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.",
-    "Of the 145383 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region, and 155 come from developer-workspace sessions, recorded with one API key on an Enterprise workspace in the global region. The other 30058 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
+    "Of the 146258 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region, and 155 come from developer-workspace sessions, recorded with one API key on an Enterprise workspace in the global region. The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
     "The recorder keeps a fixed list of field names written from the earlier SDK spec. A field Clockify returns that is not on the list cannot be found in these recordings.",
     "Recorded requests were built by the SDK's own client. They show what Clockify accepted (117487 accepted requests), not what else it accepts or refuses. The recording check is strong for replies and weak for requests.",
     "No REST recording of the original corpus keeps an error message, so no correction here rests on one. This does not apply to the supplemental add-on scope recordings, which do keep message templates.",
