@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
+import { ClockifyResponseDecodeError } from "../errors.js";
 import { pageFingerprint, pageIdentity } from "../internal/page-fingerprint.js";
 import {
     IncompletePagesError,
@@ -17,6 +18,7 @@ import {
     RepeatedPageError,
     type PaginatedRequest,
 } from "../iter.js";
+import { ClockifyApiError } from "../src/errors/index.js";
 
 async function collect<T>(iter: AsyncIterable<T>): Promise<T[]> {
     const out: T[] = [];
@@ -73,6 +75,30 @@ describe("iterAll", () => {
             throw new Error("upstream-500");
         };
         await expect(collect(iterAll(fetcher, {}))).rejects.toThrow("upstream-500");
+    });
+
+    it("throws a typed decode error naming the request when a list answer is not a list", async () => {
+        const client = createClockifyClient({
+            apiKey: "test", maxRetries: 0,
+            fetch: async () => Response.json({ error: "proxy", items: "none" }),
+        });
+        const listTags = (request: { workspaceId: string; page?: number; "page-size"?: number }) => client.tags.list(request);
+        const error: unknown = await collect(iterAll(listTags, { workspaceId: "ws1" })).catch((caught: unknown) => caught);
+        expect(error).toBeInstanceOf(ClockifyResponseDecodeError);
+        expect(error).toBeInstanceOf(ClockifyApiError);
+        expect(error).toMatchObject({ statusCode: 200, body: { error: "proxy", items: "none" } });
+        expect((error as Error).message).toBe("iterPages: page 1 of listTags answered a string, not a list.\nStatus code: 200");
+
+        const answered = (_request: PaginatedRequest) => {
+            const data = { message: "Bad gateway" } as never;
+            const rawResponse = { headers: new Headers(), status: 200, url: "https://api.clockify.me/api/v1/workspaces/ws1/tags?page=1" };
+            return { then: (resolve: (value: never) => unknown) => resolve(data), withRawResponse: async () => ({ data, rawResponse }) } as never;
+        };
+        await expect(collect(iterAll(answered, {}))).rejects.toThrow(
+            "iterPages: page 1 of GET /api/v1/workspaces/ws1/tags answered an object with keys message, not a list.",
+        );
+
+        await expect(collect(iterAll(async () => null as never, {}))).rejects.toThrow(/answered null, not a list\./);
     });
 
     it("forwards baseRequest fields on every page", async () => {
