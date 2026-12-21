@@ -81,7 +81,10 @@ function checkValues(c,names) {
             } else {
                 const field={message:"template",outcome:"status",code:Object.hasOwn(value,"bodyCode")?"bodyCode":"code"}
                     [c.subject]??c.subject;
-                ensure(c,Object.hasOwn(value,field),"Incorrect subject");
+                // A one-of value (m-errors outcome variants, m-errors2 message samples) lists whole answers: each names its status.
+                if(Array.isArray(value.oneOf) && ["outcome","message"].includes(c.subject))
+                    ensure(c,value.oneOf.every(v=>Number.isInteger(v?.status)) && (c.subject!=="message" || value.oneOf.every(v=>typeof v.message==="string")),"Incorrect subject");
+                else ensure(c,Object.hasOwn(value,field),"Incorrect subject");
             }
         }
         if(c.field)ensure(c,c.field===value.field,"Mismatched field");
