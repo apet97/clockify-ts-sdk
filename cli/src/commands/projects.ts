@@ -5,7 +5,7 @@ import type { Command } from "commander";
 
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { dispatchedWrite, sdkWrite } from "../write-outcome.js";
+import { dispatchedWrite, guardedWrite, sdkWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -212,19 +212,19 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         current,
                     }) => {
                         const plan = await workspacePlan(client, currentWorkspaceId);
-                        await dispatchedWrite(this, () => client.projects.update({
+                        await guardedWrite(this, client, "projects.update", {
                             workspaceId: currentWorkspaceId,
                             projectId,
                             body: projectUpdate.body(current, { name: current.name, archived: true }, { plan }),
-                        }));
+                        }, (request) => client.projects.update(request));
                         archivedByCall = true;
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: projectId }) => {
                         try {
-                            await dispatchedWrite(this, () => client.projects.delete({
+                            await guardedWrite(this, client, "projects.delete", {
                                 workspaceId: currentWorkspaceId,
                                 projectId,
-                            }));
+                            }, (request) => client.projects.delete(request));
                         } catch (cause) {
                             throw new PartialDeleteError(
                                 cause,

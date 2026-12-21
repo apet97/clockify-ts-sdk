@@ -15,7 +15,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Added
 
-- `operations call`, `start`, `projects create`/`update`, `invoices create` and `timeoff submit` run the SDK's `guardWrite` before sending: a write the plan lacks (`feature_unavailable`, naming the required plan), the settings would refuse or strand (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before dispatch. An unknown role cell prints a warning on stderr.
+- 32 of the 38 write commands run the SDK's `guardWrite` before sending (`api` when its method and path match one operation); `batch`, `apply`, `scheduling create` and `shared-reports create`/`update`/`delete` do not yet (`tests/write-guard-coverage.test.ts` pins the list): a write the plan lacks (`feature_unavailable`, naming the required plan), the settings would refuse or strand (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before dispatch. An unknown role cell prints a warning on stderr.
 
 ### Changed
 

@@ -48,16 +48,18 @@ function argvOf(command: string): string[] {
 }
 
 /**
- * Under profile f (tag and description required) `start` without them is refused before it is sent, so the stranded
- * timer these tests stop is started with the raw `api` command, as another client could have started it.
+ * Under profile f (tag and description required) `start`, and a raw `api` POST, without them are refused before they
+ * are sent, so the stranded timer these tests stop is put in the mock's state, as another client could have started it.
  */
 async function strandedTimer() {
     const refused = await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name);
     expect(refused.code).toBe(1);
     expect(JSON.parse(refused.err.split("\n").at(-1)!)).toMatchObject({ code: "invalid_request", stage: "before_dispatch" });
     expect(mock!.requests.filter((request) => request.method === "POST")).toEqual([]);
-    const body = JSON.stringify({ start: new Date().toISOString(), projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id });
-    expect((await clk("--json", "api", "POST", "/workspaces/{workspaceId}/time-entries", "--body", body)).code).toBe(0);
+    const entries = mock!.state.entries as unknown as Array<Record<string, unknown>>;
+    const own = entries.find((entry) => entry.id === FX.entries.own.id)!;
+    entries.push({ ...own, id: "aaaaaaaaaaaaaaaaaaaaaa77", description: "", tagIds: [],
+        projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, timeInterval: { start: new Date().toISOString(), end: null } });
 }
 
 const served = () => mock!.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`);

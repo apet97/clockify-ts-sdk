@@ -99,7 +99,8 @@ describe("a follow-up command printed by a receipt", () => {
         expect(stopped.receipt.ids?.entryId).toBe(started.receipt.ids?.entryId);
         const paths = mine.requests.slice(before).map((request) => request.path).filter((requested) => requested.startsWith("/workspaces/"));
         expect(paths.length).toBeGreaterThan(0);
-        expect(paths.filter((requested) => !requested.startsWith(`/workspaces/${override}/`))).toEqual([]);
+        // The write guard reads the workspace itself, at /workspaces/<id>.
+        expect(paths.filter((requested) => requested !== `/workspaces/${override}` && !requested.startsWith(`/workspaces/${override}/`))).toEqual([]);
         expect(other.requests).toEqual([]);
     });
 

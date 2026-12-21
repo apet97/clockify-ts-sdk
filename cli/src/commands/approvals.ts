@@ -2,7 +2,7 @@ import { typedApprovalRequest, type ClockifyApi, type ClockifyRequestBody } from
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { guardedWrite } from "../write-outcome.js";
 
 import { printWrote, requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -62,10 +62,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const created = await dispatchedWrite(
-                this,
-                () => client.approvals.submitWithType(typedApprovalRequest({ workspaceId, type, body })),
-            );
+            const created = await guardedWrite(this, client, "approvals.submitWithType", typedApprovalRequest({ workspaceId, type, body }), (request) => client.approvals.submitWithType(request));
             const data = approvalReceiptData(created);
             printWrote(output, {
                 action: "approvals.submit-with-type",
@@ -106,12 +103,12 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const created = await dispatchedWrite(this, () => client.approvals.submitForUserWithType({
+            const created = await guardedWrite(this, client, "approvals.submitForUserWithType", {
                 workspaceId,
                 userId: opts.user,
                 type,
                 body,
-            }));
+            }, (request) => client.approvals.submitForUserWithType(request));
             const data = approvalReceiptData(created);
             printWrote(output, {
                 action: "approvals.submit-for-user-with-type",

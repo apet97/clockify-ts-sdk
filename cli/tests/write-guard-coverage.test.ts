@@ -8,46 +8,27 @@ import { buildProgram } from "../src/index.js";
 
 const COMMANDS = path.resolve(import.meta.dirname, "../src/commands");
 
-/** Write commands whose every send passes the SDK's write guard to dispatchedWrite. */
-const GUARDED = ["operations call", "start", "projects create", "projects update", "invoices create", "timeoff submit"];
+/** Write commands whose every send passes the SDK's write guard (dispatchedWrite with a guard, or guardedWrite). */
+const GUARDED = [
+    "api", "operations call", "start", "stop", "log", "entries delete", "projects create", "projects update", "projects delete",
+    "clients create", "clients update", "clients delete", "tasks create", "tasks update", "tasks delete", "tags create", "tags update",
+    "tags delete", "webhooks create", "webhooks delete", "invoices create", "expenses create", "expenses update", "expenses delete",
+    "timeoff balance-assignment create", "timeoff balance-assignment update", "timeoff balance-assignment delete", "timeoff submit",
+    "users invite", "users update-profile", "approvals submit-with-type", "approvals submit-for-user-with-type",
+];
 
 /**
  * Write commands not yet guarded, each with its unguarded dispatchedWrite call sites (`file:call`). A command that
  * sends without dispatchedWrite lists none. Wire one in, then move it to GUARDED.
  */
 const NOT_YET_GUARDED: Readonly<Record<string, readonly string[]>> = {
-    "api": ["api.ts:send"],
+    // Each item goes through the SDK's own apply and plan paths, not dispatchedWrite.
     "batch": [],
     "apply": [],
-    "log": ["log.ts:client.timeEntries.create"],
-    "stop": ["stop.ts:client.timeEntries.update", "stop.ts:client.timeEntries.updateForUser"],
-    "entries delete": ["entries.ts:client.timeEntries.delete"],
-    "projects delete": ["projects.ts:client.projects.update", "projects.ts:client.projects.delete"],
-    "clients create": ["clients.ts:client.clients.create"],
-    "clients update": ["clients.ts:client.clients.update"],
-    "clients delete": ["clients.ts:client.clients.update", "clients.ts:client.clients.delete"],
-    "tasks create": ["tasks.ts:client.tasks.create"],
-    "tasks update": ["tasks.ts:client.tasks.update"],
-    "tasks delete": ["tasks.ts:client.tasks.update", "tasks.ts:client.tasks.delete"],
-    "tags create": ["tags.ts:client.tags.create"],
-    "tags update": ["tags.ts:client.tags.update"],
-    "tags delete": ["tags.ts:client.tags.delete"],
-    "webhooks create": ["webhooks.ts:client.webhooks.create"],
-    "webhooks delete": ["webhooks.ts:client.webhooks.delete"],
-    "expenses create": ["expenses.ts:client.expenses.create"],
-    "expenses update": ["expenses.ts:client.expenses.update"],
-    "expenses delete": ["expenses.ts:client.expenses.delete"],
-    "timeoff balance-assignment create": ["balanceAssignment.ts:client.balanceAssignment.createBalanceAssignment"],
-    "timeoff balance-assignment update": ["balanceAssignment.ts:client.balanceAssignment.updateBalanceAssignment"],
-    "timeoff balance-assignment delete": ["balanceAssignment.ts:client.balanceAssignment.deleteBalanceAssignment"],
     "scheduling create": ["scheduling.ts:client.scheduling.createRecurring", "scheduling.ts:client.scheduling.publish"],
     "shared-reports create": ["sharedReports.ts:client.sharedReports.create"],
     "shared-reports update": ["sharedReports.ts:client.sharedReports.update"],
     "shared-reports delete": ["sharedReports.ts:client.sharedReports.delete"],
-    "users invite": ["users.ts:client.workspaces.addUser"],
-    "users update-profile": ["users.ts:client.memberProfiles.update"],
-    "approvals submit-with-type": ["approvals.ts:client.approvals.submitWithType"],
-    "approvals submit-for-user-with-type": ["approvals.ts:client.approvals.submitForUserWithType"],
 };
 
 /** The arguments of each `dispatchedWrite(...)` call in a source text, split at top-level commas. */

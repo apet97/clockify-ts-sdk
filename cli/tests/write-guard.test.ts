@@ -72,6 +72,13 @@ describe("CLI write guard", () => {
         expect(JSON.stringify(error)).toMatch(/role_access_restricted/);
     });
 
+    it("refuses a raw api write whose method and path match a plan-gated operation", async () => {
+        const code = await main(["node", "clk115", "--json", "api", "POST", "/workspaces/{workspaceId}/invoices", "--body", invoice], services);
+        expect(code).toBe(1);
+        expect(writes).toEqual([]);
+        expect(err.join("\n")).toMatch(/feature_unavailable/);
+    });
+
     it("sends the write when the plan and the role allow it", async () => {
         plan = "PRO";
         roles = [{ role: "WORKSPACE_ADMIN" }];

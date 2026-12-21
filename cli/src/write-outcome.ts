@@ -133,6 +133,13 @@ export function sdkWrite(client: object, operation: string, request: { readonly 
     return { client, workspaceId: typeof workspaceId === "string" ? workspaceId : undefined, operation, input: { path, body } };
 }
 
+/** Sends `request` through an SDK client method, after the SDK's write guard for `operation` passes. */
+export function guardedWrite<Request extends { readonly workspaceId?: string; readonly body?: unknown }, T>(
+    command: Command, client: object, operation: string, request: Request, send: (request: Request) => PromiseLike<T>,
+): Promise<T> {
+    return dispatchedWrite(command, () => send(request), sdkWrite(client, operation, request));
+}
+
 /** Runs the SDK's shared write guard before anything is sent; its typed refusal is thrown as it is. */
 async function guardWrite(guard: GuardedWrite): Promise<void> {
     if (!guard.workspaceId) return;
