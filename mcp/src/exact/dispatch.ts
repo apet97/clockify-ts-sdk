@@ -43,14 +43,27 @@ function imageData(value: unknown) {
     return { filename, blob: new Blob([fileBytes(dataBase64)], { type: contentType }) };
 }
 
-async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
-    const base = new URL(transport(ctx, op).baseUrl);
+/** The checks on an exact call's own path and query that need no request: run before the write guard reads anything. */
+function validateRequest(ctx: Context, op: ExactOperation, args: Fields): string {
     const path = op.path.replace(/\{([^}]+)\}/g, (_, name: string) => {
         const value = String(name === "workspaceId" ? ctx.workspaceId : fields(args.path)[name]);
         if (!value || value === "." || value === "..")
             throw new Error("invalid input: invalid path segment " + name);
         return encodeURIComponent(value);
     });
+    const querySchema = (op.schema.properties as Record<string, { required?: string[]; properties?: Record<string, { type?: unknown }> }> | undefined)?.query;
+    for (const name of querySchema?.required ?? []) {
+        if (querySchema?.properties?.[name]?.type !== "array") continue;
+        const items = [fields(args.query)[name]].flat().filter((item) => item !== undefined);
+        if (items.length === 0 || items.some((item) => typeof item !== "string" || item.trim() === ""))
+            throw new Error(`invalid input: query.${name} needs at least one value, and none may be blank`);
+    }
+    return path;
+}
+
+async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
+    const base = new URL(transport(ctx, op).baseUrl);
+    const path = validateRequest(ctx, op, args);
     const ref = { ...fields(args.path), workspaceId: ctx.workspaceId } as { workspaceId: string } & Record<string, string>;
     const { body, carried } = await exactBody(ctx, op.replacedBy, ref, args.body);
     if (body !== undefined) {
@@ -73,13 +86,6 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
         } else if (Buffer.byteLength(JSON.stringify(body)) > DEFAULT_BODY_LIMIT) {
             throw new Error(`invalid input: request body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
         }
-    }
-    const querySchema = (op.schema.properties as Record<string, { required?: string[]; properties?: Record<string, { type?: unknown }> }> | undefined)?.query;
-    for (const name of querySchema?.required ?? []) {
-        if (querySchema?.properties?.[name]?.type !== "array") continue;
-        const items = [fields(args.query)[name]].flat().filter((item) => item !== undefined);
-        if (items.length === 0 || items.some((item) => typeof item !== "string" || item.trim() === ""))
-            throw new Error(`invalid input: query.${name} needs at least one value, and none may be blank`);
     }
     if (["createWebhook", "updateWebhook"].includes(op.operationId)) {
         const url = fields(body).webhookUrl ?? fields(body).url;
@@ -267,6 +273,7 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
         defineTool(server, name, config, async (args) => execute(ctx, op, await requestPreview(ctx, op, args)));
     } else {
         defineGuardedTool(server, ctx, name, config, {
+            validate: (args) => void validateRequest(ctx, op, args),
             preview: (args) => requestPreview(ctx, op, args),
             execute: (stored) => dispatchedWrite(() => execute(ctx, op, stored)),
         });
