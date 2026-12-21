@@ -7,6 +7,12 @@ import { connectEach } from "./harness.js";
 
 const connect = connectEach();
 
+// An assignment as the list reads it back, every carried field away from its default.
+const CURRENT_ASSIGNMENT = {
+    id: "assign-1", period: { start: "2026-06-30T00:00:00Z", end: "2026-07-02T00:00:00Z" }, hoursPerDay: 5, billable: false,
+    note: "Keep me", taskId: "task-1", startTime: "09:00",
+};
+
 function schedulingContext(captured: Record<string, unknown>): Context {
     return {
         workspaceId: "ws-1",
@@ -23,6 +29,10 @@ function schedulingContext(captured: Record<string, unknown>): Context {
                 updateRecurring: async (req: unknown) => {
                     captured.updateRecurring = req;
                     return [{ id: "assign-1" }];
+                },
+                list: async (req: unknown) => {
+                    captured.list = req;
+                    return [CURRENT_ASSIGNMENT];
                 },
                 update: async (req: unknown) => {
                     captured.update = req;
@@ -219,6 +229,8 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
                 hoursPerDay: 6,
                 note: "shifted",
                 billable: true,
+                taskId: "task-1",
+                startTime: "09:00",
                 seriesUpdateOption: "THIS_AND_FOLLOWING",
             },
         });
@@ -230,7 +242,7 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
         ).toMatchObject({ type: "scheduling_assignment", id: "assign-1" });
     });
 
-    it("clockify_scheduling_assignments_update sends only set body fields (start+end minimum)", async () => {
+    it("clockify_scheduling_assignments_update keeps the note, task, start time, billable and hours it read when only moving dates", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(schedulingContext(captured));
         const res = await callGuarded(client, {
@@ -245,8 +257,34 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
         expect(captured.updateRecurring).toEqual({
             workspaceId: "ws-1",
             assignmentId: "assign-1",
-            body: { start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z" },
+            body: {
+                start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z",
+                hoursPerDay: 5, billable: false, note: "Keep me", taskId: "task-1", startTime: "09:00",
+            },
         });
+        expect(captured.list).toMatchObject({ workspaceId: "ws-1", start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z" });
+    });
+
+    it("clockify_scheduling_assignments_update sends an empty note so the note can be cleared", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(schedulingContext(captured));
+        const res = await callGuarded(client, {
+            name: "clockify_scheduling_assignments_update",
+            arguments: { assignmentId: "assign-1", start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z", note: "" },
+        });
+        expect(res.isError).toBeFalsy();
+        expect((captured.updateRecurring as { body: Record<string, unknown> }).body).toMatchObject({ note: "" });
+    });
+
+    it("clockify_scheduling_assignments_update refuses before any write when the assignment is not in the window", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(schedulingContext(captured));
+        const res = await callGuarded(client, {
+            name: "clockify_scheduling_assignments_update",
+            arguments: { assignmentId: "assign-missing", start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z" },
+        });
+        expect(res.isError).toBe(true);
+        expect(captured.updateRecurring).toBeUndefined();
     });
 
     it("clockify_scheduling_assignments_update rejects user/project reassignment without calling the SDK", async () => {

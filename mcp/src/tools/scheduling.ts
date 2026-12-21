@@ -1,7 +1,9 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { findAssignment } from "@apet97/clockify115-sdk/lookup";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveEntityRef } from "@apet97/clockify115-sdk/resolve";
+import { recurringAssignmentUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -370,7 +372,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         {
-            preview: (args) => {
+            preview: async (args) => {
                 if (args.userId !== undefined || args.projectId !== undefined) {
                     return errorResult(
                         "clockify_scheduling_assignments_update",
@@ -385,15 +387,38 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         },
                     );
                 }
-                const body: ClockifyRequestBody<ClockifyApi.UpdateRecurringSchedulingRequest> = {
+                // Clockify has no read by ID: the assignment is found among those in the new start-end window.
+                const current = await findAssignment(ctx.client, {
+                    workspaceId: ctx.workspaceId,
+                    assignmentId: args.assignmentId,
                     start: args.start,
                     end: args.end,
-                };
-                if (args.hoursPerDay !== undefined) body.hoursPerDay = args.hoursPerDay;
-                if (args.taskId) body.taskId = args.taskId;
-                if (args.note) body.note = args.note;
-                if (args.billable !== undefined) body.billable = args.billable;
-                if (args.seriesUpdateOption) body.seriesUpdateOption = args.seriesUpdateOption;
+                });
+                if (current === undefined) {
+                    return errorResult(
+                        "clockify_scheduling_assignments_update",
+                        new Error(
+                            `Scheduling assignment ${args.assignmentId} was not found between ${args.start} and ${args.end}. ` +
+                                "Clockify has no read by ID, so the new start-end window must overlap the assignment's current dates.",
+                        ),
+                        {
+                            hint: "To move it to dates that do not overlap, update it in steps whose windows overlap its current dates.",
+                            tool: "clockify_scheduling_assignments_list",
+                            retryable: false,
+                        },
+                    );
+                }
+                // The PATCH resets hoursPerDay and billable and clears note, taskId and startTime when they are left
+                // out (scheduling.updateRecurring clears claims), so the builder carries them from the read.
+                const body: ClockifyRequestBody<ClockifyApi.UpdateRecurringSchedulingRequest> = recurringAssignmentUpdate.body(current, {
+                    start: args.start,
+                    end: args.end,
+                    hoursPerDay: args.hoursPerDay,
+                    taskId: args.taskId === "" ? undefined : args.taskId,
+                    note: args.note,
+                    billable: args.billable,
+                    seriesUpdateOption: args.seriesUpdateOption,
+                });
                 return {
                     action: "update",
                     entity: "scheduling_assignment",

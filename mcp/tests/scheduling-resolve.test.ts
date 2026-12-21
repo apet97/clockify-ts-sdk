@@ -41,6 +41,9 @@ function schedulingContext(captured: Record<string, unknown>): Context {
                     captured.updateRecurring = req;
                     return [{ id: "asg-1" }];
                 },
+                list: async () => [
+                    { id: "asg-1", period: { start: "2026-06-01T00:00:00Z", end: "2026-06-03T00:00:00Z" }, hoursPerDay: 4, billable: true },
+                ],
             },
             users: {
                 list: async () => {
@@ -408,7 +411,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
         expect(captured.updateRecurring).toEqual({
             workspaceId: "ws-1",
             assignmentId: "asg-1",
-            body: { start: "2026-06-01T00:00:00Z", end: "2026-06-07T00:00:00Z", note: "moved" },
+            body: { start: "2026-06-01T00:00:00Z", end: "2026-06-07T00:00:00Z", hoursPerDay: 4, billable: true, note: "moved" },
         });
     });
 });
