@@ -205,6 +205,10 @@ describe("a time entry depending on an earlier change in the same plan", () => {
         await expect(ws.apply(restored, { budget: 2 })).rejects.toMatchObject({ code: "restricted", key: "linked" });
         expect(state.writes).toEqual(["PUT"]);
         task.status = "ACTIVE";
+        // A plan the model does not recognize leaves the entry unknown, and apply withholds it.
+        state.plan = "UNRECOGNIZED_PLAN";
+        await expect(ws.apply(restored, { budget: 2 })).rejects.toMatchObject({ code: "restricted", key: "linked" });
+        expect(state.writes).toEqual(["PUT"]);
         // Since 426bfa15 a Free workspace answers from the member's measured Trial case, so the entry is no longer withheld there.
         state.plan = "FREE";
         await expect(ws.apply(restored, { budget: 2 })).resolves.toMatchObject({ complete: true, applied: 1, skipped: 1 });
