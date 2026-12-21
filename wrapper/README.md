@@ -1231,7 +1231,8 @@ sent, and `call(action, input)` checks and sends:
   `reason: "required-custom-field"` and `setting: "customFields.<id>.required"`
   unless `body.customFields` carries a value for each required field. Fields
   that are inactive, inactive on the entry's project, or have a default value
-  are not checked.
+  are not checked. If the custom-field read is refused (401 or 403, such as an
+  add-on token without `CUSTOM_FIELDS_READ`), only this check is skipped.
 
 ```typescript
 import { PlanUnavailableError, SettingsConflictError, planGuard } from "@apet97/clockify115-sdk";

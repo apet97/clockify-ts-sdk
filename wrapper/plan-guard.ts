@@ -9,7 +9,7 @@ import {
 import { includesPlan } from "./internal/capability-result.js";
 import { iterAll, readCompleteRecord } from "./iter.js";
 import { callOperation, type OperationCall, type OperationInput, type OperationName } from "./operations.js";
-import type { ClockifyApiClient } from "./src/index.js";
+import { ClockifyApiError, type ClockifyApiClient } from "./src/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 
 const planName = new RegExp(PLAN_NAME_PATTERN);
@@ -293,7 +293,13 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
             onPartialPage() { throw new Error("The workspace custom fields could not be read completely."); },
             onTruncated() { throw new Error("The workspace custom fields could not be read completely."); },
         });
-        for await (const field of pages) all.push(field);
+        try {
+            for await (const field of pages) all.push(field);
+        } catch (error) {
+            // A refused read (401/403, e.g. a token without CUSTOM_FIELDS_READ) skips only the custom-field check.
+            if (error instanceof ClockifyApiError && (error.statusCode === 401 || error.statusCode === 403)) return [];
+            throw error;
+        }
         return all;
     })().catch((error: unknown) => {
         fieldsRead = undefined;

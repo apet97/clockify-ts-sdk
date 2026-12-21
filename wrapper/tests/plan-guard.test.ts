@@ -206,4 +206,45 @@ describe("planGuard", () => {
         expect(fieldReads).toBe(1);
         expect(sent).toBe(0);
     });
+
+    for (const status of [401, 403]) {
+        it(`skips only the custom-field check when the custom-field read answers ${status}`, async () => {
+            let fieldReads = 0, sent = 0;
+            const fetch = async (url: string | URL | Request) => {
+                const path = new URL(String(url instanceof Request ? url.url : url)).pathname;
+                if (path.endsWith("/workspaces/aaaaaaaaaaaaaaaaaaaaaaaa")) {
+                    return Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "ENTERPRISE_YEAR_2021",
+                        workspaceSettings: { forceTags: true } });
+                }
+                if (path.endsWith("/custom-fields")) {
+                    fieldReads++;
+                    return Response.json({ code: 501, message: "Access Denied" }, { status });
+                }
+                sent++;
+                return Response.json({ id: "e1" }, { status: 201 });
+            };
+            const client = createClockifyClient({ apiKey: "offline", fetch: fetch as typeof globalThis.fetch, maxRetries: 0 });
+            const guard = planGuard(client, "aaaaaaaaaaaaaaaaaaaaaaaa");
+            const start = { body: { start: "2026-12-20T10:00:00Z", projectId: "p", tagIds: ["t"] } };
+            await guard.check("timeEntries.create", start);
+            await guard.call("timeEntries.create", start);
+            await expect(guard.check("timeEntries.create", { body: { start: "2026-12-20T10:00:00Z", projectId: "p" } }))
+                .rejects.toMatchObject({ reason: "required-tags" });
+            expect(fieldReads).toBe(1);
+            expect(sent).toBe(1);
+        });
+    }
+
+    it("still throws when a successful custom-field read is incomplete", async () => {
+        const fetch = async (url: string | URL | Request) => {
+            const path = new URL(String(url instanceof Request ? url.url : url)).pathname;
+            if (path.endsWith("/workspaces/aaaaaaaaaaaaaaaaaaaaaaaa")) {
+                return Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "ENTERPRISE_YEAR_2021", workspaceSettings: {} });
+            }
+            return new Response("not json", { status: 200, headers: { "content-type": "application/json" } });
+        };
+        const client = createClockifyClient({ apiKey: "offline", fetch: fetch as typeof globalThis.fetch, maxRetries: 0 });
+        const guard = planGuard(client, "aaaaaaaaaaaaaaaaaaaaaaaa");
+        await expect(guard.check("timeEntries.create", { body: { start: "2026-12-20T10:00:00Z" } })).rejects.toBeInstanceOf(Error);
+    });
 });
