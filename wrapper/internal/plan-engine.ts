@@ -15,7 +15,8 @@ import { isRecord } from "./is-record.js";
 import { changeDiff, freshnessView, validateChange, type ChangeDiff } from "./plan-diff.js";
 import { planDigest, snapshotJson } from "./plan-digest.js";
 import {
-    finishMutation, inspectMutation, offerCandidate, reserveMutation, resolveMutation, type JournalRecord, type PlanJournal,
+    finishMutation, inspectMutation, offerCandidate, PlanJournalError, reserveMutation, resolveMutation, type JournalRecord,
+    type PlanJournal,
 } from "./plan-journal.js";
 import { planDependencies, preflight } from "./plan-preflight.js";
 import { existingMatches, readBackChange } from "./plan-readback.js";
@@ -244,6 +245,24 @@ function abandoned(record: JournalRecord): string | undefined {
 }
 
 /**
+ * Workers sharing a journal may read back the same record and settle it the same way at once. The
+ * one whose write loses takes the winner's record when it is the settlement it would have written;
+ * any other change is a real conflict.
+ */
+async function settleShared(
+    journal: PlanJournal, item: PlannedChange, write: () => Promise<JournalRecord>, same: (current: JournalRecord) => boolean,
+): Promise<JournalRecord> {
+    try {
+        return await write();
+    } catch (error) {
+        if (!(error instanceof PlanJournalError) || error.code !== "conflict") throw error;
+        const current = await inspectMutation(journal, item.journalKey, item.fingerprint);
+        if (current && same(current)) return current;
+        throw error;
+    }
+}
+
+/**
  * Resolve a reconcile outcome by reading Clockify. Found applied (an update or delete): commit.
  * Confirmed not applied: mark failed and send once more. Unknown, including a create's single new
  * match (returned as a candidate for the caller to check): stop. A pending record may still have a live owner whose
@@ -269,13 +288,16 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
         const result = await readBackChange(client, workspaceId, env.userId, sent, env.lag, claimed);
         if (result.outcome === "applied") {
             const entityId = result.entityId ?? record.entityId;
-            const settled = await resolveMutation(journal, item.journalKey, record,
-                { outcome: "applied", ...(entityId && { entityId }) });
+            const settled = await settleShared(journal, item,
+                () => resolveMutation(journal, item.journalKey, record, { outcome: "applied", ...(entityId && { entityId }) }),
+                (current) => current.state === "committed" && current.entityId === entityId);
             return { status: "applied", record: settled, resolution: "read-back", ...(entityId && { entityId }) };
         }
         if (result.outcome === "unknown") {
             if (result.candidate === undefined) return { ...outcome, reason: result.reason };
-            const offered = await offerCandidate(journal, item.journalKey, record, result.candidate);
+            const { candidate } = result;
+            const offered = await settleShared(journal, item, () => offerCandidate(journal, item.journalKey, record, candidate),
+                (current) => current.state === "reconcile" && current.candidate === candidate);
             return { ...outcome, record: offered, reason: result.reason, candidate: result.candidate };
         }
         if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };
