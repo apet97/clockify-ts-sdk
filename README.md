@@ -220,13 +220,26 @@ Use the [troubleshooting guide](./docs/troubleshooting.md) to look up an error a
 steps. For a [bug report](https://github.com/apet97/clockify-ts-sdk/issues), include the package
 version and a minimal reproduction with credentials and workspace data removed.
 
-## Repository checks
+## Development
 
-Run `npm ci`, `make sdk-wrapper-build` and `npm run build` from the repository root
-with Node 22.13 or newer and Make. Run `npm run proofs` to see the checks and
-`npm run proofs:check` to confirm the listed commands exist. The latter checks
-the list only. Run `npm run verify:testkit` for the emulator and
-`npm run verify:contracts` for all contract gates.
+You need Node 22.13 or newer and Make. Nothing here needs Docker or Clockify credentials.
+
+```sh
+git clone https://github.com/apet97/clockify-ts-sdk.git
+cd clockify-ts-sdk
+npm ci
+make sdk-codegen        # generate the SDK core into wrapper/src/
+npm run build           # build the four packages
+npm run verify:quick    # while you edit: only what the changed files can affect
+npm run verify:full     # before a push: every test, the contract gates and the formal models
+```
+
+`npm run proofs` lists every check with its purpose, and `make help` lists the Makefile targets.
+[AGENTS.md](./AGENTS.md) has the rules: the limits on secrets and live calls, the generated files
+and how a change is delivered.
+
+Issues and pull requests are welcome. Report a security issue as [SECURITY.md](./SECURITY.md)
+describes, not in a public issue.
 
 To trace a behavior to a recording, run
 `npm run model:explain -- updateProject.omit.billable`. Pass an action

@@ -1,6 +1,6 @@
 # Twin baseline and API contract comparison
 
-Maintainer detail for the twin baseline and `spec:decompose`. The [root README](../../README.md#repository-checks) lists the user-facing repository checks.
+Maintainer detail for the twin baseline and `spec:decompose`. The [root README](../../README.md#development) lists the commands for a checkout.
 
 ## Twin baseline
 

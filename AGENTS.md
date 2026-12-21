@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for an agent that works in this repository. [CONTRIBUTING.md](CONTRIBUTING.md) is the guide for people: it owns the setup steps, the detail of the edit-verify loop and how to propose a change.
+Instructions for an agent that works in this repository. [README.md](README.md) is the guide for people.
 
 ## What this repository is
 
@@ -10,7 +10,7 @@ The project is unofficial. It is not affiliated with Clockify or CAKE.com.
 
 ## Hard limits
 
-- **Secrets.** Never print or commit an API key, an add-on token or a workspace ID from a key file. `make secret-hygiene` scans the tree.
+- **Secrets.** Never commit `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, an add-on token or any other secret, and never print one. `make secret-hygiene` scans the tree.
 - **Live calls.** Every check in the table below runs offline, without credentials. `make perfect-live`, `make live-evidence-campaign`, `make mcp-remote-live-proof`, `npm run drift:live` and the probes in `scripts/live/` call Clockify, and they create and delete records. Run one only when your task says so, and only against a workspace that can be thrown away.
 - **Generated files.** Never edit one by hand. Change its source and run its generator ("Generated files").
 - **History.** No force-push. No rewrite of `main`. Commit only when you are asked to. Push only when you are asked to.
@@ -25,7 +25,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `npm ci` | Install the locked dependencies. |
 | `make sdk-codegen` | Generate the SDK core into `wrapper/src/`. Git ignores that folder, so run this after a clone and after a change to the spec or the generator. |
 | `npm run build` | Build the four packages. The CLI and the MCP server import the SDK's `dist/`, so build before you test them against a changed SDK. |
-| `npm run verify:quick` | The edit loop. It runs only the tests, type checks and gates that the changed files can affect. `-- --dry-run` prints the plan. `-- --base <ref>` compares with a branch. |
+| `npm run verify:quick` | The edit loop. It runs only the tests, type checks and gates that the changed files can affect. `-- --dry-run` prints the plan. `-- --base <ref>` compares with a branch. `-- --deep` also follows imports through widely imported files such as `wrapper/index.ts`. |
 | `cd wrapper && npx vitest run tests/<file>.test.ts` | Run one Vitest file. The same form works in `cli/` and `mcp/`. |
 | `node --test testkit/test/<file>.test.mjs` | Run one testkit test file. `node --test scripts/<file>.test.mjs` runs one script test. |
 | `npm run lint -w <package>` and `npm run type-check -w <package>` | Lint or type-check one package, for example `-w @apet97/clockify115-testkit`. |
@@ -36,7 +36,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `npm run verify:full` | The complete suite before a push: codegen, builds, every test, the contract gates and the formal models. It needs much memory and time. CI runs the same checks. |
 | `npm run proofs` | List every check with its purpose. `make help` lists the Makefile targets. |
 
-`npm test -w @apet97/clockify115-sdk -- <file>` does not select one file: the script runs the whole suite first.
+`npm test -w @apet97/clockify115-sdk -- <file>` does not select one file: the script runs the whole suite first. On a busy machine, `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial` caps the test workers and runs one step at a time.
 
 ## Layout
 
@@ -58,7 +58,7 @@ Run them from the repository root. Use Node 22.13 or later.
 - **The twin does not guess.** It answers a request that the recordings cover. For any other request it answers HTTP 501 and names what is missing. When you add an answer, add the recording that supports it. `make testkit-check` and `node scripts/emulator-agreement.mjs --check` compare the twin with the recordings.
 - **A changed package needs a changelog line.** Add it under `[Unreleased]` in that package's `CHANGELOG.md`. `make changelog-drift` fails without it.
 - **Entry sizes are a contract.** `scripts/contracts/entry-sizes.json` holds the accepted bytes of each public SDK entry. When your change moves a size, run `make size-run` and record the new bytes with their cause, as the earlier entries do.
-- **Formal pins.** `formal/reviewed-source.pins` pins the source that the TLA+ models cover. `node formal/verify.mjs --pins` reports a changed declaration. Review the change against its model before you re-pin with `--pin`. The [verification skill](.claude/skills/verify-clockify-invariants/SKILL.md) has the procedure.
+- **Formal pins.** `formal/reviewed-source.pins` pins the source that the TLA+ models cover. `node formal/verify.mjs --pins` reports a changed declaration. Review the change against its model before you re-pin with `--pin`. CI fails on drift. The [verification skill](.claude/skills/verify-clockify-invariants/SKILL.md) has the procedure.
 - **Read the reason before you change an odd line.** `DECISIONS.md` at the root, in each package and in `scripts/live/` records each choice whose reason is outside the code. Add a row when you make such a choice.
 - **A test comes first.** It must fail without your change. Take its expected value from a recording or the requirement, not from the code under test.
 
