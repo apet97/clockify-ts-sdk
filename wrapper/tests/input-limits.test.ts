@@ -71,6 +71,13 @@ describe("measured input limits", () => {
         expect(inputLimitRefusal("timeEntries.create", { start: "2024-01-01T10:00:00.250+02:00", end: "2024-01-01T10:00:00.250+02:00" })).toBeUndefined();
         expect(inputLimitRefusal("timeEntries.create", { start: "2024-01-01T00:00:00Z", end: "2024-02-12T00:00:00Z" }))
             .toMatchObject({ message: "Time entry cannot have duration more than 999 hours." });
+        expect(inputLimitRefusal("clients.update", { name: "a", email: "not-an-email" }))
+            .toEqual({ status: 400, code: 501, message: "Please enter valid value for email", at: "body.email" });
+        expect(inputLimitRefusal("clients.create", { name: "a", email: "not-an-email" })).toMatchObject({ at: "body.email" });
+        // Only a malformed address was recorded refused; an empty one is unmeasured and is sent.
+        expect(inputLimitRefusal("clients.update", { name: "a", email: "" })).toBeUndefined();
+        expect(inputLimitRefusal("clients.create", { name: "a", email: "" })).toBeUndefined();
+        expect(inputLimitRefusal("clients.update", { name: "a", email: "billing@example.com" })).toBeUndefined();
         expect(inputLimitProblems("clients.update", { name: "a", ccEmails: ["a@x.io", "b@x.io", "c@x.io", "d@x.io"] }))
             .toEqual(["body.ccEmails: Number of additional emails must be less than 3 (Clockify 400, code 501)"]);
     });
