@@ -120,29 +120,29 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
     const scope = "on an active public project with a tag and an active task in an unlocked, unapproved period";
     ask("timeEntries.create", "log time manually with a description " + scope, "matrix:entry.create_on_public_project",
         { ...entry, mode: "manual" });
-    ask("timeEntries.create", "start your own timer now " + scope, "docs:time-entries",
+    ask("timeEntries.create", "start your own timer now " + scope, "docs:measured-answers",
         { ...own, mode: "timer", timerStart: "current" });
-    ask("timeEntries.updateForUser", "stop your own timer " + scope, "docs:time-entries", { ...own, running: true });
+    ask("timeEntries.updateForUser", "stop your own timer " + scope, "docs:measured-answers", { ...own, running: true });
     ask("timeEntries.update", "edit your own entry with a description " + scope, "matrix:entry.update_own", entry);
     ask("timeEntries.delete", "delete your own entry " + scope, "matrix:entry.delete_own", own);
     const managesUsers = !admin && holdsRole(caller, "team_manager");
     const managesProjects = !admin && holdsRole(caller, "project_manager");
     ask("timeEntries.createForUser", (managesUsers ? "add time for a user you manage " : "add another user's time ") + scope,
         "matrix:entry.update_other", { ...own, subject: "other", ...(managesUsers && { managedUser: true }) }, managesUsers);
-    ask("projects.create", "create an explicitly public project", "docs:projects");
-    ask("projects.updateEstimate", "change the estimate on " + target, "docs:projects", task);
-    ask("tasks.create", "create tasks on " + target, "docs:tasks-tags-and-clients", task, true);
-    ask("clients.create", "create a client", "docs:tasks-tags-and-clients");
-    ask("tags.create", "create a tag", "docs:tasks-tags-and-clients");
-    ask("reports.summary", "read your own summary without amounts on an active public project", "docs:reports",
+    ask("projects.create", "create an explicitly public project", "docs:measured-answers");
+    ask("projects.updateEstimate", "change the estimate on " + target, "docs:measured-answers", task);
+    ask("tasks.create", "create tasks on " + target, "docs:measured-answers", task, true);
+    ask("clients.create", "create a client", "docs:measured-answers");
+    ask("tags.create", "create a tag", "docs:measured-answers");
+    ask("reports.summary", "read your own summary without amounts on an active public project", "docs:measured-answers",
         { ...project, subject: "self", measure: "HIDE_AMOUNT", project: true });
-    ask("sharedReports.create", "create a private shared report without recipients", "docs:reports", { visibility: "private" });
+    ask("sharedReports.create", "create a private shared report without recipients", "docs:measured-answers", { visibility: "private" });
     ask("expenses.create", "record your own expenses without a project as non-billable", "matrix:expense.create_own",
         { subject: "self", project: false, billable: false });
     ask("invoices.list", "list invoices", "matrix:invoices.list");
-    ask("webhooks.list", "list workspace webhooks", "docs:everything-else");
-    ask("timeOff.submit", "request time off", "docs:time-off-expenses-and-scheduling", { subject: "self" }, true);
-    ask("approvals.submit", "submit your own timesheet", "docs:approvals", { subject: "self" }, true);
+    ask("webhooks.list", "list workspace webhooks", "docs:measured-answers");
+    ask("timeOff.submit", "request time off", "docs:measured-answers", { subject: "self" }, true);
+    ask("approvals.submit", "submit your own timesheet", "docs:measured-answers", { subject: "self" }, true);
     for (const kind of ["TIMESHEET", "EXPENSE"] as const) {
         const names = kind === "TIMESHEET" ? "timesheets" : "expenses";
         const holders = kind === "TIMESHEET" ? access?.approvalRoles : access?.expenseApprovalRoles;
@@ -153,7 +153,7 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
         const assignment = holders?.includes("PROJECT_MANAGER") ? "project manager" :
             holders?.includes("TEAM_MANAGER") ? "team manager" : undefined;
         ask("approvals.updateStatus", "approve other people's " + names + hint +
-            (assignment ? " (configured role " + assignment + ")" : ""), "docs:approvals",
+            (assignment ? " (configured role " + assignment + ")" : ""), "docs:measured-answers",
             { subject: "other", approvalType: kind }, holders === undefined);
     }
     const requiredFields = access?.requiredFields ?? [];
@@ -162,29 +162,29 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
         limits.push({
             setting: ROLE_SETTINGS.requiredFields.name, where: ROLE_SETTINGS.requiredFields.where,
             effect: "Supply " + fieldList(requiredFields) + " before saving a completed entry or stopping a timer.",
-            state: "applies", source: "docs:where-the-permissions-are-set",
+            state: "applies", source: "docs:setting-states",
         });
     }
     if (access && !admin) {
         const maybe = (setting: RoleSetting, effect: string, source: string) =>
             limits.push({ setting: setting.name, where: setting.where, effect, state: "conditional", source });
         if (access.adminOnlyPages.includes("PROJECT")) {
-            maybe(ROLE_SETTINGS.projectsInformation, "Off for at least one role. Where it is off, the task lists are refused; the time tools and clockify_tasks_list read the tasks from the project instead.", "docs:access-projects-information-off");
+            maybe(ROLE_SETTINGS.projectsInformation, "Off for at least one role. Where it is off, the task lists are refused; the time tools and clockify_tasks_list read the tasks from the project instead.", "docs:setting-states");
         }
         if (access.adminOnlyPages.includes("TEAM")) {
-            maybe(ROLE_SETTINGS.teamInformation, "Off for at least one role. Where it is off, the user and group lists are refused. Pass user IDs, or use your own name.", "docs:access-reports-access-team-information-and-view-project-status-off");
+            maybe(ROLE_SETTINGS.teamInformation, "Off for at least one role. Where it is off, the user and group lists are refused. Pass user IDs, or use your own name.", "docs:setting-states");
         }
-        if (access.onlyAdminsCreateProject) maybe(ROLE_SETTINGS.createProjects, "Where it is off for your role, creating projects and clients is refused.", "docs:creation-switches-off");
-        if (access.onlyAdminsCreateTask) maybe(ROLE_SETTINGS.createTasks, "Where it is off for your role, creating and editing tasks is refused.", "docs:creation-switches-off");
-        if (access.onlyAdminsCreateTag) maybe(ROLE_SETTINGS.createTags, "Where it is off for your role, creating tags is refused.", "docs:creation-switches-off");
-        if (access.onlyAdminsSeeBillableRates) maybe(ROLE_SETTINGS.rates, "Where it is off for your role, rates and amounts are left out of entries and reports.", "docs:view-hourly-rates-and-amounts-on");
+        if (access.onlyAdminsCreateProject) maybe(ROLE_SETTINGS.createProjects, "Where it is off for your role, creating projects and clients is refused.", "docs:setting-states");
+        if (access.onlyAdminsCreateTask) maybe(ROLE_SETTINGS.createTasks, "Where it is off for your role, creating and editing tasks is refused.", "docs:setting-states");
+        if (access.onlyAdminsCreateTag) maybe(ROLE_SETTINGS.createTags, "Where it is off for your role, creating tags is refused.", "docs:setting-states");
+        if (access.onlyAdminsSeeBillableRates) maybe(ROLE_SETTINGS.rates, "Where it is off for your role, rates and amounts are left out of entries and reports.", "docs:setting-states");
         if (managesUsers && access.managersEditTeamTime === false) {
-            limits.push({ setting: ROLE_SETTINGS.editOthersTime.name, where: ROLE_SETTINGS.editOthersTime.where, effect: "The team manager switch for editing other people's time is off.", state: "applies", source: "docs:the-switches-in-the-api" });
+            limits.push({ setting: ROLE_SETTINGS.editOthersTime.name, where: ROLE_SETTINGS.editOthersTime.where, effect: "The team manager switch for editing other people's time is off.", state: "applies", source: "docs:setting-states" });
         }
         if (access.everyoneSeesAssignments === false) {
-            maybe(ROLE_SETTINGS.assignmentsVisibility, 'Off for at least one role, which is then refused the assignments of other people. A role with "Create and manage assignments" still sees them.', "docs:view-everyones-assignments-and-edit-time-and-expenses-for-others-on");
+            maybe(ROLE_SETTINGS.assignmentsVisibility, 'Off for at least one role, which is then refused the assignments of other people. A role with "Create and manage assignments" still sees them.', "docs:setting-states");
         }
-        if (access.onlyAdminsSeeAllTimeEntries) maybe(ROLE_SETTINGS.timeVisibility, ownOnlyEffect(roles), "docs:their-own-only");
+        if (access.onlyAdminsSeeAllTimeEntries) maybe(ROLE_SETTINGS.timeVisibility, ownOnlyEffect(roles), "docs:setting-states");
     }
     return {
         role: roleLabel(caller, roles), roles: typeof known === "string" ? known : [...known], admin,
