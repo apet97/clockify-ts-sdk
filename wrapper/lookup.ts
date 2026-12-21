@@ -75,6 +75,19 @@ export function findCustomField(
     );
 }
 
+/**
+ * A custom field's default value and status on one project: the field's `projectDefaultValues` entry for the project,
+ * read from the workspace custom-field list. Undefined when the field is not found or has no entry for the project.
+ */
+export async function findProjectCustomField(
+    client: Client<"customFields">,
+    { workspaceId, projectId, customFieldId }: { workspaceId: string; projectId: string; customFieldId: string },
+    options?: LookupOptions,
+): Promise<ClockifyApi.CustomFieldDefaultValue | undefined> {
+    const field = await findCustomField(client, { workspaceId, customFieldId }, options);
+    return field?.projectDefaultValues?.find((entry) => entry.projectId === projectId);
+}
+
 export function findUserGroup(
     client: Client<"userGroups">,
     { workspaceId, userGroupId }: { workspaceId: string; userGroupId: string },

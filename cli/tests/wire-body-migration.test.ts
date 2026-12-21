@@ -679,6 +679,7 @@ describe("strict shared-report requests", () => {
                     updates.push(request);
                     return { id: "sr-1", name: "Report 2" };
                 },
+                list: async () => ({ reports: [{ id: "sr-1", name: "Report", isPublic: true, fixedDate: false }] }),
             },
         };
 

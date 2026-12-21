@@ -1165,12 +1165,12 @@ console.log(changed); // ["note"]
 
 There is one for each entity: `clientUpdate`, `customFieldUpdate`,
 `expenseCategoryUpdate`, `expenseUpdate`, `holidayUpdate`, `invoiceUpdate`,
-`projectUpdate`, `recurringAssignmentUpdate`, `sharedReportUpdate`,
+`projectCustomFieldUpdate`, `projectUpdate`, `recurringAssignmentUpdate`, `sharedReportUpdate`,
 `tagUpdate`, `taskUpdate`, `timeEntryUpdate`, `timeOffPolicyUpdate` and
 `webhookUpdate`. Use `update.changed(record, patch)` and
 `update.body(record, patch)` to preview a change or to send it yourself.
 
-Measured on Clockify, an update that leaves a field out resets or clears it for most of these records, even on a `PATCH` (the `clears` claims of each update in `behavior()`, from `@apet97/clockify115-sdk/behavior`). The builders, including `expenseUpdate`, `recurringAssignmentUpdate` (a recurring assignment is found in the `start`–`end` window its ref names) and `sharedReportUpdate`, carry each such field from the record.
+Measured on Clockify, an update that leaves a field out resets or clears it for most of these records, even on a `PATCH` (the `clears` claims of each update in `behavior()`, from `@apet97/clockify115-sdk/behavior`). The builders, including `expenseUpdate`, `recurringAssignmentUpdate` (a recurring assignment is found in the `start`–`end` window its ref names), `sharedReportUpdate` and `projectCustomFieldUpdate` (a project's custom-field default, which an update without `defaultValue` clears), carry each such field from the record.
 
 The bulk time-entry `PUT` (`timeEntries.startTimer`) resets the description of every entry sent without one.
 `timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, entries)` reads each such entry first and sends its

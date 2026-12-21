@@ -381,10 +381,49 @@ describe("clockify_shared_reports_create", () => {
     });
 });
 
+// The report as the list reads it back: public, fixed dates, shared with a user and a group.
+const CURRENT_REPORT = {
+    id: REPORT_ID, name: "Weekly hours", type: "WEEKLY", isPublic: true, fixedDate: true,
+    visibleToUsers: [{ id: "u-1", name: "User" }], visibleToUserGroups: [{ id: "g-1", name: "Group" }],
+};
+const CARRIED = { isPublic: true, fixedDate: true, visibleToUsers: ["u-1"], visibleToUserGroups: ["g-1"] };
+
+function updateContext(captured: Record<string, unknown>, overrides: SharedReportsResource = {}): Context {
+    return sharedReportsContext(captured, { list: async () => ({ reports: [CURRENT_REPORT] }), ...overrides });
+}
+
 describe("clockify_shared_reports_update", () => {
+    it("keeps isPublic, fixedDate and the shared users and groups when only renaming", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(updateContext(captured));
+        const res = await callGuarded(client, {
+            name: "clockify_shared_reports_update",
+            arguments: { shared_report_id: REPORT_ID, name: "Renamed", type: "WEEKLY", filter: SHARED_FILTER },
+        });
+
+        expect(res.isError).toBeFalsy();
+        expect(captured.update).toEqual({
+            workspaceId: "ws-1",
+            sharedReportId: REPORT_ID,
+            body: { name: "Renamed", ...CARRIED, type: "WEEKLY", filter: SHARED_FILTER },
+        });
+    });
+
+    it("refuses before any write when the shared report is not found", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(sharedReportsContext(captured, { list: async () => ({ reports: [] }) }));
+        const res = await callGuarded(client, {
+            name: "clockify_shared_reports_update",
+            arguments: { shared_report_id: REPORT_ID, name: "Renamed", type: "WEEKLY", filter: SHARED_FILTER },
+        });
+
+        expect(res.isError).toBe(true);
+        expect(captured.update).toBeUndefined();
+    });
+
     it("full-replaces by id, pins the workspace + shared-report id, and emits an updated receipt", async () => {
         const captured: Record<string, unknown> = {};
-        const client = await connect(sharedReportsContext(captured));
+        const client = await connect(updateContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_shared_reports_update",
             arguments: {
@@ -404,6 +443,7 @@ describe("clockify_shared_reports_update", () => {
             sharedReportId: REPORT_ID,
             body: {
                 name: "Renamed",
+                ...CARRIED,
                 type: "DETAILED",
                 filter: {
                     ...SHARED_FILTER,
@@ -426,17 +466,17 @@ describe("clockify_shared_reports_update", () => {
         ]);
     });
 
-    it("forwards public=true into the body envelope when supplied", async () => {
+    it("lets public=false override the carried isPublic", async () => {
         const captured: Record<string, unknown> = {};
-        const client = await connect(sharedReportsContext(captured));
+        const client = await connect(updateContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_shared_reports_update",
             arguments: {
                 shared_report_id: REPORT_ID,
-                name: "Made public",
+                name: "Made private",
                 type: "WEEKLY",
                 filter: SHARED_FILTER,
-                public: true,
+                public: false,
             },
         });
 
@@ -444,13 +484,13 @@ describe("clockify_shared_reports_update", () => {
         expect(captured.update).toEqual({
             workspaceId: "ws-1",
             sharedReportId: REPORT_ID,
-            body: { name: "Made public", type: "WEEKLY", filter: SHARED_FILTER, isPublic: true },
+            body: { name: "Made private", ...CARRIED, isPublic: false, type: "WEEKLY", filter: SHARED_FILTER },
         });
     });
 
     it("rejects a missing shared_report_id at the schema boundary before any write", async () => {
         const captured: Record<string, unknown> = {};
-        const client = await connect(sharedReportsContext(captured));
+        const client = await connect(updateContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_shared_reports_update",
             arguments: { name: "x", type: "SUMMARY", filter: SHARED_FILTER },
@@ -489,7 +529,7 @@ describe("clockify_shared_reports_update", () => {
         "rejects unknown keys on the closed %s before any write",
         async (_label, filter) => {
             const captured: Record<string, unknown> = {};
-            const client = await connect(sharedReportsContext(captured));
+            const client = await connect(updateContext(captured));
             const res = await callGuarded(client, {
                 name: "clockify_shared_reports_update",
                 arguments: {
@@ -508,7 +548,7 @@ describe("clockify_shared_reports_update", () => {
     it("maps an upstream 404 on a stale id to a structured not_found error", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(
-            sharedReportsContext(captured, {
+            updateContext(captured, {
                 update: async () => {
                     throw Object.assign(new Error("Not Found"), { statusCode: 404 });
                 },

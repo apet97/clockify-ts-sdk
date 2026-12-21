@@ -395,7 +395,13 @@ describe("shared-reports CRUD", () => {
         };
         const client = {
             sharedReports: {
-                list: async () => ({ sharedReports: [] }),
+                list: async () => ({
+                    sharedReports: [],
+                    reports: [{
+                        id: "sr-1", name: "Weekly", isPublic: true, fixedDate: true,
+                        visibleToUsers: [{ id: "u-1", name: "U" }], visibleToUserGroups: [{ id: "g-1", name: "G" }],
+                    }],
+                }),
                 view: async (req: Record<string, unknown>) => {
                     calls.views.push(req);
                     return {
@@ -465,6 +471,26 @@ describe("shared-reports CRUD", () => {
         expect((calls.updates[0] as { body: Record<string, unknown> }).body).toMatchObject({
             isPublic: false,
         });
+    });
+
+    it("update keeps isPublic, fixedDate and the shared users and groups it read when only renaming", async () => {
+        const { client, calls } = makeClient();
+        await makeProgram(registerSharedReportsCommand, client).parseAsync([
+            "node", "clk115", "--json", "shared-reports", "update", "sr-1", "--name", "Renamed", "--type", "summary",
+            "--filter", '{"dateRangeStart":"2026-06-01","dateRangeEnd":"2026-06-30","exportType":"JSON"}',
+        ]);
+        expect((calls.updates[0] as { body: Record<string, unknown> }).body).toMatchObject({
+            name: "Renamed", type: "SUMMARY", isPublic: true, fixedDate: true, visibleToUsers: ["u-1"], visibleToUserGroups: ["g-1"],
+        });
+    });
+
+    it("update refuses before any write when the shared report is not found", async () => {
+        const { client, calls } = makeClient();
+        await expect(makeProgram(registerSharedReportsCommand, client).parseAsync([
+            "node", "clk115", "--json", "shared-reports", "update", "sr-missing", "--name", "Renamed", "--type", "summary",
+            "--filter", '{"dateRangeStart":"2026-06-01","dateRangeEnd":"2026-06-30","exportType":"JSON"}',
+        ])).rejects.toThrow(/not found/);
+        expect(calls.updates).toHaveLength(0);
     });
 
     it("update sends isPublic:true for --public", async () => {

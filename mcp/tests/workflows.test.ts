@@ -8,6 +8,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 import { recordExpense, scheduleWork } from "../src/tools/workflows/business.js";
 import { createWorkPackage } from "../src/tools/workflows/resolve.js";
+import { createWorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 
 import { entryRecord } from "./records.js";
 
@@ -160,8 +161,10 @@ function fakeContext(seed?: Partial<FakeState>): Context & { state: FakeState } 
                         id: `p${state.projects.length + 1}`,
                         name: body.name,
                         ...(body.clientId !== undefined ? { clientId: body.clientId } : {}),
-                        ...(body.billable !== undefined ? { billable: body.billable } : {}),
-                        ...(body.isPublic !== undefined ? { public: body.isPublic } : {}),
+                        // Clockify answers with every flag, at its default when the create left it out.
+                        billable: body.billable ?? false,
+                        public: body.isPublic ?? false,
+                        archived: false,
                     };
                     state.projects.push(project);
                     return project;
@@ -171,12 +174,12 @@ function fakeContext(seed?: Partial<FakeState>): Context & { state: FakeState } 
                         id: req.projectId,
                         name: "Existing",
                     },
-                update: async (body: { projectId: string; name?: string; archived?: boolean }) => {
+                update: async (body: { projectId: string; name?: string; archived?: boolean; body?: Record<string, unknown> }) => {
                     state.cleanupRequests.push({ type: "project.update", body });
                     const project = state.projects.find((item) => item.id === body.projectId);
                     if (!project)
                         throw Object.assign(new Error("project not found"), { statusCode: 404 });
-                    Object.assign(project, body);
+                    Object.assign(project, body.body ?? body);
                     return project;
                 },
                 delete: async (body: { projectId: string }) => {
@@ -2465,6 +2468,22 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect(receipt).toMatchObject({ok: false, changed: {created: [{id: "p1"}], updated: [{type: "project", id: "p1", state: "archived"}]}});
     });
 
+    it("archives the created project with isPublic: true on a Free workspace (updateProject.free-plan-public)", async () => {
+        const ctx = fakeContext();
+        ctx.workspaceAccess = createWorkspaceAccessMemo(async () => ({ id: "ws-1", featureSubscriptionType: "FREE", workspaceSettings: {} }));
+        Object.assign(ctx.client.tasks, { create: async () => { throw notSent("tasks.create boom"); } });
+        const client = await connect(ctx);
+        await client.callTool({ name: "clockify_create_work_package", arguments: { project: "Launch", task: "Build" } });
+        expect(ctx.state.cleanupRequests).toContainEqual({
+            type: "project.update",
+            body: {
+                workspaceId: "ws-1",
+                projectId: "p1",
+                body: { name: "Launch", billable: false, isPublic: true, archived: true },
+            },
+        });
+    });
+
     it("rolls back the created client + project when the required task step fails", async () => {
         const ctx = fakeContext();
         (ctx.client.tasks as { create: unknown }).create = async () => {
@@ -2491,7 +2510,7 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         );
         expect(ctx.state.cleanupRequests).toEqual(
             expect.arrayContaining([
-                { type: "project.update", body: expect.objectContaining({ archived: true }) },
+                { type: "project.update", body: expect.objectContaining({ body: expect.objectContaining({ archived: true }) }) },
                 { type: "project.delete", body: expect.objectContaining({}) },
                 {
                     type: "client.get",

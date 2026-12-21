@@ -360,8 +360,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `{ replace: true }` to send the list as the whole member set. `projectEstimateBody(project, patch)` keeps the
   estimates the patch does not name.
 - The update builders cover time entries, tags, clients, tasks, projects, custom fields, expense categories,
-  expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`)
-  and shared reports (`sharedReportUpdate`). Each carries the fields a PUT or PATCH would reset when left out.
+  expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`),
+  shared reports (`sharedReportUpdate`) and a custom field's default on a project (`projectCustomFieldUpdate`). Each carries the fields a PUT or PATCH would reset when left out.
 - On the Free plan a project PUT must send `isPublic: true`, because Free has no private projects (owner-stated,
   claim `updateProject.free-plan-public`; the refusal's status and text are not measured). Pass the plan:
   `projectUpdate.body(project, patch, { plan: "FREE" })` sends `isPublic: true`, and an explicit `isPublic: false`
