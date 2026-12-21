@@ -53,7 +53,7 @@ const text = (claim: Claim | undefined, key: string): string | undefined => {
  * - add-on workflow and workspace doctor: the `.effect` claim's kind and label, and `repeatSafe[0]`;
  * - resend rule per role: the repeat-safety claims that hold for the role, with their labels;
  * - role verdict: whether the role's call was answered (`.answered.<role>`);
- * - update builders: the fields an omitted update observably resets or clears, without a role or as the owner;
+ * - update builders: the fields an omitted update observably resets or clears;
  * - weakestLabel over the labels above;
  * - for the owner (the SDK's own key, the context every kept per-role row is measured in) and for a
  *   context naming every scope: each claim of every family as inContext returns it.
@@ -67,8 +67,6 @@ function decisions(view: View, operation: string, role: string | undefined) {
     const answered = role === undefined ? [] : applies(op.errors, context).filter(({ id }) => id.endsWith(`.answered.${role}`));
     const clears = [...new Set(op.clears
         .filter((claim) => claim.label === "observed")
-        // Per-role clears rows other than the owner's are not projected (runtimeClaim in scripts/generate/stages/runtime.mjs).
-        .filter((claim) => claim.context?.role === undefined || claim.context.role === "owner")
         .filter((claim) => ["reset", "cleared"].includes(text(claim, "onOmit") ?? ""))
         .map((claim) => `${text(claim, "field")}:${text(claim, "onOmit")}`))].sort();
     const labels = [effectHere?.label ?? "unknown", ...repeatHere.map(({ label }) => label), ...answered.map(({ label }) => label)];
