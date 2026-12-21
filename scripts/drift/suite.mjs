@@ -502,7 +502,7 @@ export async function runSuite({
         const reading = byWall && !byInstant ? "wall-clock" : byInstant && !byWall ? "instant" : byWall ? "both" : "neither";
         note(assumptionCheck("entries.wall-clock", "getWorkspacesWorkspaceIdUserUserIdTimeEntries", {
             result: reading === "wall-clock" ? "pass" : reading === "both" ? "inconclusive" : "drift",
-            expected: "bounds read as wall-clock time in the user's zone (Z ignored)",
+            expected: "bounds read as wall-clock time in the caller's zone (Z ignored)",
             observed: `bounds read as ${reading}`,
         }));
         return undefined;

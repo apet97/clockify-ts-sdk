@@ -30,24 +30,20 @@ for (const name of ["AddInvoiceItemRequest", "InvoiceItemDto"]) {
     });
 }
 
-test("the user time-entry list reads start and end as wall-clock time in the user's zone", () => {
+// The first reading (the listed user's zone, inferred from one user in one zone) was wrong. The live measurement of
+// 2026-12-21 showed that the caller's zone decides. The spec, its provenance line and the API behaviour page say the same.
+test("the list-window rule is the measured caller-zone rule in the spec, its provenance and the API behaviour page", () => {
     const params = spec.paths["/workspaces/{workspaceId}/user/{userId}/time-entries"].get.parameters;
     for (const name of ["start", "end"]) {
         const { description } = params.find((param) => param.name === name);
-        assert.match(description, /wall-clock .* in user's zone; Z ignored/i);
+        assert.match(description, /^Converted to UTC, then read as wall-clock time in the caller's time zone \(measured\)\.$/);
     }
-});
-
-// The spec and its provenance still carry the first reading (the listed user's zone, inferred). The live measurement of
-// 2026-12-21 (spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json) showed the caller's zone decides; the API
-// behaviour page says so. Bringing the spec text and the provenance line into step is recorded as open work.
-test("the list-window rule is the measured caller-zone rule on the API behaviour page, which gives one recipe", () => {
-    const params = spec.paths["/workspaces/{workspaceId}/user/{userId}/time-entries"].get.parameters;
-    for (const name of ["start", "end"]) assert.match(params.find((param) => param.name === name).description, /Z ignored \(inferred\)\.$/);
     const provenance = JSON.parse(readFileSync(new URL("../spec/corrected/local-spec-provenance.json", import.meta.url), "utf8"));
     const entry = provenance.correctedLocal.appliedFixCategories.find((line) => /wall-clock/.test(line));
-    assert.match(entry, /inferred from 7 Z-suffixed windows for one user in one zone/);
-    assert.match(entry, /numeric offsets not measured/);
+    assert.match(entry, /wall-clock time in the caller's time zone/);
+    assert.match(entry, /the listed user's time zone has no effect/);
+    assert.match(entry, /measured live 2026-12-21 in 72 lists \(spec\/evidence\/drift\/time-entry-list-caller-zone-2026-12-21\.json\)/);
+    assert.doesNotMatch(JSON.stringify(provenance), /in the user's zone|inferred from 7 Z-suffixed windows/);
     const page = readFileSync(new URL("../docs/api-behavior.md", import.meta.url), "utf8");
     const section = page.slice(page.indexOf("## Dates and time zones"), page.indexOf("## Reports")).replace(/\s+/g, " ");
     assert.match(section, /wall clock in the \*\*caller's\*\* time zone and ignores the `Z`/);

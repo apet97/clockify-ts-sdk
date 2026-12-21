@@ -36,14 +36,14 @@
       "descriptions for 63 previously empty parameters and documented non-breaking live requirements",
       "ResubmitApprovalRequestRequest: the two resubmit routes require type (TIMESHEET or EXPENSE), measured live 2026-12-09 in spec/evidence/role-access-matrix.json",
       "invoice item encoding (quantity x100, unitPrice plain minor units) in 15 raw-unit notes and the item schemas, measured live 2026-12-10",
-      "start/end on the user time-entry list read as wall-clock time in the user's zone with the Z ignored: inferred from 7 Z-suffixed windows for one user in one zone (America/Los_Angeles), measured live 2026-12-10; numeric offsets not measured",
+      "start/end on the user time-entry list are converted to UTC and the digits are read as wall-clock time in the caller's time zone, daylight saving included (an add-on installation token: the installing user's zone); the listed user's time zone has no effect: measured live 2026-12-21 in 72 lists (spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json) by five role keys and one installation token, each bound written with Z, +02:00 and -05:00",
       "TimeEntry and TimeEntriesTimeEntry description nullable: 1,717 recorded POST and PUT time-entry responses in 112 runs (2026-12-13 to 2026-12-16, spec/evidence/cassettes) have description null",
       "DateTimeInterval.start required: each of the 41,645 recorded time entries under spec/evidence has timeInterval.start",
       "POST /workspaces/{workspaceId}/limited-users x-clockify-empty-not-found-is-ambiguous: on 2026-10-26 a production probe received an empty 404 after Clockify had added the member, so the SDK reports the write as possibly committed",
       "TimeEntry and TimeEntriesTimeEntry approvalStatus, detailedApprovalStatus and currentApprovalLevel (optional, nullable) and TimeEntriesTimeIntervalDto timeZone, zonedStart and zonedEnd: live developer workspace replies of 2026-12-19, spec/evidence/drift/time-entry-approval-fields-2026-12-19.json",
       "HolidayDto projectId and taskId and ProjectAssignmentsTotal taskId nullable, recorded 400, 403 and 404 reply statuses on 13 operations, and UpdateTimeOffPolicyRequest required as the proposal states it (archived, hasExpiration, users and userGroups optional): corrections from the developer-workspace recordings of 2026-12-19 (spec/model/corrections.json, spec/handover/CORRECTIONS.md)"
     ],
-    "sha256": "68de09723b618b1abd4ec8393803d83a2343472de59960b4fb04ca67eac3e328",
-    "bytes": 848130
+    "sha256": "ae39c0835a83f43dd4c7e21f6571eed6aaf1b26415c4882a82c97175ce072c99",
+    "bytes": 848192
   }
 }

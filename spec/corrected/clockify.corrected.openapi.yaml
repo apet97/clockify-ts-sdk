@@ -11641,13 +11641,13 @@ paths:
           name: description
           schema:
             type: string
-        - description: Wall-clock time in user's zone; Z ignored (inferred).
+        - description: Converted to UTC, then read as wall-clock time in the caller's time zone (measured).
           in: query
           name: start
           schema:
             format: date-time
             type: string
-        - description: Wall-clock time in user's zone; Z ignored (inferred).
+        - description: Converted to UTC, then read as wall-clock time in the caller's time zone (measured).
           in: query
           name: end
           schema:

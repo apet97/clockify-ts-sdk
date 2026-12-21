@@ -44,7 +44,7 @@ export const SDK_ASSUMPTIONS = Object.freeze([
         id: "entries.wall-clock",
         basis: "dates.entryWindow",
         source: "spec",
-        statement: "timeEntries.listForUser reads start and end as wall-clock time in the user's zone and ignores Z (corrected spec, measured 2026-12-10).",
+        statement: "timeEntries.listForUser reads start and end as wall-clock time in the caller's zone and ignores Z (corrected spec, measured 2026-12-21).",
     },
     {
         id: "errors.numeric-code",

@@ -35076,7 +35076,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/parameters/3/description",
    "was": "5dea06e734a77e5c",
-   "value": "Wall-clock time in user's zone; Z ignored (inferred)."
+   "value": "Converted to UTC, then read as wall-clock time in the caller's time zone (measured)."
   },
   {
    "op": "remove",
@@ -35120,7 +35120,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/parameters/4/description",
    "was": "1a9f4092ed2963c1",
-   "value": "Wall-clock time in user's zone; Z ignored (inferred)."
+   "value": "Converted to UTC, then read as wall-clock time in the caller's time zone (measured)."
   },
   {
    "op": "remove",
