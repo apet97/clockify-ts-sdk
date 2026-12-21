@@ -56,19 +56,26 @@ export function checkInputs(expected, actual) {
     if (remaining.size) throw new Error("Missing baseline input: " + remaining.keys().next().value);
 }
 
-// The ledger pins all elevation inputs. Pin the ledger itself and the additional
-// files here so the before and after scores always refer to the same evidence.
-export function baselineSources() {
-    const { records, legacy, actionFor, deliveries } = recordingInventory();
+// Every file the pin in baseline-inputs.json must cover. spec/evidence/samples/ is listed because
+// scripts/live/write-errors-claims.mjs pins the repeat samples there (scripts/model/recordings.mjs reads the same folders).
+export function baselinePaths() {
     const paths = [matrix, "spec/evidence/live-probe-ledger.json"];
-    for (const dir of ["spec/evidence/recordings/", "spec/evidence/fixtures/",
-        "spec/evidence/cassettes/", "wrapper/tests/fixtures/webhook-events/"]) {
+    for (const dir of ["spec/evidence/recordings/", "spec/evidence/fixtures/", "spec/evidence/cassettes/",
+        "spec/evidence/samples/", "wrapper/tests/fixtures/webhook-events/"]) {
         for (const name of readdirSync(new URL(dir, root))) {
             if (name.startsWith(".")) continue;
             if (dir + name !== "spec/evidence/cassettes/elevation") paths.push(dir + name);
         }
     }
-    const actual = paths.sort().map(file => [file, hash(read(file))]);
+    return paths.sort();
+}
+
+// The ledger pins all elevation inputs. Pin the ledger itself and the additional
+// files here so the before and after scores always refer to the same evidence.
+export function baselineSources() {
+    const { records, legacy, actionFor, deliveries } = recordingInventory();
+    const paths = baselinePaths();
+    const actual = paths.map(file => [file, hash(read(file))]);
     checkInputs(Object.entries(pinned), actual);
     const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, tokenFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles].includes(path)
         && !Object.hasOwn(deliveries, path));

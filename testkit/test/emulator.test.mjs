@@ -340,7 +340,7 @@ test("an owner's replace update without its needed field answers the measured 40
     assert.equal(refusal.code, "emulator_unknown");
 });
 
-test("an owner's write with an empty body answers the measured refusal, other roles do not", async () => {
+test("an owner's write with an empty body answers the measured refusal, other roles only where measured", async () => {
     const e = createClockifyEmulator();
     for (const [route, method, message] of [["/expenses/categories", "POST", "Category name is required"],
         ["/user-groups", "POST", "User group name is required"],
@@ -348,8 +348,9 @@ test("an owner's write with an empty body answers the measured refusal, other ro
         assert.deepEqual(await json(submit(e, route, {}, method), 400), { code: 501, message }, route);
     }
     assert.notEqual((await submit(e, "/user-groups", { name: "Ops" })).status, 400);
+    // Every role key's empty group body got the owner's answer (spec/evidence/samples/write-refusals-repeat-people.json).
     const member = createClockifyEmulator({ role: "member" });
-    assert.notDeepEqual(await (await submit(member, "/user-groups", {})).json(), { code: 501, message: "User group name is required" });
+    assert.deepEqual(await json(submit(member, "/user-groups", {}), 400), { code: 501, message: "User group name is required" });
 });
 
 test("an owner's write past a measured input limit or with a taken name answers as Clockify did", async () => {
