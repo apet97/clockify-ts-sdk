@@ -68,16 +68,16 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Owner's browser runtime report: a browser without Node reports runtime type `browser`, version `unknown`."
         },
         "./iter": {
-          "acceptedBytes": 384,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 1639,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list (+1255 bytes over the previous limit), bringing the entry to 5881 bytes."
         },
         "./webhooks": {
           "acceptedBytes": 1056,
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         },
         "./paginated-list": {
-          "acceptedBytes": 128,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 1173,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list (+1045 bytes over the previous limit), bringing the entry to 5451 bytes."
         },
         "./errors": {
           "acceptedBytes": 2468,
@@ -92,16 +92,16 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the shared errors.ts 429-refusal check and the larger retry and errors.match policy groups it bundles (+399 bytes together), bringing the entry to 25906 bytes."
         },
         "./dates": {
-          "acceptedBytes": 4507,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. entriesStartingIn walks the time-entry list with iterAll, so ./dates also bundles the page walk and its page-integrity checks (10965 bytes) instead of a second, unchecked pager."
+          "acceptedBytes": 5807,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. entriesStartingIn walks the time-entry list with iterAll, so ./dates also bundles the page walk and its page-integrity checks (10965 bytes) instead of a second, unchecked pager. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list (+1300 bytes over the previous limit), bringing the entry to 12265 bytes."
         },
         "./error-codes": {
           "acceptedBytes": 899,
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 12 (2026-12-20): the measured 400 refusals for PUTs missing a required field (tag/client/task name, entry start), the not-found mapping and their error codes."
         },
         "./lookup": {
-          "acceptedBytes": 653,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): findSharedReport and findAssignment, the list searches the new shared-report and recurring-assignment update builders use (+341 bytes), bringing the entry to 5885 bytes."
+          "acceptedBytes": 1948,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): findSharedReport and findAssignment, the list searches the new shared-report and recurring-assignment update builders use (+341 bytes), bringing the entry to 5885 bytes. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list (+1295 bytes over the previous limit), bringing the entry to 7180 bytes."
         },
         "./timer": {
           "acceptedBytes": 4597,
@@ -112,12 +112,12 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         },
         "./intents": {
-          "acceptedBytes": 416,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 1460,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list, and ws.work/ensure creates resend Clockify's own 429 through resendRefusedWrite (+1044 bytes over the previous limit), bringing the entry to 12139 bytes."
         },
         "./sync": {
-          "acceptedBytes": 1472,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. The retry group also holds retry.refusedWrites, retry.refusedWritePause and retry.refusedWriteCap, the resend bounds after Clockify's own 429."
+          "acceptedBytes": 2496,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. The retry group also holds retry.refusedWrites, retry.refusedWritePause and retry.refusedWriteCap, the resend bounds after Clockify's own 429. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list (+1024 bytes over the previous limit), bringing the entry to 20014 bytes."
         },
         "./bounded-fetch": {
           "acceptedBytes": 928,
@@ -144,8 +144,8 @@
           "cause": "Model-driven policy: the invoice percent scale comes from the generated behaviour policy (`money.invoicePercent`), so the entry bundles the frozen money group."
         },
         "./report-query": {
-          "acceptedBytes": 32,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 1306,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list (+1274 bytes over the previous limit), bringing the entry to 26848 bytes."
         },
         "./behavior": {
           "acceptedBytes": 37520,
@@ -160,8 +160,8 @@
           "cause": "Owner's project currency and task validators (projectCurrency, projectTasks)."
         },
         "./updates": {
-          "acceptedBytes": 3281,
-          "cause": "Round 12 m-clears (2026-12-20): projectEstimateBody and projectMembershipsBody carry the estimate settings and member rates that Clockify clears when a PATCH leaves them out (recorded in clears-owner.json), bringing the entry to 21700 bytes. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the expense, recurring-assignment and shared-report update builders that carry the fields Clockify resets on omit (+1917 bytes) and the lookup finders they call (+338), bringing the entry to 24121 bytes. Round 13 gap3 (2026-12-21): the timeEntriesBulkUpdate builder (bulk time-entry PUT keeps each entry's description), bringing the entry to 24604 bytes."
+          "acceptedBytes": 3807,
+          "cause": "Round 12 m-clears (2026-12-20): projectEstimateBody and projectMembershipsBody carry the estimate settings and member rates that Clockify clears when a PATCH leaves them out (recorded in clears-owner.json), bringing the entry to 21700 bytes. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the expense, recurring-assignment and shared-report update builders that carry the fields Clockify resets on omit (+1917 bytes) and the lookup finders they call (+338), bringing the entry to 24121 bytes. Round 13 gap3 (2026-12-21): the timeEntriesBulkUpdate builder (bulk time-entry PUT keeps each entry's description), bringing the entry to 24604 bytes. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list, and ws.work/ensure creates resend Clockify's own 429 through resendRefusedWrite (+526 bytes over the previous limit), bringing the entry to 25130 bytes."
         },
         "./webhook-codecs": {
           "acceptedBytes": 873,
