@@ -10040,6 +10040,118 @@
       "feature": "effects",
       "pool": "measured",
       "calls": 293
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-uncalled-admin.json",
+      "sha256": "617324d917fdcfa617f41ddb2a0ab9f7127d3153870053c42db6c4988c5e81ac",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 9
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-uncalled-team-manager.json",
+      "sha256": "c22b958a702874b575f3d512e07379a573822ae14d9d2f1d137f166bf1f9ecc3",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 9
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-uncalled-project-manager.json",
+      "sha256": "2cc70b235b09b3426c946140c49bc7052b34ca87776686d1bba6a0e314854ccc",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 9
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-uncalled-member.json",
+      "sha256": "2653cd33cc53e04b0b6aa69ac014d429817798a694d656fcb981899773274801",
+      "feature": "nulls",
+      "pool": "measured",
+      "calls": 9
+    },
+    {
+      "cassette": "spec/evidence/recordings/reads-uncalled-paging-admin.json",
+      "sha256": "f76c2b624ef8c4d4c1ff8462acd9482b87b61aa563fb21273cffade884f91130",
+      "feature": "paging",
+      "pool": "measured",
+      "calls": 18
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-m-gap2.json",
+      "sha256": "0b9cf65ad1e580ad03c9d1e7def2c346ed219a5c1cd1da0c13179e8e6187fe92",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 152
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-m-gap2b.json",
+      "sha256": "f5dec802103bd20054696bb6a53bc1a98bdf33261a3e5c74467f89f0cf551e40",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 23
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-admin.json",
+      "sha256": "4e6ea2595ca26a99ac81a0f171147b8aa8e4e7f2b2c5d274c94f5478e5f84093",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-team_manager.json",
+      "sha256": "6192744f009d424f008b7e7e9618e67e8db648eaa75eed54efae894ac7a052de",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-project_manager.json",
+      "sha256": "561f0a74833670a1526cd726dac7ab71645abd577b2b6aa11609c587561b5d2c",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-member.json",
+      "sha256": "87d777d9d750b9643e2c75544c91cafb0aad45af8becc029fb5fecad7c6e8d51",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-m-gap3.json",
+      "sha256": "ab6b6b6c75e1eefc5f32d88e261d64c012428bd4645db2f7b92c58f6a4fc99da",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 12
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-admin.json",
+      "sha256": "fe46f8d9296582e0715432f1fde0ffec66c169486ea6d4230d9755031da002f0",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-member.json",
+      "sha256": "8238ee9a3e60b5a078f3a2a60647fa0aa6a43024216c4fbf3d7eaba2ca60406a",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-project_manager.json",
+      "sha256": "d6d0a380cf6e63debbbdb1e209c66417309440fd641fe36e06555eed6a9e1bce",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-team_manager.json",
+      "sha256": "d2f24490e16a7563ecc237ffb55137e7f32d70ab4b75ec88e7bd5b100b9cd7f9",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
     }
   ]
 }

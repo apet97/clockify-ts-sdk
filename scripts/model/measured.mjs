@@ -494,13 +494,15 @@ const emptied=v=>v==null || (Array.isArray(v) && v.length===0);
 export function omissionOutcome(before,write,after) {
     const path=write.row.read,field=write.row.entity?.omitted;
     if(typeof path!=="string" || typeof field!=="string")return;
-    const sent=write.row.request?.body;
+    // A bulk update sends a list of records; with one record, that record is the update's body.
+    const whole=write.row.request?.body,single=Array.isArray(whole) && whole.length===1?whole[0]:undefined;
+    const sent=single ?? whole;
     const parent=field.includes(".")?readAt(sent,field.split(".").slice(0,-1).join(".")):sent;
     if(parent && typeof parent==="object" && Object.hasOwn(parent,field.split(".").at(-1)))return;
     const item=obs=>{
         const {row}=obs,body=Array.isArray(row.response)?(row.response.length===1?row.response[0]:undefined):row.response;
         if(row.method!=="GET" || row.status!==200 || !body || typeof body.id!=="string" ||
-            !write.row.request.path.split("/").includes(body.id))return;
+            !(write.row.request.path.split("/").includes(body.id) || single?.id===body.id))return;
         return body;
     };
     const [a,b]=[item(before),item(after)];
@@ -534,10 +536,21 @@ export function verifyMeasuredOmission(corpus,op,c) {
 // or more characters, a nonzero number or true) for a top-level field. "echo" claims the write's own
 // answer showed that value in the same field; "identity" that a read after the write did (the row's
 // readBack holds that read's projected record).
-export function effectStatement(subject,field) {
-    return subject==="identity"?"A read after the recorded write showed the submitted "+field+".":
-        "The recorded write's answer showed the submitted "+field+".";
+// A field may be a dotted path (a list index is a number segment), and the answer may show it under
+// another name ("to"). A claim with no subject and value {kind} states a delete (a later read no longer found the record: 404, a 400
+// naming the record as not in the workspace, or a list without it) or a create without a body to echo
+// (the answer carried a new id that a later read found).
+export function effectStatement(subject,field,to=field) {
+    if(subject===undefined)return field==="delete"?"After the recorded delete, a read no longer found the record.":
+        "The recorded write answered with a new record that a later read found.";
+    const where=to===field?"":" in "+to;
+    return subject==="identity"?"A read after the recorded write showed the submitted "+field+where+".":
+        "The recorded write's answer showed the submitted "+field+where+".";
 }
+
+const pathAt=(value,path)=>path.split(".").reduce((v,k)=>(v && typeof v==="object"?(Array.isArray(v)?(/^\d+$/.test(k)?v[Number(k)]:undefined):v[k]):undefined),value);
+const gone=readBack=>readBack?.listed===false || readBack?.status===404 ||
+    (readBack?.status===400 && /doesn't belong to|not found/i.test(readBack.message ?? ""));
 
 // An errors outcome cited from an effects row claims what the recorded write with this role key was answered
 // with: its status, and the error code when it was refused. Every operation a worker ran has one per role.
@@ -556,15 +569,25 @@ export function verifyMeasuredEffect(corpus,op,c) {
         if(c.statement!==answeredStatement(c.value))fail("inconsistent statement");
         return scanned(c,rows);
     }
+    if(row.status<200 || row.status>=300)fail("the write was not accepted");
+    // A delete or a body-less create is claimed as the operation's kind, with no subject.
+    if(c.subject===undefined && c.value?.kind!==undefined) {
+        const kind=c.value.kind;
+        if(!equal(c.value,{kind}) || !["delete","create"].includes(kind))fail("unsupported effect value");
+        const shown=kind==="delete"?row.method==="DELETE" && gone(row.readBack):
+            row.method==="POST" && row.request.body===undefined && typeof row.response?.id==="string" && row.readBack?.status===200;
+        if(!shown)fail("disagrees with the cited row");
+        if(c.statement!==effectStatement(undefined,kind))fail("inconsistent statement");
+        return scanned(c,rows);
+    }
     const {rule,from,to}=c.value ?? {};
     const field=typeof from==="string" && from.startsWith("body.")?from.slice(5):undefined;
-    if(rule!=="echo" || !field || field.includes(".") || to!==field)fail("unsupported effect value");
-    const sent=row.request?.body?.[field];
+    if(rule!=="echo" || !field || typeof to!=="string")fail("unsupported effect value");
+    const sent=pathAt(row.request?.body,field);
     if(!((typeof sent==="string" && sent.length>=2) || (typeof sent==="number" && sent!==0) || sent===true))fail("the submitted value is not distinctive");
-    if(row.status<200 || row.status>=300)fail("the write was not accepted");
-    const shown=c.subject==="identity"?row.readBack?.body?.[field]:
-        c.subject==="echo"?row.response?.[field]:fail("unsupported effect subject");
+    const shown=c.subject==="identity"?pathAt(row.readBack?.body,to):
+        c.subject==="echo"?pathAt(row.response,to):fail("unsupported effect subject");
     if(!equal(shown,sent))fail("disagrees with the cited row");
-    if(c.statement!==effectStatement(c.subject,field))fail("inconsistent statement");
+    if(c.statement!==effectStatement(c.subject,field,to))fail("inconsistent statement");
     return scanned(c,rows);
 }

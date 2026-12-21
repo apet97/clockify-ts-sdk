@@ -44,40 +44,133 @@ function policyModule(policies) {
     return out.join("");
 }
 
-// Contexts are shared by reference so a repeated context costs one entry.
+// The runtime view of a claim carries exactly these fields, the Claim interface of wrapper/behavior.ts.
+// The bundle's other claim fields are evidence and stay in spec/model/behavior-model.json; a claim
+// field in neither list fails the generate step, so new evidence cannot leak into the entry unseen.
+export const RUNTIME_CLAIM_FIELDS=Object.freeze(["id","label","subject","field","of","value","conflict","context","seen"]);
+export const EVIDENCE_CLAIM_FIELDS=Object.freeze(["family","statement","evidence","derivedFrom","rule","wanted"]);
+// The fields of a claim context and of a seen context, the ClaimContext interface.
+export const RUNTIME_CONTEXT_FIELDS=Object.freeze(["role","plan","tokenType","environment","region","settings","state","request"]);
+const LABELS=["observed","documented","owner-stated","inferred","unknown"];
+
+/**
+ * Whether the runtime view keeps a claim. It keeps every claim that holds without a role or for the
+ * owner's API key (the SDK's own context), and of the other roles only their verdicts: each role's
+ * repeat-safety and whether the role's call was answered (`<operationId>.answered.<role>`). The other
+ * per-role rows (probe outcomes, messages, nullability, lag, clears, page sizes and echoes measured
+ * for admin, team manager, project manager and member keys) stay in the JSON bundle.
+ */
+export function runtimeClaim(family,claim) {
+    const role=claim.context?.role;
+    if(role===undefined || role==="owner" || family==="repeatSafe")return true;
+    return family==="errors" && claim.subject==="outcome" && claim.id.endsWith(".answered."+role);
+}
+
+function checkFields(where,object,allowed,evidence) {
+    for(const key of Object.keys(object??{})) {
+        if(allowed.includes(key) || evidence?.includes(key))continue;
+        throw new Error(where+" has field "+key+", outside the runtime allowlist: "+(evidence
+            ?"add it to RUNTIME_CLAIM_FIELDS (and the Claim type) or to EVIDENCE_CLAIM_FIELDS"
+            :"add it to RUNTIME_CONTEXT_FIELDS (and the ClaimContext type)")+" in scripts/generate/stages/runtime.mjs");
+    }
+}
+
+/** The runtime view of one bundle claim: its allowlisted fields, in the order the entry has always listed them. */
+export function runtimeItem(bundle,claim) {
+    checkFields("Claim "+claim.id,claim,RUNTIME_CLAIM_FIELDS,EVIDENCE_CLAIM_FIELDS);
+    checkFields("The context of claim "+claim.id,claim.context,RUNTIME_CONTEXT_FIELDS);
+    const item={id:claim.id,label:claim.conflict?"unknown":claim.label};
+    for(const key of ["subject","field","of"])if(claim[key]!==undefined)item[key]=claim[key];
+    if(claim.value!==undefined && !claim.conflict)item.value=claim.value;
+    if(claim.conflict)item.conflict=true;
+    if(Object.keys(claim.context??{}).length)item.context=claim.context;
+    const seen=bundle.seen[claim.id];
+    if(seen)item.seen=seen.map(index=>{
+        checkFields("Seen context "+index,bundle.contexts[index],RUNTIME_CONTEXT_FIELDS);
+        return bundle.contexts[index];
+    });
+    for(const key of Object.keys(item))if(!RUNTIME_CLAIM_FIELDS.includes(key))throw new Error("Runtime item "+claim.id+" has field "+key);
+    return item;
+}
+
+/** The runtime view of every operation: each family's kept claims, in bundle order. `keep` defaults to runtimeClaim. */
+export function runtimeView(bundle,keep=runtimeClaim) {
+    const view={};
+    for(const {operation} of bundle.operations) {
+        const entry={operationId:operation.operationId};
+        for(const family of FAMILIES)entry[family]=operation.claims[family].filter(claim=>keep(family,claim)).map(claim=>runtimeItem(bundle,claim));
+        view[operation.action]=entry;
+    }
+    return view;
+}
+
+// The view is written as shared tables and one row of indexes per claim, decoded once when the module
+// loads: strings (S), values (V), contexts (C) and seen lists (N). An id or `of` stored with a leading
+// dot is relative to the operationId.
 function dataModule(bundle) {
-    const used=new Map();
-    const context=index=>{
-        if(!used.has(index))used.set(index,used.size);
-        return "c"+used.get(index);
+    const view=runtimeView(bundle);
+    const tables={S:new Map(),V:new Map(),C:new Map(),N:new Map()};
+    const intern=(table,value)=>{
+        const key=literal(value);
+        if(!tables[table].has(key))tables[table].set(key,tables[table].size);
+        return tables[table].get(key);
     };
-    const item=claim=>{
-        const parts=["id: "+literal(claim.id),"label: "+literal(claim.conflict?"unknown":claim.label)];
-        for(const key of ["subject","field","of"])if(claim[key]!==undefined)parts.push(key+": "+literal(claim[key]));
-        if(claim.value!==undefined && !claim.conflict)parts.push("value: "+literal(claim.value));
-        if(claim.conflict)parts.push("conflict: true");
-        if(Object.keys(claim.context??{}).length)parts.push("context: "+literal(claim.context));
-        const seen=bundle.seen[claim.id];
-        if(seen)parts.push("seen: ["+seen.map(context).join(", ")+"]");
-        return "{ "+parts.join(", ")+" }";
+    const ref=(operationId,id)=>{
+        if(id.startsWith("."))throw new Error("Claim id "+id+" starts with a dot");
+        return intern("S",id.startsWith(operationId+".")?id.slice(operationId.length):id);
     };
     const rows=[];
-    for(const {operation} of bundle.operations) {
-        // Derived per-field claims stay in the JSON bundle; the runtime entry
-        // carries the authored claim of each family.
-        const fields=FAMILIES.map(family=>"        "+family+": ["+operation.claims[family].map(item).join(", ")+"],");
-        rows.push("    "+literal(operation.action)+": {\n        operationId: "+literal(operation.operationId)+",\n"+fields.join("\n")+"\n    },");
+    for(const [action,entry] of Object.entries(view)) {
+        const families=FAMILIES.map(family=>"["+entry[family].map(item=>{
+            const row=[ref(entry.operationId,item.id),LABELS.indexOf(item.label),
+                item.value===undefined?-1:intern("V",item.value),
+                item.context===undefined?-1:intern("C",item.context),
+                item.seen===undefined?-1:intern("N",item.seen.map(context=>intern("C",context))),
+                item.subject===undefined?-1:intern("S",item.subject),
+                item.field===undefined?-1:intern("S",item.field),
+                item.of===undefined?-1:ref(entry.operationId,item.of),
+                item.conflict?1:0];
+            if(row[1]<0)throw new Error("Claim "+item.id+" has label "+item.label);
+            while(row.length>2 && (row.at(-1)===-1 || (row.length===9 && row.at(-1)===0)))row.pop();
+            return literal(row);
+        }).join(",")+"]");
+        rows.push("    "+literal(action)+": ["+literal(entry.operationId)+", "+families.join(", ")+"],");
     }
-    const contexts=[...used.keys()].map((index,i)=>"const c"+i+": ClaimContext = "+literal(bundle.contexts[index])+";");
+    const table=name=>"["+[...tables[name].keys()].join(",")+"]";
     return HEADER+
-        'import type { ClaimContext, OperationBehavior, OperationName } from "../behavior.js";\n'+
+        'import type { Claim, ClaimContext, EvidenceLabel, OperationBehavior, OperationName } from "../behavior.js";\n'+
         'import { deepFreeze } from "../internal/deep-freeze.js";\n\n'+
         "export const MODEL_SOURCES = /* @__PURE__ */ deepFreeze({ official: "+literal(bundle.sources[0].sha256)+
         ", registry: "+literal(bundle.registry.sha256)+" });\n\n"+
-        contexts.join("\n")+"\n\n"+
+        "type Row = readonly number[];\n"+
+        "const L: readonly EvidenceLabel[] = "+literal(LABELS)+";\n"+
+        "const S: readonly string[] = "+table("S")+";\n"+
+        "const V: readonly unknown[] = "+table("V")+";\n"+
+        "const C: readonly ClaimContext[] = "+table("C")+";\n"+
+        "const N: readonly (readonly number[])[] = "+table("N")+";\n"+
+        "const R: Record<OperationName, readonly [string, Row[], Row[], Row[], Row[], Row[], Row[], Row[]]> = {\n"+rows.join("\n")+"\n};\n\n"+
+        "const name = (operationId: string, i: number): string => (S[i]!.startsWith(\".\") ? operationId + S[i] : S[i]!);\n"+
+        "function claim(operationId: string, [id, label, value = -1, context = -1, seen = -1, subject = -1, field = -1, of = -1, conflict = 0]: Row): Claim {\n"+
+        "    const item: { -readonly [K in keyof Claim]: Claim[K] } = { id: name(operationId, id!), label: L[label!]! };\n"+
+        "    if (subject >= 0) item.subject = S[subject]!;\n"+
+        "    if (field >= 0) item.field = S[field]!;\n"+
+        "    if (of >= 0) item.of = name(operationId, of);\n"+
+        "    if (value >= 0) item.value = V[value];\n"+
+        "    if (conflict) item.conflict = true;\n"+
+        "    if (context >= 0) item.context = C[context]!;\n"+
+        "    if (seen >= 0) item.seen = N[seen]!.map((i) => C[i]!);\n"+
+        "    return item;\n"+
+        "}\n"+
+        "function decode(): Record<OperationName, OperationBehavior> {\n"+
+        "    const out = {} as Record<OperationName, OperationBehavior>;\n"+
+        "    for (const [action, [operationId, ...rows]] of Object.entries(R) as [OperationName, (typeof R)[OperationName]][]) {\n"+
+        "        const [effect, clears, lag, pageSize, errors, nullability, repeatSafe] = rows.map((list) => list.map((row) => claim(operationId, row)));\n"+
+        "        out[action] = { operationId, effect: effect!, clears: clears!, lag: lag!, pageSize: pageSize!, errors: errors!, nullability: nullability!, repeatSafe: repeatSafe! };\n"+
+        "    }\n"+
+        "    return out;\n"+
+        "}\n\n"+
         "/** One compact view per operation. Each item names its claim and label, not its evidence. */\n"+
-        "export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /* @__PURE__ */ deepFreeze<Record<OperationName, OperationBehavior>>({\n"+
-        rows.join("\n")+"\n});\n";
+        "export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /* @__PURE__ */ deepFreeze<Record<OperationName, OperationBehavior>>(/* @__PURE__ */ decode());\n";
 }
 
 export function generate({inputs}) {

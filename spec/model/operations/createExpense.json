@@ -26,6 +26,1046 @@
             "quote": "Create an expense"
           }
         ]
+      },
+      {
+        "id": "createExpense.effect.echo.categoryId.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted categoryId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.categoryId.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted categoryId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.projectId.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.projectId.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted projectId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.userId.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted userId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.userId.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted userId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.notes.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.notes.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.billable.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.billable.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted billable.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.categoryId.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted categoryId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.categoryId.member",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted categoryId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.projectId.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.projectId.member",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted projectId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.userId.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted userId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.userId.member",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted userId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.notes.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.notes.member",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.billable.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.billable.member",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted billable.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/63"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.categoryId.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted categoryId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.categoryId.project_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted categoryId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.projectId.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.projectId.project_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted projectId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.userId.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted userId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.userId.project_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted userId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.notes.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.notes.project_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.billable.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.billable.project_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted billable.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.categoryId.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted categoryId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.categoryId.team_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted categoryId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.categoryId",
+          "to": "categoryId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.projectId.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.projectId.team_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted projectId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.userId.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted userId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.userId.team_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted userId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userId",
+          "to": "userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.notes.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.notes.team_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.echo.billable.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createExpense.effect.identity.billable.team_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted billable.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/80"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

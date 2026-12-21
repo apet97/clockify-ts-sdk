@@ -32,7 +32,9 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
         ["paging", "nulls"].map(kind => `spec/evidence/recordings/reads-role-${role}-${kind}.json`)),
     ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-writes-${role}.json`),
     // scripts/live/reads-import.mjs: the raw-reads worker's GET answers and the raw-effect workers' write answers, one recording per role.
-    ...["worker-r1", "effect-e1", "effect-e2", "effect-e3"].flatMap(batch => ["admin", "team-manager", "project-manager", "member"]
+    // The raw-uncalled worker's answers for the eight operations no other worker called, and its report paging (--paging).
+    "spec/evidence/recordings/reads-uncalled-paging-admin.json",
+    ...["worker-r1", "effect-e1", "effect-e2", "effect-e3", "uncalled"].flatMap(batch => ["admin", "team-manager", "project-manager", "member"]
         .map(role => `spec/evidence/recordings/reads-${batch}-${role}.json`)),
     ...["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"].map((area) => `spec/evidence/recordings/write-errors-${area}.json`),
     // scripts/live/write-refusals-probe.mjs --repeat 5: every send of each refused request.

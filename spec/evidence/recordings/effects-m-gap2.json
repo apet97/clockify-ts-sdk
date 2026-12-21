@@ -1,0 +1,3316 @@
+{
+  "description": "Writes in the developer workspace with the admin, team manager, project manager and member keys (admin stands in for the owner): the write answer projected to the sent fields and, after an accepted write, a read with the admin key, or for a template its owner's key (the record, its status and error, or whether its list still shows it). IDs masked as ordinals. Rows keep the path template.",
+  "environment": "developer",
+  "recordedAt": "2026-12-21T00:29:19.646Z",
+  "producer": "mission/runs/R12/raw-gap2/probe.mjs",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "workspaceSettings": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "WEDNESDAY",
+        "MONDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    }
+  },
+  "snapshots": {
+    "before": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "WEDNESDAY",
+        "MONDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "after": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.0",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-measure-m-gap2-sr-tm",
+          "type": "DETAILED",
+          "isPublic": false,
+          "fixedDate": false,
+          "filter": {
+            "dateRangeStart": "2026-12-01T00:00:00.000Z",
+            "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+            "exportType": "JSON",
+            "detailedFilter": {
+              "page": 1,
+              "pageSize": 50
+            }
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.1",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-measure-m-gap2-sr-pm",
+          "type": "DETAILED",
+          "isPublic": false,
+          "fixedDate": false,
+          "filter": {
+            "dateRangeStart": "2026-12-01T00:00:00.000Z",
+            "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+            "exportType": "JSON",
+            "detailedFilter": {
+              "page": 1,
+              "pageSize": 50
+            }
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.2",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-measure-m-gap2-sr-m",
+          "type": "DETAILED",
+          "isPublic": false,
+          "fixedDate": false,
+          "filter": {
+            "dateRangeStart": "2026-12-01T00:00:00.000Z",
+            "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+            "exportType": "JSON",
+            "detailedFilter": {
+              "page": 1,
+              "pageSize": 50
+            }
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "createTimeOffPolicy.3",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-measure-m-gap2-pol-pm",
+          "approve": {
+            "requiresApproval": true,
+            "teamManagers": false,
+            "specificMembers": false
+          },
+          "timeUnit": "DAYS",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ]
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": []
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffPolicy.4",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-measure-m-gap2-pol-m",
+          "approve": {
+            "requiresApproval": true,
+            "teamManagers": false,
+            "specificMembers": false
+          },
+          "timeUnit": "DAYS",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ]
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": []
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createTimeOffPolicy.5",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-measure-m-gap2-pol-tm",
+          "approve": {
+            "requiresApproval": true,
+            "teamManagers": false,
+            "specificMembers": false
+          },
+          "timeUnit": "DAYS",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ]
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": []
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateGroup.6",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-measure-m-gap2-grpupd-m"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.7",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-measure-m-gap2-sr-a",
+          "type": "DETAILED",
+          "isPublic": false,
+          "fixedDate": false,
+          "filter": {
+            "dateRangeStart": "2026-12-01T00:00:00.000Z",
+            "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+            "exportType": "JSON",
+            "detailedFilter": {
+              "page": 1,
+              "pageSize": 50
+            }
+          }
+        }
+      },
+      "response": {
+        "name": "zz-measure-m-gap2-sr-a",
+        "type": "DETAILED"
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "name": "zz-measure-m-gap2-sr-a",
+          "type": "DETAILED"
+        }
+      }
+    },
+    {
+      "case": "deleteWebhook.8",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWebhook.9",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWebhook.10",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Webhook doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "createTimeOffPolicy.11",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-measure-m-gap2-pol-a",
+          "approve": {
+            "requiresApproval": true,
+            "teamManagers": false,
+            "specificMembers": false
+          },
+          "timeUnit": "DAYS",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ]
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": []
+          }
+        }
+      },
+      "response": {
+        "name": "zz-measure-m-gap2-pol-a",
+        "timeUnit": "DAYS"
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "name": "zz-measure-m-gap2-pol-a",
+          "timeUnit": "DAYS"
+        }
+      }
+    },
+    {
+      "case": "createBalanceAssignment.12",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000003",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "balance": 3,
+          "note": "zz-measure-m-gap2-bal-m"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspaceCustomField.13",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTagsTagId.14",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "addUsersToGroup.15",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+        "body": {
+          "userId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createBalanceAssignment.16",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000003",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "balance": 3,
+          "note": "zz-measure-m-gap2-bal-pm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.17",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}"
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "deleteWorkspaceCustomField.18",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWebhook.19",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeInvoiceStatus.20",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+        "body": {
+          "invoiceStatus": "SENT"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "delete_1.21",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to User"
+      }
+    },
+    {
+      "case": "addUsersToGroup.22",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+        "body": {
+          "userId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.23",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}"
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "deleteWorkspaceCustomField.24",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateGroup.25",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-measure-m-gap2-grpupd-tm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateGroup.26",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-measure-m-gap2-grpupd-pm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createBalanceAssignment.27",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000003",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "balance": 3,
+          "note": "zz-measure-m-gap2-bal-tm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTagsTagId.28",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteHoliday.29",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateGroup.30",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-measure-m-gap2-grpupd-a"
+        }
+      },
+      "response": {
+        "name": "zz-measure-m-gap2-grpupd-a"
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "name": "zz-measure-m-gap2-grpupd-a"
+        }
+      }
+    },
+    {
+      "case": "deleteHoliday.31",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 200,
+        "listed": false
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTagsTagId.32",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteHoliday.33",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTagsTagId.34",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Tag doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "updateProjectTemplate.35",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+        "body": {
+          "isTemplate": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "addUsersToGroup.36",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+        "body": {
+          "userId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateProjectEstimate.37",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {
+          "timeEstimate": {
+            "active": true,
+            "estimate": "PT10H",
+            "type": "MANUAL",
+            "resetOption": null,
+            "includeNonBillable": true
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateProjectTemplate.38",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+        "body": {
+          "isTemplate": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeInvoiceStatus.39",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+        "body": {
+          "invoiceStatus": "SENT"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteHoliday.40",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateProjectEstimate.41",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {
+          "timeEstimate": {
+            "active": true,
+            "estimate": "PT10H",
+            "type": "MANUAL",
+            "resetOption": null,
+            "includeNonBillable": true
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createExpense.42",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses",
+        "body": {
+          "amount": 12.5,
+          "categoryId": "000000000000000000000004",
+          "date": "2021-03-15T00:00:00Z",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000002",
+          "notes": "zz-measure-m-gap2-exp-a",
+          "billable": true
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-exp-a",
+        "categoryId": "000000000000000000000004",
+        "projectId": "000000000000000000000005",
+        "userId": "000000000000000000000002",
+        "billable": true
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-exp-a",
+          "categoryId": "000000000000000000000004",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000002",
+          "billable": true
+        }
+      }
+    },
+    {
+      "case": "createBalanceAssignment.43",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000003",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "balance": 3,
+          "note": "zz-measure-m-gap2-bal-a"
+        }
+      },
+      "response": null,
+      "readBack": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "case": "addUsersToGroup.44",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+        "body": {
+          "userId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "userIds": [
+          "000000000000000000000002"
+        ]
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ]
+        }
+      }
+    },
+    {
+      "case": "updateProjectEstimate.45",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {
+          "timeEstimate": {
+            "active": true,
+            "estimate": "PT10H",
+            "type": "MANUAL",
+            "resetOption": null,
+            "includeNonBillable": true
+          }
+        }
+      },
+      "response": {
+        "timeEstimate": {
+          "estimate": "PT10H",
+          "type": "MANUAL",
+          "resetOption": null,
+          "active": true,
+          "includeNonBillable": true
+        }
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "timeEstimate": {
+            "estimate": "PT10H",
+            "type": "MANUAL",
+            "resetOption": null,
+            "active": true,
+            "includeNonBillable": true
+          }
+        }
+      }
+    },
+    {
+      "case": "updateRecurringAssignment.46",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-16T00:00:00Z",
+          "end": "2031-03-16T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-measure-m-gap2-asgupd-m",
+          "includeNonWorkingDays": false,
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateProjectTemplate.47",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+        "body": {
+          "isTemplate": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspaceCustomField.48",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 200,
+        "listed": false
+      }
+    },
+    {
+      "case": "updateProjectEstimate.49",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {
+          "timeEstimate": {
+            "active": true,
+            "estimate": "PT10H",
+            "type": "MANUAL",
+            "resetOption": null,
+            "includeNonBillable": true
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeInvoiceStatus.50",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+        "body": {
+          "invoiceStatus": "SENT"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateProjectTemplate.51",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+        "body": {
+          "isTemplate": true
+        }
+      },
+      "response": {
+        "template": true
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "template": true
+        }
+      }
+    },
+    {
+      "case": "updateRecurringAssignment.52",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-14T00:00:00Z",
+          "end": "2031-03-14T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-measure-m-gap2-asgupd-pm",
+          "includeNonWorkingDays": false,
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateRecurringAssignment.53",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-12T00:00:00Z",
+          "end": "2031-03-12T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-measure-m-gap2-asgupd-tm",
+          "includeNonWorkingDays": false,
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteGroup.54",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.55",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.56",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Client doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.57",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000006"
+          ],
+          "invoiced": true
+        }
+      },
+      "response": null,
+      "readBack": {
+        "status": 200,
+        "body": {}
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.58",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}"
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "changeInvoiceStatus.59",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+        "body": {
+          "invoiceStatus": "SENT"
+        }
+      },
+      "response": null,
+      "readBack": {
+        "status": 200,
+        "body": {
+          "status": "SENT"
+        }
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.60",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.61",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffPolicyStatus.62",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createExpense.63",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses",
+        "body": {
+          "amount": 12.5,
+          "categoryId": "000000000000000000000004",
+          "date": "2021-03-15T00:00:00Z",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000007",
+          "notes": "zz-measure-m-gap2-exp-m",
+          "billable": true
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-exp-m",
+        "categoryId": "000000000000000000000004",
+        "projectId": "000000000000000000000005",
+        "userId": "000000000000000000000007",
+        "billable": true
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-exp-m",
+          "categoryId": "000000000000000000000004",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000007",
+          "billable": true
+        }
+      }
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.64",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000008"
+          ],
+          "invoiced": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.65",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 200,
+        "listed": false
+      }
+    },
+    {
+      "case": "deleteProject.66",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTaskFromProject.67",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createExpense.68",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses",
+        "body": {
+          "amount": 12.5,
+          "categoryId": "000000000000000000000004",
+          "date": "2021-03-15T00:00:00Z",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000009",
+          "notes": "zz-measure-m-gap2-exp-pm",
+          "billable": true
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-exp-pm",
+        "categoryId": "000000000000000000000004",
+        "projectId": "000000000000000000000005",
+        "userId": "000000000000000000000009",
+        "billable": true
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-exp-pm",
+          "categoryId": "000000000000000000000004",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000009",
+          "billable": true
+        }
+      }
+    },
+    {
+      "case": "changeTimeOffPolicyStatus.69",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "changeTimeOffPolicyStatus.70",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteProject.71",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.72",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000010"
+          ],
+          "invoiced": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTaskFromProject.73",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteProject.74",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "assignOrRemoveProjectUsers.75",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "remove": false
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.76",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000011"
+          ],
+          "invoiced": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "delete_1.77",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "updateRecurringAssignment.78",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-10T00:00:00Z",
+          "end": "2031-03-10T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-measure-m-gap2-asgupd-a",
+          "includeNonWorkingDays": false,
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {
+        "note": "zz-measure-m-gap2-asgupd-a",
+        "hoursPerDay": 4,
+        "billable": true
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "note": "zz-measure-m-gap2-asgupd-a",
+          "hoursPerDay": 4,
+          "billable": true
+        }
+      }
+    },
+    {
+      "case": "deleteTaskFromProject.79",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "createExpense.80",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses",
+        "body": {
+          "amount": 12.5,
+          "categoryId": "000000000000000000000004",
+          "date": "2021-03-15T00:00:00Z",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000012",
+          "notes": "zz-measure-m-gap2-exp-tm",
+          "billable": true
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-exp-tm",
+        "categoryId": "000000000000000000000004",
+        "projectId": "000000000000000000000005",
+        "userId": "000000000000000000000012",
+        "billable": true
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-exp-tm",
+          "categoryId": "000000000000000000000004",
+          "projectId": "000000000000000000000005",
+          "userId": "000000000000000000000012",
+          "billable": true
+        }
+      }
+    },
+    {
+      "case": "assignOrRemoveProjectUsers.81",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "remove": false
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteGroup.82",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "addInvoicePayment.83",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-measure-m-gap2-pay-m"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteGroup.84",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTaskFromProject.85",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Task doesn't belong to Project"
+      }
+    },
+    {
+      "case": "delete_1.86",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to User"
+      }
+    },
+    {
+      "case": "assignOrRemoveProjectUsers.87",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "remove": false
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "delete_1.88",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to User"
+      }
+    },
+    {
+      "case": "removeUserFromGroup.89",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteProject.90",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Project doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "addInvoicePayment.91",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-measure-m-gap2-pay-pm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteGroup.92",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 200,
+        "listed": false
+      }
+    },
+    {
+      "case": "addInvoicePayment.93",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-measure-m-gap2-pay-tm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateBalance.94",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "value": 7,
+          "note": "zz-measure-m-gap2-balv-a"
+        }
+      },
+      "response": null,
+      "readBack": {
+        "status": 200,
+        "body": {}
+      }
+    },
+    {
+      "case": "removeUserFromGroup.95",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateExpense.96",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+        "body": {
+          "amount": 99,
+          "categoryId": "000000000000000000000004",
+          "changeFields": "NOTES",
+          "date": "2021-03-15T00:00:00Z",
+          "userId": "000000000000000000000002",
+          "notes": "zz-measure-m-gap2-expupd-a"
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-expupd-a"
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-expupd-a"
+        }
+      }
+    },
+    {
+      "case": "removeUserFromGroup.97",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "assignOrRemoveProjectUsers.98",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "remove": false
+        }
+      },
+      "response": {
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000013",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ]
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "memberships": [
+            {
+              "userId": "000000000000000000000002",
+              "hourlyRate": null,
+              "costRate": null,
+              "targetId": "000000000000000000000013",
+              "membershipType": "PROJECT",
+              "membershipStatus": "ACTIVE"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "changeTimeOffPolicyStatus.99",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "response": {
+        "archived": true
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "archived": true
+        }
+      }
+    },
+    {
+      "case": "updateProjectMemberships.100",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "memberships": [
+            {
+              "userId": "000000000000000000000002",
+              "hourlyRate": {
+                "amount": 1500
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "addInvoicePayment.101",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-measure-m-gap2-pay-a"
+        }
+      },
+      "response": {
+        "amount": 0,
+        "note": ""
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "amount": 50,
+          "note": "zz-measure-m-gap2-pay-a"
+        }
+      }
+    },
+    {
+      "case": "updateProjectMemberships.102",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "memberships": [
+            {
+              "userId": "000000000000000000000002",
+              "hourlyRate": {
+                "amount": 1500
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteRecurringAssignment.103",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteRecurringAssignment.104",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteRecurringAssignment.105",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateExpense.106",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+        "body": {
+          "amount": 99,
+          "categoryId": "000000000000000000000004",
+          "changeFields": "NOTES",
+          "date": "2021-03-15T00:00:00Z",
+          "userId": "000000000000000000000007",
+          "notes": "zz-measure-m-gap2-expupd-m"
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-expupd-m"
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-expupd-m"
+        }
+      }
+    },
+    {
+      "case": "removeUserFromGroup.107",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}"
+      },
+      "response": {
+        "userIds": []
+      },
+      "readBack": {
+        "status": 200,
+        "listed": true
+      }
+    },
+    {
+      "case": "updateProjectMemberships.108",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "memberships": [
+            {
+              "userId": "000000000000000000000002",
+              "hourlyRate": {
+                "amount": 1500
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateBalance.109",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "value": 7,
+          "note": "zz-measure-m-gap2-balv-tm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateExpense.110",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+        "body": {
+          "amount": 99,
+          "categoryId": "000000000000000000000004",
+          "changeFields": "NOTES",
+          "date": "2021-03-15T00:00:00Z",
+          "userId": "000000000000000000000009",
+          "notes": "zz-measure-m-gap2-expupd-pm"
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-expupd-pm"
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-expupd-pm"
+        }
+      }
+    },
+    {
+      "case": "updateExpense.111",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+        "body": {
+          "amount": 99,
+          "categoryId": "000000000000000000000004",
+          "changeFields": "NOTES",
+          "date": "2021-03-15T00:00:00Z",
+          "userId": "000000000000000000000012",
+          "notes": "zz-measure-m-gap2-expupd-tm"
+        }
+      },
+      "response": {
+        "notes": "zz-measure-m-gap2-expupd-tm"
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "notes": "zz-measure-m-gap2-expupd-tm"
+        }
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.112",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.113",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteExpense.114",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Expense doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.115",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateBalance.116",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "value": 7,
+          "note": "zz-measure-m-gap2-balv-pm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteRecurringAssignment.117",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 200,
+        "listed": false
+      }
+    },
+    {
+      "case": "updateProjectMemberships.118",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+        "body": {
+          "memberships": [
+            {
+              "userId": "000000000000000000000002",
+              "hourlyRate": {
+                "amount": 1500
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "hourlyRate": {
+              "amount": 1500,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "targetId": "000000000000000000000013",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ]
+      },
+      "readBack": {
+        "status": 200,
+        "body": {
+          "memberships": [
+            {
+              "userId": "000000000000000000000002",
+              "hourlyRate": {
+                "amount": 1500,
+                "currency": "USD"
+              },
+              "costRate": null,
+              "targetId": "000000000000000000000013",
+              "membershipType": "PROJECT",
+              "membershipStatus": "ACTIVE"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.119",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate"
+      },
+      "response": {
+        "id": "000000000000000000000014"
+      },
+      "readBack": {
+        "status": 200
+      }
+    },
+    {
+      "case": "deleteExpense.120",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Expense doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.121",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate"
+      },
+      "response": {
+        "id": "000000000000000000000015"
+      },
+      "readBack": {
+        "status": 200
+      }
+    },
+    {
+      "case": "deleteInvoicePayment.122",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "updateBalance.123",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+        "body": {
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "value": 7,
+          "note": "zz-measure-m-gap2-balv-m"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteInvoicePayment.124",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {},
+      "readBack": {
+        "status": 200,
+        "listed": false
+      }
+    },
+    {
+      "case": "deleteExpense.125",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Expense doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.126",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate"
+      },
+      "response": {
+        "id": "000000000000000000000016"
+      },
+      "readBack": {
+        "status": 200
+      }
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.127",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate"
+      },
+      "response": {
+        "id": "000000000000000000000017"
+      },
+      "readBack": {
+        "status": 200
+      }
+    },
+    {
+      "case": "deleteExpense.128",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Expense doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteInvoicePayment.129",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteInvoicePayment.130",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteTimeOffPolicy.131",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 404,
+        "code": 501,
+        "message": "Policy with id: 000000000000000000000018, not found"
+      }
+    },
+    {
+      "case": "duplicateInvoice.132",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "duplicateInvoice.133",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "duplicateInvoice.134",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.135",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "duplicateInvoice.136",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate"
+      },
+      "response": {
+        "id": "000000000000000000000019"
+      },
+      "readBack": {
+        "status": 200
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.137",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteExpenseCategory.138",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteExpenseCategory.139",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteExpenseCategory.140",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.141",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteInvoice.142",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteExpenseCategory.143",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 200,
+        "listed": false
+      }
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.144",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteInvoice.145",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteInvoice.146",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "deleteMany.147",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000020"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteInvoice.148",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}"
+      },
+      "response": null,
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Invoice doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteMany.149",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000021"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteMany.150",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000022"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "deleteMany.151",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000023"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "status": 400,
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    }
+  ]
+}

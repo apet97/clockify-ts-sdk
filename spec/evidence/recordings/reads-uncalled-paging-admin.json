@@ -1,0 +1,496 @@
+{
+ "description": "Answers recorded by a raw-uncalled worker on developer.clockify.me with one admin API key, imported by scripts/live/reads-import.mjs. Text other than identifiers, enums, instants and amounts is masked as redacted; nulls and missing keys are as answered. Path identifiers the worker logged as named placeholders are stand-ins. context.workspaceSettings was read with the admin key (standing in for the owner) at the start of the measurement batch; the reads before and after every batch matched with lists compared sorted, and no settings lock was held. Each answer is kept as its page summary: the row count and the first ID.",
+ "environment": "developer",
+ "recordedAt": "2026-12-21T00:43:50.557Z",
+ "producer": "scripts/live/reads-import.mjs",
+ "context": {
+  "role": "admin",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "refusals": [],
+ "rows": [
+  {
+   "case": "imported.generateDetailedReportV1.paging.size-1",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.default",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.first",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.second",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "page": 2,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.first",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "page": "1",
+     "pageSize": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.size-1",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.second",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "page": "2",
+     "pageSize": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.default",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.size-10000",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 10000
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.size-1000",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 1000
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.size-2147483647",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 2147483647
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.size-1001",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 1001
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.paging.size-50",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2026-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 50
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.size-50",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.size-2147483647",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "2147483647"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 930,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.size-1000",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "1000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 930,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.size-10000",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "10000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 930,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.paging.size-1001",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "1001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 930,
+    "firstId": "000000000000000000000004"
+   }
+  }
+ ]
+}

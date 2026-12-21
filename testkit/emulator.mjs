@@ -109,10 +109,11 @@ export function settingRefusal(route, body, settings, { role, userId, workspaceN
     if (moduleReads[action]?.(settings)) return json(403, { code: 501, message: "Access Denied" }, {}, "observed");
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
     if (settings.timeTrackingMode === "STOPWATCH_ONLY" && manual && typeof workspaceName === "string") {
-        const verb = action === "timeEntries.create" && ["owner", "admin", "member"].includes(role) ? "Creating" :
-            action === "timeEntries.update" && role === "member" ? "Updating" : undefined;
+        // As recorded: "Creating time entry with 'end' value", but "Updating time entry 'end' value".
+        const verb = action === "timeEntries.create" && ["owner", "admin", "member"].includes(role) ? "Creating time entry with" :
+            action === "timeEntries.update" && role === "member" ? "Updating time entry" : undefined;
         if (verb) return json(403, { code: 4030, message: "Manual time tracking disabled on '" + workspaceName + "' workspace. " +
-            verb + " time entry 'end' value is not allowed" }, {}, "observed");
+            verb + " 'end' value is not allowed" }, {}, "observed");
     }
     const cutoff = Date.parse(settings.lockTimeEntries);
     if (!Number.isFinite(cutoff) || settings.automaticLock != null || !lockedRoles.has(role)) return undefined;
@@ -168,6 +169,20 @@ function writeRefusal(route, body, seed, role) {
             return refused(`${input.name} project for client  already exists.`);
         }
         return undefined;
+    }
+    // Measured with the owner's and the admin's API keys (spec/evidence/recordings/repeats-entries.json,
+    // repeats-admin-entries.json): deleting a time entry that is already gone is refused. The other roles' repeated
+    // delete answered 404 with no body (repeats-member-entries.json); the twin does not model it.
+    if (route.action === "timeEntries.delete" && elevated && !find(seed.entries ?? [], params.timeEntryId)) {
+        return refused("Time entry doesn't belong to Workspace");
+    }
+    // Measured with the owner's and the admin's API keys (spec/evidence/recordings/repeats-core.json,
+    // repeats-admin-core.json): a group create whose name another group holds, and a rename of a group to the name it
+    // already has (the repeated update), are refused. A rename to another group's name is not measured here.
+    if (table === "userGroups" && elevated && input && named(input.name) && (verb === "create" ?
+        (seed.groups ?? []).some(group => group.name === input.name) :
+        verb === "update" && find(seed.groups ?? [], params.groupId)?.name === input.name)) {
+        return refused(`User group with name '${input.name}' already exists`);
     }
     if (table === "tasks" && verb === "create" && input && !named(input.name) && find(seed.projects, params.projectId)) {
         return first(refused("Task name is required"));

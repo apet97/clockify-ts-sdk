@@ -412,6 +412,7 @@
       "expenseChangeFields",
       "projectEstimateBody",
       "projectMembershipsBody",
+      "timeEntriesBulkUpdate",
       "WEBHOOK_TRIGGER_SOURCE_TYPES"
     ],
     "./operations": [

@@ -28,6 +28,9 @@ CommonJS. It needs Node.js `>=22.13.0`.
 | Pagination | Per-resource `iterAll` and page-envelope `iterPages`. `iterPages` reads the `Last-Page` response header when the server sends it. |
 | Webhooks | Signature verification (`Clockify-Signature` header), a typed receiver for Fetch and Node servers, signed test deliveries, a reader for deliveries Clockify could not complete |
 | Observability | Automatic `User-Agent` and `X-Request-Id`, hooks (`beforeRequest`, `afterResponse`, `onError`, `onRetry`), a retry policy that reads `Retry-After` and `X-RateLimit-Reset` |
+| Plan and role checks | `planGuard` refuses a call the workspace plan or settings would refuse, before it is sent; `checkRole` gives the measured answer for a role |
+| Safe updates | Update builders that carry every field Clockify resets when a PUT or PATCH leaves it out |
+| Rate-limit resends | `runWrite` sends a write again only after Clockify's own 429 refusal, which Clockify answers before applying the write |
 
 ---
 
@@ -51,6 +54,7 @@ See the [MCP host compatibility guide](https://github.com/apet97/clockify-ts-sdk
 - [Per-request options](#per-request-options)
 - [Operation receipts](#operation-receipts)
 - [Safe updates](#safe-updates)
+- [Plan and role checks](#plan-and-role-checks)
 - [Lookups and the running timer](#lookups-and-the-running-timer)
 - [Workspace capabilities](#workspace-capabilities)
 - [Workspace intents](#workspace-intents)
@@ -288,8 +292,9 @@ for the response headers. After `fetch()` resolves, the caller's abort signal
 still cancels the body read (`response.text()`, `response.json()`, the stream).
 
 By default, only `GET`, `HEAD` and `OPTIONS` retry, for status `408`, `429`,
-`500`, `502`, `503` or `504`. A write that got an answer, a 429 included, is
-never sent again (AM-4). See [Retries](#retries).
+`500`, `502`, `503` or `504`. The transport never sends a write again after an
+answer, a 429 included (AM-4). Only `runWrite` resends a write, and only after
+Clockify's own rate-limit refusal. See [Retries](#retries).
 
 - The SDK validates retry and timeout controls before dispatch.
 - A retryable body must be cloneable. The SDK builds one final `Request` template,
@@ -746,10 +751,11 @@ By default the SDK retries GET, HEAD and OPTIONS up to **2 times** on 408, 429,
 500, 502, 503 or 504. It uses `Retry-After` or `X-RateLimit-Reset` when present.
 Otherwise the delay starts at 1 s and doubles up to 60 s with ±20% jitter.
 
-A write is never sent again after an answer, a 429 with the Clockify
-`Too many requests!` message included (AM-4). A timeout, a lost connection, a 5xx
-or any 429 ends the write. Adding a status to `retryableStatusCodes` does not
-change that. `retryMutationMethods`, and `PUT` or `DELETE` in
+The transports never send a write again after an answer, a 429 included (AM-4).
+A timeout, a lost connection, a 5xx or a 429 ends the write there. Adding a status
+to `retryableStatusCodes` does not change that. `runWrite` is the one exception:
+it resends a write that Clockify refused for its own rate limit (see
+[After a write is answered 429](#after-a-write-is-answered-429)). `retryMutationMethods`, and `PUT` or `DELETE` in
 `retryPolicy.retryableMethods`, allow a repeat only for an operation whose
 behaviour-model evidence shows that a repeat is harmless for the caller's token
 type: an observed `safe` repeatSafe claim, measured by sending the write twice in
@@ -757,8 +763,7 @@ the developer workspace. Operations measured `unsafe` (a time entry, expense or
 invoice create, `invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`)
 are never repeated. If a repeated attempt fails, `classifyWriteOutcome` reads
 the call as `possibly-committed`. A raw
-`client.fetch` write is never repeated. After a 429 on a write, read the record
-back before you send it again.
+`client.fetch` write is never repeated by the transport.
 
 A connection that drops while the SDK reads a 2xx body is also a transport
 failure. A `GET`, `HEAD` or `OPTIONS` is then sent again, as after a failure
@@ -809,17 +814,40 @@ const client = createClockifyClient({
 
 ### After a write is answered 429
 
-No option resends it. Read the record back, then decide:
+Clockify's own rate-limit refusal, a 429 whose body `message` is
+`Too many requests!` or `Too many requests`, comes before the write is applied.
+`runWrite` sends such a write again:
+
+- It waits the refusal's `Retry-After` (at most 60 s), or else 1 s doubled per
+  resend up to 10 s, plus a random jitter of up to half that wait.
+- It resends at most 10 times (`rateLimitRetries`; 0 sends once).
+- `beforeResend` runs before each resend. Check a job's lease or fence there;
+  what it throws ends the write. `signal` ends a wait.
+- A write refused on every send is `refused` with reason `rate-limited`. Nothing
+  was applied, so it is safe to send later.
+
+A 429 with any other body, a timeout and a 5xx are never resent: the write may
+have been applied. `runWrite` reports them as `possibly-committed`. Read the
+record back before you decide.
 
 ```typescript
 import { runWrite } from "@apet97/clockify115-sdk/write-outcome";
 
-const result = await runWrite(() => client.tags.update(request));
-if (result.status === "possibly-committed") {
-    // result.cause is "rate-limited" (with retryAfterMs) for a 429: read the tag back
-    // and send the update again only if it did not apply.
+const result = await runWrite(() => client.tags.update(request), {
+    beforeResend: () => lease.check(), // throws when this worker lost the job
+});
+if (result.status === "refused" && result.reason.kind === "rate-limited") {
+    // Refused every time: nothing was applied. Send it in a later run.
+} else if (result.status === "possibly-committed") {
+    // Another 429, a timeout or a 5xx: read the tag back before sending again.
 }
 ```
+
+`resendRefusedWrite(send, options)` from the same entry is the loop alone: it
+resolves with the write's value or rejects with the last error. Plan `apply` and
+`reconcile`, `stopRunningEntry`, the CLI batch command, the MCP write tools and
+the add-on SDK use it. `isClockifyRateLimitRefusal(error)` from
+`@apet97/clockify115-sdk/errors` tells Clockify's own refusal from any other 429.
 
 ### Disable
 
@@ -865,9 +893,10 @@ await client.tags.list({ workspaceId: "..." }, { maxRetries: 0 });
 `isClockifyRateLimitBody` tells a Clockify 429 from a proxy 429, such as
 `Rate exceeded`. A Clockify 429 is complete valid UTF-8 JSON within 64 KiB: an
 object whose own `message` is exactly `Too many requests!` or `Too many requests`.
-The difference changes how long a read waits. It does not change the write
-outcome. Either kind of 429 leaves a write uncertain, and `runWrite` reports it
-with cause `rate-limited`. An empty 404 after `workspaces.addLimitedUsersWithInfo`
+`classifyWriteOutcome` calls either kind `possibly-committed`, because it looks
+at one answer. `runWrite` resends a write after Clockify's own 429 and reports a
+write refused every time as `refused`; another 429 is `possibly-committed` with
+cause `rate-limited`. An empty 404 after `workspaces.addLimitedUsersWithInfo`
 can also mean that the member was added. Read back the member before you act.
 
 Known Node connection failures such as `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`,
@@ -901,9 +930,9 @@ first search then waits twice the write deadline after the uncertain answer.
 
 ## Staying under the rate limit
 
-The SDK can retry a read after a 429. It never sends a write again after a 429,
-whatever the message. The write could have taken effect, so check the record
-first. A bulk job with `mapBounded`, concurrency 4 and 100 ms latency sends about
+The SDK can retry a read after a 429. A write is sent again only by `runWrite`,
+and only after Clockify's own rate-limit refusal. Any other 429 may follow an
+applied write, so check the record first. A bulk job with `mapBounded`, concurrency 4 and 100 ms latency sends about
 40 requests per second. That is twice the rate measured with a Trial key.
 
 `createRequestPacer` spaces requests evenly, so a job stays under the limit and
@@ -1135,12 +1164,17 @@ console.log(changed); // ["note"]
 ```
 
 There is one for each entity: `clientUpdate`, `customFieldUpdate`,
-`expenseCategoryUpdate`, `holidayUpdate`, `invoiceUpdate`, `projectUpdate`,
+`expenseCategoryUpdate`, `expenseUpdate`, `holidayUpdate`, `invoiceUpdate`,
+`projectUpdate`, `recurringAssignmentUpdate`, `sharedReportUpdate`,
 `tagUpdate`, `taskUpdate`, `timeEntryUpdate`, `timeOffPolicyUpdate` and
 `webhookUpdate`. Use `update.changed(record, patch)` and
 `update.body(record, patch)` to preview a change or to send it yourself.
 
 Measured on Clockify, an update that leaves a field out resets or clears it for most of these records, even on a `PATCH` (the `clears` claims of each update in `behavior()`, from `@apet97/clockify115-sdk/behavior`). The builders, including `expenseUpdate`, `recurringAssignmentUpdate` (a recurring assignment is found in the `start`–`end` window its ref names) and `sharedReportUpdate`, carry each such field from the record.
+
+The bulk time-entry `PUT` (`timeEntries.startTimer`) resets the description of every entry sent without one.
+`timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, entries)` reads each such entry first and sends its
+stored description; `timeEntriesBulkUpdate.body(records, entries)` does the same from records you already hold.
 
 A list in the patch replaces the list. An object is merged. The parts that you
 leave out stay as they are, in the `approve`, `automaticAccrual`,
@@ -1153,9 +1187,79 @@ of a holiday, so pass `color` to `holidayUpdate` if the holiday has one.
 refuses an invoice with an item that would lose or gain a tax, unless the patch
 sets `taxPercent`. The reason: the update makes every item apply only the first tax.
 
+`projects.updateMemberships` replaces the member set: a member left out loses
+the project, and a member sent without a rate loses its project rate.
+`projectMembershipsBody(project, body)` keeps every current member and each
+member's stored rates. Pass `{ replace: true }` to send the list as the whole
+member set. `projectEstimateBody(project, patch)` does the same for
+`projects.updateEstimate`, which turns off an estimate left out.
+
+```typescript
+import { projectMembershipsBody } from "@apet97/clockify115-sdk/updates";
+
+const project = await client.projects.get({ workspaceId, projectId });
+const body = projectMembershipsBody(project, { memberships: [{ userId: newMemberId }] });
+await client.projects.updateMemberships({ workspaceId, projectId, body }); // existing members stay
+```
+
+On the Free plan a project update must send `isPublic: true` (owner-stated,
+not measured). Pass the plan, for example the workspace's
+`featureSubscriptionType`: `projectUpdate.body(project, patch, { plan })` and
+`projectUpdate.apply(client, ref, patch, { plan })` then send `isPublic: true`,
+and an explicit `isPublic: false` throws `FreePlanProjectError` before sending.
+
 Clockify has no conditional writes. So the update overwrites another write
 between the read and the update. The SDK reads an invoice back after its update.
 If only that read fails, the error says that the invoice was updated.
+
+## Plan and role checks
+
+`planGuard(client, workspaceId)` reads the workspace's plan, `features` and
+`workspaceSettings` once. `check(action, input)` then throws before anything is
+sent, and `call(action, input)` checks and sends:
+
+- `PlanUnavailableError` (`code: "plan_feature_unavailable"`) when the plan
+  lacks a feature the call needs. It carries `requiredPlan`, `features`,
+  `recovery` and `answer`, what Clockify would reply.
+- `SettingsConflictError` (`code: "settings_conflict"`) when a workspace setting
+  refuses the call: a switched-off feature, an end time under Force timer, or a
+  timer started without a project, task, tag or description the workspace
+  requires. Clockify starts such a timer but refuses to stop it until the field
+  is set.
+
+```typescript
+import { PlanUnavailableError, SettingsConflictError, planGuard } from "@apet97/clockify115-sdk";
+
+const guard = planGuard(client, workspaceId);
+try {
+    await guard.check("timeEntries.create", { body: { start: new Date().toISOString(), projectId } });
+} catch (error) {
+    if (error instanceof PlanUnavailableError) console.log(error.requiredPlan, error.recovery);
+    else if (error instanceof SettingsConflictError) console.log(error.setting, error.reason, error.recovery);
+    else throw error;
+}
+```
+
+`checkPlan`, `checkSetting` and `checkSettings` are the same rules on facts you
+already have (`workspacePlanFacts(workspace)`). The plan matrix is
+`spec/model/plans.json` in the repository.
+
+`checkRole(operation, role, settings)` returns the measured answer for a role
+without a request: `allow`, `deny`, `varies` or `unknown`, with the recorded
+refusal and its source. An `unknown` cell has `ok: true` and a `warning`; the
+SDK does not block it. Run the plan check first. Owner and admin get the same
+answers, except that an admin cannot deactivate other admins or the owner.
+
+```typescript
+import { checkRole } from "@apet97/clockify115-sdk";
+
+const workspace = await client.workspaces.get({ workspaceId });
+const answer = checkRole("tags.create", "member", workspace.workspaceSettings);
+if (!answer.ok) console.log(answer.denial);
+```
+
+[What each role can do](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md)
+lists every measured answer, generated from `spec/model/roles.json`.
 
 ## Lookups and the running timer
 

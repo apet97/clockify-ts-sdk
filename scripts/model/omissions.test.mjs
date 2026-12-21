@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { omissionOutcome, omissionStatement } from "./measured.mjs";
+import { readFileSync, readdirSync } from "node:fs";
+import { measuredUnits } from "./recordings.mjs";
+import { omissionOutcome, omissionStatement, verifyMeasuredOmission } from "./measured.mjs";
 
 const id = "000000000000000000000007";
 const read = (value) => ({ row: { method: "GET", status: 200, request: { path: "/workspaces/000000000000000000000001/holidays" }, response: [{ id, ...value }] } });
@@ -44,4 +46,37 @@ test("a nested omission checks only the parent object it names", () => {
 test("the statement follows the value", () => {
     assert.equal(omissionStatement({ field: "a", onOmit: "reset", to: 0 }), "In the recorded update, omitting a reset it to 0.");
     assert.equal(omissionStatement({ field: "a", onOmit: "refused" }), "In the recorded update, omitting a was refused and the record was left unchanged.");
+});
+
+test("a bulk update of one record is read back by that record's id", () => {
+    const entry = (value) => ({ row: { method: "GET", status: 200, request: { path: "/workspaces/000000000000000000000001/time-entries/" + id }, response: { id, ...value } } });
+    const bulk = (body) => ({ row: { status: 200, read: "description", entity: { omitted: "description" },
+        request: { path: "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries", body } } });
+    assert.deepEqual(omissionOutcome(entry({ description: "x1" }), bulk([{ id, billable: true }]), entry({ description: "" })),
+        { field: "description", onOmit: "reset", to: "" });
+    assert.equal(omissionOutcome(entry({ description: "x1" }), bulk([{ id, description: "x1" }]), entry({ description: "" })), undefined);
+    assert.equal(omissionOutcome(entry({ description: "x1" }), bulk([{ id: "000000000000000000000008" }]), entry({ description: "" })), undefined);
+    assert.equal(omissionOutcome(entry({ description: "x1" }), bulk([{ id }, { id: "000000000000000000000008" }]), entry({ description: "" })), undefined);
+});
+
+test("every clears claim citing an omissions recording agrees with its rows", () => {
+    const root = new URL("../../", import.meta.url);
+    const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
+    const records = new Map();
+    const corpus = { cite(location) {
+        const [path, at] = location.split("#rows/");
+        if (!records.has(path)) records.set(path, { pool: "measured", feature: "omissions", rows: measuredUnits(read(path), "omissions") });
+        const record = records.get(path);
+        return { row: record.rows[Number(at)], record, index: Number(at), run: record };
+    } };
+    let checked = 0;
+    for (const name of readdirSync(new URL("spec/model/operations/", root))) {
+        const op = read("spec/model/operations/" + name);
+        for (const c of op.claims.clears ?? []) {
+            if (c.label !== "observed" || !c.evidence?.[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/omissions-")) continue;
+            verifyMeasuredOmission(corpus, op, c);
+            checked++;
+        }
+    }
+    assert.ok(checked > 0);
 });

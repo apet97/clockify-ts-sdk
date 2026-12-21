@@ -51,11 +51,12 @@ const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 ## Write in bulk
 
 A write that fails without an answer may have applied. Ask `classifyWriteOutcome` before you repeat it, and make the
-job recognise records it already wrote.
+job recognise records it already wrote. Clockify's own rate-limit refusal was not applied: `resendRefusedWrite` sends
+it again after a pause.
 
 ```ts sdk-include=bulk-import.ts
     } catch (error) {
-        const unknown = classifyWriteOutcome(error) !== "definitely-failed";
+        const unknown = classifyWriteOutcome(error) !== "definitely-failed" && !isClockifyRateLimitRefusal(error);
         console.error(`row ${index}: ${unknown ? "may have been created" : "refused"}: ${clockifyErrorDetail(error)}`);
 ```
 
