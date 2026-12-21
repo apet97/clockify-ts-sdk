@@ -37,6 +37,11 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make contract-gates   # the offline
    `node_modules/.cache/verify-full/`. Inside it, a package build or `model:drift` whose inputs
    did not change since its last clean run here is skipped (`VERIFY_BUILD_CACHE=1`); every test
    still runs. `npm test` and `make contract-gates` keep working on their own.
+3. **The push:** `scripts/ship.sh`. It pushes `HEAD` to `main` only when `origin/main` is an
+   ancestor, never with force, then waits for every CI run of that commit and prints the jobs and
+   steps that failed. It names three failures that do not come from the commit: a job that got
+   no runner, a failed Pages deploy, and an npm `ETARGET` on a package published minutes ago.
+   Run it again on the same commit to follow a rerun.
 
 On a busy machine, `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial` caps the test
 workers and runs one step at a time.
