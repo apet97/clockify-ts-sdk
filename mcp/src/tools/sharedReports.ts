@@ -1,9 +1,11 @@
+import { findSharedReport } from "@apet97/clockify115-sdk/lookup";
 import {
     defined,
     SHARED_REPORT_TYPES,
     type ClockifyApi,
     type ClockifyRequestBody,
 } from "@apet97/clockify115-sdk/requests";
+import { sharedReportUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -187,9 +189,17 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
             idempotent: true,
         },
         {
-            preview: (args) => {
-                const { shared_report_id: sharedReportId, public: isPublic, ...fields } = args;
-                const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> = defined({ ...fields, isPublic });
+            preview: async (args) => {
+                const { shared_report_id: sharedReportId, public: isPublic, name, type, filter } = args;
+                const current = await findSharedReport(ctx.client, { workspaceId: ctx.workspaceId, sharedReportId });
+                if (current === undefined) throw new TypeError(`Shared report ${sharedReportId} was not found.`);
+                // Clockify resets isPublic and fixedDate and clears the shared users and groups when the update
+                // leaves them out (sharedReports.update clears claims), so the builder carries them from the read.
+                const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> = defined({
+                    ...sharedReportUpdate.body(current, { name, isPublic }),
+                    type,
+                    filter,
+                });
                 return {
                     action: "update",
                     entity: "shared_report",

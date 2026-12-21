@@ -256,6 +256,7 @@ describe("users, tags, and shared report read branches", () => {
                     calls.push(req);
                     return { id: req.sharedReportId, name: (req.body as { name?: string }).name };
                 },
+                list: async () => ({ reports: [{ id: "sr-1", name: "Old", isPublic: false, fixedDate: false }] }),
             },
         };
         await makeProgram(
