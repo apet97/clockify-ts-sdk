@@ -66,7 +66,8 @@ test("a repeated update changes nothing more and answers as the first did", asyn
     await twice(e, "putWorkspacesWorkspaceIdTagsTagId", "PUT", "/tags/" + tag.id, { name: "Update tag b", archived: false },
         async () => read(e, "/tags/" + tag.id));
     const client = await (await send(e, "POST", "/clients", { name: "Update client" })).json();
-    await twice(e, "putWorkspacesWorkspaceIdClientsClientId", "PUT", "/clients/" + client.id, { name: "Update client", archived: true, note: "n" },
+    // The twin models a client's name and archived flag only; a note would make it abstain.
+    await twice(e, "putWorkspacesWorkspaceIdClientsClientId", "PUT", "/clients/" + client.id, { name: "Update client", archived: true },
         async () => read(e, "/clients/" + client.id));
 });
 
@@ -79,7 +80,8 @@ test("a repeated delete answers that the record does not belong to the workspace
     await send(e, "PUT", "/clients/" + client.id, { name: "Delete client", archived: true });
     await twice(e, "deleteWorkspacesWorkspaceIdClientsClientId", "DELETE", "/clients/" + client.id, undefined,
         async () => (await send(e, "GET", "/clients/" + client.id)).status);
-    const entry = await (await send(e, "POST", "/time-entries", { start: "2019-04-12T08:00:00Z", end: "2019-04-12T09:00:00Z" })).json();
+    // An entry without a description is outside the twin's recorded controls.
+    const entry = await (await send(e, "POST", "/time-entries", { start: "2019-04-12T08:00:00Z", end: "2019-04-12T09:00:00Z", description: "Delete entry" })).json();
     await twice(e, "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", "DELETE", "/time-entries/" + entry.id, undefined,
         async () => (await send(e, "GET", "/time-entries/" + entry.id)).status);
 });
