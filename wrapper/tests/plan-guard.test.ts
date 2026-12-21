@@ -100,6 +100,12 @@ describe("plan × representative feature", () => {
         expect(() => checkPlan("projects.update", facts("BASIC"), { body: { name: "p" } })).not.toThrow();
     });
 
+    it("lets a TRIAL workspace, which has every paid feature, make a project private", () => {
+        expect(() => checkPlan("projects.update", facts("TRIAL"), { body: { name: "p", isPublic: false } })).not.toThrow();
+        const listed = workspacePlanFacts({ featureSubscriptionType: "TRIAL", features: ["TIME_TRACKING", "PRIVATE_PROJECT_ACCESS"] });
+        expect(() => checkPlan("projects.update", listed, { body: { name: "p", isPublic: false } })).not.toThrow();
+    });
+
     it("prefers the workspace features list over the tier", () => {
         const listed = workspacePlanFacts({ featureSubscriptionType: "ENTERPRISE_YEAR_2021", features: ["TIME_TRACKING"] });
         expect(() => checkPlan("approvals.list", listed)).toThrow(PlanUnavailableError);

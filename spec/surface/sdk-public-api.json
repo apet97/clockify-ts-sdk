@@ -120,6 +120,8 @@
     "SettingsConflictError",
     "checkPlan",
     "checkRole",
+    "guardWrite",
+    "RoleDeniedError",
     "checkSetting",
     "checkSettings",
     "featureAvailable",
@@ -397,6 +399,7 @@
     "./lookup": [
       "findHoliday",
       "findCustomField",
+      "findProjectCustomField",
       "findUserGroup",
       "findExpenseCategory",
       "findTimeOffRequest",
@@ -416,6 +419,7 @@
       "runningEntryOf"
     ],
     "./updates": [
+      "projectCustomFieldUpdate",
       "UnsafeUpdateError",
       "clientUpdate",
       "taskUpdate",
