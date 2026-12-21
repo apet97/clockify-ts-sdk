@@ -20,6 +20,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Changed
 
+- A command that writes reads the workspace facts of the write guard (the plan, the settings and the caller's role) once before its first write and keeps them for 60 seconds. `batch` therefore sends a few GET requests before its first row. The interrupt test counts the rows that were written, not every request.
 - Paging defaults and caps, `api` body limits and deadline, and `batch` waits, concurrency and row limits are read from the SDK's generated behaviour policy (`@apet97/clockify115-sdk/behavior`). The values are the same.
 - `batch` and `operations call` refuse an empty, blank or partly blank required ID list before the first request.
 - Require SDK 0.15 for scope evidence and verified write refusals.
