@@ -104,7 +104,8 @@ test("an incomplete or extended invoice request never turns a permission into a 
         { ...input, clientId: "9".repeat(24) }, { ...input, timeViewMode: "DECIMAL" }, { ...input, note: "Early" },
     ]) {
         assert.equal(predictClockifyRequest({ method: "POST", path: base, body: invalid }, context).http, null);
-        await send(local, 501, "POST", base, invalid);
+        // An empty invoice number is refused as recorded (spec/evidence/recordings/input-limits.json).
+        await send(local, invalid.number === "" ? 400 : 501, "POST", base, invalid);
     }
     const { id } = await send(local, 201, "POST", base, input);
     const path = base + "/" + id;
@@ -115,10 +116,12 @@ test("an incomplete or extended invoice request never turns a permission into a 
         ["PUT", path, input], ["PUT", path, { ...body, number: "Different" }], ["PUT", path, { ...body, taxPercent: 0 }],
         ["PUT", path, { ...body, clientAddress: "elsewhere" }], ["PUT", path, { ...body, subject: "extra" }],
         ["PATCH", path + "/status", { invoiceStatus: "SENT" }], ["PATCH", path + "/status", { invoiceStatus: "PAID" }],
-        ["POST", path + "/duplicate"], ["GET", path + "/export"], ["POST", path + "/items", {}],
-        ["POST", path + "/payments", {}], ["GET", path + "/payments"], ["GET", path + "/payments?page-size=10"],
+        ["POST", path + "/duplicate"], ["GET", path + "/export"], ["GET", path + "/payments"], ["GET", path + "/payments?page-size=10"],
         ["DELETE", path + "?notify=true"], ["DELETE", path, { extra: true }],
     ]) await send(local, 501, method, route, data);
+    // Empty item and payment bodies are refused as recorded (testkit/emulator-write-refusals.mjs, write-errors-invoices.json).
+    assert.equal((await send(local, 400, "POST", path + "/items", {})).message, "Description is required.");
+    assert.match((await send(local, 400, "POST", path + "/payments", {})).message, /\[paymentDate\]/);
     assert.deepEqual(local.state.invoices, original);
     assert.equal(local.events.length, 0);
 });

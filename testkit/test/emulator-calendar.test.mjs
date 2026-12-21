@@ -88,11 +88,13 @@ test("a single holiday keeps its empty audience and never creates a time entry",
     await send(200, "DELETE", groups + "/" + group.id);
 });
 
-test("a holiday rename longer than 50 characters is not an observed write", async () => {
+test("a holiday rename longer than 50 characters is refused as measured and changes nothing", async () => {
     const { send, holiday } = await setup();
     const saved = await send(200, "POST", holidays, holiday);
     const path = holidays + "/" + saved.id;
-    await send(501, "PUT", path, { ...holiday, name: "h".repeat(51) });
+    // spec/evidence/recordings/input-limits-more.json (owner) and input-limits-<role>.json: 400, code 501.
+    assert.deepEqual(await send(400, "PUT", path, { ...holiday, name: "h".repeat(51) }),
+        { code: 501, message: "length must be between 2 and 50" });
     const name = "h".repeat(50);
     assert.deepEqual(await send(200, "PUT", path, { ...holiday, name }), { ...saved, name });
 });

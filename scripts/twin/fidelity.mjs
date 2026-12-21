@@ -7,7 +7,7 @@ import { baselineSources } from "./sources.mjs";
 
 const pct = (part, whole) => whole ? (100 * part / whole).toFixed(2) + "%" : "n/a";
 const unavailableReasons = ["no-http", "request-withheld", "body-not-retained", "body-written-by-probe", "binary",
-    "request-rewritten-by-probe", "context-from-own-reply"];
+    "request-rewritten-by-probe", "context-from-own-reply", "request-body-withheld"];
 
 /** Aggregate counts only: held-out and unclassified pools never contribute a row. */
 export function fidelity(report, top = 10) {

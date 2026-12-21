@@ -105,7 +105,8 @@ test("Force timer distinguishes a complete manual POST from a projectless descri
         const path = "/time-entries/" + entry.id;
         const replacement = { start, end, description: "Updated", billable: false };
         const moved = await post(e, { ...replacement, end: manual.end }, path, "PUT");
-        assert.equal(moved.status, 501);
+        // A member's end change under timer-only tracking is refused as recorded (spec/evidence/recordings/settings-variation.json).
+        assert.equal(moved.status, role === "member" ? 403 : 501);
         const result = await post(e, replacement, path, "PUT");
         assert.equal(result.status, measured ? role === "owner" ? 200 : 403 : 501);
         if (measured && role !== "owner") assert.equal((await result.json()).code, 4030);

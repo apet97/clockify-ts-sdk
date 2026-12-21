@@ -212,8 +212,9 @@ test("a disabled workspace preserves existing expenses and never fabricates list
         await local.fetch(base + "?page-size=5")]) {
         assert.equal(response.status, full ? 403 : 501);
     }
-    assert.equal((await local.fetch(base + "?page-size=5&project-id=other")).status, 501);
-    assert.equal((await local.fetch(base + "?page-size=200&user-id=" + local.userId)).status, 501);
+    // With the module off every list read is refused before its filters (spec/evidence/recordings/settings-variation.json).
+    assert.equal((await local.fetch(base + "?page-size=5&project-id=other")).status, 403);
+    assert.equal((await local.fetch(base + "?page-size=200&user-id=" + local.userId)).status, 403);
     assert.deepEqual(local.state.expenses, [item]);
 });
 

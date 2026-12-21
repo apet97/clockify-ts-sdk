@@ -186,7 +186,8 @@ test("extra controls need exact settings, supported wire inputs, target identity
         await send(conflicting, 501, "GET", project(conflicting) + "?entity-type=TIMEENTRY&page-size=200");
     }
     const field = await send(e, 201, "POST", workspace, text);
-    await send(e, 501, "POST", workspace, text);
+    // A taken name is refused as recorded (spec/evidence/recordings/input-limits.json field.dup-exact, repeats-projects.json).
+    await send(e, 400, "POST", workspace, text);
     await send(e, 501, "DELETE", workspace + "/absent");
     await send(e, 501, "GET", workspace + "?entity-type=USER&entity-type=TIMEENTRY");
     const manager = e.state.users.find(row => row.id === e.fixtures.otherUserId);

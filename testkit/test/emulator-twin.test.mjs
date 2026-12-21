@@ -169,7 +169,8 @@ test("a committed timeout over the loopback server leaves the client waiting unt
     e.inject({ kind: "timeout-after-write", remaining: 1 });
     await assert.rejects(fetch(base + "/workspaces/" + e.workspaceId + "/tags", {
         method: "POST", body: JSON.stringify({ name: "Over the wire" }), headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(200),
+        // Long enough for the request to reach the loopback server on a loaded machine; the reply never comes.
+        signal: AbortSignal.timeout(1500),
     }), error => error.name === "TimeoutError");
     assert.equal(e.state.tags.at(-1).name, "Over the wire");
 });
