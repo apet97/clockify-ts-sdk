@@ -55,14 +55,17 @@ const LABELS=["observed","documented","owner-stated","inferred","unknown"];
 
 /**
  * Whether the runtime view keeps a claim. It keeps every claim that holds without a role or for the
- * owner's API key (the SDK's own context), and of the other roles only their verdicts: each role's
- * repeat-safety and whether the role's call was answered (`<operationId>.answered.<role>`). The other
- * per-role rows (probe outcomes, messages, nullability, lag, clears, page sizes and echoes measured
- * for admin, team manager, project manager and member keys) stay in the JSON bundle.
+ * owner's API key (the SDK's own context), and of the other roles their verdicts and what an
+ * omitted field does: each role's repeat-safety, whether the role's call was answered
+ * (`<operationId>.answered.<role>`) and its observed clears rows (the developer workspace has no
+ * owner key, so some clears are measured only as admin). The other per-role rows (probe outcomes,
+ * messages, nullability, lag, page sizes and echoes measured for admin, team manager, project
+ * manager and member keys) stay in the JSON bundle.
  */
 export function runtimeClaim(family,claim) {
     const role=claim.context?.role;
     if(role===undefined || role==="owner" || family==="repeatSafe")return true;
+    if(family==="clears" && claim.label==="observed")return true;
     return family==="errors" && claim.subject==="outcome" && claim.id.endsWith(".answered."+role);
 }
 
