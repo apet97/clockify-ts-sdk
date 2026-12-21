@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -68,6 +69,34 @@ test("one macOS job runs the real-keychain credentials test and the packed insta
     assert.equal(job.strategy, undefined, `ci.yml: ${name} is not a matrix`);
     assert.ok(job.steps.some((s) => runs(s, /npm test -w @apet97\/clockify115-cli -- tests\/credentials\.test\.ts/)), `ci.yml: ${name} runs the credentials test`);
     assert.ok(job.steps.some((s) => runs(s, /scripts\/pack-consumer-smoke\.mjs/)), `ci.yml: ${name} runs the packed-install smoke`);
+});
+
+// The lines that `make <args>` would run, from make's own dry run. make does not pass -o on to a make that it
+// starts, so the list is whole when a job runs this test under `make contract-gates -o <target>`.
+const makeWouldRun = (args) =>
+    execFileSync("make", ["-n", "--no-print-directory", ...args], { cwd: new URL("..", import.meta.url), encoding: "utf8" })
+        .split("\n").map((line) => line.trim()).filter(Boolean);
+
+test("every gate of make contract-gates, and every later check of the Contracts job, runs in a CI job on every push", () => {
+    const workflow = load("ci.yml");
+    for (const event of ["push", "pull_request"]) {
+        assert.deepEqual(Object.keys(workflow.on[event]), ["branches"], `ci.yml: on.${event} has no path filter`);
+    }
+    // Only a step that always runs counts: no condition on the job or the step, and no wait for another job.
+    const commands = Object.values(workflow.jobs)
+        .filter((job) => job.if === undefined && job.needs === undefined)
+        .flatMap((job) => job.steps.filter((step) => step.if === undefined && typeof step.run === "string"))
+        .flatMap((step) => step.run.split("\n").map((line) => line.trim()));
+    const ran = new Set(commands.filter((line) => /^make( [\w-]+)+$/.test(line)).flatMap((line) => makeWouldRun(line.split(" ").slice(1))));
+
+    // What the Contracts job ran on 2026-12-21, when one job ran all of it.
+    const targets = ["contract-gates", "sdk-codegen-drift", "sdk-codegen-test", "codegen-determinism", "build-determinism", "generator-comparison", "pack-smoke", "mutation-ci"];
+    for (const target of targets) {
+        for (const line of makeWouldRun([target])) assert.ok(ran.has(line), `ci.yml: no job runs \`${line}\` of make ${target}`);
+    }
+    for (const line of ["npm run model:test", "node --test scripts/check-npm-audit.test.mjs && node scripts/check-npm-audit.mjs"]) {
+        assert.ok(commands.includes(line), `ci.yml: no job runs \`${line}\``);
+    }
 });
 
 test("one CI job runs make formal-verify on every push and pull request, with the TLC that formal/verify.mjs pins", () => {
