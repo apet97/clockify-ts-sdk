@@ -105,6 +105,22 @@ function listing(verb, query, field, project, linked) {
 export function fieldRequest(verb, params, { query = {}, body }, seed, project, recording = false) {
     const fields = seed.customFields ?? [];
     const [field] = fields;
+    // A workspace list of several fields lists each the way a list of that one field does, or abstains if any would.
+    // A field created without entityType or status keeps them unknown (no recording shows Clockify's defaults); a list
+    // that filters on neither shows it by name alone, as the recorded unfiltered and name-searched lists did.
+    const partial = item => !definition(item, params.workspaceId) && text(item.id) && text(item.name) &&
+        item.workspaceId === params.workspaceId && item.entityType === undefined && item.status === undefined;
+    if (verb === "listForWorkspace" && (fields.length > 1 || (field && partial(field)))) {
+        if (body !== undefined || !only(query, ["name", "page", "page-size"]) || (query.page !== undefined && query.page !== "1") ||
+            (query["page-size"] !== undefined && !["50", "200"].includes(query["page-size"])) ||
+            (query.name !== undefined && !text(query.name))) return;
+        const parts = fields.map(item => {
+            if (!partial(item)) return fieldRequest(verb, params, { query }, { ...seed, customFields: [item] }, project, recording);
+            if (query.name && !item.name.includes(query.name) && item.name.toLowerCase().includes(query.name.toLowerCase())) return;
+            return { list: !query.name || item.name.includes(query.name) ? [item] : [] };
+        });
+        return parts.every(Boolean) ? { entity: {}, list: parts.flatMap(part => part.list) } : undefined;
+    }
     if (fields.length > 1 || (field && !definition(field, params.workspaceId))) return;
     const local = verb.endsWith("Project");
     if (local && !project) return;

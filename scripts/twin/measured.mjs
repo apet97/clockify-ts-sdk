@@ -4,9 +4,21 @@
 // the same body code and a message Clockify gave for the same request. twin:fidelity does not replay
 // these files; this is their own agreement measure. Rows that name a record the recording did not
 // create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score.
+//
+// Binding. A path ID is bound three ways, all from what the recording knew before the row was sent:
+// - created: an earlier row's create answer, matched to the record the twin created for the same request;
+// - seeded: an earlier row's answer (a read, list, create or update) showed the record, so it is copied into the
+//   twin's workspace before this row runs (the latest earlier copy, with IDs the replay already bound translated);
+// - absent: the probe named this ID as missing when it built the request (row.entity.missingId, field = the path
+//   parameter), or an earlier row already did; the twin gets an ID it holds no record for.
+// Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
+// into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
+// EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { matchRoute } from "../../testkit/emulator-admission.mjs";
+import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -21,6 +33,30 @@ export function measuredFiles() {
     const samples = readdirSync(new URL("spec/evidence/samples/", root)).filter(name => /^write-refusals-repeat-.*\.json$/.test(name))
         .map(name => "spec/evidence/samples/" + name);
     return [...recordings, ...samples].sort();
+}
+
+export { splitOf };
+
+// The twin table that holds the record a path parameter names.
+const paramTables = { timeEntryId: "entries", id: undefined, expenseId: "expenses", clientId: "clients", tagId: "tags",
+    projectId: "projects", taskId: "tasks", invoiceId: "invoices", groupId: "groups", userGroupId: "groups",
+    policyId: "policies", holidayId: "holidays", webhookId: "webhooks", sharedReportId: "sharedReports",
+    categoryId: "expenseCategories", assignmentId: "assignments", approvalRequestId: "approvals",
+    customFieldId: "customFields", templateId: "templates", requestId: "timeOffRequests",
+    balanceAssignmentId: "balanceAssignments" };
+
+/** Records an answer shows: the body itself, its items, or the items of an array it carries one level down. */
+function shownRecords(response) {
+    const out = [];
+    // An answer cut down to its ID (the recorder kept only that) shows no record.
+    const take = item => { if (item && typeof item === "object" && !Array.isArray(item) && typeof item.id === "string" &&
+        Object.keys(item).length > 2) out.push(item); };
+    if (Array.isArray(response)) response.forEach(take);
+    else if (response && typeof response === "object") {
+        take(response);
+        for (const value of Object.values(response)) if (Array.isArray(value)) value.forEach(take);
+    }
+    return out;
 }
 
 const routes = (() => {
@@ -70,6 +106,44 @@ function requestFor(row, known) {
     return { target: path + (query.size ? "?" + query : ""), init, unbound };
 }
 
+/**
+ * Bind the path IDs of a row no earlier create bound, from what earlier rows showed (seen) or the probe named as
+ * missing (absent). Returns how each was bound.
+ */
+function bindPath(row, known, seen, absent, twin, fresh, origin) {
+    const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId).split("?")[0];
+    const route = matchRoute({ method: row.method, path: raw });
+    const how = new Set(raw.split("/").map(part => origin.get(part)).filter(Boolean));
+    if (!route) return [...how];
+    // A probe's missing ID is in the path unless it names a body field (refField) instead.
+    const missing = row.entity?.missingId === true && row.entity.refField === undefined;
+    const label = missing ? row.entity.field : undefined;
+    const open = Object.entries(route.params).filter(([, id]) => objectId.test(id) && id !== workspaceId && !known.has(id));
+    // Without a named field the label points at the one path ID not yet bound, unless the path already holds an ID an
+    // earlier row named as missing (the probe reuses one missing ID).
+    const sole = missing && open.length === 1 && !Object.values(route.params).some(id => absent.has(id));
+    for (const [param, id] of open) {
+        const named = label !== undefined ? label === param : sole;
+        if (absent.has(id) || named) {
+            absent.add(id);
+            known.set(id, fresh("ab5e"));
+            origin.set(id, "absent");
+            how.add("absent");
+            continue;
+        }
+        const table = paramTables[param];
+        const record = seen.get(id);
+        if (!table || !record || !Array.isArray(twin.state[table])) continue;
+        const local = { ...translate(structuredClone(record), known), id: fresh("5eed") };
+        if (local.workspaceId !== undefined) local.workspaceId = workspaceId;
+        twin.state[table].push(local);
+        known.set(id, local.id);
+        origin.set(id, "seeded");
+        how.add("seeded");
+    }
+    return [...how];
+}
+
 // The workspace settings the recording ran under, when it states them: directly, or as the first settings snapshot.
 function settingsOf(context) {
     const plain = value => value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
@@ -87,6 +161,10 @@ async function replayFile(file, messages, accept) {
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = createClockifyEmulator(options);
     const known = new Map([[workspaceId, workspaceId]]);
+    const seen = new Map(), absent = new Set(), origin = new Map();
+    let counter = 0;
+    const fresh = prefix => prefix + (++counter).toString(16).padStart(20, "0");
+    const split = splitOf(file);
     const actors = new Map();
     const actor = role => {
         if (role === "owner") return twin;
@@ -97,6 +175,7 @@ async function replayFile(file, messages, accept) {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
             const role = roleOf(row, context);
+            const binding = bindPath(row, known, seen, absent, twin, fresh, origin);
             const { target, init, unbound } = requestFor(row, known);
             let status, body;
             try {
@@ -110,18 +189,23 @@ async function replayFile(file, messages, accept) {
             }
             // Bind a record the recording created to the one the twin created.
             const made = Array.isArray(body) && body.length === 1 ? body[0] : body;
-            const seen = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
-            if (row.method === "POST" && row.status < 300 && status < 300 && typeof made?.id === "string" && typeof seen?.id === "string" && !known.has(seen.id)) {
-                known.set(seen.id, made.id);
+            const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
+            if (row.method === "POST" && row.status < 300 && status < 300 && typeof made?.id === "string" && typeof answer?.id === "string" && !known.has(answer.id)) {
+                known.set(answer.id, made.id);
             }
+            // Only now, after the row ran, does its answer become something later rows may be seeded from.
+            if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);
             const recordedCode = codeOf(row.response), recordedMessage = messageOf(row.response);
+            // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for.
+            const recordedIds = new Map([...known].map(([recorded, local]) => [local, recorded]));
+            const twinMessage = messageOf(body)?.replace(/\b[0-9a-f]{24}\b/g, id => recordedIds.get(id) ?? id) ?? null;
             const same = { status: status === row.status,
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
-                    (messages.get(keyOf(file, row, context)) ?? new Set([recordedMessage])).has(messageOf(body)) };
-            accept({ file, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: unbound.length > 0,
+                    (messages.get(keyOf(file, row, context)) ?? new Set([recordedMessage])).has(twinMessage) };
+            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: unbound.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
-                twin: { status, code: codeOf(body), message: messageOf(body) }, same,
+                twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message });
         }
     } finally {
@@ -147,9 +231,19 @@ export async function measureRecorded(files = measuredFiles()) {
     return results;
 }
 
-export function summarize(results, top = 25) {
+const tally = results => {
     const scored = results.filter(r => !r.unbound);
     const matched = scored.filter(r => r.matched).length;
+    const bound = how => scored.filter(r => r.binding?.includes(how));
+    return { rows: results.length, unbound: results.length - scored.length, scored: scored.length, matched,
+        score: scored.length ? matched / scored.length : null, status: scored.filter(r => r.same.status).length,
+        seeded: { scored: bound("seeded").length, matched: bound("seeded").filter(r => r.matched).length },
+        absent: { scored: bound("absent").length, matched: bound("absent").filter(r => r.matched).length } };
+};
+
+/** Totals, the same per split, and the largest mismatch groups. Groups come from the tuning split only. */
+export function summarize(results, top = 25) {
+    const scored = results.filter(r => !r.unbound);
     const byFile = {};
     for (const r of scored) {
         const f = byFile[r.file] ??= { scored: 0, matched: 0 };
@@ -157,16 +251,15 @@ export function summarize(results, top = 25) {
         if (r.matched) f.matched++;
     }
     const groups = new Map();
-    for (const r of scored.filter(item => !item.matched)) {
+    for (const r of scored.filter(item => !item.matched && item.split !== "held-out")) {
         const what = !r.same.status ? "status" : !r.same.code ? "code" : "message";
         const key = JSON.stringify([r.operationId, r.role, what, r.recorded.status, r.recorded.code, r.recorded.message?.slice(0, 120) ?? null,
             r.twin.status, r.twin.code, r.twin.message?.slice(0, 120) ?? null]);
         groups.set(key, (groups.get(key) ?? 0) + 1);
     }
     return {
-        rows: results.length, unbound: results.length - scored.length, scored: scored.length, matched,
-        score: scored.length ? matched / scored.length : null,
-        status: scored.filter(r => r.same.status).length,
+        ...tally(results),
+        splits: { tuning: tally(results.filter(r => r.split !== "held-out")), "held-out": tally(results.filter(r => r.split === "held-out")) },
         byFile,
         groups: [...groups].sort(([, a], [, b]) => b - a).slice(0, top).map(([key, count]) => {
             const [operationId, role, what, rs, rc, rm, ts, tc, tm] = JSON.parse(key);
@@ -180,7 +273,14 @@ if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     const out = fileURLToPath(new URL("../../output/", import.meta.url));
     writeFileAtomic(out + "twin-measured.json", JSON.stringify(result, null, 2) + "\n");
     console.log(`Measured recordings: ${result.matched} of ${result.scored} scored rows give Clockify's answer ` +
-        `(${(100 * result.score).toFixed(2)}%); status alone ${result.status}. ${result.unbound} rows name a record the recording did not create (unscored).`);
+        `(${(100 * result.score).toFixed(2)}%); status alone ${result.status}. ${result.unbound} rows name a record no earlier row showed (unscored).`);
+    for (const [name, t] of Object.entries(result.splits)) {
+        console.log(`  ${name}: ${t.matched} of ${t.scored} (${(100 * t.score).toFixed(2)}%), ${t.unbound} unbound; ` +
+            `seeded rows ${t.seeded.matched}/${t.seeded.scored}, probe-named absent rows ${t.absent.matched}/${t.absent.scored}`);
+    }
+    console.log("  (Held-out sessions are unseen by the binding rules and MISSING_ID_REFUSALS only; EMPTY_BODY_REFUSALS and the " +
+        "behaviour-model claims were built from every recording, held-out included.)");
+    console.log("Largest mismatch groups (tuning split):");
     for (const g of result.groups) {
         console.log(`  ${g.count}× ${g.operationId} [${g.role}] ${g.what}: Clockify ${g.clockify.status}/${g.clockify.code} ${JSON.stringify(g.clockify.message)} — twin ${g.twin.status}/${g.twin.code} ${JSON.stringify(g.twin.message)}`);
     }

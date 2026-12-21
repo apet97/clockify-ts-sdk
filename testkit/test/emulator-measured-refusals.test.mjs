@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../index.mjs";
-import { EMPTY_BODY_REFUSALS } from "../emulator-write-refusals.mjs";
+import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "../emulator-write-refusals.mjs";
 
 // The role keys' measured answers (spec/evidence/recordings/write-errors-*.json, reads-*.json, effects-*.json and
 // spec/evidence/samples/write-refusals-repeat-*.json), as the twin gives them.
@@ -45,6 +45,59 @@ test("a role whose empty-body sends were refused for the role gets no body refus
         const reply = await answer(await send(e.asRole("member"), e.workspaceId, "POST", "/user-groups/" + group.id + "/users", {}));
         assert.notDeepEqual(reply, { status: 400, code: EMPTY_BODY_REFUSALS["userGroups.addMembers"].code,
             message: EMPTY_BODY_REFUSALS["userGroups.addMembers"].message });
+    } finally {
+        await e.close();
+    }
+});
+
+test("a well-formed path ID that names no record gets the missing-id probe's answer for each role", async () => {
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
+    const missing = "0123456789abcdef01234567";
+    try {
+        const answers = MISSING_ID_REFUSALS["userGroups.delete"].groupId;
+        assert.deepEqual(answers.owner, { status: 400, code: 501, message: "User group doesn't belong to Workspace" });
+        for (const role of Object.keys(answers)) {
+            const actor = role === "owner" ? e : e.asRole(role);
+            assert.deepEqual(await answer(await send(actor, e.workspaceId, "DELETE", "/user-groups/" + missing)),
+                { status: answers[role].status, code: answers[role].code, message: answers[role].message }, role);
+        }
+        // The ID is written into the message where Clockify quoted it.
+        assert.deepEqual(await answer(await send(e, e.workspaceId, "DELETE", "/holidays/" + missing)),
+            { status: 404, code: 501, message: `HOLIDAY with ID '${missing}' not found` });
+        // A group the twin holds is not refused this way.
+        const [group] = e.state.groups;
+        const held = await send(e, e.workspaceId, "DELETE", "/user-groups/" + group.id);
+        assert.notEqual((await held.json())?.message, "User group doesn't belong to Workspace");
+    } finally {
+        await e.close();
+    }
+});
+
+test("a project PUT of archived alone archives it, so the cleanup delete that follows succeeds", async () => {
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
+    try {
+        const made = await (await send(e, e.workspaceId, "POST", "/projects", { name: "Measured cleanup" })).json();
+        const archived = await send(e, e.workspaceId, "PUT", "/projects/" + made.id, { archived: true });
+        assert.equal(archived.status, 200);
+        assert.deepEqual((({ name, archived }) => ({ name, archived }))(await archived.json()), { name: "Measured cleanup", archived: true });
+        assert.equal((await send(e, e.workspaceId, "DELETE", "/projects/" + made.id)).status, 200);
+    } finally {
+        await e.close();
+    }
+});
+
+test("a workspace custom-field list with several fields, or a field created without type facts, lists them by name", async () => {
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
+    try {
+        for (const name of ["re-lag-a", "re-lag-b"]) {
+            assert.equal((await send(e, e.workspaceId, "POST", "/custom-fields", { name, type: "TXT" })).status, 201);
+        }
+        const all = await send(e, e.workspaceId, "GET", "/custom-fields");
+        assert.deepEqual((await all.json()).map(field => field.name), ["re-lag-a", "re-lag-b"]);
+        const named = await send(e, e.workspaceId, "GET", "/custom-fields?name=re-lag-b");
+        assert.deepEqual((await named.json()).map(field => field.name), ["re-lag-b"]);
+        // A filter on entity type or status needs the facts no recording gave these fields: the twin abstains.
+        assert.equal((await send(e, e.workspaceId, "GET", "/custom-fields?entity-type=TIMEENTRY")).status, 501);
     } finally {
         await e.close();
     }

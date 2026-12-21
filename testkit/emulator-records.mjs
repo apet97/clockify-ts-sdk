@@ -174,6 +174,11 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     }
     if (projects && verb === "createFromTemplate") return projectFromTemplate(body, ctx, present);
     if (verb !== "create" && verb !== "update") return;
+    // Recorded cleanups archive a project with a PUT of {archived} alone: 200, and the DELETE that follows succeeds
+    // (omissions-*.json, input-limits*.json rows cleanup.project-archive). The recorder kept only the reply's ID, so the
+    // name stays as it was; the other fields follow the PUT rules below.
+    if (projects && current && verb === "update" && only(body, ["archived"]) && typeof body.archived === "boolean" &&
+        typeof current.name === "string") body = { ...body, name: current.name };
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
     if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId", "hourlyRate", "costRate"] : []));
     // A new project's rates are an amount in the default currency, from a date; only the amount shows.
