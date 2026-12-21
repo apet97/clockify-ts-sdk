@@ -396,7 +396,8 @@ describe("createRequestPacer", () => {
 
             const calls = [
                 client.tags.create({ workspaceId: "w", name: "first" }),
-                client.tags.update({ workspaceId: "w", tagId: "t", name: "second" }).catch((error: unknown) => error),
+                // updateTaskCostRate has no evidence that a repeat is harmless, so the 503 ends it.
+                client.tasks.updateCostRate({ workspaceId: "w", projectId: "p", taskId: "t", amount: 1 }).catch((error: unknown) => error),
                 client.tags.create({ workspaceId: "w", name: "third" }, { timeoutInSeconds: 10 }),
             ];
             await vi.advanceTimersByTimeAsync(5_000);

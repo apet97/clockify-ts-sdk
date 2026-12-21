@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { type CassetteRow, createReplay } from "../../testkit/cassettes.mjs";
 import { createClockifyClient } from "../create-client.js";
+import { OperationInputError } from "../operations.js";
 
 import { noMatchingRecords } from "./create-searches.js";
 
@@ -45,7 +46,7 @@ async function fixture(rows: Read[], role: Role, archived = false) {
 }
 
 const body = { name: "Example" };
-const clientPatch = { ...body, address: "", email: "", note: "", ccEmails: [] };
+const clientPatch = { ...body, address: "", email: "billing@example.com", note: "", ccEmails: [] };
 const taskPatch = { ...body, assigneeIds: [], userGroupIds: [], budgetEstimate: 0, estimate: "PT0S" };
 const supported = { status: "supported", evidence: "observed" };
 const restricted = { status: "restricted", evidence: "observed" };
@@ -65,6 +66,9 @@ describe("planning against recorded client, tag, project and task permissions", 
             ]);
             const edit = role === "owner" ? supported : restricted;
             expect(edits.items.map((i) => i.capability)).toMatchObject([supported, supported, edit, edit]);
+            // A measured input limit refuses the change while planning, before any role decision or request.
+            await expect(ws.plan([{ key: "bad-email", action: "clients.update", path: client, patch: { ...clientPatch, email: "not-an-email" } }]))
+                .rejects.toThrow(OperationInputError);
             const deletes = await ws.plan([
                 { key: "new", action: "tags.create", body },
                 { key: "client", action: "clients.delete", path: client },

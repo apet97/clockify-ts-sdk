@@ -123,6 +123,7 @@ describe("F1: a blocked redirect is terminal in the generated retry loop", () =>
 });
 
 describe("an uncertain write ends both retry loops", () => {
+    // deleteRecurringAssignment has no evidence that a repeat is harmless, so neither loop may send it again.
     const policies = {
         generated: { retryMutationMethods: true },
         composed: { retryPolicy: { retryableMethods: ["DELETE"], initialDelayMs: 0 } },
@@ -131,7 +132,7 @@ describe("an uncertain write ends both retry loops", () => {
     it.each(Object.entries(policies))("%s stops on the first DELETE 502 and never reaches a later 404", async (_, policy) => {
         const fetch = scripted(json(502), json(404));
         const client = createClockifyClient({ apiKey: "k", fetch, ...policy });
-        const error = await rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }));
+        const error = await rejection(client.scheduling.deleteRecurring({ workspaceId: WORKSPACE, assignmentId: TAG }));
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(error).toMatchObject({ statusCode: 502 });
@@ -143,7 +144,7 @@ describe("an uncertain write ends both retry loops", () => {
         const reset = new TypeError("fetch failed: connection reset");
         const fetch = scripted(reset, json(404));
         const client = createClockifyClient({ apiKey: "k", fetch, ...policy });
-        const error = await rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }));
+        const error = await rejection(client.scheduling.deleteRecurring({ workspaceId: WORKSPACE, assignmentId: TAG }));
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(error).toMatchObject({ cause: reset });

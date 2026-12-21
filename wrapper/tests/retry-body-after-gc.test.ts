@@ -65,10 +65,13 @@ const paths: Record<string, () => Promise<unknown>> = {
     "a bare ClockifyApiClient read POST": () =>
         new ClockifyApiClient({ apiKey: "k", environment, ...mutations }).invoices.filter(filter),
 };
+// updateTaskCostRate has no evidence that a repeat is harmless, so a typed call never sends it again.
+// A measured-safe tag update may repeat (write-resend.test.ts).
+const rate = { workspaceId: "w", projectId: "p", taskId: "t", body: { amount: 1 } };
 const writes: Record<string, () => Promise<unknown>> = {
-    "a typed write": () => client(mutations).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
+    "a typed write": () => client(mutations).tasks.updateCostRate(rate),
     "a bare ClockifyApiClient write": () =>
-        new ClockifyApiClient({ apiKey: "k", environment, ...mutations }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
+        new ClockifyApiClient({ apiKey: "k", environment, ...mutations }).tasks.updateCostRate(rate),
     "client.fetch()": () => client(mutations).fetch(target, put),
     "client.fetch() of a Request": () => client(mutations).fetch(asRequest()),
     "client.fetch() with hooks": () => client({ ...mutations, hooks: { afterResponse: () => undefined } }).fetch(target, put),
@@ -93,7 +96,8 @@ it.each((["in flight", "during backoff"] as const).flatMap((moment) => Object.ke
 it.each(Object.keys(writes))("%s is sent once after Clockify's 429", async (path) => {
     when = "in flight";
     await writes[path]!().catch(() => undefined);
-    expect(seen.map((text) => JSON.parse(text) as unknown)).toEqual([{ name: "n" }]);
+    const body = path.startsWith("a typed") || path.startsWith("a bare") ? rate.body : { name: "n" };
+    expect(seen.map((text) => JSON.parse(text) as unknown)).toEqual([body]);
 });
 
 const uploads: Record<string, Partial<CreateClockifyClientOptions>> = {
