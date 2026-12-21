@@ -11,6 +11,7 @@ import { AcknowledgedWriteError, defineGuardedTool, defineTool, dispatchedWrite,
 import { redactWebhook } from "../tools/webhooks.js";
 
 import type { ExactOperation } from "./catalog.js";
+import { exactBody } from "./replacing-updates.js";
 
 const sdk = () => import("@apet97/clockify115-sdk");
 
@@ -50,9 +51,11 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
             throw new Error("invalid input: invalid path segment " + name);
         return encodeURIComponent(value);
     });
-    if (args.body !== undefined) {
+    const ref = { ...fields(args.path), workspaceId: ctx.workspaceId } as { workspaceId: string } & Record<string, string>;
+    const { body, carried } = await exactBody(ctx, op.replacedBy, ref, args.body);
+    if (body !== undefined) {
         if (op.media === "multipart/form-data") {
-            const reader: ReadableStreamDefaultReader<Uint8Array> = new Response(multipart(op, args.body)).body!.getReader();
+            const reader: ReadableStreamDefaultReader<Uint8Array> = new Response(multipart(op, body)).body!.getReader();
             let size = 0;
             try {
                 for (;;) {
@@ -67,7 +70,7 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
             } finally {
                 releaseReaderLock(reader);
             }
-        } else if (Buffer.byteLength(JSON.stringify(args.body)) > DEFAULT_BODY_LIMIT) {
+        } else if (Buffer.byteLength(JSON.stringify(body)) > DEFAULT_BODY_LIMIT) {
             throw new Error(`invalid input: request body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
         }
     }
@@ -79,7 +82,7 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
             throw new Error(`invalid input: query.${name} needs at least one value, and none may be blank`);
     }
     if (["createWebhook", "updateWebhook"].includes(op.operationId)) {
-        const url = fields(args.body).webhookUrl ?? fields(args.body).url;
+        const url = fields(body).webhookUrl ?? fields(body).url;
         if (typeof url === "string") assertSafeWebhookUrl(url);
     }
     return {
@@ -88,7 +91,8 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
         path: base.pathname.replace(/\/$/, "") + path,
         query: fields(args.query),
         ...(args.header ? { header: fields(args.header) } : {}),
-        ...(args.body !== undefined ? { body: args.body } : {}),
+        ...(body !== undefined ? { body } : {}),
+        ...(carried?.length ? { carried, warnings: [{ message: `Clockify resets fields a ${op.method} leaves out; ${carried.join(", ")} were carried from the current record.` }] } : {}),
     };
 }
 
