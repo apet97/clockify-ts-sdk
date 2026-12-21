@@ -28,3 +28,25 @@ test("added evidence must add rows under a new input", () => {
     assert.throws(() => checkEvidenceAddition(old, { ...next, addedRows: 5 }), /only add rows/);
     assert.throws(() => checkEvidenceAddition(old, { ...next, heldOut: [3, 3, 1, 2, 0] }), /removed rows/);
 });
+
+test("a role's request carries that role's key and is recorded under that role", async (t) => {
+    const ws = "69bda6b317a0c5babe34b4ff";
+    const keys = [];
+    t.mock.method(globalThis, "fetch", async (url, init) => {
+        const key = init.headers["X-Api-Key"];
+        keys.push(key);
+        return Response.json(String(url).endsWith(ws)
+            ? { id: ws, featureSubscriptionType: "TRIAL", workspaceSettings: { forceProjects: key === "owner-key" } } : []);
+    });
+    const session = createSession({ key: "owner-key", feature: "developer-roles", quiet: true });
+    await session.get("");
+    const member = session.as("member", "member-key");
+    await member.get("");
+    await member.get("/tags");
+    const { rows } = session.cassette();
+    assert.deepEqual(keys, ["owner-key", "member-key", "member-key"]);
+    assert.deepEqual(rows.map(row => row.role), ["owner", "member", "member"]);
+    // The owner's workspace read names the settings profile. Another role's read of the workspace does not change it.
+    assert.equal(new Set(rows.map(row => row.settings)).size, 1);
+    assert.deepEqual(rows.map(row => row.plan), ["TRIAL", "TRIAL", "TRIAL"]);
+});
