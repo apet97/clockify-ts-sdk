@@ -1225,7 +1225,14 @@ sent, and `call(action, input)` checks and sends:
   refuses the call: a switched-off feature, an end time under Force timer, or a
   timer started without a project, task, tag or description the workspace
   requires. Clockify starts such a timer but refuses to stop it until the field
-  is set.
+  is set. The same holds for a required time-entry custom field: before a
+  `timeEntries.create` or `timeEntries.createForUser`, the guard reads the
+  workspace custom fields once (on a plan that has them) and refuses with
+  `reason: "required-custom-field"` and `setting: "customFields.<id>.required"`
+  unless `body.customFields` carries a value for each required field. Fields
+  that are inactive, inactive on the entry's project, or have a default value
+  are not checked. If the custom-field read is refused (401 or 403, such as an
+  add-on token without `CUSTOM_FIELDS_READ`), only this check is skipped.
 
 ```typescript
 import { PlanUnavailableError, SettingsConflictError, planGuard } from "@apet97/clockify115-sdk";
@@ -1241,7 +1248,8 @@ try {
 ```
 
 `checkPlan`, `checkSetting` and `checkSettings` are the same rules on facts you
-already have (`workspacePlanFacts(workspace)`). The plan matrix is
+already have (`workspacePlanFacts(workspace)`); pass the workspace custom fields
+as the fourth argument of `checkSettings` to check required ones. The plan matrix is
 `spec/model/plans.json` in the repository.
 
 `checkRole(operation, role, settings)` returns the measured answer for a role
