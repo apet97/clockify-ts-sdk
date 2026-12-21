@@ -125,14 +125,15 @@ describe("reports tools", () => {
             expect(properties.exportType?.enum).toEqual(["JSON", "JSON_V1"]);
         }
 
-        for (const [toolName, filterName] of [
-            ["clockify_reports_detailed", "detailedFilter"],
-            ["clockify_reports_attendance", "attendanceFilter"],
+        // b62b9509d caps attendance at 201: live Clockify answers more with 400 "Maximum page size is 201".
+        for (const [toolName, filterName, maximum] of [
+            ["clockify_reports_detailed", "detailedFilter", 1_000],
+            ["clockify_reports_attendance", "attendanceFilter", 201],
         ] as const) {
             const tool = tools.find((candidate) => candidate.name === toolName);
             const properties = tool?.inputSchema.properties as
                 Record<string, { properties?: Record<string, { maximum?: number }> }> | undefined;
-            expect(properties?.[filterName]?.properties?.pageSize?.maximum).toBe(1_000);
+            expect(properties?.[filterName]?.properties?.pageSize?.maximum).toBe(maximum);
         }
     });
 
