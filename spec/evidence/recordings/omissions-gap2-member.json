@@ -1,7 +1,7 @@
 {
   "description": "What a PUT or PATCH update does to a field its body leaves out (member API key): per field a read, the update without that field, a read and a restore, on developer.clockify.me (template PATCH, bulk time-entry PUT, balance assignment PUT). The admin made the shared fixtures. Every record made was removed.",
   "environment": "developer",
-  "recordedAt": "2026-12-21",
+  "recordedAt": "2026-12-21T00:31:30.474Z",
   "producer": "mission/runs/R12/raw-gap2/omit.mjs",
   "context": {
     "role": "member",
@@ -132,6 +132,266 @@
         "approvalRoles": [
           "ADMIN",
           "TEAM_MANAGER"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    }
+  },
+  "snapshots": {
+    "before": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "WEDNESDAY",
+        "MONDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "after": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
         ]
       },
       "isProjectPublicByDefault": true
@@ -332,6 +592,10 @@
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
+      "setting": {
+        "forceProjects": true
+      },
+      "snapshot": "before",
       "request": {
         "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
         "body": [

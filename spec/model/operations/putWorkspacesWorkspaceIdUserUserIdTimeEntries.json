@@ -76,6 +76,9 @@
           "plan": "ENTERPRISE",
           "tokenType": "apiKey",
           "environment": "developer",
+          "settings": {
+            "forceProjects": true
+          },
           "state": {
             "omitted": "projectId"
           }
@@ -164,6 +167,9 @@
           "plan": "ENTERPRISE",
           "tokenType": "apiKey",
           "environment": "developer",
+          "settings": {
+            "forceProjects": true
+          },
           "state": {
             "omitted": "projectId"
           }
@@ -252,6 +258,9 @@
           "plan": "ENTERPRISE",
           "tokenType": "apiKey",
           "environment": "developer",
+          "settings": {
+            "forceProjects": true
+          },
           "state": {
             "omitted": "projectId"
           }
@@ -340,6 +349,9 @@
           "plan": "ENTERPRISE",
           "tokenType": "apiKey",
           "environment": "developer",
+          "settings": {
+            "forceProjects": true
+          },
           "state": {
             "omitted": "projectId"
           }
