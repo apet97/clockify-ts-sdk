@@ -1,7 +1,12 @@
 # Contributing
 
-The repository holds three npm packages: the SDK in `wrapper/`, the CLI in `cli/` and the
-MCP server in `mcp/`. The SDK core is generated from the OpenAPI file in `spec/corrected/`.
+The repository holds four npm packages: the SDK in `wrapper/`, the CLI in `cli/`, the
+MCP server in `mcp/` and the testkit in `testkit/`. The SDK core is generated from the OpenAPI
+file in `spec/corrected/`.
+
+An AI agent starts with [AGENTS.md](./AGENTS.md): the short command table, the layout, the
+generated files and the rules that the code does not show. This file owns the setup steps and
+the detail of the edit-verify loop.
 
 ## Build and test
 
@@ -19,7 +24,7 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make contract-gates   # the offline
 
 `make help` lists every other target.
 
-## Edit-verify loop (for AI maintainers too)
+## Edit-verify loop
 
 1. **While editing:** `npm run verify:quick`. It reads the changed files (working tree against
    `HEAD` plus untracked files; `npm run verify:quick -- --base <ref>` for a branch, or
@@ -40,11 +45,10 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make contract-gates   # the offline
    a source that `formal/reviewed-source.pins` lists, review the change against the TLA+ model
    that `node formal/verify.mjs --pins` names, then run `node formal/verify.mjs --pin`; CI fails
    on drift.
-3. **The push:** `scripts/ship.sh`. It pushes `HEAD` to `main` only when `origin/main` is an
-   ancestor, never with force, then waits for every CI run of that commit and prints the jobs and
-   steps that failed. It names three failures that do not come from the commit: a job that got
-   no runner, a failed Pages deploy, and an npm `ETARGET` on a package published minutes ago.
-   Run it again on the same commit to follow a rerun.
+3. **The push (maintainers):** `scripts/ship.sh`, described under "Delivery" in
+   [AGENTS.md](./AGENTS.md). It also names three failures that do not come from the commit: a
+   job that got no runner, a failed Pages deploy, and an npm `ETARGET` on a package published
+   minutes ago. A contributor opens a pull request instead.
 
 On a busy machine, `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial` caps the test
 workers and runs one step at a time.
@@ -63,8 +67,10 @@ three commands of `make contract-gates` 20 minutes.
    `scripts/generate-sdk-from-openapi.mjs`, then run `make sdk-codegen`.
 3. Add a test that fails without your change, and add a line to the `CHANGELOG.md` of each
    package you change.
-4. Use [Conventional Commits](https://www.conventionalcommits.org/), one change per commit,
-   and open a pull request. CI must pass.
+4. Make one change per commit. Start the title with the area and say the effect, as the
+   titles in `git log` do (for example `Twin: the entry list answers offset bounds`). In the
+   body, say what was wrong, what changed and how the test proves it. Then open a pull request.
+   CI must pass.
 
 Never commit `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID` or any other secret. Tests that call
 the live API create and delete records, so run them only in a workspace you can throw away.
