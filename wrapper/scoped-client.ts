@@ -311,11 +311,9 @@ export class Workspace {
      * Time entries by period. `entries.inPeriod({ users, period })` yields every entry of those users that starts in
      * the period, in every time zone; see {@link entriesInPeriod}.
      */
-    get entries(): {
+    readonly entries: {
         inPeriod(request: EntriesInPeriodRequest, options?: IterOptions): AsyncGenerator<ClockifyApi.TimeEntry, void, void>;
-    } {
-        return { inPeriod: (request, options) => entriesInPeriod(this.timeEntries, request, options) };
-    }
+    } = { inPeriod: (request, options) => entriesInPeriod(this.timeEntries, request, options) };
     get timeOff(): ScopedResource<TimeOffClient> {
         return this.scoped("timeOff");
     }

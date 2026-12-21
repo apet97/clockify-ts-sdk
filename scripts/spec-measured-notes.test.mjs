@@ -38,7 +38,10 @@ test("the user time-entry list reads start and end as wall-clock time in the use
     }
 });
 
-test("the list-window rule is labelled inferred in the spec, the provenance and the API behaviour page, which gives one recipe", () => {
+// The spec and its provenance still carry the first reading (the listed user's zone, inferred). The live measurement of
+// 2026-12-21 (spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json) showed the caller's zone decides; the API
+// behaviour page says so. Bringing the spec text and the provenance line into step is recorded as open work.
+test("the list-window rule is the measured caller-zone rule on the API behaviour page, which gives one recipe", () => {
     const params = spec.paths["/workspaces/{workspaceId}/user/{userId}/time-entries"].get.parameters;
     for (const name of ["start", "end"]) assert.match(params.find((param) => param.name === name).description, /Z ignored \(inferred\)\.$/);
     const provenance = JSON.parse(readFileSync(new URL("../spec/corrected/local-spec-provenance.json", import.meta.url), "utf8"));
@@ -47,10 +50,13 @@ test("the list-window rule is labelled inferred in the spec, the provenance and 
     assert.match(entry, /numeric offsets not measured/);
     const page = readFileSync(new URL("../docs/api-behavior.md", import.meta.url), "utf8");
     const section = page.slice(page.indexOf("## Dates and time zones"), page.indexOf("## Reports")).replace(/\s+/g, " ");
-    assert.match(section, /inferred from seven `Z`-suffixed windows/);
+    assert.match(section, /wall clock in the \*\*caller's\*\* time zone and ignores the `Z`/);
+    assert.match(section, /The listed user's time zone has no effect/);
+    assert.match(section, /installation token is read in the time zone of the user who installed the add-on/);
     assert.match(section, /A bound with a numeric offset follows the same rule after it is turned into UTC/);
-    assert.match(section, /\]\(\.\.\/spec\/evidence\/cassettes\/elevation\/lists-readonly-\d{17}\.json\) entries that way/);
-    assert.match(section, /Other users and other zones were not measured/);
+    assert.match(section, /\[72 lists\]\(\.\.\/spec\/evidence\/drift\/time-entry-list-caller-zone-2026-12-21\.json\)/);
+    assert.match(section, /\]\(\.\.\/spec\/evidence\/cassettes\/elevation\/lists-readonly-\d{17}\.json\)/);
+    assert.doesNotMatch(section, /Other users and other zones were not measured/);
     assert.doesNotMatch(section, /ignores `Z` or an offset|one day more|back to the member's local midnight/);
 });
 
