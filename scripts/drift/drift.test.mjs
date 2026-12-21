@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { createClockifyEmulator } from "../../testkit/index.mjs";
 import { compareReply, indexModel, loadModel, plantExpectation } from "./expect.mjs";
+import { buildReport, renderMarkdown } from "./report.mjs";
 import { drift, TWIN_WORKSPACE_ID } from "./run.mjs";
 
 const checks = (report) => report.steps.flatMap((s) => s.checks.map((c) => ({ ...c, action: s.action })));
@@ -293,4 +294,15 @@ test("a one-of outcome passes any listed answer and calls a new answer drift", (
     assert.deepEqual(results({ code: 403, message: "Access Denied" }, 403), ["drift"]);
     const report = compareReply(op, context, { status: 400, body: { code: 501, message: "Workspace is locked" } })[0];
     assert.ok(!JSON.stringify(report).includes("Workspace is locked"), "a drift check carries no response text");
+});
+
+test("an unexpected refusal shows Clockify's numeric code in the report, and never its text", () => {
+    const context = { role: "owner", tokenType: "apiKey", environment: "production" };
+    const op = indexModel(loadModel()).get("createProject");
+    const [check] = compareReply(op, context, { status: 400, body: { code: 501, message: "Project limit reached" } });
+    assert.deepEqual([check.check, check.result, check.observed, check.observedCode], ["status", "drift", 400, 501]);
+    const run = { requests: 1, steps: [{ operationId: "createProject", action: "projects.create", status: 400, checks: [check] }] };
+    const markdown = renderMarkdown(buildReport({ mode: "live", run, startedAt: "", finishedAt: "" }));
+    assert.match(markdown, /\| projects\.create \| status \|  \| 201 \| 400 \(code 501\) \|/);
+    assert.ok(!markdown.includes("Project limit reached"));
 });

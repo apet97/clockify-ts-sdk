@@ -51,7 +51,7 @@ export function renderMarkdown(report) {
         if (!rows.length) return;
         lines.push("", `## ${title}`, "", "| Operation | Check | Field | Expected (model) | Observed | Claim | Note |", "|---|---|---|---|---|---|---|");
         for (const { s, c } of rows) {
-            lines.push(`| ${s.action} | ${c.check} | ${c.field ?? ""} | ${fmt(c.expected)} | ${fmt(c.observed)} | ${c.claim ? `${c.claim} (${c.label})` : ""} | ${c.reason ?? ""} |`);
+            lines.push(`| ${s.action} | ${c.check} | ${c.field ?? ""} | ${fmt(c.expected)} | ${fmt(c.observed)}${c.observedCode === undefined ? "" : ` (code ${c.observedCode})`} | ${c.claim ? `${c.claim} (${c.label})` : ""} | ${c.reason ?? ""} |`);
         }
     };
     section("Drift: the API no longer behaves as the model says", "drift");

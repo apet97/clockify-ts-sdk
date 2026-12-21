@@ -196,6 +196,8 @@ export function compareReply(op, context, reply, transfer) {
         context,
     );
     const expected = [...new Set(outcomes.flatMap(statusesOf))].sort();
+    // Clockify's numeric code says why it refused; the reply's text stays out of the report.
+    const observedCode = Number.isInteger(reply.body?.code) ? { observedCode: reply.body.code } : {};
     if (new Set(outcomes.map((c) => statusesOf(c).join())).size > 1) {
         add({ check: "status", claim: outcomes[0].id, label: "unknown", result: "inconclusive", expected, observed: reply.status,
             reason: "the most specific model outcomes disagree for this context" });
@@ -203,8 +205,7 @@ export function compareReply(op, context, reply, transfer) {
     } else if (expected.length) {
         const claim = outcomes.find((c) => statusesOf(c).includes(reply.status)) ?? outcomes[0];
         if (expected.includes(reply.status) && claim.value.oneOf && !claim.value.oneOf.some((v) => listedAnswer(v, reply))) {
-            add({ check: "status", claim: claim.id, label: claim.label, result: "drift", expected, observed: reply.status,
-                ...(Number.isInteger(reply.body?.code) ? { observedCode: reply.body.code } : {}),
+            add({ check: "status", claim: claim.id, label: claim.label, result: "drift", expected, observed: reply.status, ...observedCode,
                 reason: "an answer none of the claim's listed variants gave" });
             return checks;
         } else if (expected.includes(reply.status)) {
@@ -214,7 +215,7 @@ export function compareReply(op, context, reply, transfer) {
                 reason: "transient or credential status; the model cannot be judged on it" });
             return checks;
         } else {
-            add({ check: "status", claim: claim.id, label: claim.label, result: "drift", expected, observed: reply.status });
+            add({ check: "status", claim: claim.id, label: claim.label, result: "drift", expected, observed: reply.status, ...observedCode });
             return checks;
         }
     } else if (isTransient(reply.status) || reply.status >= 300) {
