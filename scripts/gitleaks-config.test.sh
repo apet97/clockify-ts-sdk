@@ -84,6 +84,13 @@ expect "token digest on the line after the input digests is reported" reported "
 printf '{\n%s\n}\n' "${inputs/\},/,\"spec/x\":\"${ghp}\"\},}" >"${work}/spec/model/mixed.json"
 expect "secret appended to the input-digest line is reported" reported "${work}/spec/model/mixed.json"
 
+mkdir -p "${work}/scripts/twin"
+printf '{\n  "spec/evidence/recordings/addon-token.json": "%s",\n  "spec/model/shared.json": "%s"\n}\n' "${hex}" "${hex}" >"${work}/scripts/twin/baseline-inputs.json"
+expect "one spec path to digest pair per line is quiet" quiet "${work}/scripts/twin/baseline-inputs.json"
+
+printf '{\n  "spec/x.json": "%s", "addonToken": "%s"\n}\n' "${hex}" "${hex}" >"${work}/scripts/twin/two-on-a-line.json"
+expect "a token beside a digest pair on one line is reported" reported "${work}/scripts/twin/two-on-a-line.json"
+
 if [[ "${failures}" -gt 0 ]]; then
     echo "gitleaks-config.test: ${failures} failure(s)" >&2
     exit 1
