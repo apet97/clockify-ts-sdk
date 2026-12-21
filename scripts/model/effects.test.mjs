@@ -17,11 +17,11 @@ const corpus = { cite(location) {
     return { row: record.rows[Number(at)], record, index: Number(at), run: record };
 } };
 
-test("every effects claim agrees with its cited row", () => {
+test("every effect and errors claim citing an effects row agrees with it", () => {
     let checked = 0;
     for (const name of readdirSync(new URL("spec/model/operations/", root))) {
         const op = read("spec/model/operations/" + name);
-        for (const c of op.claims.effect ?? []) {
+        for (const c of [...(op.claims.effect ?? []), ...(op.claims.errors ?? [])]) {
             if (!c.evidence?.[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/effects-")) continue;
             verifyMeasuredEffect(corpus, op, c);
             checked++;

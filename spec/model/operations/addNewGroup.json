@@ -78,109 +78,6 @@
             ]
           }
         ]
-      },
-      {
-        "id": "addNewGroup.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 201.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 201
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/4"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "addNewGroup.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/18"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "addNewGroup.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/79"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "addNewGroup.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/152"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -241,6 +138,52 @@
         ]
       },
       {
+        "id": "addNewGroup.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people-admin.json#rows/0",
+              "spec/evidence/recordings/lag-people-admin.json#rows/1",
+              "spec/evidence/recordings/lag-people-admin.json#rows/2",
+              "spec/evidence/recordings/lag-people-admin.json#rows/3",
+              "spec/evidence/recordings/lag-people-admin.json#rows/4",
+              "spec/evidence/recordings/lag-people-admin.json#rows/5",
+              "spec/evidence/recordings/lag-people-admin.json#rows/6",
+              "spec/evidence/recordings/lag-people-admin.json#rows/7",
+              "spec/evidence/recordings/lag-people-admin.json#rows/8",
+              "spec/evidence/recordings/lag-people-admin.json#rows/9",
+              "spec/evidence/recordings/lag-people-admin.json#rows/10",
+              "spec/evidence/recordings/lag-people-admin.json#rows/12",
+              "spec/evidence/recordings/lag-people-admin.json#rows/13",
+              "spec/evidence/recordings/lag-people-admin.json#rows/15",
+              "spec/evidence/recordings/lag-people-admin.json#rows/18",
+              "spec/evidence/recordings/lag-people-admin.json#rows/20",
+              "spec/evidence/recordings/lag-people-admin.json#rows/23",
+              "spec/evidence/recordings/lag-people-admin.json#rows/24",
+              "spec/evidence/recordings/lag-people-admin.json#rows/25",
+              "spec/evidence/recordings/lag-people-admin.json#rows/27"
+            ]
+          }
+        ]
+      },
+      {
         "id": "addNewGroup.lag.search",
         "family": "lag",
         "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
@@ -285,6 +228,52 @@
             ]
           }
         ]
+      },
+      {
+        "id": "addNewGroup.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people-admin.json#rows/0",
+              "spec/evidence/recordings/lag-people-admin.json#rows/1",
+              "spec/evidence/recordings/lag-people-admin.json#rows/2",
+              "spec/evidence/recordings/lag-people-admin.json#rows/3",
+              "spec/evidence/recordings/lag-people-admin.json#rows/4",
+              "spec/evidence/recordings/lag-people-admin.json#rows/5",
+              "spec/evidence/recordings/lag-people-admin.json#rows/6",
+              "spec/evidence/recordings/lag-people-admin.json#rows/7",
+              "spec/evidence/recordings/lag-people-admin.json#rows/8",
+              "spec/evidence/recordings/lag-people-admin.json#rows/9",
+              "spec/evidence/recordings/lag-people-admin.json#rows/11",
+              "spec/evidence/recordings/lag-people-admin.json#rows/14",
+              "spec/evidence/recordings/lag-people-admin.json#rows/16",
+              "spec/evidence/recordings/lag-people-admin.json#rows/17",
+              "spec/evidence/recordings/lag-people-admin.json#rows/19",
+              "spec/evidence/recordings/lag-people-admin.json#rows/21",
+              "spec/evidence/recordings/lag-people-admin.json#rows/22",
+              "spec/evidence/recordings/lag-people-admin.json#rows/26",
+              "spec/evidence/recordings/lag-people-admin.json#rows/28",
+              "spec/evidence/recordings/lag-people-admin.json#rows/29"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -305,6 +294,385 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "addNewGroup.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addNewGroup.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User group name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addNewGroup.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User group name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addNewGroup.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User group name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addNewGroup.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User group name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addNewGroup.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "User group name is required"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/79"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addNewGroup.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/152"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

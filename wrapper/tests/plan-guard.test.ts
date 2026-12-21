@@ -1,0 +1,158 @@
+import { describe, expect, it } from "vitest";
+import {
+    PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, normalizePlan,
+    planGuard, workspacePlanFacts,
+} from "../index.js";
+import { PLAN_FEATURE_FLAGS, PLAN_SETTINGS } from "../internal/capability-data.js";
+import { readFileSync } from "node:fs";
+import { createClockifyClient } from "../create-client.js";
+
+const json = (file: string) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
+const official = json("spec/official/clockify.official.2026-12-18.openapi.json");
+const observed = json("spec/evidence/plan-workspace-20261220.json") as { featureSubscriptionType: string; features: string[] };
+const caught = (run: () => void): unknown => {
+    try {
+        run();
+    } catch (error) {
+        return error;
+    }
+    return undefined;
+};
+const plans = ["FREE", "BASIC", "STANDARD", "PRO", "ENTERPRISE"] as const;
+const facts = (plan: string, settings: Record<string, unknown> = {}) =>
+    workspacePlanFacts({ featureSubscriptionType: plan, workspaceSettings: settings });
+
+// One representative feature per tier: [action, input, lowest tier that has it, feature].
+const representative = [
+    ["projects.update", { body: { name: "p", isPublic: false } }, "BASIC", "private-projects"],
+    ["approvals.list", {}, "STANDARD", "approvals"],
+    ["scheduling.list", {}, "PRO", "scheduling"],
+    ["expenses.list", {}, "PRO", "expenses"],
+    ["auditLogReport.search", {}, "ENTERPRISE", "audit-log"],
+] as const;
+
+describe("plan matrix", () => {
+    it("covers every official Feature flag and workspace setting", () => {
+        const schemas = official.components.schemas as Record<string, any>;
+        expect(Object.keys(PLAN_FEATURE_FLAGS).sort()).toEqual([...schemas.Feature.oneOf[0].enum].sort());
+        expect(Object.keys(PLAN_SETTINGS).sort()).toEqual(Object.keys(schemas.WorkspaceSettingsDtoV1.properties).sort());
+    });
+
+    it("normalizes FeaturePlan names, including the observed ENTERPRISE_YEAR_2021", () => {
+        expect(normalizePlan(observed.featureSubscriptionType)).toBe("ENTERPRISE");
+        expect(normalizePlan("STANDARD_2021")).toBe("STANDARD");
+        expect(normalizePlan("TRIAL")).toBe("PRO");
+        expect(normalizePlan("PROFESSIONAL")).toBeNull();
+        expect(normalizePlan(undefined)).toBeNull();
+    });
+
+    it("lets the observed Enterprise feature list carry every flag the matrix places at or below Enterprise", () => {
+        const enterprise = workspacePlanFacts(observed);
+        for (const entry of Object.values(PLAN_FEATURE_FLAGS)) {
+            if (entry) expect(featureAvailable(enterprise, entry.feature), entry.feature).toBe(true);
+        }
+    });
+});
+
+describe("plan × representative feature", () => {
+    for (const [action, input, minimum, feature] of representative) {
+        for (const plan of plans) {
+            const allowed = plans.indexOf(plan) >= plans.indexOf(minimum);
+            it(`${plan} ${allowed ? "allows" : "refuses"} ${action}`, () => {
+                const run = () => checkPlan(action, facts(plan), input);
+                if (allowed) {
+                    expect(run).not.toThrow();
+                    return;
+                }
+                try {
+                    run();
+                    expect.unreachable();
+                } catch (error) {
+                    expect(error).toBeInstanceOf(PlanUnavailableError);
+                    const refusal = error as PlanUnavailableError;
+                    expect(refusal.code).toBe("plan_feature_unavailable");
+                    expect(refusal.requiredPlan).toBe(minimum);
+                    expect(refusal.features).toContain(feature);
+                    expect(refusal.answer.status).toBe(403);
+                }
+            });
+        }
+    }
+
+    it("answers an unavailable approvals plan as the recorded feature-off answer, labelled inferred", () => {
+        const error = caught(() => checkPlan("approvals.list", facts("BASIC"))) as PlanUnavailableError;
+        expect(error.answer).toMatchObject({ status: 403, body: { code: 501, message: "Access Denied" }, label: "inferred" });
+    });
+
+    it("answers a feature without a recording with the documented text.plan body", () => {
+        const error = caught(() => checkPlan("auditLogReport.search", facts("PRO"))) as PlanUnavailableError;
+        expect(error.answer).toMatchObject({ status: 403, body: { message: "Wrong subscription plan" }, label: "documented-text" });
+    });
+
+    it("requires isPublic true on a Free project PUT (owner-stated)", () => {
+        expect(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p" } })).toThrow(PlanUnavailableError);
+        expect(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p", isPublic: true } })).not.toThrow();
+        expect(() => checkPlan("projects.update", facts("BASIC"), { body: { name: "p" } })).not.toThrow();
+    });
+
+    it("prefers the workspace features list over the tier", () => {
+        const listed = workspacePlanFacts({ featureSubscriptionType: "ENTERPRISE_YEAR_2021", features: ["TIME_TRACKING"] });
+        expect(() => checkPlan("approvals.list", listed)).toThrow(PlanUnavailableError);
+    });
+});
+
+describe("settings by plan", () => {
+    it("refuses a setting value whose feature the plan lacks", () => {
+        expect(() => checkSetting(facts("PRO"), "timeTrackingMode", "STOPWATCH_ONLY")).not.toThrow();
+        expect(() => checkSetting(facts("STANDARD"), "timeTrackingMode", "STOPWATCH_ONLY")).toThrow(PlanUnavailableError);
+        expect(() => checkSetting(facts("STANDARD"), "timeTrackingMode", "DEFAULT")).not.toThrow();
+        expect(() => checkSetting(facts("BASIC"), "approvalSettings", { approvalEnabled: true })).toThrow(PlanUnavailableError);
+        expect(() => checkSetting(facts("FREE"), "forceTasks", true)).toThrow(PlanUnavailableError);
+        expect(() => checkSetting(facts("FREE"), "weekStart", "SUNDAY")).not.toThrow();
+    });
+
+    it("refuses a timer start that required fields would strand", () => {
+        const settings = { forceTags: true, forceTasks: true };
+        const start = { body: { start: "2026-12-20T10:00:00Z", projectId: "p", taskId: "t" } };
+        expect(() => checkSettings("timeEntries.create", settings, start)).toThrow(SettingsConflictError);
+        expect(() => checkSettings("timeEntries.create", settings, { body: { ...start.body, tagIds: ["x"] } })).not.toThrow();
+        try {
+            checkSettings("timeEntries.create", settings, start);
+        } catch (error) {
+            expect((error as SettingsConflictError).reason).toBe("required-tags");
+            expect((error as SettingsConflictError).recovery).toContain("stop a timer");
+        }
+    });
+
+    it("refuses an end time under Force timer and a call to a switched-off feature", () => {
+        const manual = { body: { start: "2026-12-20T10:00:00Z", end: "2026-12-20T11:00:00Z" } };
+        expect(() => checkSettings("timeEntries.create", { timeTrackingMode: "STOPWATCH_ONLY" }, manual)).toThrow(SettingsConflictError);
+        expect(() => checkSettings("timeEntries.create", { timeTrackingMode: "STOPWATCH_ONLY" }, { body: { start: "2026-12-20T10:00:00Z" } })).not.toThrow();
+        const off = caught(() => checkSettings("expenses.list", { expensesEnabled: false })) as SettingsConflictError;
+        expect(off).toBeInstanceOf(SettingsConflictError);
+        expect(off.answer).toMatchObject({ status: 403, body: { code: 501, message: "Access Denied" }, label: "recorded" });
+    });
+});
+
+describe("planGuard", () => {
+    it("reads the workspace once and refuses before sending", async () => {
+        let reads = 0, sent = 0;
+        const fetch = async (url: string | URL | Request) => {
+            const path = new URL(String(url instanceof Request ? url.url : url)).pathname;
+            if (path.endsWith("/workspaces/aaaaaaaaaaaaaaaaaaaaaaaa")) {
+                reads++;
+                return Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "BASIC_2021",
+                    features: ["TIME_TRACKING", "PRIVATE_PROJECT_ACCESS"], workspaceSettings: {} });
+            }
+            sent++;
+            return Response.json([]);
+        };
+        const client = createClockifyClient({ apiKey: "offline", fetch: fetch as typeof globalThis.fetch });
+        const guard = planGuard(client, "aaaaaaaaaaaaaaaaaaaaaaaa");
+        await expect(guard.check("approvals.list")).rejects.toBeInstanceOf(PlanUnavailableError);
+        await expect(guard.call("approvals.list")).rejects.toBeInstanceOf(PlanUnavailableError);
+        await guard.check("projects.list");
+        expect(reads).toBe(1);
+        expect(sent).toBe(0);
+    });
+});

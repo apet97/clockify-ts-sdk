@@ -100,7 +100,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                 }) satisfies ClockifyApi.AddInvoicePaymentRequest,
             execute: async (request) => {
                 const before = new Set((await listPayments(ctx, request.invoiceId)).map(row => row.id));
-                const invoice = await dispatchedWrite(ctx.client.invoicePayments.create(request));
+                const invoice = await dispatchedWrite(() => ctx.client.invoicePayments.create(request));
                 let after: ClockifyApi.InvoicePaymentDto[] | undefined;
                 let unrecoveredMessage =
                     "The payment was recorded, but its id could not be recovered: the payments list gained no single compatible new payment (a concurrent writer, or a read that missed it). List the payments to identify it before any reconcile or delete.";
@@ -171,7 +171,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                 } satisfies ClockifyApi.DeleteInvoicePaymentsRequest,
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.invoicePayments.delete(preview.request));
+                await dispatchedWrite(() => ctx.client.invoicePayments.delete(preview.request));
                 return successResult(
                     "clockify_invoices_payments_delete",
                     { deleted: true, paymentId: preview.id },

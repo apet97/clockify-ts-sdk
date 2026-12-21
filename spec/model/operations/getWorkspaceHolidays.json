@@ -142,6 +142,214 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-admin.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-admin.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-team-manager.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-team-manager.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-project-manager.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-project-manager.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-member.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceHolidays.measured-null-member.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/12"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

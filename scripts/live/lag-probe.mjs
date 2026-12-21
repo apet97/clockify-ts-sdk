@@ -772,8 +772,11 @@ export function visible(change, field, value, status, item) {
 
 async function main() {
     const { values } = parseArgs({ options: { workspace: { type: "string" }, out: { type: "string" }, group: { type: "string" },
-        reps: { type: "string", default: "10" }, only: { type: "string" } } });
-    const key = process.env.CLOCKIFY_DEV_API_KEY;
+        reps: { type: "string", default: "10" }, only: { type: "string" }, role: { type: "string", default: "owner" } } });
+    // The role's key writes and reads; the owner's key makes the shared fixtures and reads workspace settings.
+    const key = process.env.CLOCKIFY_DEV_API_KEY, ownerKey = process.env.CLOCKIFY_DEV_OWNER_API_KEY ?? key;
+    const role = values.role;
+    if (!["owner", "admin", "team_manager", "project_manager", "member"].includes(role)) throw new Error("Unknown role " + role);
     if (!key || values.workspace !== DEV_WORKSPACE || !values.out || !values.group) {
         throw new Error("usage: CLOCKIFY_DEV_API_KEY=… --workspace " + DEV_WORKSPACE + " --group <core|entries|people> --out <file>");
     }
@@ -782,8 +785,10 @@ async function main() {
     redact({ ws });
     const recorded = [], noise = [], batches = {};
     const send = createClient(key, ws, redact, noise);
+    const ownerSend = createClient(ownerKey, ws, redact, noise);
+    const refusals = [];
     const snapshot = async () => {
-        const info = (await send("GET", "")).data;
+        const info = (await ownerSend("GET", "")).data;
         if (info?.id !== ws) throw new Error("The key does not open the named workspace");
         const settings = canonical(info.workspaceSettings);
         return { plan: String(info.featureSubscriptionType).split("_")[0], settings: digest(JSON.stringify(settings)), raw: settings };
@@ -795,17 +800,17 @@ async function main() {
     const ctx = { tag, me, ws };
     const madeShared = [];
     if (values.group === "core" || values.group === "entries") {
-        ctx.project = (await send("POST", "/projects", { body: { name: tag + "-project", isPublic: false } })).data?.id;
+        ctx.project = (await ownerSend("POST", "/projects", { body: { name: tag + "-project", isPublic: role !== "owner" } })).data?.id;
         madeShared.push(["projects", ctx.project]);
     }
     if (values.group === "more") {
-        ctx.client = (await send("POST", "/clients", { body: { name: tag + "-client" } })).data?.id;
+        ctx.client = (await ownerSend("POST", "/clients", { body: { name: tag + "-client" } })).data?.id;
         madeShared.push(["clients", ctx.client]);
-        const users = (await send("GET", "/users", { query: { "page-size": "50", status: "ACTIVE" } })).data ?? [];
+        const users = (await ownerSend("GET", "/users", { query: { "page-size": "50", status: "ACTIVE" } })).data ?? [];
         ctx.other = users.find((u) => u.id !== me)?.id;
     }
     const build = () => ({
-        description: "Read-after-write visibility, recorded on developer.clockify.me with one owner API key. Each write was repeated " +
+        description: "Read-after-write visibility, recorded on developer.clockify.me with one " + role + " API key (fixtures by the owner). Each write was repeated " +
             reps + " times; after it answered, each read path was probed at " + PROBES_MS.join(", ") + " ms until it showed the change. " +
             "Read rows keep the probed record only. Every record was removed.",
         environment: "developer",
@@ -813,9 +818,11 @@ async function main() {
         producer: "scripts/live/lag-probe.mjs",
         // settings: every workspaceSettings snapshot (GET /workspaces/{id}, keys and lists sorted) by digest. Each batch
         // names its snapshot before and after; they are equal, and no settings lock existed during the batch.
-        context: { role: "owner", plan: before.plan, tokenType: "apiKey", settings: snapshots },
+        context: { role, plan: before.plan, tokenType: "apiKey", settings: snapshots },
         batches,
         rows: recorded,
+        // Repetitions whose prerequisite write was refused to this role: the probed write was never sent.
+        refusals,
     });
     const all = scenarios(ctx)[values.group];
     const left = [];
@@ -831,7 +838,19 @@ async function main() {
             const opening = await snapshot();
             const rows = [];
             const runOne = async (rep) => {
-                const result = await spec.run(send);
+                let first = null;
+                const tracked = async (method, path, options) => {
+                    const answer = await send(method, path, options);
+                    if (answer.status >= 300 && !first) first = { method, path, status: answer.status, code: answer.data?.code ?? null,
+                        message: typeof answer.data?.message === "string" ? answer.data.message.slice(0, 200) : null };
+                    return answer;
+                };
+                const result = await spec.run(tracked);
+                if (String(result.path).includes("undefined")) {
+                    refusals.push(redact({ scenario, rep, prerequisite: first }));
+                    for (const id of result.cleanup ?? []) if (id) await cleaners[kind](send, id, ctx).catch(() => {});
+                    return;
+                }
                 result.answered = performance.now();
                 const writeRow = rows.length;
                 rows.push(redact({ case: `${scenario}#${rep}`, method: spec.method, path: spec.template, status: result.status,
@@ -902,7 +921,7 @@ async function main() {
         }
     } finally {
         for (const [kind, id] of left.reverse()) await cleaners[kind](send, id, ctx).catch(() => {});
-        for (const [kind, id] of madeShared) await cleaners[kind](send, id, ctx).catch(() => {});
+        for (const [kind, id] of madeShared) await cleaners[kind](ownerSend, id, ctx).catch(() => {});
     }
     const after = await snapshot();
     const recording = build();

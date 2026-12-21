@@ -26,109 +26,6 @@
             "quote": "Deletes a specific balance assignment"
           }
         ]
-      },
-      {
-        "id": "deleteBalanceAssignment.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/527"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteBalanceAssignment.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/537"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteBalanceAssignment.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/544"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteBalanceAssignment.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/553"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -169,6 +66,405 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteBalanceAssignment.missing-id-balanceAssignmentId.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteBalanceAssignment.missing-id-balanceAssignmentId-admin.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteBalanceAssignment.missing-id-balanceAssignmentId-project_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/48"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteBalanceAssignment.missing-id-balanceAssignmentId-team_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/48"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.missing-id-balanceAssignmentId-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteBalanceAssignment.missing-id-balanceAssignmentId-member.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/527"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/537"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/544"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteBalanceAssignment.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/553"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

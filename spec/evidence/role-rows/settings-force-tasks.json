@@ -1,0 +1,2631 @@
+{
+  "description": "Answers of one call battery per role with one workspace setting varied (forceTasks=true), recorded on developer.clockify.me with five role API keys. Every record was removed.",
+  "environment": "developer",
+  "recordedAt": "2026-12-20T21:42:51.765Z",
+  "producer": "scripts/live/settings-variation-probe.mjs",
+  "label": "forceTasks=true",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey"
+  },
+  "snapshot": {
+    "settings": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": true,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "currencies": [
+      {
+        "code": "USD",
+        "isDefault": true
+      }
+    ]
+  },
+  "stable": true,
+  "rows": [
+    {
+      "case": "setup.project",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-project",
+          "isPublic": true,
+          "billable": true,
+          "hourlyRate": {
+            "amount": 10000
+          }
+        }
+      },
+      "response": {
+        "id": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": {
+          "amount": 10000,
+          "currency": "USD"
+        },
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "setup.task",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-task"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000030",
+        "projectId": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": "PT0S",
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "setup.report-entry",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T09:00:00Z",
+          "end": "2021-03-08T09:07:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-report-0",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.report-entry",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T10:00:00Z",
+          "end": "2021-03-08T10:22:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-report-1",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000031/time-entries",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:05:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-owner-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000031/time-entries",
+        "body": {
+          "start": "2021-03-08T12:10:00Z",
+          "end": "2021-03-08T12:15:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-owner-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000032/time-entries",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:05:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-admin-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000032/time-entries",
+        "body": {
+          "start": "2021-03-08T12:10:00Z",
+          "end": "2021-03-08T12:15:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-admin-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000033/time-entries",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:05:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-team_manager-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000033/time-entries",
+        "body": {
+          "start": "2021-03-08T12:10:00Z",
+          "end": "2021-03-08T12:15:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-team_manager-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000034/time-entries",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:05:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-project_manager-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000034/time-entries",
+        "body": {
+          "start": "2021-03-08T12:10:00Z",
+          "end": "2021-03-08T12:15:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-project_manager-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000035/time-entries",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:05:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-member-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "setup.seed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000035/time-entries",
+        "body": {
+          "start": "2021-03-08T12:10:00Z",
+          "end": "2021-03-08T12:15:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-member-seed",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "report.summary",
+      "role": "owner",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "groups": []
+      }
+    },
+    {
+      "case": "report.detailed",
+      "role": "owner",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "entries": []
+      }
+    },
+    {
+      "case": "feature.time-off",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-off/policies?page-size=1"
+      },
+      "response": {
+        "count": 1
+      }
+    },
+    {
+      "case": "feature.invoices",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/invoices?page-size=1"
+      },
+      "response": {
+        "total": 17
+      }
+    },
+    {
+      "case": "feature.invoices",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/invoices?page-size=1"
+      },
+      "response": {
+        "total": 17
+      }
+    },
+    {
+      "case": "project.get",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029"
+      },
+      "response": {
+        "id": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": {
+          "amount": 10000,
+          "currency": "USD"
+        },
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "feature.expenses",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/expenses?page-size=1"
+      },
+      "response": {}
+    },
+    {
+      "case": "feature.scheduling",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1"
+      },
+      "response": {
+        "count": 0
+      }
+    },
+    {
+      "case": "project.get",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029"
+      },
+      "response": {
+        "id": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": {
+          "amount": 10000,
+          "currency": "USD"
+        },
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "feature.scheduling",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1"
+      },
+      "response": {
+        "count": 0
+      }
+    },
+    {
+      "case": "feature.time-off",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-off/policies?page-size=1"
+      },
+      "response": {
+        "count": 1
+      }
+    },
+    {
+      "case": "approvals.list",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/approval-requests?status=PENDING&page-size=5"
+      },
+      "response": {
+        "count": 3
+      }
+    },
+    {
+      "case": "approvals.list",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/approval-requests?status=PENDING&page-size=5"
+      },
+      "response": {
+        "count": 3
+      }
+    },
+    {
+      "case": "feature.expenses",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/expenses?page-size=1"
+      },
+      "response": {}
+    },
+    {
+      "case": "workspace.get",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028"
+      },
+      "response": {
+        "currencies": [
+          {
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "workspace.get",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028"
+      },
+      "response": {
+        "currencies": [
+          {
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "project.get",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029"
+      },
+      "response": {
+        "id": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "approvals.list",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/approval-requests?status=PENDING&page-size=5"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "report.summary-rounded",
+      "role": "admin",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "groups": []
+      }
+    },
+    {
+      "case": "approvals.list",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/approval-requests?status=PENDING&page-size=5"
+      },
+      "response": {
+        "count": 2
+      }
+    },
+    {
+      "case": "report.summary-rounded",
+      "role": "owner",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "groups": []
+      }
+    },
+    {
+      "case": "feature.time-off",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-off/policies?page-size=1"
+      },
+      "response": {
+        "count": 1
+      }
+    },
+    {
+      "case": "project.get",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029"
+      },
+      "response": {
+        "id": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "workspace.get",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028"
+      },
+      "response": {
+        "currencies": [
+          {
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "feature.scheduling",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "feature.invoices",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/invoices?page-size=1"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "feature.scheduling",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "feature.time-off",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-off/policies?page-size=1"
+      },
+      "response": {
+        "count": 1
+      }
+    },
+    {
+      "case": "feature.time-off",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-off/policies?page-size=1"
+      },
+      "response": {
+        "count": 1
+      }
+    },
+    {
+      "case": "feature.scheduling",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/scheduling/assignments/all?start=2021-03-08T00:00:00Z&end=2021-03-08T23:59:59Z&page-size=1"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "report.detailed",
+      "role": "admin",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "entries": []
+      }
+    },
+    {
+      "case": "feature.invoices",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/invoices?page-size=1"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "feature.expenses",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/expenses?page-size=1"
+      },
+      "response": {}
+    },
+    {
+      "case": "report.detailed-rounded",
+      "role": "owner",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "entries": []
+      }
+    },
+    {
+      "case": "project.get",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029"
+      },
+      "response": {
+        "id": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "approvals.list",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/approval-requests?status=PENDING&page-size=5"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "feature.invoices",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/invoices?page-size=1"
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "feature.expenses",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/expenses?page-size=1"
+      },
+      "response": {}
+    },
+    {
+      "case": "report.detailed-rounded",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "workspace.get",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028"
+      },
+      "response": {
+        "currencies": [
+          {
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "report.summary-rounded",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "feature.expenses",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/expenses?page-size=1"
+      },
+      "response": {}
+    },
+    {
+      "case": "report.detailed-rounded",
+      "role": "member",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "workspace.get",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028"
+      },
+      "response": {
+        "currencies": [
+          {
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "report.summary-rounded",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.detailed-rounded",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.summary",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.detailed",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.summary",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.summary",
+      "role": "member",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.detailed",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.detailed",
+      "role": "member",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.summary-rounded",
+      "role": "member",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "code": 403,
+        "message": "You don't have a permission for that action"
+      }
+    },
+    {
+      "case": "report.summary",
+      "role": "admin",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/summary",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/summary",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "groups": []
+      }
+    },
+    {
+      "case": "report.detailed-rounded",
+      "role": "admin",
+      "method": "POST",
+      "path": "/reports/workspaces/{workspaceId}/reports/detailed",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/reports/detailed",
+        "body": {
+          "dateRangeStart": "2021-03-08T00:00:00Z",
+          "dateRangeEnd": "2021-03-08T23:59:59Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000029"
+            ],
+            "contains": "CONTAINS"
+          },
+          "exportType": "JSON",
+          "rounding": true,
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          }
+        }
+      },
+      "response": {
+        "totals": [],
+        "entries": []
+      }
+    },
+    {
+      "case": "entry.delete-seeded",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined"
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "entry.delete-seeded",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined"
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "entry.delete-seeded",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined"
+      },
+      "response": null
+    },
+    {
+      "case": "entry.delete-seeded",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined"
+      },
+      "response": null
+    },
+    {
+      "case": "entry.no-project",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:20:00Z",
+          "end": "2021-03-08T14:22:00Z",
+          "description": "zz-measure-m-settings-mxwdgnp2-np"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Project is either required field or given project is archived. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "entry.update-seeded",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:06:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-admin-edited",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "entry.update-seeded",
+      "role": "owner",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:06:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-owner-edited",
+          "billable": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "create.client",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/clients",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-owner-client"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000036"
+      }
+    },
+    {
+      "case": "entry.no-description",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:25:00Z",
+          "end": "2021-03-08T14:27:00Z",
+          "projectId": "000000000000000000000029"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "entry.delete-seeded",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined"
+      },
+      "response": null
+    },
+    {
+      "case": "create.tag",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/tags",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-owner-tag"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000037"
+      }
+    },
+    {
+      "case": "entry.no-description",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:20:00Z",
+          "end": "2021-03-08T14:22:00Z",
+          "projectId": "000000000000000000000029"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "entry.project-description",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:20:00Z",
+          "end": "2021-03-08T14:22:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "entry.no-project",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:25:00Z",
+          "end": "2021-03-08T14:27:00Z",
+          "description": "zz-measure-m-settings-mxwdgnp2-np"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Project is either required field or given project is archived. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.tag",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/tags",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-admin-tag"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000038"
+      }
+    },
+    {
+      "case": "entry.project-description",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:25:00Z",
+          "end": "2021-03-08T14:27:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.task",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-owner-task"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000039",
+        "projectId": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": "PT0S",
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "create.project",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-owner-project",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000040",
+        "billable": true,
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "create.task",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-admin-task"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000041",
+        "projectId": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": "PT0S",
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "create.client",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/clients",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-admin-client"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000042"
+      }
+    },
+    {
+      "case": "create.project",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-admin-project",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000043",
+        "billable": true,
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": null,
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "create.project",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-project_manager-project",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "create.client",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/clients",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-project_manager-client"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "entry.project-description",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:40:00Z",
+          "end": "2021-03-08T14:42:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.project",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-team_manager-project",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "entry.update-seeded",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:06:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-project_manager-edited",
+          "billable": true
+        }
+      },
+      "response": null
+    },
+    {
+      "case": "entry.no-project",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:40:00Z",
+          "end": "2021-03-08T14:42:00Z",
+          "description": "zz-measure-m-settings-mxwdgnp2-np"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Project is either required field or given project is archived. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "entry.update-seeded",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:06:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-member-edited",
+          "billable": true
+        }
+      },
+      "response": null
+    },
+    {
+      "case": "entry.no-project",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:30:00Z",
+          "end": "2021-03-08T14:32:00Z",
+          "description": "zz-measure-m-settings-mxwdgnp2-np"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Project is either required field or given project is archived. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.client",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/clients",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-member-client"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "create.client",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/clients",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-team_manager-client"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "entry.update-seeded",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{id}",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries/undefined",
+        "body": {
+          "start": "2021-03-08T12:00:00Z",
+          "end": "2021-03-08T12:06:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-team_manager-edited",
+          "billable": true
+        }
+      },
+      "response": null
+    },
+    {
+      "case": "entry.project-description",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:30:00Z",
+          "end": "2021-03-08T14:32:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.task",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-member-task"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000044",
+        "projectId": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": "PT0S",
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "create.tag",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/tags",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-project_manager-tag"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000045"
+      }
+    },
+    {
+      "case": "entry.project-description",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:35:00Z",
+          "end": "2021-03-08T14:37:00Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-pd"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.tag",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/tags",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-member-tag"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000046"
+      }
+    },
+    {
+      "case": "create.task",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-project_manager-task"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000047",
+        "projectId": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": "PT0S",
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "entry.no-description",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:30:00Z",
+          "end": "2021-03-08T14:32:00Z",
+          "projectId": "000000000000000000000029"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.project",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-member-project",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "entry.no-project",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:35:00Z",
+          "end": "2021-03-08T14:37:00Z",
+          "description": "zz-measure-m-settings-mxwdgnp2-np"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Project is either required field or given project is archived. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "entry.no-description",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:40:00Z",
+          "end": "2021-03-08T14:42:00Z",
+          "projectId": "000000000000000000000029"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "entry.no-description",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2021-03-08T14:35:00Z",
+          "end": "2021-03-08T14:37:00Z",
+          "projectId": "000000000000000000000029"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "create.tag",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/tags",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-team_manager-tag"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000048"
+      }
+    },
+    {
+      "case": "create.task",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/projects/000000000000000000000029/tasks",
+        "body": {
+          "name": "zz-measure-m-settings-mxwdgnp2-team_manager-task"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000049",
+        "projectId": "000000000000000000000029",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "estimate": "PT0S",
+        "duration": "PT0S"
+      }
+    },
+    {
+      "case": "timer.start",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2026-12-20T21:42:39Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-timer"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000050",
+        "projectId": "000000000000000000000029",
+        "billable": false,
+        "approvalStatus": null,
+        "type": "REGULAR",
+        "timeInterval": {
+          "start": "2026-12-20T21:42:39Z",
+          "end": null,
+          "duration": null
+        }
+      }
+    },
+    {
+      "case": "timer.start",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2026-12-20T21:42:39Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-timer"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000051",
+        "projectId": "000000000000000000000029",
+        "billable": false,
+        "approvalStatus": null,
+        "type": "REGULAR",
+        "timeInterval": {
+          "start": "2026-12-20T21:42:39Z",
+          "end": null,
+          "duration": null
+        }
+      }
+    },
+    {
+      "case": "timer.start",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2026-12-20T21:42:39Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-timer"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000052",
+        "projectId": "000000000000000000000029",
+        "billable": false,
+        "approvalStatus": null,
+        "type": "REGULAR",
+        "timeInterval": {
+          "start": "2026-12-20T21:42:39Z",
+          "end": null,
+          "duration": null
+        }
+      }
+    },
+    {
+      "case": "timer.start",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2026-12-20T21:42:40Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-timer"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000053",
+        "projectId": "000000000000000000000029",
+        "billable": false,
+        "approvalStatus": null,
+        "type": "REGULAR",
+        "timeInterval": {
+          "start": "2026-12-20T21:42:40Z",
+          "end": null,
+          "duration": null
+        }
+      }
+    },
+    {
+      "case": "timer.start",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/time-entries",
+        "body": {
+          "start": "2026-12-20T21:42:40Z",
+          "projectId": "000000000000000000000029",
+          "description": "zz-measure-m-settings-mxwdgnp2-timer"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000054",
+        "projectId": "000000000000000000000029",
+        "billable": false,
+        "approvalStatus": null,
+        "type": "REGULAR",
+        "timeInterval": {
+          "start": "2026-12-20T21:42:40Z",
+          "end": null,
+          "duration": null
+        }
+      }
+    },
+    {
+      "case": "timer.stop",
+      "role": "owner",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000031/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "timer.stop",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000032/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "timer.stop",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000035/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "timer.stop",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000034/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    },
+    {
+      "case": "timer.stop",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000028/user/000000000000000000000033/time-entries",
+        "body": {
+          "end": "2026-12-20T21:42:46Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
+      }
+    }
+  ]
+}

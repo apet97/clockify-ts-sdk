@@ -264,7 +264,7 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
     } else {
         defineGuardedTool(server, ctx, name, config, {
             preview: (args) => requestPreview(ctx, op, args),
-            execute: (stored) => dispatchedWrite(execute(ctx, op, stored)),
+            execute: (stored) => dispatchedWrite(() => execute(ctx, op, stored)),
         });
     }
 }

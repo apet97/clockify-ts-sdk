@@ -35,7 +35,7 @@ export function registry(bytes=read(path)) {
     verifyPools(elevation);
     const files=new Set();
     for(const folder of ["spec/evidence/cassettes/elevation/","spec/evidence/recordings/","spec/evidence/cassettes/",
-        "spec/evidence/fixtures/","wrapper/tests/fixtures/webhook-events/"]) {
+        "spec/evidence/fixtures/","spec/evidence/samples/","wrapper/tests/fixtures/webhook-events/"]) {
         for(const item of readdirSync(new URL(folder,root),{withFileTypes:true})) {
             // Tool and OS dotfiles (.DS_Store, .claude) are not evidence.
             if(item.name.startsWith("."))continue;

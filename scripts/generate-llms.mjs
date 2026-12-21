@@ -14,7 +14,7 @@ const REFERENCE=[
     ["Operations","docs/openapi-operations.md","every operation with its method and path"],
     ["API behavior","docs/api-behavior.md","what the live API does that its documentation does not say (generated from the model)"],
     ["Behaviour model","docs/behavior-model.md","the model's claim families, evidence labels and how to query them"],
-    ["Roles and permissions","docs/roles-and-permissions.md","what the API answers a Member, a Project manager and a Team manager"],
+    ["Roles and permissions","docs/roles-and-permissions.md","each role's measured answer per operation and workspace setting, every cell cited or unknown (generated)"],
     ["Error codes","docs/error-codes.md","the shared codes, their meaning and their recovery"],
     ["Recipes","docs/recipes.md","webhooks, nightly export, bulk import, agent setup"],
     ["Testkit","docs/testkit.md","the offline twin and recorded fixtures for tests without a live workspace"],
@@ -113,9 +113,10 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
         "",
         "These values come from the behaviour model (`spec/model/behavior-model.json`); the SDK applies them at runtime.",
         "",
-        "- Never send a write again after Clockify answered it, including a 429 (AM-4). Automatic repeats after a 429 are "+
-            value("retry.after429")+"; a repeated PUT or DELETE needs per-operation evidence, and no operation has it. An answered write is",
-        "  `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.",
+        "- Never send a write again after Clockify answered it (AM-4), with one exception: Clockify's own 429 (`message` \"Too many requests!\" or",
+        "  \"Too many requests\") refuses a write before applying it, and `runWrite` sends it again after a pause, at most "+value("retry.refusedWrites")+" times.",
+        "  Transport repeats after a 429 are "+value("retry.after429")+"; a repeated PUT or DELETE needs per-operation evidence, and no operation has it.",
+        "  Any other answered write is `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.",
         "- Reads retry at most "+value("retry.transport")+" times on HTTP "+value("retry.statuses").join(", ")+", backing off from "+
             ms(value("retry.initial"))+" up to "+ms(value("retry.cap"))+" and honouring a server hint.",
         "  Add-on workspace calls use "+value("addon.peerRetries")+" retries. Add-on limit: "+addonLimit.limit+" requests per "+

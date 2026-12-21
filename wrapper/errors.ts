@@ -301,6 +301,20 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     return "possibly-committed";
 }
 
+/**
+ * Whether a failed write was refused by Clockify's own rate limit: one 429 whose body `message` is
+ * "Too many requests!" or "Too many requests" (`rate.apiKey.applied` and `rate.addon.applied` record that such
+ * a write is not applied). A 429 with any other body may come from something in front of Clockify, and a call
+ * whose earlier attempt was ambiguous may have applied already: both stay possibly committed.
+ */
+export function isClockifyRateLimitRefusal(err: unknown): boolean {
+    if (hadAmbiguousAttempt(err)) return false;
+    const promoted = promoteApiError(err);
+    return promoted instanceof ClockifyApiError && !(promoted instanceof ClockifyConnectionError) &&
+        promoted.statusCode === 429 && Reflect.get(promoted, BODY_READ_FAILED) !== true &&
+        Reflect.get(err as object, BODY_READ_FAILED) !== true && isClockifyRateLimitBody(promoted.body);
+}
+
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 
 const NEVER_CONNECTED_CODES = new Set([
@@ -363,7 +377,7 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "active_resource_delete_blocked";
     }
 
-    // A create or rename whose name another client, tag, task or project holds (spec/evidence/recordings/write-errors.json).
+    // A create or rename whose name another client, tag, task, project, user group or custom field holds (spec/evidence/recordings/write-errors.json).
     if (err.statusCode === 400 && matches(errorsMatchSdkDuplicate, text)) return "name_reserved_after_delete";
 
     if (err.statusCode === 403) {

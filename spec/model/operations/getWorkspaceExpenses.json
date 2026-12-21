@@ -103,6 +103,168 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getWorkspaceExpenses.pageSize.admin",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/184",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/185",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/186",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/187",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/188",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/189",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/190",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/191"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.pageSize.member",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/160",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/161",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/162",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/163",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/164",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/165",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/166",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/167"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.pageSize.project_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200.\").",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200."
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/160",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/161",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/162",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/163",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/164",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/165",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/166",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/167"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.pageSize.team_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200.\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200."
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/160",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/161",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/162",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/163",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/164",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/165",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/166",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/167"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -478,6 +640,344 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/reads-sweep-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null.expenses.expenses:item.project",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].project",
+        "statement": "response.expenses.expenses[].project was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].project",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-owner-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-admin.expenses.expenses:item.fileId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileId",
+        "statement": "response.expenses.expenses[].fileId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-admin.expenses.expenses:item.fileName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileName",
+        "statement": "response.expenses.expenses[].fileName was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-admin.expenses.expenses:item.task",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].task",
+        "statement": "response.expenses.expenses[].task was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].task",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-team-manager.expenses.expenses:item.fileId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileId",
+        "statement": "response.expenses.expenses[].fileId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-team-manager.expenses.expenses:item.fileName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileName",
+        "statement": "response.expenses.expenses[].fileName was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-team-manager.expenses.expenses:item.task",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].task",
+        "statement": "response.expenses.expenses[].task was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].task",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-project-manager.expenses.expenses:item.notes",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].notes",
+        "statement": "response.expenses.expenses[].notes was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].notes",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-project-manager.expenses.expenses:item.fileId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileId",
+        "statement": "response.expenses.expenses[].fileId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-project-manager.expenses.expenses:item.fileName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileName",
+        "statement": "response.expenses.expenses[].fileName was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-member.expenses.expenses:item.fileId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileId",
+        "statement": "response.expenses.expenses[].fileId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-member.expenses.expenses:item.fileName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].fileName",
+        "statement": "response.expenses.expenses[].fileName was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].fileName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWorkspaceExpenses.measured-null-member.expenses.expenses:item.task",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses.expenses[].task",
+        "statement": "response.expenses.expenses[].task was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses.expenses[].task",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/9"
             ]
           }
         ]

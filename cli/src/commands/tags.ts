@@ -53,7 +53,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             const created: {
                 id?: string;
                 name?: string;
-            } = await dispatchedWrite(this, client.tags.create(req));
+            } = await dispatchedWrite(this, () => client.tags.create(req));
             const data = { id: created.id ?? "", name: created.name ?? "" };
             printWrote(output, {
                 action: "tags.create",
@@ -100,7 +100,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             const current = complete ? {} : await client.tags.get({ workspaceId, tagId: id });
             const body = tagUpdate.body(current, patch);
             const req: ClockifyApi.UpdateTagsRequest = { workspaceId, tagId: id, body };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tags.update(req));
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tags.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printWrote(output, {
                 action: "tags.update",
@@ -119,7 +119,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 tags delete tag_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await dispatchedWrite(this, client.tags.delete({ workspaceId, tagId: id }));
+            await dispatchedWrite(this, () => client.tags.delete({ workspaceId, tagId: id }));
             printDeleted(output, {
                 action: "tags.delete",
                 entity: "tag",

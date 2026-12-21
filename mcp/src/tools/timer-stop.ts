@@ -31,7 +31,7 @@ export async function stopObservedTimer(
 ): Promise<StopOutcome> {
     if (!running) return { running: false };
     try {
-        const entry = await dispatchedWrite(ctx.client.timeEntries.updateForUser({
+        const entry = await dispatchedWrite(() => ctx.client.timeEntries.updateForUser({
             workspaceId: ctx.workspaceId,
             userId,
             end,

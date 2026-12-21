@@ -52,109 +52,6 @@
             ]
           }
         ]
-      },
-      {
-        "id": "giveUserManagerRole.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/7"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "giveUserManagerRole.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "giveUserManagerRole.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/62"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "giveUserManagerRole.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 201.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 201
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/86"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -195,6 +92,520 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "giveUserManagerRole.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "giveUserManagerRole.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/45",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/450",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/451",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/452",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/453",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/454",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/455",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/456",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/457",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/458",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/459",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/225",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/226",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/227",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/228",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/229"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "giveUserManagerRole.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/46",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/460",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/461",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/462",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/463",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/464",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/465",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/466",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/467",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/468",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/469",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/230",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/231",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/232",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/233",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/234"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "giveUserManagerRole.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/47",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/470",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/471",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/472",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/473",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/474",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/475",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/476",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/477",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/478",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/479",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/235",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/236",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/237",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/238",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/239"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/48"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "giveUserManagerRole.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/48",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/480",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/481",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/482",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/483",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/484",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/485",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/486",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/487",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/488",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/489",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/240",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/241",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/242",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/243",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/244"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "giveUserManagerRole.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Entity id must be present"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-people.json#rows/49",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/490",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/491",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/492",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/493",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/494",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/495",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/496",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/497",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/498",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/499",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/245",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/246",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/247",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/248",
+              "spec/evidence/samples/write-refusals-repeat-people.json#rows/249"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/62"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "giveUserManagerRole.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/86"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -205,6 +616,32 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "giveUserManagerRole.measured-null-admin.:item.role.source",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].role.source",
+        "statement": "response[].role.source was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].role.source",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/44"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

@@ -7,7 +7,8 @@ import {
     retryableForCode,
     type ClockifyErrorCode,
 } from "@apet97/clockify115-sdk/error-codes";
-import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "@apet97/clockify115-sdk/errors";
+import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, isClockifyRateLimitRefusal, promoteApiError, RateLimitError } from "@apet97/clockify115-sdk/errors";
+import { resendRefusedWrite } from "@apet97/clockify115-sdk/write-outcome";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import { UnsafeUpdateError } from "@apet97/clockify115-sdk/updates";
 import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
@@ -22,7 +23,7 @@ import { canonicalJson, ConfirmationError, ConfirmationTokenStore, type Confirma
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { rateLimitRefusal, withRateLimitBudget } from "./rate-limit-budget.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
-import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
+import { currentRequestSignal, throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
 import {
@@ -199,12 +200,17 @@ const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean; errorRe
 const VERIFY_WRITE =
     "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.";
 
-export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
+/**
+ * Sends a write. While Clockify refuses it for its own rate limit (not applied), it is sent again after a pause through
+ * the SDK's `resendRefusedWrite`; any other failure is never resent, and one that may have applied asks for a read-back.
+ */
+export async function dispatchedWrite<T>(send: () => PromiseLike<T>): Promise<T> {
     try {
-        return await request;
+        const signal = currentRequestSignal();
+        return await resendRefusedWrite(send, signal ? { signal } : {});
     } catch (cause) {
         const outcome = writeOutcome.getStore();
-        if (outcome && classifyWriteOutcome(cause) !== "definitely-failed") {
+        if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {
             outcome.needsVerification = true;
             const status = (cause as { statusCode?: unknown } | null)?.statusCode;
             outcome.errorReply = typeof status === "number" && status >= 400 && status < 500 && status !== 429;

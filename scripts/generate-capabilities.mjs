@@ -785,6 +785,24 @@ export const PLAN_REQUIREMENTS: Readonly<Record<OperationName, Requirement & {
 }>> = {
 ${fields(Object.entries(plans.requirements))}
 };
+/** Tier word of a FeaturePlan name such as ENTERPRISE_YEAR_2021 (spec/model/plans.json#/planNames). */
+export const PLAN_NAME_PATTERN = ${JSON.stringify(plans.planPattern)};
+/** Each official Feature flag and the tier that introduces it. null: no official page names its plan. */
+export const PLAN_FEATURE_FLAGS: Readonly<Record<string, { readonly feature: string; readonly plan: Tier } | null>> = ${JSON.stringify(plans.flags)};
+/** Each WorkspaceSettingsDtoV1 property: its first tier (null: not documented) and the values that use its feature. */
+export const PLAN_SETTINGS: Readonly<Record<string, {
+    readonly plan: Tier | null; readonly feature?: string;
+    readonly on?: readonly { readonly path?: string; readonly notIn: readonly unknown[] }[];
+}>> = ${JSON.stringify(plans.settingRules)};
+type Answer = { readonly status: number; readonly body: Readonly<Record<string, unknown>>; readonly label: string; readonly source: string; readonly action?: string };
+/** What Clockify answers when a feature is unavailable: recorded with the feature off, and labelled for a plan without it. */
+export const PLAN_UNAVAILABLE: {
+    readonly fallback: Answer;
+    readonly features: Readonly<Record<string, { readonly setting: string; readonly featureOff?: Answer; readonly settingOn?: Answer; readonly plan: "inferred" | "documented-text" }>>;
+} = ${JSON.stringify(plans.unavailable)};
+/** Facts the workspace owner stated that no recording or page holds yet. */
+export const OWNER_STATED_PLAN_FACTS: readonly { readonly plan: Tier; readonly action: OperationName; readonly fact: string;
+    readonly entity: { readonly field: string; readonly value: string } }[] = ${JSON.stringify(plans.ownerStated)};
 export const SETTINGS_EVIDENCE = ${JSON.stringify(settingsPath)};
 export const CAPABILITY_SETTINGS: readonly string[] = ${JSON.stringify(settings.settings)};
 export const ADDITIONAL_SETTINGS: readonly string[] = ${JSON.stringify(settings.additional)};
@@ -935,7 +953,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     verifySpotChecks(data.derived);
     const outputs = [
         [settingsPath, renderSettings({ ...data.settings, derived: derivedEvidence(data.derived, data.pendingSpotChecks) })],
-        ["spec/evidence/capability-plans.md", renderPlanTable(data.plans)],
+        ["spec/model/plans.md", renderPlanTable(data.plans)],
         [output, render(data)],
     ];
     for (const [file, content] of outputs) {

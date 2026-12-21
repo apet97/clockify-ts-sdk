@@ -16,15 +16,30 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/clears-memberships-set.json", "spec/evidence/recordings/clears-owner.json",
     "spec/evidence/recordings/clears-project-manager.json", "spec/evidence/recordings/clears-roles-member.json",
     "spec/evidence/recordings/clears-roles-project-manager.json", "spec/evidence/recordings/clears-roles-team-manager.json",
+    ...["admin", "member", "project-manager", "team-manager"].flatMap(role =>
+        [`spec/evidence/recordings/input-limits-${role}.json`, `spec/evidence/recordings/input-limits-${role}-more.json`]),
+    "spec/evidence/recordings/input-limits-repeats.json", "spec/evidence/recordings/input-limits-repeats-admin.json",
     "spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
     "spec/evidence/recordings/omit-defaults.json", "spec/evidence/recordings/omit-defaults-roles.json",
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/reports.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
     "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
-    "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json",
+    "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json", "spec/evidence/recordings/reads-writes.json",
     "spec/evidence/recordings/settings-variation.json", "spec/evidence/recordings/write-errors.json",
-    // scripts/live/repeat-probe.mjs: one recording per batch.
-    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^repeats-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
-    // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers.
+    "spec/evidence/recordings/write-errors-admin.json", "spec/evidence/recordings/write-errors-member.json",
+    "spec/evidence/recordings/write-errors-project-manager.json", "spec/evidence/recordings/write-errors-team-manager.json",
+    ...["admin", "member", "owner", "project-manager", "team-manager"].map(role => `spec/evidence/recordings/write-errors-repeat-${role}.json`),
+    ...["owner", "admin", "team-manager", "project-manager", "member"].flatMap(role =>
+        ["paging", "nulls"].map(kind => `spec/evidence/recordings/reads-role-${role}-${kind}.json`)),
+    ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-writes-${role}.json`),
+    // scripts/live/reads-import.mjs: the raw-reads worker's GET answers and the raw-effect workers' write answers, one recording per role.
+    ...["worker-r1", "effect-e1", "effect-e2", "effect-e3"].flatMap(batch => ["admin", "team-manager", "project-manager", "member"]
+        .map(role => `spec/evidence/recordings/reads-${batch}-${role}.json`)),
+    ...["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"].map((area) => `spec/evidence/recordings/write-errors-${area}.json`),
+    // scripts/live/write-refusals-probe.mjs --repeat 5: every send of each refused request.
+    ...readdirSync(new URL("spec/evidence/samples/", root)).filter(name => /^write-refusals-repeat-[a-z]+(?:-10)?\.json$/.test(name)).sort().map(name => "spec/evidence/samples/" + name),
+    // scripts/live/repeat-probe.mjs: one recording per batch; scripts/live/lag-probe.mjs: one recording per area and role.
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(?:repeats-[a-z0-9-]+|lag-[a-z_-]+)\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers (effects-*).
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";
 

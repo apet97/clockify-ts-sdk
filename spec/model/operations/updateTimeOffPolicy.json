@@ -130,109 +130,6 @@
             ]
           }
         ]
-      },
-      {
-        "id": "updateTimeOffPolicy.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/424"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateTimeOffPolicy.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/446"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateTimeOffPolicy.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/471"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateTimeOffPolicy.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/488"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -1185,12 +1082,280 @@
     ],
     "lag": [
       {
-        "id": "updateTimeOffPolicy.lag",
+        "id": "updateTimeOffPolicy.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/688",
+              "spec/evidence/recordings/lag-more.json#rows/689",
+              "spec/evidence/recordings/lag-more.json#rows/690",
+              "spec/evidence/recordings/lag-more.json#rows/691",
+              "spec/evidence/recordings/lag-more.json#rows/692",
+              "spec/evidence/recordings/lag-more.json#rows/693",
+              "spec/evidence/recordings/lag-more.json#rows/694",
+              "spec/evidence/recordings/lag-more.json#rows/698",
+              "spec/evidence/recordings/lag-more.json#rows/699",
+              "spec/evidence/recordings/lag-more.json#rows/700",
+              "spec/evidence/recordings/lag-more.json#rows/702",
+              "spec/evidence/recordings/lag-more.json#rows/705",
+              "spec/evidence/recordings/lag-more.json#rows/709",
+              "spec/evidence/recordings/lag-more.json#rows/710",
+              "spec/evidence/recordings/lag-more.json#rows/711",
+              "spec/evidence/recordings/lag-more.json#rows/713",
+              "spec/evidence/recordings/lag-more.json#rows/718",
+              "spec/evidence/recordings/lag-more.json#rows/720",
+              "spec/evidence/recordings/lag-more.json#rows/724",
+              "spec/evidence/recordings/lag-more.json#rows/725"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.by-id.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/682",
+              "spec/evidence/recordings/lag-more-admin.json#rows/683",
+              "spec/evidence/recordings/lag-more-admin.json#rows/684",
+              "spec/evidence/recordings/lag-more-admin.json#rows/685",
+              "spec/evidence/recordings/lag-more-admin.json#rows/686",
+              "spec/evidence/recordings/lag-more-admin.json#rows/687",
+              "spec/evidence/recordings/lag-more-admin.json#rows/688",
+              "spec/evidence/recordings/lag-more-admin.json#rows/689",
+              "spec/evidence/recordings/lag-more-admin.json#rows/690",
+              "spec/evidence/recordings/lag-more-admin.json#rows/691",
+              "spec/evidence/recordings/lag-more-admin.json#rows/692",
+              "spec/evidence/recordings/lag-more-admin.json#rows/697",
+              "spec/evidence/recordings/lag-more-admin.json#rows/698",
+              "spec/evidence/recordings/lag-more-admin.json#rows/704",
+              "spec/evidence/recordings/lag-more-admin.json#rows/712",
+              "spec/evidence/recordings/lag-more-admin.json#rows/713",
+              "spec/evidence/recordings/lag-more-admin.json#rows/714",
+              "spec/evidence/recordings/lag-more-admin.json#rows/715",
+              "spec/evidence/recordings/lag-more-admin.json#rows/717",
+              "spec/evidence/recordings/lag-more-admin.json#rows/719"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/688",
+              "spec/evidence/recordings/lag-more.json#rows/689",
+              "spec/evidence/recordings/lag-more.json#rows/690",
+              "spec/evidence/recordings/lag-more.json#rows/691",
+              "spec/evidence/recordings/lag-more.json#rows/692",
+              "spec/evidence/recordings/lag-more.json#rows/693",
+              "spec/evidence/recordings/lag-more.json#rows/694",
+              "spec/evidence/recordings/lag-more.json#rows/695",
+              "spec/evidence/recordings/lag-more.json#rows/703",
+              "spec/evidence/recordings/lag-more.json#rows/704",
+              "spec/evidence/recordings/lag-more.json#rows/707",
+              "spec/evidence/recordings/lag-more.json#rows/708",
+              "spec/evidence/recordings/lag-more.json#rows/710",
+              "spec/evidence/recordings/lag-more.json#rows/711",
+              "spec/evidence/recordings/lag-more.json#rows/712",
+              "spec/evidence/recordings/lag-more.json#rows/713",
+              "spec/evidence/recordings/lag-more.json#rows/716",
+              "spec/evidence/recordings/lag-more.json#rows/717",
+              "spec/evidence/recordings/lag-more.json#rows/723",
+              "spec/evidence/recordings/lag-more.json#rows/726"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/682",
+              "spec/evidence/recordings/lag-more-admin.json#rows/683",
+              "spec/evidence/recordings/lag-more-admin.json#rows/684",
+              "spec/evidence/recordings/lag-more-admin.json#rows/685",
+              "spec/evidence/recordings/lag-more-admin.json#rows/686",
+              "spec/evidence/recordings/lag-more-admin.json#rows/687",
+              "spec/evidence/recordings/lag-more-admin.json#rows/688",
+              "spec/evidence/recordings/lag-more-admin.json#rows/689",
+              "spec/evidence/recordings/lag-more-admin.json#rows/690",
+              "spec/evidence/recordings/lag-more-admin.json#rows/691",
+              "spec/evidence/recordings/lag-more-admin.json#rows/694",
+              "spec/evidence/recordings/lag-more-admin.json#rows/695",
+              "spec/evidence/recordings/lag-more-admin.json#rows/699",
+              "spec/evidence/recordings/lag-more-admin.json#rows/702",
+              "spec/evidence/recordings/lag-more-admin.json#rows/703",
+              "spec/evidence/recordings/lag-more-admin.json#rows/706",
+              "spec/evidence/recordings/lag-more-admin.json#rows/708",
+              "spec/evidence/recordings/lag-more-admin.json#rows/710",
+              "spec/evidence/recordings/lag-more-admin.json#rows/711",
+              "spec/evidence/recordings/lag-more-admin.json#rows/720"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/688",
+              "spec/evidence/recordings/lag-more.json#rows/689",
+              "spec/evidence/recordings/lag-more.json#rows/690",
+              "spec/evidence/recordings/lag-more.json#rows/691",
+              "spec/evidence/recordings/lag-more.json#rows/692",
+              "spec/evidence/recordings/lag-more.json#rows/693",
+              "spec/evidence/recordings/lag-more.json#rows/694",
+              "spec/evidence/recordings/lag-more.json#rows/696",
+              "spec/evidence/recordings/lag-more.json#rows/697",
+              "spec/evidence/recordings/lag-more.json#rows/701",
+              "spec/evidence/recordings/lag-more.json#rows/706",
+              "spec/evidence/recordings/lag-more.json#rows/710",
+              "spec/evidence/recordings/lag-more.json#rows/711",
+              "spec/evidence/recordings/lag-more.json#rows/713",
+              "spec/evidence/recordings/lag-more.json#rows/714",
+              "spec/evidence/recordings/lag-more.json#rows/715",
+              "spec/evidence/recordings/lag-more.json#rows/719",
+              "spec/evidence/recordings/lag-more.json#rows/721",
+              "spec/evidence/recordings/lag-more.json#rows/722",
+              "spec/evidence/recordings/lag-more.json#rows/727"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/682",
+              "spec/evidence/recordings/lag-more-admin.json#rows/683",
+              "spec/evidence/recordings/lag-more-admin.json#rows/684",
+              "spec/evidence/recordings/lag-more-admin.json#rows/685",
+              "spec/evidence/recordings/lag-more-admin.json#rows/686",
+              "spec/evidence/recordings/lag-more-admin.json#rows/687",
+              "spec/evidence/recordings/lag-more-admin.json#rows/688",
+              "spec/evidence/recordings/lag-more-admin.json#rows/689",
+              "spec/evidence/recordings/lag-more-admin.json#rows/690",
+              "spec/evidence/recordings/lag-more-admin.json#rows/691",
+              "spec/evidence/recordings/lag-more-admin.json#rows/693",
+              "spec/evidence/recordings/lag-more-admin.json#rows/696",
+              "spec/evidence/recordings/lag-more-admin.json#rows/700",
+              "spec/evidence/recordings/lag-more-admin.json#rows/701",
+              "spec/evidence/recordings/lag-more-admin.json#rows/705",
+              "spec/evidence/recordings/lag-more-admin.json#rows/707",
+              "spec/evidence/recordings/lag-more-admin.json#rows/709",
+              "spec/evidence/recordings/lag-more-admin.json#rows/716",
+              "spec/evidence/recordings/lag-more-admin.json#rows/718",
+              "spec/evidence/recordings/lag-more-admin.json#rows/721"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -1379,6 +1544,744 @@
             ]
           }
         ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.input-name-length-101.as-admin.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Policy name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.input-name-length-101.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Policy name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.input-name-length-101.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Policy name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.input-name-length-101.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.input-name-length-101.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Policy name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Name is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/50",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/51",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/52",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/53",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/54",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/55",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/56",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/57",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/58",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/59",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/25",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/26",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/27",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/28",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/29"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Name is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/60",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/61",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/62",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/63",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/64",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/65",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/66",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/67",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/68",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/69",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/30",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/31",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/32",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/33",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/34"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Name is required"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/70",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/71",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/72",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/73",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/74",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/75",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/76",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/77",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/78",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/79",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Name is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/80",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/81",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/82",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/83",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/84",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/85",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/86",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/87",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/88",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/89",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/40",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/41",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/42",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/43",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/44"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateTimeOffPolicy.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Name is required"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/9",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/90",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/91",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/92",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/93",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/94",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/95",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/96",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/97",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/98",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/99",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/45",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/46",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/47",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/48",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/49"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/424"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/446"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/471"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/488"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -1389,6 +2292,84 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateTimeOffPolicy.measured-null-admin.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticAccrual",
+        "statement": "response.automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/69"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.measured-null-admin.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.projectId",
+        "statement": "response.projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/69"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTimeOffPolicy.measured-null-admin.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.automaticTimeEntryCreation",
+        "statement": "response.automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/69"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

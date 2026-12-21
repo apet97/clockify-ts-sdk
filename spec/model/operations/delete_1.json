@@ -26,106 +26,6 @@
             "quote": "Delete a template"
           }
         ]
-      },
-      {
-        "id": "delete_1.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/43"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "delete_1.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/112"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "delete_1.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/143"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "delete_1.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e1.json#rows/164"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -278,6 +178,550 @@
             ]
           }
         ]
+      },
+      {
+        "id": "delete_1.missing-id.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.missing-id.admin.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.malformed-id.admin.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-admin.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.missing-id.team-manager.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.malformed-id.team-manager.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-team-manager.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.missing-id.project-manager.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.malformed-id.project-manager.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-project-manager.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.missing-id.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.missing-id.member.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/82"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 500,
+          "code": 500
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.malformed-id.member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "delete_1.malformed-id.member.outcome",
+        "statement": "An ID that is not 24 hexadecimal characters was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "malformedId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Internal server error."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-member.json#rows/83"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/43"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/112"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/143"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/164"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -288,6 +732,110 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "delete_1.measured-null-admin.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-admin.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.measured-null-team-manager.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-team-manager.json#rows/26"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.measured-null-project-manager.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-project-manager.json#rows/29"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "delete_1.measured-null-member.weekStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.weekStart",
+        "statement": "response.weekStart was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.weekStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e1-member.json#rows/34"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

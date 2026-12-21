@@ -26,106 +26,6 @@
             "quote": "Publish assignments"
           }
         ]
-      },
-      {
-        "id": "publishAssignments.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/238"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "publishAssignments.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/239"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "publishAssignments.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/240"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "publishAssignments.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/241"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -166,6 +66,517 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "publishAssignments.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "publishAssignments.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/350",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/351",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/352",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/353",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/354",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/355",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/356",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/357",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/358",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/359",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/175",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/176",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/177",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/178",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/179"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "publishAssignments.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/360",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/361",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/362",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/363",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/364",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/365",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/366",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/367",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/368",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/369",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/180",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/181",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/182",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/183",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/184"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "publishAssignments.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/370",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/371",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/372",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/373",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/374",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/375",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/376",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/377",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/378",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/379",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/185",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/186",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/187",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/188",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/189"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "publishAssignments.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/380",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/381",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/382",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/383",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/384",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/385",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/386",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/387",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/388",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/389",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/190",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/191",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/192",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/193",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/194"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "publishAssignments.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/39",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/390",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/391",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/392",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/393",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/394",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/395",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/396",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/397",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/398",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/399",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/195",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/196",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/197",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/198",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/199"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/238"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/239"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/240"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "publishAssignments.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/241"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

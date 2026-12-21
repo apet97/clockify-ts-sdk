@@ -18,7 +18,7 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 - [Operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/openapi-operations.md): every operation with its method and path
 - [API behavior](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/api-behavior.md): what the live API does that its documentation does not say (generated from the model)
 - [Behaviour model](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/behavior-model.md): the model's claim families, evidence labels and how to query them
-- [Roles and permissions](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/roles-and-permissions.md): what the API answers a Member, a Project manager and a Team manager
+- [Roles and permissions](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/roles-and-permissions.md): each role's measured answer per operation and workspace setting, every cell cited or unknown (generated)
 - [Error codes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/error-codes.md): the shared codes, their meaning and their recovery
 - [Recipes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/recipes.md): webhooks, nightly export, bulk import, agent setup
 - [Testkit](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/testkit.md): the offline twin and recorded fixtures for tests without a live workspace
@@ -28,7 +28,7 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 
 ## SDK entry points
 
-`@apet97/clockify115-sdk` exports 106 root names and 50 subpaths. Import from the subpath:
+`@apet97/clockify115-sdk` exports 113 root names and 50 subpaths. Import from the subpath:
 
 - `composed-fetch`, `create-client`, `errors`, `health`, `iter`, `expense-list`, `otel-hooks`, `paginated-list`, `rate-limit`, `scoped-client`, `webhook-events`, `webhooks`, `with-response`, `diagnostics`, `request-options`, `operation-receipt`, `money`, `invoice-body`, `dates`, `resolve`, `ensure`, `requests`, `reports`, `bulk`, `compose`, `error-codes`, `lookup`, `timer`, `updates`, `operations`, `addon-scopes`, `workspace-access`, `capabilities`, `intents`, `plan`, `sync`, `sync-sqlite`, `sync-postgres`, `changes`, `report-query`, `semantic`, `domain`, `bounded-fetch`, `lag`, `write-outcome`, `workspace-profile`, `webhook-codecs`, `behavior`, `behavior-model.json`, `behavior-model.schema.json`
 
@@ -52,8 +52,10 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 
 These values come from the behaviour model (`spec/model/behavior-model.json`); the SDK applies them at runtime.
 
-- Never send a write again after Clockify answered it, including a 429 (AM-4). Automatic repeats after a 429 are reads-only; a repeated PUT or DELETE needs per-operation evidence, and no operation has it. An answered write is
-  `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.
+- Never send a write again after Clockify answered it (AM-4), with one exception: Clockify's own 429 (`message` "Too many requests!" or
+  "Too many requests") refuses a write before applying it, and `runWrite` sends it again after a pause, at most 10 times.
+  Transport repeats after a 429 are reads-only; a repeated PUT or DELETE needs per-operation evidence, and no operation has it.
+  Any other answered write is `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.
 - Reads retry at most 2 times on HTTP 408, 429, 500, 502, 503, 504, backing off from 1 s up to 60 s and honouring a server hint.
   Add-on workspace calls use 0 retries. Add-on limit: 50 requests per 1 s per workspace.
 - Paginate with `iterAll` or `iterPages` (from `iter`), never one page. Walks start at page 1, request 50 rows (cap 200) and stop after 5000 pages.

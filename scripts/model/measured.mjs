@@ -24,6 +24,8 @@ const MALFORMED_ID_STATEMENT="An ID that is not 24 hexadecimal characters was an
 const MALFORMED_ID_MESSAGE="An ID that is not 24 hexadecimal characters was answered with this message.";
 const OMITTED_STATEMENT="A replace update whose body omits the named field was answered with this status and code.";
 const OMITTED_MESSAGE="A replace update whose body omits the named field was answered with this message.";
+const INVALID_STATEMENT="A request whose body sends an invalid value for the named field was answered with this status and code.";
+const INVALID_MESSAGE="A request whose body sends an invalid value for the named field was answered with this message.";
 const SETTING_STATEMENT="With the named workspace settings changed from the baseline, the request was answered with this status and code.";
 const SETTING_MESSAGE="With the named workspace settings changed from the baseline, the request was answered with this message.";
 
@@ -64,11 +66,28 @@ export const writeState=state=>WRITE_STATES.find(([test])=>test(state ?? {}));
 const INPUT_STATEMENT="A write whose input is the named limit case was answered with this status and code.";
 const INPUT_MESSAGE="A write whose input is the named limit case was answered with this message.";
 
-function cited(corpus,c,purpose) {
+// Write refusals measured by scripts/live/write-errors-probe.mjs name their case in state.probe (and the field or path
+// parameter in state.field). Each case has one fixed sentence for the outcome and one for the message.
+const PROBES={
+    "empty-body":"A write whose body is an empty JSON object",
+    "omitted-field":"A write whose body leaves out the named field",
+    "missing-id":"A write whose named path ID is well-formed but names no record",
+    "malformed-id":"A write whose named path ID is not 24 hexadecimal characters",
+    "unknown-reference":"A write whose body names, in the named field, a well-formed ID of no record",
+    "archived-reference":"A write that names an archived record in the named field",
+    "duplicate":"A write that repeats another record's value in the named field",
+    "role":"The owner's valid write sent with this role's API key",
+    "role-missing-id":"A write sent with this role's API key for a well-formed path ID that names no record",
+    "active-record":"A delete of a record that is still active",
+};
+export const probeStatements=Object.freeze(Object.fromEntries(Object.entries(PROBES).map(([k,v])=>[k,
+    [v+" was answered with this status and code.",v+" was answered with this message."]])));
+
+function cited(corpus,c,purpose,many=false) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
     if(c.label!=="observed" || c.conflict || c.evidence.length!==1 || c.evidence[0].kind!=="recording")fail("unsupported measured evidence");
     const rows=c.evidence[0].rows.map(location=>({...corpus.cite(location,purpose),location}));
-    if(rows.some(o=>o.record.pool!=="measured") || new Set(rows.map(o=>o.record)).size!==1)fail("rows from more than one measured recording");
+    if(rows.some(o=>o.record.pool!=="measured") || (!many && new Set(rows.map(o=>o.record)).size!==1))fail("rows from more than one measured recording");
     return {rows,fail};
 }
 
@@ -78,24 +97,66 @@ function scanned(c,rows) {
     return {claim:c,scan};
 }
 
+// A message template may stand for a run's own values: {name} for a zz-measure-* record name the probe made,
+// {id} for a masked or malformed ID, {time} for an instant. Everything else must match exactly.
+const SLOTS={name:"zz-measure-[a-z0-9-]+",id:"(?:0{20}\\d{4}|"+malformedIds.map(id=>id.replace(/-/g,"\\-")).join("|")+")",
+    time:"\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ"};
+export function fits(template,message) {
+    if(typeof template!=="string" || typeof message!=="string")return template===message;
+    const pattern=template.split(/(\{(?:name|id|time)\})/).map(part=>/^\{(name|id|time)\}$/.test(part)?SLOTS[part.slice(1,-1)]:
+        part.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("");
+    return new RegExp("^"+pattern+"$").test(message);
+}
+const answer=row=>({...outcome(row),message:row.response?.message ?? null});
+const fitsVariant=(v,row)=>{const a=answer(row);return v.status===a.status && (v.code ?? null)===(a.code ?? null) && fits(v.message ?? null,a.message);};
+// Whether a recorded row agrees with an outcome claim's value: one answer, or any listed answer of a one-of value.
+export const answers=(value,row)=>Array.isArray(value?.oneOf)?value.oneOf.some(v=>fitsVariant(v,row)):equal(value,outcome(row));
+const sameRequest=(a,b)=>equal(a.request,b.request) && a.operationId===b.operationId;
+
 export function verifyMeasuredOutcome(corpus,op,c) {
-    const {rows,fail}=cited(corpus,c,"outcomes");
-    if(rows.length!==1)fail("expected one deciding row");
+    // Repeated sends of one request that got more than one answer: the claim lists every answer seen and cites every send,
+    // which may span the area recording and its repeat samples (m-errors2). m-errors: an outcome claim lists one-of variants.
+    const sampled=c.subject==="message" && Array.isArray(c.value?.oneOf);
+    const variants=sampled?undefined:c.value?.oneOf;
+    const {rows,fail}=cited(corpus,c,"outcomes",sampled);
+    if(sampled) {
+        const sent=({method,path,request,role})=>JSON.stringify([method,path,request?.body,role]);
+        const answers=rows.map(({row})=>JSON.stringify({status:row.status,code:row.response?.code??null,message:row.response?.message??null}));
+        const listed=c.value.oneOf.map(a=>JSON.stringify({status:a.status,code:a.code??null,message:a.message??null}));
+        if(rows.length<2 || c.value.samples!==rows.length)fail("the sample count disagrees with the cited rows");
+        if(rows.some(o=>sent(o.row)!==sent(rows[0].row) || !equal(contextOf(o),c.context)))fail("the cited rows are not repeats of one request");
+        if(new Set(listed).size!==listed.length || !equal([...new Set(answers)].sort(),[...listed].sort()))fail("disagrees with the cited rows");
+    } else if(variants ? rows.length<2 || rows.length!==c.value.samples : rows.length!==1)fail("expected one deciding row, or every sample of a one-of answer");
     const [obs]=rows;
-    if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");
-    if(!equal(contextOf(obs),c.context))fail("unverified context");
+    if(!op || rows.some(o=>o.row.operationId!==op.operationId))fail("row of another operation");
+    if(rows.some(o=>!equal(contextOf(o),c.context)))fail("unverified context");
+    if(!sampled && rows.some(o=>!sameRequest(o.row,obs.row)))fail("the samples are not one request sent again");
     const state=c.context.state ?? {};
-    const write=writeState(state);
+    if(typeof state.probe==="string") {
+        if(!Object.hasOwn(probeStatements,state.probe))fail("unknown probe");
+        const body=obs.row.request?.body;
+        if(state.probe==="omitted-field" && (typeof state.field!=="string" || Object.hasOwn(body ?? {},state.field)))fail("the cited request sends the omitted field");
+        if(state.probe==="empty-body" && !equal(body,{}))fail("the cited request body is not empty");
+        if(state.probe.startsWith("role") && obs.row.role==="owner")fail("an owner row cannot decide a role probe");
+    }
+    const write=typeof state.probe==="string"?undefined:writeState(state);
     if(write && !write[3](obs.row,state))fail("the cited request does not have the stated cause");
-    const [statement,message]=c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
+    const [statement,message]=typeof state.probe==="string"?probeStatements[state.probe]:c.context.settings?[SETTING_STATEMENT,SETTING_MESSAGE]:
         typeof state.input==="string"?[INPUT_STATEMENT,INPUT_MESSAGE]:
+        typeof state.invalid==="string"?[INVALID_STATEMENT,INVALID_MESSAGE]:
         write?write.slice(1,3):typeof state.omitted==="string"?[OMITTED_STATEMENT,OMITTED_MESSAGE]:
         state.malformedId===true?[MALFORMED_ID_STATEMENT,MALFORMED_ID_MESSAGE]:[MISSING_ID_STATEMENT,MISSING_ID_MESSAGE];
     if(typeof state.omitted==="string" && Object.hasOwn(obs.row.request?.body ?? {},state.omitted))fail("the cited request sends the omitted field");
-    if(c.subject==="outcome") {
+    if(typeof state.invalid==="string" && !Object.hasOwn(obs.row.request?.body ?? {},state.invalid))fail("the cited request does not send the named field");
+    const matching=fitsVariant;
+    if(variants) {
+        // Every sample fits a listed answer, and every listed answer was seen.
+        if(c.subject!=="outcome" || c.statement!==statement)fail("disagrees with the cited rows");
+        if(rows.some(o=>!variants.some(v=>matching(v,o.row))) || variants.some(v=>!rows.some(o=>matching(v,o.row))))fail("disagrees with the cited rows");
+    } else if(c.subject==="outcome") {
         if(c.statement!==statement || !equal(c.value,outcome(obs.row)))fail("disagrees with the cited row");
     } else if(c.subject==="message") {
-        if(c.statement!==message || !equal(c.value,{template:obs.row.response?.message}))fail("disagrees with the cited row");
+        if(c.statement!==message || (!sampled && !fits(c.value?.template,obs.row.response?.message)))fail("disagrees with the cited row");
     } else fail("unsupported measured subject");
     return scanned(c,rows);
 }
@@ -357,6 +418,9 @@ function probedItem(row,id) {
     return r && typeof r==="object" && r.id===id ? r : null;
 }
 
+// The owner's claim keeps the plain id; another role's names the role.
+export const lagClaimId=(operationId,read,role)=>operationId+".lag."+read+(role==="owner"?"":"."+role);
+
 export function lagShown(write,read) {
     const {change,id,field,value}=write.probe;
     if(change==="deleted")return read.status<300 ? probedItem(read,id)===null : read.status===404 || read.status===400;
@@ -397,7 +461,7 @@ export function lagSummary(operationId,read,rows,all) {
 
 export function verifyLag(corpus,op,c) {
     const {rows,fail}=cited(corpus,c,"lag");
-    if(!op || c.id!==op.operationId+".lag."+c.value.read)fail("unexpected lag claim id");
+    if(!op || c.id!==lagClaimId(op.operationId,c.value.read,c.context.role))fail("unexpected lag claim id");
     const {run}=rows[0];
     const {request,settings,state,...context}=c.context;
     if(request || settings || state || rows.some(o=>!equal(contextOf(o),context)))fail("unverified context");
@@ -475,10 +539,8 @@ export function effectStatement(subject,field) {
         "The recorded write's answer showed the submitted "+field+".";
 }
 
-// "answered" claims what the recorded write with this role key was answered with: its status, and the
-// error code when the answer has one. An operation whose rows show no echoed field still has this claim.
-export const answered=row=>({rule:"answered",status:row.status,
-    ...(Number.isInteger(row.response?.code)?{code:row.response.code}:{})});
+// An errors outcome cited from an effects row claims what the recorded write with this role key was answered
+// with: its status, and the error code when it was refused. Every operation a worker ran has one per role.
 export function answeredStatement({status,code}) {
     return "The recorded write was answered with status "+status+(code===undefined?"":" and code "+code)+".";
 }
@@ -489,8 +551,8 @@ export function verifyMeasuredEffect(corpus,op,c) {
     const [obs]=rows,{row}=obs;
     if(!op || row.operationId!==op.operationId)fail("row of another operation");
     if(!equal(contextOf(obs),c.context))fail("unverified context");
-    if(c.subject==="outcome") {
-        if(!equal(c.value,answered(row)))fail("disagrees with the cited row");
+    if(c.family==="errors") {
+        if(c.subject!=="outcome" || !equal(c.value,outcome(row)))fail("disagrees with the cited row");
         if(c.statement!==answeredStatement(c.value))fail("inconsistent statement");
         return scanned(c,rows);
     }

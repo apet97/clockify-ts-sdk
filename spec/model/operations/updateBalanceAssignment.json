@@ -26,106 +26,6 @@
             "quote": "Updates a specific balance assignment"
           }
         ]
-      },
-      {
-        "id": "updateBalanceAssignment.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/22"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateBalanceAssignment.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/23"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateBalanceAssignment.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/24"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateBalanceAssignment.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 204.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 204
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/25"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -219,6 +119,626 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/input-limits-more.json#rows/68"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/40"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.missing-id-balanceAssignmentId.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/40"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.missing-id-balanceAssignmentId-admin.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "BALANCE_ASSIGNMENT with ID '000000000000000000000005' not found"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.missing-id-balanceAssignmentId-project_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/42"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/43"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.missing-id-balanceAssignmentId-team_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/43"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/44"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.missing-id-balanceAssignmentId-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.missing-id-balanceAssignmentId-member.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "balanceAssignmentId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/44"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.input-balance-over-10000.as-admin.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.input-balance-over-10000.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.input-balance-over-10000.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.input-balance-over-10000.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalanceAssignment.input-balance-over-10000.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member-more.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/24"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalanceAssignment.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 204.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 204
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/25"
             ]
           }
         ]

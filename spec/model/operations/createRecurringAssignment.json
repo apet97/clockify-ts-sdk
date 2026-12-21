@@ -130,109 +130,6 @@
             ]
           }
         ]
-      },
-      {
-        "id": "createRecurringAssignment.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 201.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 201
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/8"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createRecurringAssignment.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/25"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createRecurringAssignment.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/94"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createRecurringAssignment.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/178"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -247,12 +144,96 @@
     ],
     "lag": [
       {
-        "id": "createRecurringAssignment.lag",
+        "id": "createRecurringAssignment.lag.list",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/808",
+              "spec/evidence/recordings/lag-more.json#rows/809",
+              "spec/evidence/recordings/lag-more.json#rows/810",
+              "spec/evidence/recordings/lag-more.json#rows/811",
+              "spec/evidence/recordings/lag-more.json#rows/812",
+              "spec/evidence/recordings/lag-more.json#rows/813",
+              "spec/evidence/recordings/lag-more.json#rows/814",
+              "spec/evidence/recordings/lag-more.json#rows/815",
+              "spec/evidence/recordings/lag-more.json#rows/816",
+              "spec/evidence/recordings/lag-more.json#rows/817",
+              "spec/evidence/recordings/lag-more.json#rows/818",
+              "spec/evidence/recordings/lag-more.json#rows/819",
+              "spec/evidence/recordings/lag-more.json#rows/820",
+              "spec/evidence/recordings/lag-more.json#rows/821",
+              "spec/evidence/recordings/lag-more.json#rows/822",
+              "spec/evidence/recordings/lag-more.json#rows/823",
+              "spec/evidence/recordings/lag-more.json#rows/824",
+              "spec/evidence/recordings/lag-more.json#rows/825",
+              "spec/evidence/recordings/lag-more.json#rows/826",
+              "spec/evidence/recordings/lag-more.json#rows/827"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/822",
+              "spec/evidence/recordings/lag-more-admin.json#rows/823",
+              "spec/evidence/recordings/lag-more-admin.json#rows/824",
+              "spec/evidence/recordings/lag-more-admin.json#rows/825",
+              "spec/evidence/recordings/lag-more-admin.json#rows/826",
+              "spec/evidence/recordings/lag-more-admin.json#rows/827",
+              "spec/evidence/recordings/lag-more-admin.json#rows/828",
+              "spec/evidence/recordings/lag-more-admin.json#rows/829",
+              "spec/evidence/recordings/lag-more-admin.json#rows/830",
+              "spec/evidence/recordings/lag-more-admin.json#rows/831",
+              "spec/evidence/recordings/lag-more-admin.json#rows/832",
+              "spec/evidence/recordings/lag-more-admin.json#rows/833",
+              "spec/evidence/recordings/lag-more-admin.json#rows/834",
+              "spec/evidence/recordings/lag-more-admin.json#rows/835",
+              "spec/evidence/recordings/lag-more-admin.json#rows/836",
+              "spec/evidence/recordings/lag-more-admin.json#rows/837",
+              "spec/evidence/recordings/lag-more-admin.json#rows/838",
+              "spec/evidence/recordings/lag-more-admin.json#rows/839",
+              "spec/evidence/recordings/lag-more-admin.json#rows/840",
+              "spec/evidence/recordings/lag-more-admin.json#rows/841"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -273,6 +254,570 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createRecurringAssignment.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createRecurringAssignment.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Assignment hours per day is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project id is required"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/150",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/151",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/152",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/153",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/154",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/155",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/156",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/157",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/158",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/159",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/75",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/76",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/77",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/78",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/79"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createRecurringAssignment.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project id is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Assignment hours per day is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "User id is required"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/160",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/161",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/162",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/163",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/164",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/165",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/166",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/167",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/168",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/169",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/80",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/81",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/82",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/83",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/84"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createRecurringAssignment.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project id is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Assignment hours per day is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/170",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/171",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/172",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/173",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/174",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/175",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/176",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/177",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/178",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/179",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/85",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/86",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/87",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/88",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/89"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createRecurringAssignment.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project id is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Assignment hours per day is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/180",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/181",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/182",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/183",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/184",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/185",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/186",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/187",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/188",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/189",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/90",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/91",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/92",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/93",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createRecurringAssignment.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project id is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Assignment hours per day is required."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/19",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/190",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/191",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/192",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/193",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/194",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/195",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/196",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/197",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/198",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/199",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/95",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/96",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/97",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/98",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/99"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/25"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/94"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/178"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -283,6 +828,84 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createRecurringAssignment.measured-null-admin.:item.startTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].startTime",
+        "statement": "response[].startTime was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].startTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.measured-null-admin.:item.recurring.monthlyRecurringType",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].recurring.monthlyRecurringType",
+        "statement": "response[].recurring.monthlyRecurringType was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].recurring.monthlyRecurringType",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createRecurringAssignment.measured-null-admin.:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].taskId",
+        "statement": "response[].taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-effect-e2-admin.json#rows/4"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

@@ -176,7 +176,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                 id?: string;
                 status?: { statusType?: string };
                 userId?: string;
-            } = await dispatchedWrite(this, client.timeOff.submit(req));
+            } = await dispatchedWrite(this, () => client.timeOff.submit(req));
             const data = {
                 id: created.id ?? "",
                 user: created.userId ?? "",

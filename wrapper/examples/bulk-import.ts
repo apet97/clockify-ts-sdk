@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 
 import { createClockifyClient, iterAll } from "@apet97/clockify115-sdk";
-import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { classifyWriteOutcome, clockifyErrorDetail, isClockifyRateLimitRefusal } from "@apet97/clockify115-sdk/errors";
+import { resendRefusedWrite } from "@apet97/clockify115-sdk/write-outcome";
 
 interface Row {
     readonly start: string;
@@ -44,11 +45,12 @@ for (const [index, row] of rows.entries()) {
         continue;
     }
     try {
-        const { id } = await client.timeEntries.create({ workspaceId, body: row });
+        // Clockify's own rate-limit refusal is not applied, so it is sent again after a pause; nothing else is.
+        const { id } = await resendRefusedWrite(() => client.timeEntries.create({ workspaceId, body: row }));
         present.add(key(row.start, row.end, row.description));
         console.log(`row ${index}: created ${id}`);
     } catch (error) {
-        const unknown = classifyWriteOutcome(error) !== "definitely-failed";
+        const unknown = classifyWriteOutcome(error) !== "definitely-failed" && !isClockifyRateLimitRefusal(error);
         console.error(`row ${index}: ${unknown ? "may have been created" : "refused"}: ${clockifyErrorDetail(error)}`);
         console.error("Run the same file again: rows that are already there are skipped.");
         process.exit(1);

@@ -267,6 +267,16 @@ function requiredListProblems({ input }: Operation, query: unknown): string[] {
         .map((name) => `query.${name} needs at least one value, and none may be blank`);
 }
 
+/**
+ * A rate's `since` may not lie in the future: Clockify answers 400 code 501 ("... can't be in future ...") on
+ * PUT /users/{userId}/hourly-rate, recorded in spec/evidence/recordings/settings-variation.json. Omit `since`
+ * to set the rate from now.
+ */
+function rateSinceProblems({ path }: Operation, body: unknown, now = Date.now()): string[] {
+    if (!/\/(hourly|cost)-rate$/.test(path) || !isRecord(body) || typeof body.since !== "string") return [];
+    return Date.parse(body.since) > now ? ["body.since must not be in the future"] : [];
+}
+
 export function operationInputProblems(operation: Operation, input: OperationInput): string[] {
     const { workspaceId, query, body } = input;
     const path = input.path ?? {};
@@ -284,6 +294,7 @@ export function operationInputProblems(operation: Operation, input: OperationInp
             .filter(([, value]) => [value].flat().some(hasLoneSurrogate))
             .map(([name]) => `query.${name} must be well-formed Unicode`),
         ...partProblems(operation, "body", body),
+        ...rateSinceProblems(operation, body),
     ];
     // Clockify answers one refused value at a time; its measured answer is added when the schema finds nothing.
     return problems.length > 0 ? problems : inputLimitProblems(operation.name, body);

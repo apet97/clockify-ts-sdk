@@ -83,8 +83,8 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         },
         "./rate-limit": {
-          "acceptedBytes": 576,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 640,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. The retry group also holds retry.refusedWrites, retry.refusedWritePause and retry.refusedWriteCap, the resend bounds after Clockify's own 429."
         },
         "./operation-receipt": {
           "acceptedBytes": 1888,
@@ -115,20 +115,20 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         },
         "./sync": {
-          "acceptedBytes": 1408,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 1472,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. The retry group also holds retry.refusedWrites, retry.refusedWritePause and retry.refusedWriteCap, the resend bounds after Clockify's own 429."
         },
         "./bounded-fetch": {
-          "acceptedBytes": 864,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 928,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. The retry group also holds retry.refusedWrites, retry.refusedWritePause and retry.refusedWriteCap, the resend bounds after Clockify's own 429."
         },
         "./lag": {
           "acceptedBytes": 1056,
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         },
         "./write-outcome": {
-          "acceptedBytes": 2496,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+          "acceptedBytes": 4672,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. It also holds the one resend loop every writer shares after Clockify's own 429 (sendWhileRefused, resendRefusedWrite, clockifyRefusal), with its jitter and deadline."
         },
         "./workspace-profile": {
           "acceptedBytes": 704,

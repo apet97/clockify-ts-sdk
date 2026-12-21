@@ -24,6 +24,14 @@ const entry = (description: string, projectId: string) => ({
     body: { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", description, projectId },
 }) as const;
 
+/** Moves fake time on, a second at a time, until the promise settles. */
+async function settled<T>(pending: Promise<T>): Promise<T> {
+    let done = false;
+    void pending.finally(() => { done = true; }).catch(() => undefined);
+    for (let tick = 0; !done && tick < 600; tick++) await vi.advanceTimersByTimeAsync(1_000);
+    return pending;
+}
+
 function twin(fetch?: (local: ClockifyEmulator) => typeof globalThis.fetch) {
     const local = createClockifyEmulator({ rateLimit: false });
     const client = createClockifyClient({ apiKey: "offline", fetch: fetch ? fetch(local) : local.fetch, retryPolicy: false });
@@ -225,7 +233,41 @@ describe("recovering uncertain writes in the twin", () => {
         expect(local.state.entries.filter((row) => row.description === "duplicate")).toHaveLength(2);
     });
 
-    it("does not give a sibling's record to a same-body create that got a 429", async () => {
+    it("resends a create Clockify refused for its own rate limit within the write deadline, then leaves it to apply again", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        try {
+            const { local, ws, writes } = twin();
+            const plan = await ws.plan([entry("refused", String(local.state.projects[2]!.id))]);
+            // Refused on every send: pauses of 1, 2, 4, 8 and 10 s fit in the 30 s write deadline, the next 10 s does not.
+            local.inject({ kind: "clockify-429", operation: "timeEntries.create", remaining: 6 });
+            const journal = new MemoryPlanJournal();
+            expect((await settled(ws.apply(plan, { budget: 1, lag, journal }))).results[0]).toMatchObject({ status: "failed" });
+            expect(writes()).toHaveLength(6);
+            expect(local.state.entries.filter((row) => row.description === "refused")).toHaveLength(0);
+            // Nothing was applied, so the item was released: applying again sends it once more.
+            expect((await settled(ws.apply(plan, { budget: 1, lag, journal }))).results[0]).toMatchObject({ status: "applied" });
+            expect(writes()).toHaveLength(7);
+            expect(local.state.entries.filter((row) => row.description === "refused")).toHaveLength(1);
+        } finally {
+            vi.restoreAllMocks();
+            vi.useRealTimers();
+        }
+    });
+
+    it("leaves a create answered by a 429 with another body to reconcile and never resends it", async () => {
+        const { local, ws, writes } = twin((local) => async (input, init) => {
+            const request = new Request(input, init);
+            if (request.method === "POST") return Response.json({ message: "Rate exceeded" }, { status: 429 });
+            return local.fetch(request);
+        });
+        const plan = await ws.plan([entry("proxied", String(local.state.projects[2]!.id))]);
+        const result = await ws.apply(plan, { budget: 1, lag });
+        expect(result.results[0]).toMatchObject({ status: "reconcile" });
+        expect(writes()).toHaveLength(0);
+    });
+
+    it("resends a same-body create Clockify refused for its rate limit and does not give it a sibling's record", async () => {
         const { local, ws, writes } = twin();
         const projectId = String(local.state.projects[2]!.id);
         const first = entry("standup", projectId);

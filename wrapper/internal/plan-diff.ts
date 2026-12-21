@@ -196,8 +196,13 @@ export function freshnessView(item: ChangeDiff & { change: WorkspaceChange }): C
     return { kind, request, before: writable, changed };
 }
 
-/** Prepare one request using local validation and, for an update or deletion, a single scoped read. */
-export async function changeDiff(client: ClockifyApiClient, workspaceId: string, change: WorkspaceChange): Promise<ChangeDiff> {
+/**
+ * Prepare one request using local validation and, for an update or deletion, a single scoped read. `plan` is the
+ * workspace plan: a Free-plan project update sends isPublic: true (updateProject.free-plan-public, owner-stated).
+ */
+export async function changeDiff(
+    client: ClockifyApiClient, workspaceId: string, change: WorkspaceChange, { plan }: { plan?: string | undefined } = {},
+): Promise<ChangeDiff> {
     identifier(workspaceId, "workspaceId");
     const { resource, operation, request } = checked(change, workspaceId);
     if (operation.method === "POST") {
@@ -212,7 +217,7 @@ export async function changeDiff(client: ClockifyApiClient, workspaceId: string,
     }
     if (operation.method === "DELETE") return { kind: "delete", before, request, changed: [] };
     const patch = request.body!;
-    const body: Json = { ...resource.update.body(before, patch) };
+    const body: Json = { ...resource.update.body(before, patch, { plan }) };
     let changed = resource.update.changed(before, patch);
     if (operation.name === "timeEntries.update") {
         if (body.end !== undefined) checkInterval(body);

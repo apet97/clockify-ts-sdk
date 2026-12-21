@@ -26,106 +26,6 @@
             "quote": "Delete payment from an invoice"
           }
         ]
-      },
-      {
-        "id": "deleteInvoicePayment.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/36"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteInvoicePayment.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/37"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteInvoicePayment.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/38"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteInvoicePayment.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/260"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -140,12 +40,96 @@
     ],
     "lag": [
       {
-        "id": "deleteInvoicePayment.lag",
+        "id": "deleteInvoicePayment.lag.list",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/628",
+              "spec/evidence/recordings/lag-more.json#rows/629",
+              "spec/evidence/recordings/lag-more.json#rows/630",
+              "spec/evidence/recordings/lag-more.json#rows/631",
+              "spec/evidence/recordings/lag-more.json#rows/632",
+              "spec/evidence/recordings/lag-more.json#rows/633",
+              "spec/evidence/recordings/lag-more.json#rows/634",
+              "spec/evidence/recordings/lag-more.json#rows/635",
+              "spec/evidence/recordings/lag-more.json#rows/636",
+              "spec/evidence/recordings/lag-more.json#rows/637",
+              "spec/evidence/recordings/lag-more.json#rows/638",
+              "spec/evidence/recordings/lag-more.json#rows/639",
+              "spec/evidence/recordings/lag-more.json#rows/640",
+              "spec/evidence/recordings/lag-more.json#rows/641",
+              "spec/evidence/recordings/lag-more.json#rows/642",
+              "spec/evidence/recordings/lag-more.json#rows/643",
+              "spec/evidence/recordings/lag-more.json#rows/644",
+              "spec/evidence/recordings/lag-more.json#rows/645",
+              "spec/evidence/recordings/lag-more.json#rows/646",
+              "spec/evidence/recordings/lag-more.json#rows/647"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/622",
+              "spec/evidence/recordings/lag-more-admin.json#rows/623",
+              "spec/evidence/recordings/lag-more-admin.json#rows/624",
+              "spec/evidence/recordings/lag-more-admin.json#rows/625",
+              "spec/evidence/recordings/lag-more-admin.json#rows/626",
+              "spec/evidence/recordings/lag-more-admin.json#rows/627",
+              "spec/evidence/recordings/lag-more-admin.json#rows/628",
+              "spec/evidence/recordings/lag-more-admin.json#rows/629",
+              "spec/evidence/recordings/lag-more-admin.json#rows/630",
+              "spec/evidence/recordings/lag-more-admin.json#rows/631",
+              "spec/evidence/recordings/lag-more-admin.json#rows/632",
+              "spec/evidence/recordings/lag-more-admin.json#rows/633",
+              "spec/evidence/recordings/lag-more-admin.json#rows/634",
+              "spec/evidence/recordings/lag-more-admin.json#rows/635",
+              "spec/evidence/recordings/lag-more-admin.json#rows/636",
+              "spec/evidence/recordings/lag-more-admin.json#rows/637",
+              "spec/evidence/recordings/lag-more-admin.json#rows/638",
+              "spec/evidence/recordings/lag-more-admin.json#rows/639",
+              "spec/evidence/recordings/lag-more-admin.json#rows/640",
+              "spec/evidence/recordings/lag-more-admin.json#rows/641"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -166,6 +150,402 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteInvoicePayment.missing-id-invoiceId.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Invoice doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/30"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteInvoicePayment.missing-id-invoiceId-admin.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Invoice doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/32"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteInvoicePayment.missing-id-invoiceId-project_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/32"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/33"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteInvoicePayment.missing-id-invoiceId-team_manager.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/33"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/34"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.missing-id-invoiceId-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteInvoicePayment.missing-id-invoiceId-member.outcome",
+        "statement": "A write whose named path ID is well-formed but names no record was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true,
+            "probe": "missing-id",
+            "field": "invoiceId"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/34"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/260"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -176,6 +556,318 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null.paid",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.paid",
+        "statement": "response.paid was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.paid",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null.subject",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.subject",
+        "statement": "response.subject was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.subject",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null.clientAddress",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.clientAddress",
+        "statement": "response.clientAddress was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.clientAddress",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null.companyId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.companyId",
+        "statement": "response.companyId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.companyId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null.billFrom",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.billFrom",
+        "statement": "response.billFrom was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.billFrom",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null-admin.paid",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.paid",
+        "statement": "response.paid was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.paid",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null-admin.subject",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.subject",
+        "statement": "response.subject was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.subject",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null-admin.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null-admin.clientAddress",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.clientAddress",
+        "statement": "response.clientAddress was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.clientAddress",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null-admin.companyId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.companyId",
+        "statement": "response.companyId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.companyId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/41"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteInvoicePayment.measured-null-admin.billFrom",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.billFrom",
+        "statement": "response.billFrom was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.billFrom",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/41"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

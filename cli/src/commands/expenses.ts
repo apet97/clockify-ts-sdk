@@ -211,7 +211,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            const created: { id?: string } = await dispatchedWrite(this, client.expenses.create({
+            const created: { id?: string } = await dispatchedWrite(this, () => client.expenses.create({
                 ...fields,
                 userId,
                 workspaceId,
@@ -275,7 +275,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            const updated: { id?: string } = await dispatchedWrite(this, client.expenses.update({
+            const updated: { id?: string } = await dispatchedWrite(this, () => client.expenses.update({
                 ...fields,
                 changeFields: expenseChangeFields(fields),
                 userId: opts.user,
@@ -305,7 +305,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 expenses delete expense_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await dispatchedWrite(this, client.expenses.delete({ workspaceId, expenseId: id }));
+            await dispatchedWrite(this, () => client.expenses.delete({ workspaceId, expenseId: id }));
             printDeleted(output, {
                 action: "expenses.delete",
                 entity: "expense",

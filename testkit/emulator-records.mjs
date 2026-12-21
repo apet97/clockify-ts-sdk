@@ -194,8 +194,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         (body.archived !== undefined && typeof body.archived !== "boolean") ||
         (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
         (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status))) return;
-    // A create whose name an existing record holds in another case is accepted (input-limits.json); an update's is unmeasured.
+    // A create whose name an existing record holds in another case, or a project of another client holds, is accepted
+    // (input-limits.json); an update's is unmeasured.
     if (state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
+        (current || !projects || (row.clientId || "") === (body.clientId || "")) &&
         (current ? row.name?.toLowerCase() === body.name.toLowerCase() : row.name === body.name))) return;
     let visibility = body.isPublic;
     if (projects && visibility === undefined) {

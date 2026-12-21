@@ -26,106 +26,6 @@
             "quote": "Creates a new balance assignment for a user in policy"
           }
         ]
-      },
-      {
-        "id": "createBalanceAssignment.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/13"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createBalanceAssignment.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/14"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createBalanceAssignment.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/15"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createBalanceAssignment.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 201.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 201
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e3.json#rows/16"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -275,6 +175,766 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/input-limits-more.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.input-balance-over-10000.as-admin.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.input-balance-over-10000.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.input-balance-over-10000.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.input-balance-over-10000.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.input-balance-over-10000.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/350",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/351",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/352",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/353",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/354",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/355",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/356",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/357",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/358",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/359",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/175",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/176",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/177",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/178",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/179"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/360",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/361",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/362",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/363",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/364",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/365",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/366",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/367",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/368",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/369",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/180",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/181",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/182",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/183",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/184"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/370",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/371",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/372",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/373",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/374",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/375",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/376",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/377",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/378",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/379",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/185",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/186",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/187",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/188",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/189"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/380",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/381",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/382",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/383",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/384",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/385",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/386",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/387",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/388",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/389",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/190",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/191",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/192",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/193",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/194"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createBalanceAssignment.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be empty"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Balance has to be a positive value"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Policy is required"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/39",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/390",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/391",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/392",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/393",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/394",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/395",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/396",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/397",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/398",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/399",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/195",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/196",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/197",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/198",
+              "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/199"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createBalanceAssignment.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/16"
             ]
           }
         ]

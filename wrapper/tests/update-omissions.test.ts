@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { behavior } from "../behavior.js";
-import type { OperationName } from "../behavior.js";
+import type { OperationName } from "../operations.js";
 import {
     expenseCategoryUpdate,
     expenseUpdate,

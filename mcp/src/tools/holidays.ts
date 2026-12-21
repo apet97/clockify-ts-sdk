@@ -149,7 +149,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 return { action: "create", entity: "holiday", name: args.name, request };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.holidays.create(preview.request));
+                const created = await dispatchedWrite(() => ctx.client.holidays.create(preview.request));
                 return successResult(
                     "clockify_holidays_create",
                     created,
@@ -259,7 +259,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                     const now = await findHoliday(ctx.client, { workspaceId: ctx.workspaceId, holidayId: preview.id });
                     return now === undefined ? undefined : holidayBaseline(now, preview.assigned, preview.patch);
                 });
-                const updated = await dispatchedWrite(ctx.client.holidays.update(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.holidays.update(preview.request));
                 return successResult(
                     "clockify_holidays_update",
                     updated,
@@ -291,7 +291,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, holidayId: args.holidayId },
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.holidays.delete(preview.request));
+                await dispatchedWrite(() => ctx.client.holidays.delete(preview.request));
                 return successResult(
                     "clockify_holidays_delete",
                     { deleted: true, holidayId: preview.id },

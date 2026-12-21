@@ -63,7 +63,7 @@ Older receipts have 30 fields and 36 paths. The 46 newer paths appear in `additi
 
 ### Plan and role sources
 
-Follow the [plan table](../spec/evidence/capability-plans.md) to a feature’s minimum tier and its [cited sources](../spec/evidence/capability-plans.json). A role restriction also needs a concrete refusal for that action and role. The [role model](../spec/evidence/capability-roles.json) excludes unsupported ownership, SSO and invitation operations.
+Follow the [plan table](../spec/model/plans.md) to a feature’s minimum tier and its [cited sources](../spec/model/plans.json). A role restriction also needs a concrete refusal for that action and role. The [role model](../spec/evidence/capability-roles.json) excludes unsupported ownership, SSO and invitation operations.
 
 Two counterexamples matter. A member could set and clear a template on the owner’s project despite editing restrictions. A member could delete an own expense despite creation and edit refusals. The [compiler exclusions](../scripts/lib/capability-inference.mjs) protect all affected roles.
 

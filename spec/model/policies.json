@@ -225,10 +225,10 @@
           "statuses": [
             400
           ],
-          "pattern": "(?:client|tag|task) with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.",
+          "pattern": "with name '[^\\n]*' already exists| project for client [^\\n]* already exists\\.",
           "flags": "i",
           "sample": "Tag with name 'Sprint' already exists",
-          "claim": "postWorkspacesWorkspaceIdTags.duplicate-name.message",
+          "claim": "text.duplicate-name",
           "source": 27
         },
         {
@@ -556,7 +556,7 @@
         "text.member-status",
         "text.invoice-status",
         "text.incomplete",
-        "postWorkspacesWorkspaceIdTags.duplicate-name.message"
+        "text.duplicate-name"
       ],
       "reason": "Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect. Callers read the generated matchers, keeping the ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard."
     },
@@ -640,7 +640,7 @@
         "rate.addon.applied",
         "rate.apiKey.applied"
       ],
-      "reason": "A replayable body is not proof that replay is harmless."
+      "reason": "A replayable body is not proof that replay is harmless: the transport loop resends only a read after a 429. A write that Clockify refused with its own rate-limit message is sent again by the outer send() or runWrite (retry.refusedWrites), never by the transport loop."
     },
     {
       "id": "retry.after429",
@@ -684,7 +684,67 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "A rate response does not establish that the server ignored a write."
+      "reason": "A transport resends only a read after a 429. A write that Clockify refused with its own rate-limit message is resent by runWrite (retry.refusedWrites), never by a transport."
+    },
+    {
+      "id": "retry.refusedWrites",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "2d1070715df33259cf3c6baa4e8e2e6cf1c94b3bdcf4aaa3413a85d253ae2c21"
+        }
+      ],
+      "value": 10,
+      "unit": "retries",
+      "usedBy": [
+        "write outcomes"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "Clockify's own rate limit refuses a write before applying it, so the write is sent again after a pause, at most this many times. A 429 with another body is never resent."
+    },
+    {
+      "id": "retry.refusedWritePause",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "855d84f7e09978d8a382f0a3ad5d3152997d0e98cbee9e787ce2bd5a365024b6"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "write outcomes"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "The first pause before a refused write is sent again when the refusal names no Retry-After. It doubles per resend."
+    },
+    {
+      "id": "retry.refusedWriteCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "855d84f7e09978d8a382f0a3ad5d3152997d0e98cbee9e787ce2bd5a365024b6"
+        }
+      ],
+      "value": 10,
+      "unit": "multiplier",
+      "usedBy": [
+        "write outcomes"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "The doubling pause before a refused write is sent again stops at this many times the first pause."
     },
     {
       "id": "lag.notFoundPause",
@@ -701,7 +761,14 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdClients.lag.by-id",
+        "postWorkspacesWorkspaceIdTags.lag.by-id",
+        "createProject.lag.by-id",
+        "addTaskOnProject.lag.by-id",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.by-id",
+        "addInvoice.lag.by-id",
+        "addInvoice.lag.list"
       ],
       "reason": "Start the backoff after a missing just-created record."
     },
@@ -720,7 +787,13 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdClients.lag.by-id",
+        "postWorkspacesWorkspaceIdTags.lag.by-id",
+        "createProject.lag.by-id",
+        "addTaskOnProject.lag.by-id",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.by-id",
+        "addInvoice.lag.by-id"
       ],
       "reason": "Bound repeated reads when a new record is missing."
     },
@@ -739,7 +812,9 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.by-id",
+        "postWorkspacesWorkspaceIdUserUserIdTimeEntries.lag.by-id"
       ],
       "reason": "Allow a new entry to become visible."
     },
@@ -752,15 +827,18 @@
           "hash": "c76cfa394a46f568656061c067b3ed350c67d2dd02fa3f24bf40fd0d0b9f809e"
         }
       ],
-      "value": 2000,
+      "value": 1000,
       "unit": "milliseconds",
       "usedBy": [
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "updateProjectUserHourlyRate.lag.by-id",
+        "updateProjectUserCostRate.lag.by-id",
+        "updateProjectMemberships.lag.by-id"
       ],
-      "reason": "Delay rechecking a mismatched rate."
+      "reason": "Delay rechecking a mismatched rate. Measured: project rate and membership writes showed on the first read; the slowest measured visibility of any write was under one second."
     },
     {
       "id": "lag.uncertainCreate",
@@ -798,7 +876,13 @@
         "CSV import"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "postWorkspacesWorkspaceIdClients.lag.search",
+        "postWorkspacesWorkspaceIdTags.lag.search",
+        "createProject.lag.search",
+        "addTaskOnProject.lag.search",
+        "postWorkspacesWorkspaceIdTimeEntries.lag.search",
+        "addInvoice.lag.search"
       ],
       "reason": "Wait before searching for an uncertain create."
     },
@@ -823,7 +907,10 @@
         "CSV import"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "deleteWorkspacesWorkspaceIdClientsClientId.lag.list",
+        "deleteProject.lag.list",
+        "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.lag.list"
       ],
       "reason": "Separate repeated absence checks."
     },
@@ -880,7 +967,10 @@
         "createClockifyLag"
       ],
       "respondsTo": [
-        "rest.visibility"
+        "rest.visibility",
+        "updateProjectUserHourlyRate.lag.by-id",
+        "updateProjectUserCostRate.lag.by-id",
+        "updateProjectMemberships.lag.by-id"
       ],
       "reason": "Pause between reads of a rate holder."
     },
@@ -1026,6 +1116,11 @@
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
           "hash": "1815afd7c2a2550e37c077dd328eb1b18364800abbb729bd1028077f855801d2"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "hash": "c92c7115cb068b9c2a173d42384050f1038d1472450bfdbd97c140534a3bf125"
         }
       ],
       "value": 60000,
@@ -3617,7 +3712,7 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "Only a read waits out a 429 and is sent again within the count and wait budgets. A write answered with any 429 has an unknown outcome and stops the batch (AM-4).",
+      "reason": "Only a read waits out a 429 and is sent again within the count and wait budgets. A write is sent again only after Clockify's own rate-limit refusal (retry.refusedWrites); a write answered with any other 429 has an unknown outcome and stops the batch (AM-4).",
       "source": [
         {
           "repo": "C",
@@ -3659,7 +3754,7 @@
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "A mutation is never sent again after a 429, whatever its body (AM-4).",
+      "reason": "The client's transport loop never sends a mutation again after a 429, whatever its body (AM-4). A write that Clockify refused with its own rate-limit message is sent again by the outer send() through the SDK's resendRefusedWrite (retry.refusedWrites), never by this loop.",
       "source": [
         {
           "repo": "A",
@@ -3880,12 +3975,12 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "Any 429, with or without Clockify's message, and any other error reply leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart.",
+      "reason": "A 429 with another body than Clockify's own, and any other error reply, leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart. Clockify's own rate-limit refusal is sent again within the write deadline (retry.refusedWrites); refused every time, it leaves the item failed, and a later apply sends it.",
       "source": [
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
-          "hash": "bfcaff0742b0fa7d9294e6abc679ad0a117168d2f8b873b4879e995fa2d52e36"
+          "hash": "76dcc10d23423934d1425b24ccca691aea25fac0b1334d0b07e1b6287fb1559f"
         }
       ]
     },

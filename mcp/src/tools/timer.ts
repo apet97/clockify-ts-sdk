@@ -35,7 +35,7 @@ export function registerTimerTools(server: McpServer, ctx: Context): void {
             if (Array.isArray(args.tagIds) && args.tagIds.length > 0) body.tagIds = args.tagIds;
             if (args.billable !== undefined) body.billable = args.billable;
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
-            const entry = await dispatchedWrite(ctx.client.timeEntries.create(req));
+            const entry = await dispatchedWrite(() => ctx.client.timeEntries.create(req));
             return successResult(
                 "clockify_timer_start",
                 entry,

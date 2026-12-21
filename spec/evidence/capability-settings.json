@@ -7,7 +7,7 @@
     "action": "auditLogReport.search",
     "evidence": "documented",
     "reason": "plan_feature_unavailable",
-    "source": "spec/evidence/capability-plans.json#/sources/audit",
+    "source": "spec/model/plans.json#/sources/audit",
     "requiredPlan": "ENTERPRISE",
     "responses": [
       {

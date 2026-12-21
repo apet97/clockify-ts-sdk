@@ -161,7 +161,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.timeOff.submit(preview.request));
+                const created = await dispatchedWrite(() => ctx.client.timeOff.submit(preview.request));
                 return successResult(
                     "clockify_time_off_requests_submit",
                     created,
@@ -211,7 +211,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                const updated = await dispatchedWrite(ctx.client.timeOff.changeTimeOffRequestStatus(
+                const updated = await dispatchedWrite(() => ctx.client.timeOff.changeTimeOffRequestStatus(
                     preview.request,
                 ));
                 return successResult(
@@ -257,7 +257,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.timeOff.withdraw(preview.request));
+                await dispatchedWrite(() => ctx.client.timeOff.withdraw(preview.request));
                 return successResult(
                     "clockify_time_off_requests_delete",
                     { deleted: true, requestId: preview.id },
@@ -327,7 +327,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                const created = await dispatchedWrite(ctx.client.timeOff.submitForUser(preview.request));
+                const created = await dispatchedWrite(() => ctx.client.timeOff.submitForUser(preview.request));
                 return successResult(
                     "clockify_time_off_requests_create_for_user",
                     created,

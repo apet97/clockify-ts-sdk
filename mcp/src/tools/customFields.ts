@@ -74,7 +74,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                 body,
                 workspaceId: ctx.workspaceId,
             };
-            const created = await dispatchedWrite(ctx.client.customFields.createForWorkspace(request));
+            const created = await dispatchedWrite(() => ctx.client.customFields.createForWorkspace(request));
             return successResult(
                 "clockify_custom_fields_create",
                 created,
@@ -128,7 +128,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                 workspaceId: ctx.workspaceId,
                 customFieldId: args.customFieldId,
             };
-            const updated = await dispatchedWrite(ctx.client.customFields.updateForWorkspace(request));
+            const updated = await dispatchedWrite(() => ctx.client.customFields.updateForWorkspace(request));
             return successResult(
                 "clockify_custom_fields_update",
                 updated,
@@ -162,7 +162,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                 },
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.customFields.deleteForWorkspace(preview.request));
+                await dispatchedWrite(() => ctx.client.customFields.deleteForWorkspace(preview.request));
                 return successResult(
                     "clockify_custom_fields_delete",
                     { deleted: true, customFieldId: preview.id },
@@ -225,7 +225,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             const body: ClockifyRequestBody<ClockifyApi.UpdateForProjectCustomFieldsRequest> = {};
             if (args.status !== undefined) body.status = args.status;
             if (args.defaultValue !== undefined) body.defaultValue = args.defaultValue;
-            const updated = await dispatchedWrite(ctx.client.customFields.updateForProject({
+            const updated = await dispatchedWrite(() => ctx.client.customFields.updateForProject({
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
                 customFieldId: args.customFieldId,
@@ -270,7 +270,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                 },
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.customFields.removeFromProject(preview.request));
+                await dispatchedWrite(() => ctx.client.customFields.removeFromProject(preview.request));
                 return successResult(
                     "clockify_project_custom_fields_remove",
                     {

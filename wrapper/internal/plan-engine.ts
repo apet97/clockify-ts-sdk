@@ -1,7 +1,8 @@
-import { classifyWriteOutcome, promoteApiError, RateLimitError } from "../errors.js";
+import { classifyWriteOutcome, isClockifyRateLimitRefusal, promoteApiError, RateLimitError } from "../errors.js";
 import { deadlines, lag as lagPolicy, retry } from "../generated/behavior-policy.js";
 import { createClockifyLag, type ClockifyLag } from "../lag.js";
 import { callOperation } from "../operations.js";
+import { resendRefusedWrite } from "../write-outcome.js";
 import {
     MutationPlanError, type ApplyOptions, type ApplyResult, type PlanCounts, type PlannedChange, type PlanProgress,
     type WorkspaceChange, type WorkspacePlan,
@@ -59,7 +60,7 @@ export async function buildPlan(
     const check = preflight(ws, changes.length ? await entryContext(ws, context) : context);
     const items: PlannedChange[] = [];
     for (const [index, change] of changes.entries()) {
-        const diff = await changeDiff(client, ws.workspaceId, change);
+        const diff = await changeDiff(client, ws.workspaceId, change, { plan: context.plan });
         const permission = await check(change, diff);
         // A restricted plan is never applied, so only an applicable create needs its snapshot.
         const existing = diff.kind === "create" && permission.restriction === undefined
@@ -98,9 +99,9 @@ async function validatePlan(ws: Workspace, context: WorkspaceContext, plan: Work
 }
 
 async function confirmFresh(
-    client: ClockifyApiClient, workspaceId: string, item: PlannedChange,
+    client: ClockifyApiClient, workspaceId: string, item: PlannedChange, plan: string | undefined,
 ): Promise<ChangeDiff> {
-    const current = await changeDiff(client, workspaceId, item.change);
+    const current = await changeDiff(client, workspaceId, item.change, { plan });
     // Compare only what the client controls: server-computed fields change with our own earlier writes.
     if (await planDigest(freshnessView({ ...current, change: item.change })) !== await planDigest(freshnessView(item))) {
         throw new MutationPlanError("stale", "The source or proposed mutation changed. Review a new plan.", item.change.key);
@@ -156,6 +157,8 @@ const CANDIDATE_WAITS = "This create has a candidate record. Adopt it (applied) 
 
 const PENDING_RECOVERY_MS = deadlines.write + lagPolicy.uncertainCreate;
 
+const DEADLINE_PASSED = Symbol("deadline passed");
+
 /**
  * Reserve and send one change. `beforeSend` runs once this worker holds the reservation; if it
  * throws, nothing was sent, so the reservation is released as failed. The write is sent only
@@ -176,20 +179,38 @@ async function dispatch(
             throw error;
         }
     }
-    const left = (reservation.record.reservedAt ?? Date.now()) + deadlines.write - Date.now();
-    if (left <= 0) {
+    const deadline = (reservation.record.reservedAt ?? Date.now()) + deadlines.write;
+    if (deadline - Date.now() <= 0) {
         // Nothing was sent: release the reservation, so a later apply may send it.
         const record = await finishMutation(journal, journalKey, reservation.record, "failed");
         return { status: "failed", record, reason: "The write deadline passed before the write was sent. Apply again." };
     }
     let response: unknown;
+    // True while a resend is prepared: ending there, Clockify had refused every earlier send, so nothing was applied.
+    let unsent = false;
     try {
-        response = await callOperation(client, change.action, { ...request, workspaceId }, {
+        // Clockify's own rate-limit refusal is sent again within the write deadline, after beforeSend again.
+        response = await resendRefusedWrite<unknown>(() => callOperation(client, change.action, { ...request, workspaceId }, {
             maxRetries: retry.plan, retryMutationMethods: false, jsonDecoding: "strict",
-            timeoutInSeconds: left / 1000,
+            timeoutInSeconds: (deadline - Date.now()) / 1000,
+        }), {
+            deadline,
+            beforeResend: async () => {
+                unsent = true;
+                await beforeSend?.();
+                if (Date.now() >= deadline) throw DEADLINE_PASSED;
+                unsent = false;
+            },
         });
     } catch (error) {
-        const reapply = classifyWriteOutcome(error) === "definitely-failed" || (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);
+        if (unsent) {
+            const record = await finishMutation(journal, journalKey, reservation.record, "failed");
+            if (error !== DEADLINE_PASSED) throw error;
+            return { status: "failed", record, reason: "The write deadline passed before the write was sent again. Apply again." };
+        }
+        // Refused by Clockify's own rate limit on every send: not applied, so a later apply may send it.
+        const reapply = classifyWriteOutcome(error) === "definitely-failed" || isClockifyRateLimitRefusal(error) ||
+            (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);
         const status = reapply ? "failed" : "reconcile";
         const record = await finishMutation(journal, journalKey, reservation.record, status);
         return { status, record, error };
@@ -295,7 +316,7 @@ export async function applyPlan(
             const parent = dependencies(item.change, item);
             if (prior.has(item)) continue;
             if (parent) verify.set(item, parent.matches);
-            const current = await confirmFresh(client, ws.workspaceId, item);
+            const current = await confirmFresh(client, ws.workspaceId, item, context.plan);
             const permission = await check(item.change, current, parent !== undefined);
             if (permission.restriction !== undefined) {
                 throw new MutationPlanError("restricted", permission.restriction, item.change.key);
@@ -312,7 +333,7 @@ export async function applyPlan(
             if (item.kind === "unchanged") {
                 outcome = { status: "unchanged" };
             } else {
-                if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item);
+                if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item, context.plan);
                 const confirmParent = verify.get(item);
                 if (confirmParent && !await confirmParent()) {
                     throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);

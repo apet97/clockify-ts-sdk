@@ -118,6 +118,9 @@ export function explain(model,audit,query) {
         }
         if(["rate.addon.applied","rate.apiKey.applied"].every(id=>index.get(id).claim.label==="unknown")) {
             lines.push("Application after a 429 is unknown. Do not assume a failed write can be sent again.");
+        } else {
+            lines.push("A write refused with Clockify's own 429 message was not applied: runWrite sends it again after a pause (retry.refusedWrites).",
+                "Application after a 429 with any other body is unknown. Do not assume such a write can be sent again.");
         }
         for(const [id,entry] of index)if(entry.op===op)ids.add(id);
         for(const file of resources.values())if(Object.values(file.operations).includes(op.operationId)) {

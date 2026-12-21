@@ -74,7 +74,7 @@ describe("CLI exit and JSON error contract", () => {
         ["write", true, 1],
     ] as const)("a usage error of a %s command whose request was sent (%s) exits %i", async (risk, sent, code) => {
         const command = leafCommand(new Command(), "some", risk);
-        if (sent) await dispatchedWrite(command, Promise.resolve({}));
+        if (sent) await dispatchedWrite(command, () => Promise.resolve({}));
         expect(await reportFailure(new UsageError("too late"), { mode: "json", color: false }, command)).toBe(code);
         expect(JSON.parse(errored.at(-1)!)).toMatchObject({ error: "too late", ...(code === 1 && { stage: "applied_render_failed", replaySafe: false }) });
     });

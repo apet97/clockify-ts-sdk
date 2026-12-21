@@ -1047,7 +1047,7 @@ test("an unconfirmed success and an unexplained 400 or 401 give no permission ve
 });
 
 test("documented restrictions count toward support without inventing a status or numeric code", async () => {
-    const file = "spec/evidence/capability-plans.json";
+    const file = "spec/model/plans.json";
     const result = { ...reply("restricted", null), source: file + "#/actions/auditLogReport.search" };
     checkProvenance(new Map(), { sources: [] }, [file])(result);
     const audit = call("auditLogReport.search", { status: 401, entity: {}, observed: "plan-feature-unavailable" });

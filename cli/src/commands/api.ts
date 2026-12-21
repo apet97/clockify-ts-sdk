@@ -107,8 +107,8 @@ export const registerApiCommand: Registrar = (program, services) => {
                 return;
             }
 
-            const request = client.fetch(path, requestInit(method, headers, body), queryParams(query));
-            const response = method === "GET" ? await request : await dispatchedWrite(this, request);
+            const send = () => client.fetch(path, requestInit(method, headers, body), queryParams(query));
+            const response = method === "GET" ? await send() : await dispatchedWrite(this, send);
             if (response.ok && isBinaryResponse(response)) {
                 if (binaryConflict) {
                     void response.body?.cancel().catch(() => undefined);

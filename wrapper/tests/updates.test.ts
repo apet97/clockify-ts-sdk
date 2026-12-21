@@ -1221,33 +1221,46 @@ describe("project memberships body", () => {
         });
     });
 
-    it("sends a given rate as given and leaves new members as sent", () => {
+    it("sends a given rate as given and keeps the members the list leaves out", () => {
         expect(projectMembershipsBody(project, { memberships: [{ userId: "a", hourlyRate: { amount: 1 } }, { userId: "c" }] })).toEqual({
-            memberships: [{ userId: "a", hourlyRate: { amount: 1 }, costRate: { amount: 3300 } }, { userId: "c" }],
+            memberships: [{ userId: "a", hourlyRate: { amount: 1 }, costRate: { amount: 3300 } }, { userId: "c" }, { userId: "b" }],
         });
+    });
+
+    it("keeps an unlisted member with its stored rates, and drops it only when asked to replace the set", () => {
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "b" }] }).memberships).toEqual([
+            { userId: "b" },
+            { userId: "a", hourlyRate: { amount: 7700 }, costRate: { amount: 3300 } },
+        ]);
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "b" }] }, { replace: true }).memberships).toEqual([{ userId: "b" }]);
+    });
+
+    it("does not carry a membership held through a group (unmeasured: groups go in userGroups, not the users list)", () => {
+        const viaGroup = { memberships: [{ userId: "g", membershipType: "USERGROUP" }] };
+        expect(projectMembershipsBody(viaGroup, { memberships: [{ userId: "a" }] }).memberships).toEqual([{ userId: "a" }]);
     });
 });
 
 describe("fields a replace-style PUT resets when omitted (spec/evidence/recordings/omit-defaults.json)", () => {
     // Measured on the developer workspace: each field below changed when an update left it out.
     const cases: [string, Entity["update"], Json, string[]][] = [
-        ["project", projectUpdate, { billable: true, public: false, archived: false }, ["billable"]],
+        ["project", projectUpdate, { name: "p", billable: true, public: false, archived: false }, ["billable"]],
         ["tag", tagUpdate, { name: "t", archived: true }, ["archived"]],
-        ["client", clientUpdate, { name: "c", email: "e", address: "a", note: "n", archived: true }, ["email", "address", "note", "archived"]],
-        ["task", taskUpdate, { name: "t", assigneeIds: ["a"], billable: true, status: "ACTIVE" }, ["assigneeIds"]],
+        ["client", clientUpdate, { name: "c", email: "e", address: "a", note: "n", ccEmails: [], archived: true }, ["email", "address", "note", "archived"]],
+        ["task", taskUpdate, { name: "t", assigneeId: null, assigneeIds: ["a"], userGroupIds: [], budgetEstimate: 0, estimate: "PT0S", billable: true, status: "ACTIVE" }, ["assigneeIds"]],
         ["time entry", timeEntryUpdate, {
-            description: "d", billable: true, projectId: "p", taskId: "k", tagIds: ["g"],
+            description: "d", billable: true, projectId: "p", taskId: "k", tagIds: ["g"], type: "REGULAR", customFieldValues: [],
             timeInterval: { start: "2026-01-01T09:00:00Z", end: "2026-01-01T10:00:00Z" },
         }, ["description", "taskId", "tagIds", "end"]],
     ];
     it.each(cases)("%s update bodies carry every field that resets", (_entity, update, current, fields) => {
-        const body = update.body(current, {}) as Json;
+        const body = update.body(current) as Json;
         for (const field of fields) expect(body[field], field).toBeDefined();
     });
 });
 
 describe("Free-plan project updates (owner-stated, updateProject.free-plan-public)", () => {
-    const project = { billable: false, public: false, archived: false };
+    const project = { name: "p", billable: false, public: false, archived: false };
     it("sends isPublic: true on FREE when the caller did not set it, also when the project reads as private", () => {
         expect(projectUpdate.body(project, { archived: true }, { plan: "FREE" })).toMatchObject({ archived: true, isPublic: true });
         expect(projectUpdate.body(project, { isPublic: true }, { plan: "FREE_2024" })).toMatchObject({ isPublic: true });

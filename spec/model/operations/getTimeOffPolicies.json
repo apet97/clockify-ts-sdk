@@ -103,6 +103,170 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getTimeOffPolicies.pageSize.admin",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/160",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/161",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/162",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/163",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/164",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/165",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/166",
+              "spec/evidence/recordings/reads-role-admin-paging.json#rows/167"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.pageSize.member",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/136",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/137",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/138",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/139",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/140",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/141",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/142",
+              "spec/evidence/recordings/reads-role-member-paging.json#rows/143"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.pageSize.project_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/136",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/137",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/138",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/139",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/140",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/141",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/142",
+              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/143"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.pageSize.team_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 200 was accepted and 201 refused (400, \"Page size cannot be larger than 200\"); page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "page-size",
+          "firstPage": 1,
+          "largestAccepted": 200,
+          "serverMax": 200,
+          "aboveMax": "refused",
+          "refusal": {
+            "status": 400,
+            "code": 501,
+            "message": "Page size cannot be larger than 200"
+          },
+          "lastPageHeader": "Last-Page"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/136",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/137",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/138",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/139",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/140",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/141",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/142",
+              "spec/evidence/recordings/reads-role-team-manager-paging.json#rows/143"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -582,6 +746,890 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/reads-sweep-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-admin.:item.negativeBalance",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].negativeBalance",
+        "statement": "response[].negativeBalance was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].negativeBalance",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-admin.:item.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticAccrual",
+        "statement": "response[].automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-admin.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-admin.:item.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation",
+        "statement": "response[].automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-admin.:item.automaticTimeEntryCreation.defaultEntities.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation.defaultEntities.projectId",
+        "statement": "response[].automaticTimeEntryCreation.defaultEntities.projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation.defaultEntities.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-admin.:item.automaticTimeEntryCreation.defaultEntities.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation.defaultEntities.taskId",
+        "statement": "response[].automaticTimeEntryCreation.defaultEntities.taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation.defaultEntities.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-admin.:item.icon",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].icon",
+        "statement": "response[].icon was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].icon",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-admin-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.negativeBalance",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].negativeBalance",
+        "statement": "response[].negativeBalance was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].negativeBalance",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.color",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].color",
+        "statement": "response[].color was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].color",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.icon",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].icon",
+        "statement": "response[].icon was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].icon",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.userIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].userIds",
+        "statement": "response[].userIds was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].userIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.userGroupIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].userGroupIds",
+        "statement": "response[].userGroupIds was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].userGroupIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.approve",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].approve",
+        "statement": "response[].approve was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].approve",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticAccrual",
+        "statement": "response[].automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-team-manager.:item.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation",
+        "statement": "response[].automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.negativeBalance",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].negativeBalance",
+        "statement": "response[].negativeBalance was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].negativeBalance",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.color",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].color",
+        "statement": "response[].color was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].color",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.icon",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].icon",
+        "statement": "response[].icon was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].icon",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.userIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].userIds",
+        "statement": "response[].userIds was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].userIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.userGroupIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].userGroupIds",
+        "statement": "response[].userGroupIds was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].userGroupIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.approve",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].approve",
+        "statement": "response[].approve was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].approve",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticAccrual",
+        "statement": "response[].automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-project-manager.:item.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation",
+        "statement": "response[].automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.negativeBalance",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].negativeBalance",
+        "statement": "response[].negativeBalance was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].negativeBalance",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.color",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].color",
+        "statement": "response[].color was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].color",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.icon",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].icon",
+        "statement": "response[].icon was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].icon",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.userIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].userIds",
+        "statement": "response[].userIds was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].userIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.userGroupIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].userGroupIds",
+        "statement": "response[].userGroupIds was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].userGroupIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.approve",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].approve",
+        "statement": "response[].approve was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].approve",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.automaticAccrual",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticAccrual",
+        "statement": "response[].automaticAccrual was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticAccrual",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].projectId",
+        "statement": "response[].projectId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTimeOffPolicies.measured-null-member.:item.automaticTimeEntryCreation",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response[].automaticTimeEntryCreation",
+        "statement": "response[].automaticTimeEntryCreation was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response[].automaticTimeEntryCreation",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-role-member-nulls.json#rows/6"
             ]
           }
         ]

@@ -52,6 +52,8 @@ describe("behavior", () => {
         expect(weakestLabel("observed", "documented")).toBe("documented");
         expect(weakestLabel("documented", "inferred", "observed")).toBe("inferred");
         expect(weakestLabel("observed", "unknown")).toBe("unknown");
+        expect(weakestLabel("documented", "owner-stated")).toBe("owner-stated");
+        expect(weakestLabel("owner-stated", "inferred")).toBe("inferred");
         expect(weakestLabel("observed")).toBe("observed");
         expect(weakestLabel()).toBe("unknown");
         expect(() => weakestLabel("certain" as never)).toThrow(TypeError);

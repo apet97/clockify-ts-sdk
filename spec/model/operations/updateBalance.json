@@ -26,109 +26,6 @@
             "quote": "Update a balance"
           }
         ]
-      },
-      {
-        "id": "updateBalance.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/501"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateBalance.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/511"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateBalance.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/519"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "updateBalance.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 204.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 204
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/526"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -143,12 +40,96 @@
     ],
     "lag": [
       {
-        "id": "updateBalance.lag",
+        "id": "updateBalance.lag.list",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/788",
+              "spec/evidence/recordings/lag-more.json#rows/789",
+              "spec/evidence/recordings/lag-more.json#rows/790",
+              "spec/evidence/recordings/lag-more.json#rows/791",
+              "spec/evidence/recordings/lag-more.json#rows/792",
+              "spec/evidence/recordings/lag-more.json#rows/793",
+              "spec/evidence/recordings/lag-more.json#rows/794",
+              "spec/evidence/recordings/lag-more.json#rows/795",
+              "spec/evidence/recordings/lag-more.json#rows/796",
+              "spec/evidence/recordings/lag-more.json#rows/797",
+              "spec/evidence/recordings/lag-more.json#rows/798",
+              "spec/evidence/recordings/lag-more.json#rows/799",
+              "spec/evidence/recordings/lag-more.json#rows/800",
+              "spec/evidence/recordings/lag-more.json#rows/801",
+              "spec/evidence/recordings/lag-more.json#rows/802",
+              "spec/evidence/recordings/lag-more.json#rows/803",
+              "spec/evidence/recordings/lag-more.json#rows/804",
+              "spec/evidence/recordings/lag-more.json#rows/805",
+              "spec/evidence/recordings/lag-more.json#rows/806",
+              "spec/evidence/recordings/lag-more.json#rows/807"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/782",
+              "spec/evidence/recordings/lag-more-admin.json#rows/783",
+              "spec/evidence/recordings/lag-more-admin.json#rows/784",
+              "spec/evidence/recordings/lag-more-admin.json#rows/785",
+              "spec/evidence/recordings/lag-more-admin.json#rows/786",
+              "spec/evidence/recordings/lag-more-admin.json#rows/787",
+              "spec/evidence/recordings/lag-more-admin.json#rows/788",
+              "spec/evidence/recordings/lag-more-admin.json#rows/789",
+              "spec/evidence/recordings/lag-more-admin.json#rows/790",
+              "spec/evidence/recordings/lag-more-admin.json#rows/791",
+              "spec/evidence/recordings/lag-more-admin.json#rows/792",
+              "spec/evidence/recordings/lag-more-admin.json#rows/793",
+              "spec/evidence/recordings/lag-more-admin.json#rows/794",
+              "spec/evidence/recordings/lag-more-admin.json#rows/795",
+              "spec/evidence/recordings/lag-more-admin.json#rows/796",
+              "spec/evidence/recordings/lag-more-admin.json#rows/797",
+              "spec/evidence/recordings/lag-more-admin.json#rows/798",
+              "spec/evidence/recordings/lag-more-admin.json#rows/799",
+              "spec/evidence/recordings/lag-more-admin.json#rows/800",
+              "spec/evidence/recordings/lag-more-admin.json#rows/801"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -305,6 +286,510 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/input-limits-more.json#rows/65"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/50"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/50"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/52"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "must not be empty"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-timeoff.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.input-balance-over-10000.as-admin.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.input-balance-over-10000.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.input-balance-over-10000.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/51"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.input-balance-over-10000.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "updateBalance.input-balance-over-10000.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "balance-over-10000"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Value cannot be larger than 10000"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/51"
             ]
           }
         ]
@@ -585,6 +1070,105 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/omissions-balances-team_manager.json#rows/8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/501"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/511"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/519"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateBalance.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 204.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 204
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/526"
             ]
           }
         ]

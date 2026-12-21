@@ -1,0 +1,2486 @@
+{
+ "description": "Write answers on developer.clockify.me with one owner API key: one lifecycle per record kind, masked as reads-probe.mjs masks them (text other than identifiers, zz-measure names, enums, instants and amounts is redacted; nulls and missing keys are as answered). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:23:42.286Z",
+ "producer": "scripts/live/reads-writes.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "refusals": [],
+ "rows": [
+  {
+   "case": "setup.client",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-client"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-reads-mxwex7sp-client",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000003",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "setup.project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-project",
+     "clientId": "000000000000000000000002",
+     "billable": true,
+     "isPublic": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "setup.task",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-task"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-reads-mxwex7sp-task",
+    "projectId": "000000000000000000000004",
+    "assigneeIds": [],
+    "assigneeId": null,
+    "userGroupIds": [],
+    "estimate": "PT0S",
+    "status": "ACTIVE",
+    "budgetEstimate": 0,
+    "duration": "PT0S",
+    "billable": true,
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "setup.tag",
+   "operationId": "postWorkspacesWorkspaceIdTags",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-tag"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-reads-mxwex7sp-tag",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "setup.entry",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-18T08:00:00Z",
+     "end": "2023-10-18T09:00:00Z",
+     "projectId": "000000000000000000000004",
+     "description": "zz-measure-reads-mxwex7sp-entry"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000008",
+    "description": "zz-measure-reads-mxwex7sp-entry",
+    "tagIds": null,
+    "userId": "000000000000000000000005",
+    "billable": false,
+    "taskId": null,
+    "projectId": "000000000000000000000004",
+    "timeInterval": {
+     "start": "2023-10-18T08:00:00Z",
+     "end": "2023-10-18T09:00:00Z",
+     "duration": "PT1H",
+     "zonedStart": "2023-10-18T10:00:00",
+     "zonedEnd": "2023-10-18T11:00:00",
+     "timeZone": "redacted"
+    },
+    "workspaceId": "000000000000000000000001",
+    "isLocked": false,
+    "customFieldValues": [
+     {
+      "customFieldId": "000000000000000000000009",
+      "timeEntryId": "000000000000000000000008",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000010",
+      "timeEntryId": "000000000000000000000008",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000011",
+      "timeEntryId": "000000000000000000000008",
+      "value": "redacted",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000012",
+      "timeEntryId": "000000000000000000000008",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000013",
+      "timeEntryId": "000000000000000000000008",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000014",
+      "timeEntryId": "000000000000000000000008",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000015",
+      "timeEntryId": "000000000000000000000008",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000016",
+      "timeEntryId": "000000000000000000000008",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     }
+    ],
+    "type": "REGULAR",
+    "kioskId": null,
+    "approvalStatus": null,
+    "detailedApprovalStatus": null,
+    "currentApprovalLevel": null
+   }
+  },
+  {
+   "case": "entry.duplicate",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000005/time-entries/000000000000000000000008/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000017",
+    "description": "zz-measure-reads-mxwex7sp-entry",
+    "tagIds": null,
+    "userId": "000000000000000000000005",
+    "billable": false,
+    "taskId": null,
+    "projectId": "000000000000000000000004",
+    "timeInterval": {
+     "start": "2023-10-18T08:00:00Z",
+     "end": "2023-10-18T09:00:00Z",
+     "duration": "PT1H",
+     "zonedStart": "2023-10-18T10:00:00",
+     "zonedEnd": "2023-10-18T11:00:00",
+     "timeZone": "redacted"
+    },
+    "workspaceId": "000000000000000000000001",
+    "isLocked": false,
+    "customFieldValues": [
+     {
+      "customFieldId": "000000000000000000000009",
+      "timeEntryId": "000000000000000000000017",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000010",
+      "timeEntryId": "000000000000000000000017",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000011",
+      "timeEntryId": "000000000000000000000017",
+      "value": "redacted",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000012",
+      "timeEntryId": "000000000000000000000017",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000013",
+      "timeEntryId": "000000000000000000000017",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000014",
+      "timeEntryId": "000000000000000000000017",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000015",
+      "timeEntryId": "000000000000000000000017",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000016",
+      "timeEntryId": "000000000000000000000017",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     }
+    ],
+    "type": "REGULAR",
+    "kioskId": null,
+    "approvalStatus": null,
+    "detailedApprovalStatus": null,
+    "currentApprovalLevel": null
+   }
+  },
+  {
+   "case": "entry.createForUser",
+   "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000005/time-entries",
+    "body": {
+     "start": "2023-10-18T10:00:00Z",
+     "end": "2023-10-18T10:30:00Z",
+     "projectId": "000000000000000000000004"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000018",
+    "description": null,
+    "tagIds": null,
+    "userId": "000000000000000000000005",
+    "billable": false,
+    "taskId": null,
+    "projectId": "000000000000000000000004",
+    "timeInterval": {
+     "start": "2023-10-18T10:00:00Z",
+     "end": "2023-10-18T10:30:00Z",
+     "duration": "PT30M",
+     "zonedStart": "2023-10-18T12:00:00",
+     "zonedEnd": "2023-10-18T12:30:00",
+     "timeZone": "redacted"
+    },
+    "workspaceId": "000000000000000000000001",
+    "isLocked": false,
+    "customFieldValues": [
+     {
+      "customFieldId": "000000000000000000000009",
+      "timeEntryId": "000000000000000000000018",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000010",
+      "timeEntryId": "000000000000000000000018",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000011",
+      "timeEntryId": "000000000000000000000018",
+      "value": "redacted",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000012",
+      "timeEntryId": "000000000000000000000018",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000013",
+      "timeEntryId": "000000000000000000000018",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000014",
+      "timeEntryId": "000000000000000000000018",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     },
+     {
+      "customFieldId": "000000000000000000000015",
+      "timeEntryId": "000000000000000000000018",
+      "value": null,
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE"
+     },
+     {
+      "customFieldId": "000000000000000000000016",
+      "timeEntryId": "000000000000000000000018",
+      "value": null,
+      "name": "redacted",
+      "type": "TXT"
+     }
+    ],
+    "type": "REGULAR",
+    "kioskId": null,
+    "approvalStatus": null,
+    "detailedApprovalStatus": null,
+    "currentApprovalLevel": null
+   }
+  },
+  {
+   "case": "entry.updateMany",
+   "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000005/time-entries",
+    "body": [
+     {
+      "id": "000000000000000000000008",
+      "start": "2023-10-18T08:00:00Z",
+      "end": "2023-10-18T09:00:00Z",
+      "projectId": "000000000000000000000004",
+      "description": "zz-measure-reads-mxwex7sp-entry",
+      "billable": true,
+      "tagIds": [
+       "000000000000000000000007"
+      ],
+      "taskId": "000000000000000000000006"
+     }
+    ]
+   },
+   "response": [
+    {
+     "id": "000000000000000000000008",
+     "description": "zz-measure-reads-mxwex7sp-entry",
+     "tagIds": [
+      "000000000000000000000007"
+     ],
+     "userId": "000000000000000000000005",
+     "billable": true,
+     "taskId": "000000000000000000000006",
+     "projectId": "000000000000000000000004",
+     "timeInterval": {
+      "start": "2023-10-18T08:00:00Z",
+      "end": "2023-10-18T09:00:00Z",
+      "duration": "PT1H",
+      "zonedStart": "2023-10-18T10:00:00",
+      "zonedEnd": "2023-10-18T11:00:00",
+      "timeZone": "redacted"
+     },
+     "workspaceId": "000000000000000000000001",
+     "isLocked": false,
+     "customFieldValues": [
+      {
+       "customFieldId": "000000000000000000000009",
+       "timeEntryId": "000000000000000000000008",
+       "value": null,
+       "name": "redacted",
+       "type": "TXT"
+      },
+      {
+       "customFieldId": "000000000000000000000010",
+       "timeEntryId": "000000000000000000000008",
+       "value": null,
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000011",
+       "timeEntryId": "000000000000000000000008",
+       "value": "redacted",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000012",
+       "timeEntryId": "000000000000000000000008",
+       "value": null,
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000013",
+       "timeEntryId": "000000000000000000000008",
+       "value": null,
+       "name": "redacted",
+       "type": "TXT"
+      },
+      {
+       "customFieldId": "000000000000000000000014",
+       "timeEntryId": "000000000000000000000008",
+       "value": null,
+       "name": "redacted",
+       "type": "TXT"
+      },
+      {
+       "customFieldId": "000000000000000000000015",
+       "timeEntryId": "000000000000000000000008",
+       "value": null,
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE"
+      },
+      {
+       "customFieldId": "000000000000000000000016",
+       "timeEntryId": "000000000000000000000008",
+       "value": null,
+       "name": "redacted",
+       "type": "TXT"
+      }
+     ],
+     "type": "REGULAR",
+     "kioskId": null,
+     "approvalStatus": null,
+     "detailedApprovalStatus": null,
+     "currentApprovalLevel": null
+    }
+   ]
+  },
+  {
+   "case": "entry.invoiced",
+   "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+    "body": {
+     "timeEntryIds": [
+      "000000000000000000000008"
+     ],
+     "invoiced": false
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "entry.deleteMany",
+   "operationId": "deleteMany",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000005/time-entries",
+    "query": {
+     "time-entry-ids": "000000000000000000000017,000000000000000000000018"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000018",
+     "description": "",
+     "tagIds": null,
+     "userId": "000000000000000000000005",
+     "billable": false,
+     "taskId": null,
+     "projectId": "000000000000000000000004",
+     "timeInterval": {
+      "start": "2023-10-18T10:00:00Z",
+      "end": "2023-10-18T10:30:00Z",
+      "duration": "PT30M",
+      "zonedStart": "2023-10-18T12:00:00",
+      "zonedEnd": "2023-10-18T12:30:00",
+      "timeZone": "redacted"
+     },
+     "workspaceId": "000000000000000000000001",
+     "isLocked": false,
+     "customFieldValues": [],
+     "type": "REGULAR",
+     "kioskId": null,
+     "approvalStatus": null,
+     "detailedApprovalStatus": null,
+     "currentApprovalLevel": null
+    },
+    {
+     "id": "000000000000000000000017",
+     "description": "zz-measure-reads-mxwex7sp-entry",
+     "tagIds": null,
+     "userId": "000000000000000000000005",
+     "billable": false,
+     "taskId": null,
+     "projectId": "000000000000000000000004",
+     "timeInterval": {
+      "start": "2023-10-18T08:00:00Z",
+      "end": "2023-10-18T09:00:00Z",
+      "duration": "PT1H",
+      "zonedStart": "2023-10-18T10:00:00",
+      "zonedEnd": "2023-10-18T11:00:00",
+      "timeZone": "redacted"
+     },
+     "workspaceId": "000000000000000000000001",
+     "isLocked": false,
+     "customFieldValues": [],
+     "type": "REGULAR",
+     "kioskId": null,
+     "approvalStatus": null,
+     "detailedApprovalStatus": null,
+     "currentApprovalLevel": null
+    }
+   ]
+  },
+  {
+   "case": "task.hourlyRate",
+   "operationId": "updateTaskBillableRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000006/hourly-rate",
+    "body": {
+     "amount": 1000
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "task.costRate",
+   "operationId": "updateTaskCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000006/cost-rate",
+    "body": {
+     "amount": 500
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "project.estimate",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/estimate",
+    "body": {
+     "timeEstimate": {
+      "estimate": "PT10H",
+      "type": "MANUAL",
+      "active": true,
+      "resetOption": null,
+      "includeNonBillable": true
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "project.addMembers",
+   "operationId": "assignOrRemoveProjectUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/memberships",
+    "body": {
+     "userIds": [
+      "000000000000000000000005"
+     ],
+     "remove": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "project.memberships",
+   "operationId": "updateProjectMemberships",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/memberships",
+    "body": {
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": {
+        "amount": 100
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": {
+       "amount": 100,
+       "currency": "USD"
+      },
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "project.userHourlyRate",
+   "operationId": "updateProjectUserHourlyRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/users/000000000000000000000005/hourly-rate",
+    "body": {
+     "amount": 100
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": {
+       "amount": 100,
+       "currency": "USD"
+      },
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "project.userCostRate",
+   "operationId": "updateProjectUserCostRate",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/users/000000000000000000000005/cost-rate",
+    "body": {
+     "amount": 50
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": {
+       "amount": 100,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 50,
+       "currency": "USD"
+      },
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "project.template",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/template",
+    "body": {
+     "isTemplate": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": {
+       "amount": 100,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 50,
+       "currency": "USD"
+      },
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": true,
+    "public": false
+   }
+  },
+  {
+   "case": "project.untemplate",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/template",
+    "body": {
+     "isTemplate": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": {
+       "amount": 100,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 50,
+       "currency": "USD"
+      },
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "group.create",
+   "operationId": "addNewGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-group"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "name": "zz-measure-reads-mxwex7sp-group",
+    "workspaceId": "000000000000000000000001",
+    "userIds": [],
+    "teamManagers": []
+   }
+  },
+  {
+   "case": "group.addUser",
+   "operationId": "addUsersToGroup",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000019/users",
+    "body": {
+     "userId": "000000000000000000000005"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "name": "zz-measure-reads-mxwex7sp-group",
+    "workspaceId": "000000000000000000000001",
+    "userIds": [
+     "000000000000000000000005"
+    ],
+    "teamManagers": []
+   }
+  },
+  {
+   "case": "group.removeUser",
+   "operationId": "removeUserFromGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000019/users/000000000000000000000005"
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "name": "zz-measure-reads-mxwex7sp-group",
+    "workspaceId": "000000000000000000000001",
+    "userIds": [],
+    "teamManagers": []
+   }
+  },
+  {
+   "case": "holiday.create",
+   "operationId": "createHoliday",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-holiday",
+     "datePeriod": {
+      "startDate": "2030-01-01",
+      "endDate": "2030-01-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000005"
+      ],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-mxwex7sp-holiday",
+    "userIds": [
+     "000000000000000000000005"
+    ],
+    "userGroupIds": [],
+    "datePeriod": {
+     "startDate": "2030-01-01",
+     "endDate": "2030-01-01"
+    },
+    "occursAnnually": false,
+    "everyoneIncludingNew": false,
+    "automaticTimeEntryCreation": false,
+    "projectId": null,
+    "taskId": null
+   },
+   "entity": {
+    "empty": true
+   }
+  },
+  {
+   "case": "holiday.update",
+   "operationId": "updateHoliday",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000020",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-holiday",
+     "datePeriod": {
+      "startDate": "2030-01-01",
+      "endDate": "2030-01-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false,
+     "color": "#8BC34A",
+     "users": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000005"
+      ],
+      "status": "ALL"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-mxwex7sp-holiday",
+    "userIds": [
+     "000000000000000000000005"
+    ],
+    "userGroupIds": [],
+    "datePeriod": {
+     "startDate": "2030-01-01",
+     "endDate": "2030-01-01"
+    },
+    "occursAnnually": false,
+    "everyoneIncludingNew": false,
+    "automaticTimeEntryCreation": false,
+    "projectId": null,
+    "taskId": null
+   }
+  },
+  {
+   "case": "webhook.create",
+   "operationId": "createWebhook",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks",
+    "body": {
+     "name": "zz-measure-reads-hook",
+     "url": "redacted",
+     "webhookEvent": "NEW_TAG",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "triggerSourceType": "WORKSPACE_ID"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000021",
+    "userId": "000000000000000000000005",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-hook",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TAG",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "webhook.get",
+   "operationId": "getWebhookById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000021"
+   },
+   "response": {
+    "id": "000000000000000000000021",
+    "userId": "000000000000000000000005",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-hook",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TAG",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "webhook.update",
+   "operationId": "updateWebhook",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000021",
+    "body": {
+     "name": "zz-measure-reads-hook",
+     "url": "redacted",
+     "webhookEvent": "NEW_TAG",
+     "triggerSource": [
+      "000000000000000000000001"
+     ],
+     "triggerSourceType": "WORKSPACE_ID"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000021",
+    "userId": "000000000000000000000005",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-hook",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TAG",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "webhook.token",
+   "operationId": "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/token",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000021/token"
+   },
+   "response": {
+    "id": "000000000000000000000021",
+    "userId": "000000000000000000000005",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-hook",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TAG",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "field.create",
+   "operationId": "createWorkspaceCustomField",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-field",
+     "type": "TXT",
+     "entityType": "TIMEENTRY",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000022",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-mxwex7sp-field",
+    "description": null,
+    "type": "TXT",
+    "placeholder": null,
+    "allowedValues": [],
+    "workspaceDefaultValue": null,
+    "onlyAdminCanEdit": false,
+    "required": false,
+    "status": "VISIBLE",
+    "entityType": "TIMEENTRY",
+    "projectDefaultValues": []
+   }
+  },
+  {
+   "case": "field.update",
+   "operationId": "updateWorkspaceCustomField",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000022",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-field",
+     "type": "TXT",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000022",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-mxwex7sp-field",
+    "description": null,
+    "type": "TXT",
+    "placeholder": null,
+    "allowedValues": [],
+    "workspaceDefaultValue": null,
+    "onlyAdminCanEdit": false,
+    "required": false,
+    "status": "VISIBLE",
+    "entityType": "TIMEENTRY",
+    "projectDefaultValues": []
+   }
+  },
+  {
+   "case": "field.project",
+   "operationId": "updateProjectCustomField",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/custom-fields/000000000000000000000022",
+    "body": {
+     "defaultValue": "redacted",
+     "status": "VISIBLE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000022",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-mxwex7sp-field",
+    "description": null,
+    "type": "TXT",
+    "placeholder": null,
+    "allowedValues": [],
+    "workspaceDefaultValue": null,
+    "onlyAdminCanEdit": false,
+    "required": false,
+    "status": "VISIBLE",
+    "entityType": "TIMEENTRY",
+    "projectDefaultValues": [
+     {
+      "projectId": "000000000000000000000004",
+      "value": "redacted",
+      "status": "VISIBLE"
+     }
+    ]
+   }
+  },
+  {
+   "case": "field.projectRemove",
+   "operationId": "removeProjectCustomField",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/custom-fields/000000000000000000000022"
+   },
+   "response": {
+    "code": 501,
+    "message": "Can't delete workspace visible custom field"
+   }
+  },
+  {
+   "case": "category.create",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-category"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000023",
+    "name": "zz-measure-reads-mxwex7sp-category",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.update",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000023",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-category-2",
+     "hasUnitPrice": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000023",
+    "name": "zz-measure-reads-mxwex7sp-category-2",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.archive",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000023/status",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000023",
+    "name": "zz-measure-reads-mxwex7sp-category-2",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "invoice.create",
+   "operationId": "addInvoice",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-measure-reads-mxwex7sp-inv",
+     "issuedDate": "2023-10-19T00:00:00Z",
+     "dueDate": "2023-11-02T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "clientId": "000000000000000000000002",
+    "currency": "USD",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "number": "zz-measure-reads-mxwex7sp-inv",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "invoice.get",
+   "operationId": "getInvoiceById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024"
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "number": "zz-measure-reads-mxwex7sp-inv",
+    "status": "UNSENT",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000002",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "clientAddress": null,
+    "userId": "000000000000000000000005",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000025",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "invoice.update",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024",
+    "body": {
+     "currency": "USD",
+     "number": "zz-measure-reads-mxwex7sp-inv",
+     "issuedDate": "2023-10-19T00:00:00Z",
+     "dueDate": "2023-11-02T00:00:00Z",
+     "discountPercent": 0,
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "clientId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "number": "zz-measure-reads-mxwex7sp-inv",
+    "status": "UNSENT",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000002",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "clientAddress": null,
+    "userId": "000000000000000000000005",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "invoice.addItem",
+   "operationId": "addInvoiceItem",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024/items",
+    "body": {
+     "description": "redacted",
+     "itemType": "redacted",
+     "quantity": 100,
+     "unitPrice": 1000,
+     "applyTaxes": "NONE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "number": "zz-measure-reads-mxwex7sp-inv",
+    "status": "UNSENT",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1000,
+    "paid": null,
+    "balance": 1000,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000002",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "clientAddress": null,
+    "userId": "000000000000000000000005",
+    "items": [
+     {
+      "order": 1,
+      "description": "redacted",
+      "quantity": 100,
+      "unitPrice": 1000,
+      "amount": 1000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "invoice.addPayment",
+   "operationId": "addInvoicePayment",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024/payments",
+    "body": {
+     "amount": 500,
+     "paymentDate": "2023-10-20T00:00:00Z",
+     "note": "redacted"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "number": "zz-measure-reads-mxwex7sp-inv",
+    "status": "OVERDUE",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1000,
+    "paid": 500,
+    "balance": 500,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000002",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "clientAddress": null,
+    "userId": "000000000000000000000005",
+    "items": [
+     {
+      "order": 1,
+      "description": "redacted",
+      "quantity": 100,
+      "unitPrice": 1000,
+      "amount": 1000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "invoice.payments",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024/payments"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000026",
+     "amount": 500,
+     "date": "2023-10-20T00:00:00Z",
+     "note": "redacted",
+     "author": "redacted"
+    }
+   ]
+  },
+  {
+   "case": "invoice.deletePayment",
+   "operationId": "deleteInvoicePayment",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024/payments/000000000000000000000026"
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "number": "zz-measure-reads-mxwex7sp-inv",
+    "status": "UNSENT",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1000,
+    "paid": null,
+    "balance": 1000,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000002",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "clientAddress": null,
+    "userId": "000000000000000000000005",
+    "items": [
+     {
+      "order": 1,
+      "description": "redacted",
+      "quantity": 100,
+      "unitPrice": 1000,
+      "amount": 1000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "invoice.deleteItem",
+   "operationId": "deleteInvoiceItem",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024/items/1"
+   },
+   "response": {
+    "id": "000000000000000000000024",
+    "number": "zz-measure-reads-mxwex7sp-inv",
+    "status": "UNSENT",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000002",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "clientAddress": null,
+    "userId": "000000000000000000000005",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "invoice.status",
+   "operationId": "changeInvoiceStatus",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024/status",
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "invoice.duplicate",
+   "operationId": "duplicateInvoice",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024/duplicate"
+   },
+   "response": {
+    "id": "000000000000000000000027",
+    "number": "zz-measure-reads-mxwex7sp-inv-1",
+    "status": "UNSENT",
+    "issuedDate": "2023-10-19T00:00:00Z",
+    "dueDate": "2023-11-02T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000002",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "clientAddress": null,
+    "userId": "000000000000000000000005",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "invoice.delete",
+   "operationId": "deleteInvoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000024"
+   },
+   "response": null
+  },
+  {
+   "case": "invoice.delete",
+   "operationId": "deleteInvoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000027"
+   },
+   "response": null
+  },
+  {
+   "case": "category.delete",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000023"
+   },
+   "response": null
+  },
+  {
+   "case": "field.deactivate",
+   "operationId": "updateWorkspaceCustomField",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000022",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-field",
+     "type": "TXT",
+     "status": "INACTIVE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000022",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-mxwex7sp-field",
+    "description": null,
+    "type": "TXT",
+    "placeholder": null,
+    "allowedValues": [],
+    "workspaceDefaultValue": null,
+    "onlyAdminCanEdit": false,
+    "required": false,
+    "status": "INACTIVE",
+    "entityType": "TIMEENTRY",
+    "projectDefaultValues": [
+     {
+      "projectId": "000000000000000000000004",
+      "value": "redacted",
+      "status": "VISIBLE"
+     }
+    ]
+   }
+  },
+  {
+   "case": "field.delete",
+   "operationId": "deleteWorkspaceCustomField",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000022"
+   },
+   "response": null
+  },
+  {
+   "case": "webhook.delete",
+   "operationId": "deleteWebhook",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000021"
+   },
+   "response": null
+  },
+  {
+   "case": "holiday.delete",
+   "operationId": "deleteHoliday",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000020"
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-measure-reads-mxwex7sp-holiday",
+    "userIds": [
+     "000000000000000000000005"
+    ],
+    "userGroupIds": [],
+    "color": "#8BC34A",
+    "datePeriod": {
+     "startDate": "2030-01-01",
+     "endDate": "2030-01-01"
+    },
+    "occursAnnually": false,
+    "everyoneIncludingNew": false,
+    "automaticTimeEntryCreation": {
+     "enabled": false,
+     "defaultEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "users": null,
+    "userGroups": null,
+    "autoImportHolidaySettingDto": null,
+    "countryName": null,
+    "imported": false
+   }
+  },
+  {
+   "case": "group.delete",
+   "operationId": "deleteGroup",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000019"
+   },
+   "response": {
+    "id": "000000000000000000000019",
+    "name": "zz-measure-reads-mxwex7sp-group",
+    "workspaceId": "000000000000000000000001",
+    "userIds": [],
+    "teamManagers": []
+   }
+  },
+  {
+   "case": "entry.delete",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000008"
+   },
+   "response": null
+  },
+  {
+   "case": "task.delete.refused",
+   "operationId": "deleteTaskFromProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000006"
+   },
+   "response": {
+    "code": 501,
+    "message": "Cannot delete an active task"
+   }
+  },
+  {
+   "case": "task.done",
+   "operationId": "updateTaskOnProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000006",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-task",
+     "status": "DONE"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-reads-mxwex7sp-task",
+    "projectId": "000000000000000000000004",
+    "assigneeIds": [],
+    "assigneeId": null,
+    "userGroupIds": [],
+    "estimate": "PT0S",
+    "status": "DONE",
+    "budgetEstimate": 0,
+    "duration": "PT0S",
+    "billable": true,
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "task.delete",
+   "operationId": "deleteTaskFromProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000006"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-measure-reads-mxwex7sp-task",
+    "projectId": "000000000000000000000004",
+    "assigneeIds": [],
+    "assigneeId": null,
+    "userGroupIds": [],
+    "estimate": "PT0S",
+    "status": "DONE",
+    "budgetEstimate": 0,
+    "duration": "PT0S",
+    "billable": true,
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "tag.delete",
+   "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000007"
+   },
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-measure-reads-mxwex7sp-tag",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "project.archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-project",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": {
+       "amount": 100,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 50,
+       "currency": "USD"
+      },
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "project.delete",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-measure-reads-mxwex7sp-project",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": {
+       "amount": 100,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 50,
+       "currency": "USD"
+      },
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#1976D2",
+    "estimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "zz-measure-reads-mxwex7sp-client",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT10H",
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "client.archive",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "name": "zz-measure-reads-mxwex7sp-client",
+     "archived": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-reads-mxwex7sp-client",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "client.delete",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-measure-reads-mxwex7sp-client",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000003"
+   }
+  }
+ ]
+}

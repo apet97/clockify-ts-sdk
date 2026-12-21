@@ -94,12 +94,19 @@ function readsInFile(id,file) {
     return anchors.length>0 && anchors.every(s=>readsGenerated(p,s,sourceText));
 }
 
-test("the published retry policies rest on unresolved write outcomes and preserve distinct matcher inputs",()=>{
-    const ids=new Set(shared.claims.filter(c=>c.label==="unknown" && c.subject==="applied").map(c=>c.id));
+test("the published retry policies rest on the rate-limit refusal claims and preserve distinct matcher inputs",()=>{
+    // Clockify's own 429 does not apply a write: owner-stated (measured 2026-11-18/19, decided 2026-12-20).
+    const refused=new Set(shared.claims.filter(c=>c.label==="owner-stated" && c.subject==="applied" && c.value?.applied==="no").map(c=>c.id));
+    assert.deepEqual([...refused].sort(),["rate.addon.applied","rate.apiKey.applied"]);
     const find=id=>data.policies.find(p=>p.id===id);
     for(const id of ["retry.after429","addon.replayAfter429"]) {
-        assert.ok(find(id).respondsTo.every(key=>ids.has(key)));
+        assert.ok(find(id).respondsTo.every(key=>refused.has(key)));
         assert.equal(find(id).value,"reads-only");
+    }
+    assert.deepEqual([find("retry.refusedWrites").value,find("retry.refusedWritePause").value,find("retry.refusedWriteCap").value],[10,1000,10]);
+    for(const id of ["retry.refusedWrites","retry.refusedWritePause","retry.refusedWriteCap"]) {
+        assert.deepEqual(find(id).respondsTo,["rate.apiKey.applied","rate.addon.applied"]);
+        assert.ok(readsInFile(id,"wrapper/write-outcome.ts"),id);
     }
     const match=find("errors.match");
     const item=id=>match.value.find(m=>m.id===id);
@@ -126,7 +133,8 @@ test("the published retry policies rest on unresolved write outcomes and preserv
 
 test("method eligibility distinguishes live clients, shipped 429 rules and explicit single sends",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
-    // AM-4 shipped: neither client repeats a write after a 429, so neither rule is a planned change.
+    // AM-4 shipped: no transport repeats a write after a 429, so neither rule is a planned change. Only
+    // runWrite resends a write, and only after Clockify's own refusal (retry.refusedWrites).
     for(const id of ["retry.after429","addon.replayAfter429"]) {
         assert.equal(find(id).stage,undefined,id);
         assert.equal(find(id).migration,undefined,id);
@@ -202,7 +210,7 @@ test("the raw CLI, MCP tools and add-on applications make distinct paging and re
 test("the migration inventory cannot lose decisions, change their meaning or swap unrelated anchors",()=>{
     const index=claimIndex();
     const check=file=>checkPolicies(file,index);
-    check(data);
+    assert.deepEqual(check(data).changed,[]);
     // Refused: a lost decision, an anchor swapped to another policy's callers, a broken
     // matcher or a structural rule (spec/model/hand-kept.json) whose callers keep their own form.
     for(const change of [

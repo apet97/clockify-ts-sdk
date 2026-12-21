@@ -1,7 +1,7 @@
 {
-  "description": "Answers of Clockify to one representative call per role with one workspace setting changed from the developer workspace baseline (ENTERPRISE; forceProjects on, approvals on, no lock, DEFAULT tracking mode). Each row names the changed setting(s) and the settings snapshot it was recorded under: the start snapshot (GET /v1/workspaces/{id}) with the delta that an order-insensitive GET diff confirmed just before the calls. Settings were changed in the web app one at a time and restored; every record was removed.",
+  "description": "Answers of Clockify to one representative call per role with one workspace setting changed from the developer workspace baseline (ENTERPRISE; forceProjects on, approvals on, no lock, DEFAULT tracking mode). Each row names the changed setting(s) and the settings snapshot it was recorded under: the start snapshot (GET /v1/workspaces/{id}) with the delta that an order-insensitive GET diff confirmed just before the calls. Settings were changed in the web app one at a time and restored; every record was removed. Each row carries the time it was recorded (at); recordedAt is the last of them.",
   "environment": "developer",
-  "recordedAt": "2026-12-20T21:49:00Z",
+  "recordedAt": "2026-12-20T22:53:04.232050Z",
   "producer": "scripts/live/settings-variation-probe.mjs (battery rows) and a one-call recorder (one-call rows)",
   "context": {
     "plan": "ENTERPRISE",
@@ -1684,6 +1684,264 @@
         ]
       },
       "isProjectPublicByDefault": true
+    },
+    "canManagerEditUsersTime=True": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": true,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "MONDAY",
+        "WEDNESDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "isProjectPublicByDefault": true
     }
   },
   "rows": [
@@ -1706,10 +1964,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceDescription=True",
+      "at": "2026-12-20T21:42:01.909Z",
       "setting": {
         "forceDescription": true
-      },
-      "snapshot": "forceDescription=True"
+      }
     },
     {
       "case": "force-description:entry.no-description",
@@ -1730,10 +1989,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceDescription=True",
+      "at": "2026-12-20T21:42:01.909Z",
       "setting": {
         "forceDescription": true
-      },
-      "snapshot": "forceDescription=True"
+      }
     },
     {
       "case": "force-description:entry.no-description",
@@ -1754,10 +2014,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceDescription=True",
+      "at": "2026-12-20T21:42:01.909Z",
       "setting": {
         "forceDescription": true
-      },
-      "snapshot": "forceDescription=True"
+      }
     },
     {
       "case": "force-description:entry.no-description",
@@ -1778,10 +2039,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceDescription=True",
+      "at": "2026-12-20T21:42:01.909Z",
       "setting": {
         "forceDescription": true
-      },
-      "snapshot": "forceDescription=True"
+      }
     },
     {
       "case": "force-description:entry.no-description",
@@ -1802,10 +2064,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceDescription=True",
+      "at": "2026-12-20T21:42:01.909Z",
       "setting": {
         "forceDescription": true
-      },
-      "snapshot": "forceDescription=True"
+      }
     },
     {
       "case": "force-tasks:entry.project-description",
@@ -1827,10 +2090,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:entry.project-description",
@@ -1852,10 +2116,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:entry.project-description",
@@ -1877,10 +2142,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:entry.project-description",
@@ -1902,10 +2168,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:entry.project-description",
@@ -1927,10 +2194,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:timer.stop",
@@ -1949,10 +2217,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:timer.stop",
@@ -1971,10 +2240,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:timer.stop",
@@ -1993,10 +2263,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:timer.stop",
@@ -2015,10 +2286,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "force-tasks:timer.stop",
@@ -2037,10 +2309,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Task is either required field or given task is completed. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTasks=True",
+      "at": "2026-12-20T21:42:51.765Z",
       "setting": {
         "forceTasks": true
-      },
-      "snapshot": "forceTasks=True"
+      }
     },
     {
       "case": "approvals-off:approvals.list",
@@ -2056,11 +2329,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False",
+      "at": "2026-12-20T21:40:23.147Z",
       "setting": {
         "timeApprovalEnabled": false,
         "approvalSettings.approvalEnabled": false
-      },
-      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+      }
     },
     {
       "case": "approvals-off:approvals.list",
@@ -2076,11 +2350,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False",
+      "at": "2026-12-20T21:40:23.147Z",
       "setting": {
         "timeApprovalEnabled": false,
         "approvalSettings.approvalEnabled": false
-      },
-      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+      }
     },
     {
       "case": "approvals-off:approvals.list",
@@ -2096,11 +2371,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False",
+      "at": "2026-12-20T21:40:23.147Z",
       "setting": {
         "timeApprovalEnabled": false,
         "approvalSettings.approvalEnabled": false
-      },
-      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+      }
     },
     {
       "case": "approvals-off:approvals.list",
@@ -2116,11 +2392,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False",
+      "at": "2026-12-20T21:40:23.147Z",
       "setting": {
         "timeApprovalEnabled": false,
         "approvalSettings.approvalEnabled": false
-      },
-      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+      }
     },
     {
       "case": "approvals-off:approvals.list",
@@ -2136,11 +2413,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False",
+      "at": "2026-12-20T21:40:23.147Z",
       "setting": {
         "timeApprovalEnabled": false,
         "approvalSettings.approvalEnabled": false
-      },
-      "snapshot": "approvalSettings.approvalEnabled=False-timeApprovalEnabled=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2159,11 +2437,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:22.295674Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS",
         "onlyAdminsCreateTag": true
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2182,11 +2461,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:22.295701Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS",
         "onlyAdminsCreateTag": true
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2199,10 +2479,11 @@
         "path": "/workspaces/000000000000000000000001/projects"
       },
       "response": null,
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:22.307021Z",
       "setting": {
         "onlyAdminsSeeBillableRates": false
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2215,10 +2496,11 @@
         "path": "/workspaces/000000000000000000000001/projects"
       },
       "response": null,
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:22.310767Z",
       "setting": {
         "onlyAdminsSeeBillableRates": false
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2231,10 +2513,11 @@
         "path": "/workspaces/000000000000000000000001/projects"
       },
       "response": null,
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:22.320929Z",
       "setting": {
         "onlyAdminsSeeBillableRates": false
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2255,10 +2538,11 @@
           }
         }
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:29.473Z",
       "setting": {
         "onlyAdminsSeeBillableRates": false
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2279,10 +2563,11 @@
           }
         }
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:31.234Z",
       "setting": {
         "onlyAdminsSeeBillableRates": false
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2303,10 +2588,11 @@
           }
         }
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:31.255Z",
       "setting": {
         "onlyAdminsSeeBillableRates": false
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
@@ -2324,11 +2610,12 @@
       "response": {
         "id": "000000000000000000000011"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False",
+      "at": "2026-12-20T21:44:32.339Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS",
         "onlyAdminsCreateTag": true
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTag=True-onlyAdminsSeeBillableRates=False"
+      }
     },
     {
       "case": "one:forceProjects=false(canSeeTimeSheet=false)",
@@ -2348,11 +2635,12 @@
       "response": {
         "id": "000000000000000000000012"
       },
+      "snapshot": "canSeeTimeSheet=False-forceProjects=False",
+      "at": "2026-12-20T21:46:07.800Z",
       "setting": {
         "forceProjects": false,
         "canSeeTimeSheet": false
-      },
-      "snapshot": "canSeeTimeSheet=False-forceProjects=False"
+      }
     },
     {
       "case": "one:forceProjects=false(canSeeTimeSheet=false)",
@@ -2372,11 +2660,12 @@
       "response": {
         "id": "000000000000000000000013"
       },
+      "snapshot": "canSeeTimeSheet=False-forceProjects=False",
+      "at": "2026-12-20T21:46:07.833Z",
       "setting": {
         "forceProjects": false,
         "canSeeTimeSheet": false
-      },
-      "snapshot": "canSeeTimeSheet=False-forceProjects=False"
+      }
     },
     {
       "case": "one:forceTags=true",
@@ -2398,10 +2687,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTags=True",
+      "at": "2026-12-20T21:46:23.880Z",
       "setting": {
         "forceTags": true
-      },
-      "snapshot": "forceTags=True"
+      }
     },
     {
       "case": "one:forceTags=true",
@@ -2421,10 +2711,11 @@
       "response": {
         "id": "000000000000000000000014"
       },
+      "snapshot": "forceTags=True",
+      "at": "2026-12-20T21:46:25.337Z",
       "setting": {
         "forceTags": true
       },
-      "snapshot": "forceTags=True",
       "entity": {
         "mode": "timer"
       }
@@ -2446,10 +2737,11 @@
         "code": 501,
         "message": "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."
       },
+      "snapshot": "forceTags=True",
+      "at": "2026-12-20T21:46:30.505Z",
       "setting": {
         "forceTags": true
-      },
-      "snapshot": "forceTags=True"
+      }
     },
     {
       "case": "one:timeTrackingMode=STOPWATCH_ONLY",
@@ -2471,10 +2763,11 @@
         "code": 4030,
         "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
       },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY",
+      "at": "2026-12-20T21:47:55.273Z",
       "setting": {
         "timeTrackingMode": "STOPWATCH_ONLY"
-      },
-      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+      }
     },
     {
       "case": "one:timeTrackingMode=STOPWATCH_ONLY",
@@ -2496,10 +2789,11 @@
         "code": 4030,
         "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Updating time entry 'end' value is not allowed"
       },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY",
+      "at": "2026-12-20T21:47:55.296Z",
       "setting": {
         "timeTrackingMode": "STOPWATCH_ONLY"
-      },
-      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+      }
     },
     {
       "case": "one:timeTrackingMode=STOPWATCH_ONLY",
@@ -2521,10 +2815,11 @@
         "code": 4030,
         "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
       },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY",
+      "at": "2026-12-20T21:47:55.303Z",
       "setting": {
         "timeTrackingMode": "STOPWATCH_ONLY"
-      },
-      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+      }
     },
     {
       "case": "one:timeTrackingMode=STOPWATCH_ONLY",
@@ -2546,10 +2841,11 @@
         "code": 4030,
         "message": "Manual time tracking disabled on 'Marketplace Workspace' workspace. Creating time entry with 'end' value is not allowed"
       },
+      "snapshot": "timeTrackingMode=STOPWATCH_ONLY",
+      "at": "2026-12-20T21:47:55.311Z",
       "setting": {
         "timeTrackingMode": "STOPWATCH_ONLY"
-      },
-      "snapshot": "timeTrackingMode=STOPWATCH_ONLY"
+      }
     },
     {
       "case": "one:lockTimeEntries=fixed-today",
@@ -2565,10 +2861,11 @@
         "code": 1003,
         "message": "Can't edit locked time entry."
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:21.545Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2593,10 +2890,11 @@
         "code": 1003,
         "message": "Can't edit locked time entry."
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:21.587Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2621,10 +2919,11 @@
         "code": 1003,
         "message": "Can't edit locked time entry."
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:21.599Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2648,10 +2947,11 @@
       "response": {
         "id": "000000000000000000000018"
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:21.614Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2675,10 +2975,11 @@
       "response": {
         "id": "000000000000000000000019"
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:21.669Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2703,10 +3004,11 @@
         "code": 1003,
         "message": "Can't edit locked time entry."
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:32.866Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2731,10 +3033,11 @@
         "code": 1003,
         "message": "Can't edit locked time entry."
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:32.898Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2759,10 +3062,11 @@
         "code": 1003,
         "message": "Can't edit locked time entry."
       },
+      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
+      "at": "2026-12-20T21:48:32.914Z",
       "setting": {
         "lockTimeEntries": "2026-12-19T23:00:00Z"
       },
-      "snapshot": "lockTimeEntries=2026-12-19T23:00:00Z",
       "entity": {
         "locked": true
       }
@@ -2781,10 +3085,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.465Z",
       "setting": {
         "expensesEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2805,10 +3110,11 @@
           }
         }
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.637Z",
       "setting": {
         "isCostRateActive": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2829,10 +3135,11 @@
           }
         }
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.641Z",
       "setting": {
         "isCostRateActive": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2848,10 +3155,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.708Z",
       "setting": {
         "expensesEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2867,10 +3175,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.786Z",
       "setting": {
         "expensesEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2886,10 +3195,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.819Z",
       "setting": {
         "expensesEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2905,10 +3215,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.835Z",
       "setting": {
         "expensesEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2924,10 +3235,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.838Z",
       "setting": {
         "invoicingEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2943,10 +3255,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.852Z",
       "setting": {
         "invoicingEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2962,10 +3275,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.888Z",
       "setting": {
         "invoicingEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -2981,10 +3295,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.894Z",
       "setting": {
         "invoicingEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -3000,10 +3315,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.905Z",
       "setting": {
         "invoicingEnabled": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -3021,10 +3337,11 @@
           "hourlyRate": null
         }
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.914Z",
       "setting": {
         "isCostRateActive": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -3042,10 +3359,11 @@
           "hourlyRate": null
         }
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.919Z",
       "setting": {
         "isCostRateActive": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:expensesEnabled=false+invoicingEnabled=false+isCostRateActive=false",
@@ -3063,10 +3381,11 @@
           "hourlyRate": null
         }
       },
+      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False",
+      "at": "2026-12-20T21:57:00.922Z",
       "setting": {
         "isCostRateActive": false
-      },
-      "snapshot": "expensesEnabled=False-invoicingEnabled=False-isCostRateActive=False"
+      }
     },
     {
       "case": "one:activeBillableHours=false",
@@ -3084,10 +3403,11 @@
           "hourlyRate": null
         }
       },
+      "snapshot": "activeBillableHours=False",
+      "at": "2026-12-20T21:57:18.761Z",
       "setting": {
         "activeBillableHours": false
-      },
-      "snapshot": "activeBillableHours=False"
+      }
     },
     {
       "case": "one:activeBillableHours=false",
@@ -3105,10 +3425,11 @@
           "hourlyRate": null
         }
       },
+      "snapshot": "activeBillableHours=False",
+      "at": "2026-12-20T21:57:18.806Z",
       "setting": {
         "activeBillableHours": false
-      },
-      "snapshot": "activeBillableHours=False"
+      }
     },
     {
       "case": "one:activeBillableHours=false",
@@ -3126,10 +3447,11 @@
           "hourlyRate": null
         }
       },
+      "snapshot": "activeBillableHours=False",
+      "at": "2026-12-20T21:57:19.437Z",
       "setting": {
         "activeBillableHours": false
-      },
-      "snapshot": "activeBillableHours=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3145,10 +3467,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:58.473Z",
       "setting": {
         "timeOff.active": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3164,11 +3487,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:58.584Z",
       "setting": {
         "schedulingEnabled": false,
         "schedulingSettings.enabled": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3184,11 +3508,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:58.723Z",
       "setting": {
         "schedulingEnabled": false,
         "schedulingSettings.enabled": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3204,10 +3529,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:58.741Z",
       "setting": {
         "timeOff.active": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3223,10 +3549,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:58.795Z",
       "setting": {
         "timeOff.active": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3242,10 +3569,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:59.127Z",
       "setting": {
         "timeOff.active": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3261,11 +3589,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:59.186Z",
       "setting": {
         "schedulingEnabled": false,
         "schedulingSettings.enabled": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3281,10 +3610,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:59.459Z",
       "setting": {
         "timeOff.active": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3300,11 +3630,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:59.582Z",
       "setting": {
         "schedulingEnabled": false,
         "schedulingSettings.enabled": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:timeOff.active=false+schedulingEnabled=false",
@@ -3320,11 +3651,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False",
+      "at": "2026-12-20T21:58:59.865Z",
       "setting": {
         "schedulingEnabled": false,
         "schedulingSettings.enabled": false
-      },
-      "snapshot": "schedulingEnabled=False-schedulingSettings.enabled=False-timeOff.active=False"
+      }
     },
     {
       "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
@@ -3344,10 +3676,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "at": "2026-12-20T22:01:12.637Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+      }
     },
     {
       "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
@@ -3367,10 +3700,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "at": "2026-12-20T22:01:12.731Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+      }
     },
     {
       "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
@@ -3389,10 +3723,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "at": "2026-12-20T22:01:12.778Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+      }
     },
     {
       "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
@@ -3411,10 +3746,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "at": "2026-12-20T22:01:12.785Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+      }
     },
     {
       "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
@@ -3434,10 +3770,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "at": "2026-12-20T22:01:12.933Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+      }
     },
     {
       "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
@@ -3456,10 +3793,11 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
+      "at": "2026-12-20T22:01:13.053Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS"
+      }
     },
     {
       "case": "one:whoCanCreateTasks-member-unticked",
@@ -3478,11 +3816,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True",
+      "at": "2026-12-20T22:02:29.178Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
         "onlyAdminsCreateTask": true
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True"
+      }
     },
     {
       "case": "one:whoCanCreateTasks-member-unticked",
@@ -3501,11 +3840,12 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True",
+      "at": "2026-12-20T22:02:29.512Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
         "onlyAdminsCreateTask": true
-      },
-      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True"
+      }
     },
     {
       "case": "one:whoCanCreateTasks-member-unticked",
@@ -3524,11 +3864,112 @@
         "code": 501,
         "message": "Access Denied"
       },
+      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True",
+      "at": "2026-12-20T22:02:29.595Z",
       "setting": {
         "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
         "onlyAdminsCreateTask": true
+      }
+    },
+    {
+      "case": "one:canManagerEditUsersTime=true (member in TM group)",
+      "role": "team_manager",
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000015/time-entries",
+        "body": {
+          "start": "2021-03-08T17:10:00Z",
+          "end": "2021-03-08T17:12:00Z",
+          "projectId": "000000000000000000000010",
+          "description": "zz-measure-m-settings-tm-for-member"
+        }
       },
-      "snapshot": "entityCreationPermissions.whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS-onlyAdminsCreateTask=True"
+      "response": {
+        "id": "000000000000000000000022"
+      },
+      "snapshot": "canManagerEditUsersTime=True",
+      "at": "2026-12-20T22:40:03.962Z",
+      "setting": {
+        "canManagerEditUsersTime": true
+      }
+    },
+    {
+      "case": "one:canManagerEditUsersTime=false (TM group, public project)",
+      "role": "team_manager",
+      "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
+        "body": {
+          "start": "2021-03-08T17:00:00Z",
+          "end": "2021-03-08T17:06:00Z",
+          "projectId": "000000000000000000000024",
+          "description": "zz-measure-m-settings-tmseed3"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "snapshot": "",
+      "at": "2026-12-20T22:42:04.052Z",
+      "setting": {
+        "canManagerEditUsersTime": false
+      }
+    },
+    {
+      "case": "one:canManagerEditUsersTime=true (TM group, public project)",
+      "role": "team_manager",
+      "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
+        "body": {
+          "start": "2021-03-08T17:00:00Z",
+          "end": "2021-03-08T17:06:00Z",
+          "projectId": "000000000000000000000024",
+          "description": "zz-measure-m-settings-tmseed3"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000023"
+      },
+      "snapshot": "canManagerEditUsersTime=True",
+      "at": "2026-12-20T22:42:12.970Z",
+      "setting": {
+        "canManagerEditUsersTime": true
+      }
+    },
+    {
+      "case": "one:rate future since",
+      "role": "owner",
+      "operationId": "updateUserHourlyRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users/000000000000000000000015/hourly-rate",
+        "body": {
+          "amount": 70,
+          "since": "2027-06-01T00:00:00Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+      },
+      "snapshot": "",
+      "at": "2026-12-20T22:53:04.232050Z",
+      "entity": {
+        "invalid": "since"
+      }
     }
   ]
 }

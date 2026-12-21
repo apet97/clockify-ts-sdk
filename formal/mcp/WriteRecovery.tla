@@ -17,7 +17,7 @@ Init == /\ risk \in [Calls -> {"read", "write"}]
 Fail(i,write,class) ==
     /\ phase[i] = "running"
     /\ write => risk[i] = "write"
-    /\ LET ambiguous == class # "definitely-failed"
+    /\ LET ambiguous == class \notin {"definitely-failed", "refused"}
            mark == (write \/ MarkLookup) /\ ambiguous /\ ~DropMark /\ risk[i] = "write"
        IN /\ flagged' = IF mark THEN flagged \cup (IF ShareContext THEN Calls ELSE {i}) ELSE flagged
           /\ uncertain' = IF write /\ ambiguous THEN uncertain \cup {i} ELSE uncertain
@@ -28,8 +28,10 @@ Fail(i,write,class) ==
 \* rate limit is not a 403, so neither is explained; only a write's handler reports an acknowledged write.
 \* limited: the error is a rate limit. Between errorResult and explainForbidden, invokeTool has a rate-limited
 \* read offer the same call again (offerRepeatWhenRateLimited), unless its recovery names another tool.
-\* AM-4: any answer to a dispatched write except a 2xx flags it, a 429 and every other 4xx included (the SDK
-\* classifies them possibly-committed); an error reply's own advice is appended as text only. When
+\* AM-4: any answer to a dispatched write except a 2xx flags it, a 429 with another body and every other 4xx
+\* included (the SDK classifies them possibly-committed); an error reply's own advice is appended as text only.
+\* Clockify's own rate-limit refusal ("refused") is never applied: dispatchedWrite sends the write again through
+\* resendRefusedWrite, and a write refused every time is not flagged. When
 \* explainForbidden replaces an unspecific recovery, it keeps the read-back advice of a flagged invocation.
 ErrorResult(i,answered,limited,offered,forbidden) ==
     /\ phase[i] = "running" /\ phase' = [phase EXCEPT ![i] = "done"]
@@ -53,7 +55,7 @@ ErrorResult(i,answered,limited,offered,forbidden) ==
                             \/ (action = "write" /\ unsafe))
     /\ UNCHANGED <<risk, flagged, uncertain>>
 Next == (\E i \in Calls :
-           (\E w \in BOOLEAN, c \in {"definitely-failed","possibly-committed","unknown"} : Fail(i,w,c))
+           (\E w \in BOOLEAN, c \in {"definitely-failed","refused","possibly-committed","unknown"} : Fail(i,w,c))
            \/ (\E ack, limited, forbidden \in BOOLEAN, offered \in Actions :
                  ErrorResult(i,ack,limited,offered,forbidden)))
         \/ ((\A i \in Calls : phase[i] = "done") /\ UNCHANGED vars)

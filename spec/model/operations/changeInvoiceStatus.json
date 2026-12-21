@@ -26,109 +26,6 @@
             "quote": "Change an invoice status"
           }
         ]
-      },
-      {
-        "id": "changeInvoiceStatus.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/381"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "changeInvoiceStatus.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/388"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "changeInvoiceStatus.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/393"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "changeInvoiceStatus.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/398"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -201,12 +98,282 @@
     ],
     "lag": [
       {
-        "id": "changeInvoiceStatus.lag",
+        "id": "changeInvoiceStatus.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/448",
+              "spec/evidence/recordings/lag-more.json#rows/449",
+              "spec/evidence/recordings/lag-more.json#rows/450",
+              "spec/evidence/recordings/lag-more.json#rows/451",
+              "spec/evidence/recordings/lag-more.json#rows/452",
+              "spec/evidence/recordings/lag-more.json#rows/453",
+              "spec/evidence/recordings/lag-more.json#rows/454",
+              "spec/evidence/recordings/lag-more.json#rows/455",
+              "spec/evidence/recordings/lag-more.json#rows/456",
+              "spec/evidence/recordings/lag-more.json#rows/457",
+              "spec/evidence/recordings/lag-more.json#rows/458",
+              "spec/evidence/recordings/lag-more.json#rows/459",
+              "spec/evidence/recordings/lag-more.json#rows/464",
+              "spec/evidence/recordings/lag-more.json#rows/465",
+              "spec/evidence/recordings/lag-more.json#rows/466",
+              "spec/evidence/recordings/lag-more.json#rows/467",
+              "spec/evidence/recordings/lag-more.json#rows/468",
+              "spec/evidence/recordings/lag-more.json#rows/469",
+              "spec/evidence/recordings/lag-more.json#rows/470",
+              "spec/evidence/recordings/lag-more.json#rows/471"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.lag.by-id.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/440",
+              "spec/evidence/recordings/lag-more-admin.json#rows/441",
+              "spec/evidence/recordings/lag-more-admin.json#rows/442",
+              "spec/evidence/recordings/lag-more-admin.json#rows/443",
+              "spec/evidence/recordings/lag-more-admin.json#rows/444",
+              "spec/evidence/recordings/lag-more-admin.json#rows/445",
+              "spec/evidence/recordings/lag-more-admin.json#rows/446",
+              "spec/evidence/recordings/lag-more-admin.json#rows/447",
+              "spec/evidence/recordings/lag-more-admin.json#rows/448",
+              "spec/evidence/recordings/lag-more-admin.json#rows/449",
+              "spec/evidence/recordings/lag-more-admin.json#rows/450",
+              "spec/evidence/recordings/lag-more-admin.json#rows/451",
+              "spec/evidence/recordings/lag-more-admin.json#rows/452",
+              "spec/evidence/recordings/lag-more-admin.json#rows/453",
+              "spec/evidence/recordings/lag-more-admin.json#rows/454",
+              "spec/evidence/recordings/lag-more-admin.json#rows/455",
+              "spec/evidence/recordings/lag-more-admin.json#rows/456",
+              "spec/evidence/recordings/lag-more-admin.json#rows/458",
+              "spec/evidence/recordings/lag-more-admin.json#rows/459",
+              "spec/evidence/recordings/lag-more-admin.json#rows/476"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.lag.list",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/448",
+              "spec/evidence/recordings/lag-more.json#rows/449",
+              "spec/evidence/recordings/lag-more.json#rows/450",
+              "spec/evidence/recordings/lag-more.json#rows/451",
+              "spec/evidence/recordings/lag-more.json#rows/452",
+              "spec/evidence/recordings/lag-more.json#rows/453",
+              "spec/evidence/recordings/lag-more.json#rows/454",
+              "spec/evidence/recordings/lag-more.json#rows/455",
+              "spec/evidence/recordings/lag-more.json#rows/456",
+              "spec/evidence/recordings/lag-more.json#rows/457",
+              "spec/evidence/recordings/lag-more.json#rows/461",
+              "spec/evidence/recordings/lag-more.json#rows/462",
+              "spec/evidence/recordings/lag-more.json#rows/472",
+              "spec/evidence/recordings/lag-more.json#rows/473",
+              "spec/evidence/recordings/lag-more.json#rows/480",
+              "spec/evidence/recordings/lag-more.json#rows/481",
+              "spec/evidence/recordings/lag-more.json#rows/482",
+              "spec/evidence/recordings/lag-more.json#rows/483",
+              "spec/evidence/recordings/lag-more.json#rows/484",
+              "spec/evidence/recordings/lag-more.json#rows/485"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the updated record on a read sent at most 1280 ms after the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 1 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 1280,
+          "staleReads": 1
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/440",
+              "spec/evidence/recordings/lag-more-admin.json#rows/441",
+              "spec/evidence/recordings/lag-more-admin.json#rows/442",
+              "spec/evidence/recordings/lag-more-admin.json#rows/443",
+              "spec/evidence/recordings/lag-more-admin.json#rows/444",
+              "spec/evidence/recordings/lag-more-admin.json#rows/445",
+              "spec/evidence/recordings/lag-more-admin.json#rows/446",
+              "spec/evidence/recordings/lag-more-admin.json#rows/447",
+              "spec/evidence/recordings/lag-more-admin.json#rows/448",
+              "spec/evidence/recordings/lag-more-admin.json#rows/449",
+              "spec/evidence/recordings/lag-more-admin.json#rows/457",
+              "spec/evidence/recordings/lag-more-admin.json#rows/462",
+              "spec/evidence/recordings/lag-more-admin.json#rows/463",
+              "spec/evidence/recordings/lag-more-admin.json#rows/464",
+              "spec/evidence/recordings/lag-more-admin.json#rows/465",
+              "spec/evidence/recordings/lag-more-admin.json#rows/469",
+              "spec/evidence/recordings/lag-more-admin.json#rows/470",
+              "spec/evidence/recordings/lag-more-admin.json#rows/471",
+              "spec/evidence/recordings/lag-more-admin.json#rows/473",
+              "spec/evidence/recordings/lag-more-admin.json#rows/477",
+              "spec/evidence/recordings/lag-more-admin.json#rows/479"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.lag.search",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/448",
+              "spec/evidence/recordings/lag-more.json#rows/449",
+              "spec/evidence/recordings/lag-more.json#rows/450",
+              "spec/evidence/recordings/lag-more.json#rows/451",
+              "spec/evidence/recordings/lag-more.json#rows/452",
+              "spec/evidence/recordings/lag-more.json#rows/453",
+              "spec/evidence/recordings/lag-more.json#rows/454",
+              "spec/evidence/recordings/lag-more.json#rows/455",
+              "spec/evidence/recordings/lag-more.json#rows/456",
+              "spec/evidence/recordings/lag-more.json#rows/457",
+              "spec/evidence/recordings/lag-more.json#rows/460",
+              "spec/evidence/recordings/lag-more.json#rows/463",
+              "spec/evidence/recordings/lag-more.json#rows/474",
+              "spec/evidence/recordings/lag-more.json#rows/475",
+              "spec/evidence/recordings/lag-more.json#rows/476",
+              "spec/evidence/recordings/lag-more.json#rows/477",
+              "spec/evidence/recordings/lag-more.json#rows/478",
+              "spec/evidence/recordings/lag-more.json#rows/479",
+              "spec/evidence/recordings/lag-more.json#rows/486",
+              "spec/evidence/recordings/lag-more.json#rows/487"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the updated record on a read sent at most 1298 ms after the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 1 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 1298,
+          "staleReads": 1
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/440",
+              "spec/evidence/recordings/lag-more-admin.json#rows/441",
+              "spec/evidence/recordings/lag-more-admin.json#rows/442",
+              "spec/evidence/recordings/lag-more-admin.json#rows/443",
+              "spec/evidence/recordings/lag-more-admin.json#rows/444",
+              "spec/evidence/recordings/lag-more-admin.json#rows/445",
+              "spec/evidence/recordings/lag-more-admin.json#rows/446",
+              "spec/evidence/recordings/lag-more-admin.json#rows/447",
+              "spec/evidence/recordings/lag-more-admin.json#rows/448",
+              "spec/evidence/recordings/lag-more-admin.json#rows/449",
+              "spec/evidence/recordings/lag-more-admin.json#rows/460",
+              "spec/evidence/recordings/lag-more-admin.json#rows/461",
+              "spec/evidence/recordings/lag-more-admin.json#rows/466",
+              "spec/evidence/recordings/lag-more-admin.json#rows/467",
+              "spec/evidence/recordings/lag-more-admin.json#rows/468",
+              "spec/evidence/recordings/lag-more-admin.json#rows/472",
+              "spec/evidence/recordings/lag-more-admin.json#rows/474",
+              "spec/evidence/recordings/lag-more-admin.json#rows/475",
+              "spec/evidence/recordings/lag-more-admin.json#rows/478",
+              "spec/evidence/recordings/lag-more-admin.json#rows/480",
+              "spec/evidence/recordings/lag-more-admin.json#rows/481"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -280,6 +447,609 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/input-limits-more.json#rows/50"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/37"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.input-status-unknown.as-admin.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.input-status-unknown.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.input-status-unknown.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.input-status-unknown.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "changeInvoiceStatus.input-status-unknown.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "status-unknown"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "You entered invalid value for field: [invoiceStatus]. This field can't be empty and can't be null. Make sure that every value representing: [invoiceStatus] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE."
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/46"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/381"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/388"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/393"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeInvoiceStatus.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/398"
             ]
           }
         ]

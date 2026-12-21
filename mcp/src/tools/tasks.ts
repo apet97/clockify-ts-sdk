@@ -83,7 +83,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                     ...(args.assigneeIds ? { assigneeIds: args.assigneeIds } : {}),
                 },
             };
-            const task = await dispatchedWrite(ctx.client.tasks.create(req));
+            const task = await dispatchedWrite(() => ctx.client.tasks.create(req));
             const taskId = entityId(task);
             return successResult(
                 "clockify_tasks_create",
@@ -165,7 +165,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                 throw new TypeError("Task update is a no-op; provide at least one changed field.");
             }
             const req: ClockifyApi.UpdateTasksRequest = { body, workspaceId: ctx.workspaceId, projectId, taskId };
-            const updated = await dispatchedWrite(ctx.client.tasks.update(req));
+            const updated = await dispatchedWrite(() => ctx.client.tasks.update(req));
             return successResult(
                 "clockify_tasks_update",
                 updated,
@@ -215,10 +215,11 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                     await unchangedSincePreview("task", preview.id, preview.baseline, async () =>
                         replacedFields(taskUpdate.body, await ctx.client.tasks.get(preview.deleteRequest), { status: "DONE" }),
                     );
-                    await dispatchedWrite(ctx.client.tasks.update(preview.archiveRequest));
+                    const { archiveRequest } = preview;
+                    await dispatchedWrite(() => ctx.client.tasks.update(archiveRequest));
                 }
                 try {
-                    await dispatchedWrite(ctx.client.tasks.delete(preview.deleteRequest));
+                    await dispatchedWrite(() => ctx.client.tasks.delete(preview.deleteRequest));
                 } catch (err) {
                     if (!preview.archiveRequest) throw err;
                     return deleteAfterUpdateError("clockify_tasks_delete", err, {
@@ -272,10 +273,10 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"
-                        ? await dispatchedWrite(ctx.client.tasks.updateCostRate(
+                        ? await dispatchedWrite(() => ctx.client.tasks.updateCostRate(
                               preview.request satisfies ClockifyApi.UpdateCostRateTasksRequest,
                           ))
-                        : await dispatchedWrite(ctx.client.tasks.updateBillableRate(
+                        : await dispatchedWrite(() => ctx.client.tasks.updateBillableRate(
                               preview.request satisfies ClockifyApi.UpdateBillableRateTasksRequest,
                           ));
                 return successResult(

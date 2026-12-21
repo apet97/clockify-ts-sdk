@@ -10,6 +10,7 @@ import { matches } from "./internal/policy-match.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi } from "./requests.js";
 import type { ClockifyApiClient } from "./src/index.js";
+import { resendRefusedWrite } from "./write-outcome.js";
 
 type Client = Pick<ClockifyApiClient, "timeEntries">;
 
@@ -99,9 +100,14 @@ export async function stopRunningEntry(
 ): Promise<StoppedTimer> {
     const running = await findRunningEntry(client, { workspaceId, userId }, options);
     if (running === undefined) return { running: false };
-    const entry = (await client.timeEntries.updateForUser(
-        { workspaceId, userId, end: typeof end === "string" ? end : end.toISOString() },
-        options,
+    // Clockify's own rate-limit refusal applied nothing, so the stop is sent again after a pause (resendRefusedWrite).
+    const signal = options?.abortSignal ?? undefined;
+    const entry = (await resendRefusedWrite(
+        () => client.timeEntries.updateForUser(
+            { workspaceId, userId, end: typeof end === "string" ? end : end.toISOString() },
+            options,
+        ),
+        signal ? { signal } : {},
     )) as Partial<StoppedEntry> | null | undefined;
     return { running: true, entry: { ...entry, id: entry?.id || running.id } };
 }

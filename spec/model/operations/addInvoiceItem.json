@@ -102,12 +102,96 @@
     ],
     "lag": [
       {
-        "id": "addInvoiceItem.lag",
+        "id": "addInvoiceItem.lag.by-id",
         "family": "lag",
-        "statement": "Visibility delay after this operation is unresolved.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more.json#rows/568",
+              "spec/evidence/recordings/lag-more.json#rows/569",
+              "spec/evidence/recordings/lag-more.json#rows/570",
+              "spec/evidence/recordings/lag-more.json#rows/571",
+              "spec/evidence/recordings/lag-more.json#rows/572",
+              "spec/evidence/recordings/lag-more.json#rows/573",
+              "spec/evidence/recordings/lag-more.json#rows/574",
+              "spec/evidence/recordings/lag-more.json#rows/575",
+              "spec/evidence/recordings/lag-more.json#rows/576",
+              "spec/evidence/recordings/lag-more.json#rows/577",
+              "spec/evidence/recordings/lag-more.json#rows/578",
+              "spec/evidence/recordings/lag-more.json#rows/579",
+              "spec/evidence/recordings/lag-more.json#rows/580",
+              "spec/evidence/recordings/lag-more.json#rows/581",
+              "spec/evidence/recordings/lag-more.json#rows/582",
+              "spec/evidence/recordings/lag-more.json#rows/583",
+              "spec/evidence/recordings/lag-more.json#rows/584",
+              "spec/evidence/recordings/lag-more.json#rows/585",
+              "spec/evidence/recordings/lag-more.json#rows/586",
+              "spec/evidence/recordings/lag-more.json#rows/587"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.lag.by-id.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a single GET showed the updated record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "by-id",
+          "change": "updated",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-more-admin.json#rows/562",
+              "spec/evidence/recordings/lag-more-admin.json#rows/563",
+              "spec/evidence/recordings/lag-more-admin.json#rows/564",
+              "spec/evidence/recordings/lag-more-admin.json#rows/565",
+              "spec/evidence/recordings/lag-more-admin.json#rows/566",
+              "spec/evidence/recordings/lag-more-admin.json#rows/567",
+              "spec/evidence/recordings/lag-more-admin.json#rows/568",
+              "spec/evidence/recordings/lag-more-admin.json#rows/569",
+              "spec/evidence/recordings/lag-more-admin.json#rows/570",
+              "spec/evidence/recordings/lag-more-admin.json#rows/571",
+              "spec/evidence/recordings/lag-more-admin.json#rows/572",
+              "spec/evidence/recordings/lag-more-admin.json#rows/573",
+              "spec/evidence/recordings/lag-more-admin.json#rows/574",
+              "spec/evidence/recordings/lag-more-admin.json#rows/575",
+              "spec/evidence/recordings/lag-more-admin.json#rows/576",
+              "spec/evidence/recordings/lag-more-admin.json#rows/577",
+              "spec/evidence/recordings/lag-more-admin.json#rows/578",
+              "spec/evidence/recordings/lag-more-admin.json#rows/579",
+              "spec/evidence/recordings/lag-more-admin.json#rows/580",
+              "spec/evidence/recordings/lag-more-admin.json#rows/581"
+            ]
+          }
+        ]
       }
     ],
     "pageSize": [
@@ -236,6 +320,676 @@
             ]
           }
         ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/10"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.input-quantity-negative.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "quantity-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin-more.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.input-quantity-negative.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "quantity-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager-more.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.input-quantity-negative.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.input-quantity-negative.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "quantity-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager-more.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.input-quantity-negative.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "quantity-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager-more.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.input-quantity-negative.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.input-quantity-negative.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "quantity-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager-more.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.input-quantity-negative.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "quantity-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member-more.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.input-quantity-negative.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.input-quantity-negative.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "quantity-negative"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Access Denied"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member-more.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Description is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Item type is required and cannot be empty."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [applyTaxes]. This field can't be empty and can't be null. Make sure that every value representing: [applyTaxes] must be from the following set: TAX1, TAX2, TAX1TAX2, NONE."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Quantity is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Unit price is required."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/10",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/100",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/101",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/102",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/103",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/104",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/105",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/106",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/107",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/108",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/109",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/50",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/51",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/52",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/53",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/54"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Description is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [applyTaxes]. This field can't be empty and can't be null. Make sure that every value representing: [applyTaxes] must be from the following set: TAX1, TAX2, TAX1TAX2, NONE."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Item type is required and cannot be empty."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Quantity is required."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/11",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/110",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/111",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/112",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/113",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/114",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/115",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/116",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/117",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/118",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/119",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/55",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/56",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/57",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/58",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/59"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Description is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Item type is required and cannot be empty."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [applyTaxes]. This field can't be empty and can't be null. Make sure that every value representing: [applyTaxes] must be from the following set: TAX1, TAX2, TAX1TAX2, NONE."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Quantity is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Unit price is required."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/12",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/120",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/121",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/122",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/123",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/124",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/125",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/126",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/127",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/128",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/129",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/60",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/61",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/62",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/63",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/64"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [applyTaxes]. This field can't be empty and can't be null. Make sure that every value representing: [applyTaxes] must be from the following set: TAX1, TAX2, TAX1TAX2, NONE."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Item type is required and cannot be empty."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Description is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Quantity is required."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/13",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/130",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/131",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/132",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/133",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/134",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/135",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/136",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/137",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/138",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/139",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/65",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/66",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/67",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/68",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/69"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "addInvoiceItem.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Item type is required and cannot be empty."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Description is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Quantity is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [applyTaxes]. This field can't be empty and can't be null. Make sure that every value representing: [applyTaxes] must be from the following set: TAX1, TAX2, TAX1TAX2, NONE."
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-invoices.json#rows/14",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/140",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/141",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/142",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/143",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/144",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/145",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/146",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/147",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/148",
+              "spec/evidence/samples/write-refusals-repeat-invoices-10.json#rows/149",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/70",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/71",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/72",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/73",
+              "spec/evidence/samples/write-refusals-repeat-invoices.json#rows/74"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -246,6 +1000,318 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "addInvoiceItem.measured-null.paid",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.paid",
+        "statement": "response.paid was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.paid",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null.subject",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.subject",
+        "statement": "response.subject was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.subject",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null.clientAddress",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.clientAddress",
+        "statement": "response.clientAddress was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.clientAddress",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null.companyId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.companyId",
+        "statement": "response.companyId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.companyId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null.billFrom",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.billFrom",
+        "statement": "response.billFrom was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.billFrom",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null-admin.paid",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.paid",
+        "statement": "response.paid was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.paid",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null-admin.subject",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.subject",
+        "statement": "response.subject was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.subject",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null-admin.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.note",
+        "statement": "response.note was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null-admin.clientAddress",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.clientAddress",
+        "statement": "response.clientAddress was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.clientAddress",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null-admin.companyId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.companyId",
+        "statement": "response.companyId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.companyId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/38"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addInvoiceItem.measured-null-admin.billFrom",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.billFrom",
+        "statement": "response.billFrom was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.billFrom",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/38"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

@@ -1,0 +1,4683 @@
+{
+ "description": "Read-only list paging on developer.clockify.me with one owner API key for lists that need no seeded records: unparameterised, page one and two of size one, sizes 5000, 5001, 200 and 201, and page 1000, with each list's own page-size parameter. Responses keep the row count and the first ID.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T22:45:36.721Z",
+ "producer": "scripts/live/reads-sweep.mjs",
+ "context": {
+  "role": "member",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "refusals": [],
+ "rows": [
+  {
+   "case": "paging.getCreatedEntityInfo.default",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getCreatedEntityInfo.first",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1",
+     "limit": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getCreatedEntityInfo.second",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "2",
+     "limit": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getCreatedEntityInfo.largest",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getCreatedEntityInfo.above",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getCreatedEntityInfo.small",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getCreatedEntityInfo.aboveSmall",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getCreatedEntityInfo.past",
+   "operationId": "getCreatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/created",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/created",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1000",
+     "limit": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.default",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.first",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1",
+     "limit": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.second",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "2",
+     "limit": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.largest",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.above",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.small",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.aboveSmall",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUpdatedEntityInfo.past",
+   "operationId": "getUpdatedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/updated",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/updated",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1000",
+     "limit": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.default",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.first",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1",
+     "limit": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.second",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "2",
+     "limit": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.largest",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.above",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.small",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.aboveSmall",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "limit": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getDeletedEntityInfo.past",
+   "operationId": "getDeletedEntityInfo",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/entities/deleted",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/entities/deleted",
+    "query": {
+     "type": "PROJECTS",
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1000",
+     "limit": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.default",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers"
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.first",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.second",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.largest",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.above",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.small",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.aboveSmall",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.findUserTeamManagers.past",
+   "operationId": "findUserTeamManagers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/000000000000000000000002/managers",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.default",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.first",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.second",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.largest",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.above",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.small",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.aboveSmall",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getProjectTotals.past",
+   "operationId": "getProjectTotals",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUserCapacityTotal.default",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getUserCapacityTotal.first",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getUserCapacityTotal.second",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "paging.getUserCapacityTotal.largest",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getUserCapacityTotal.above",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getUserCapacityTotal.small",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getUserCapacityTotal.aboveSmall",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getUserCapacityTotal.past",
+   "operationId": "getUserCapacityTotal",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000002/totals",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "paging.getBalancesForPolicy.default",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalancesForPolicy.first",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalancesForPolicy.second",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalancesForPolicy.largest",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getBalancesForPolicy.above",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getBalancesForPolicy.small",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalancesForPolicy.aboveSmall",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getBalancesForPolicy.past",
+   "operationId": "getBalancesForPolicy",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000003",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalanceForUser.default",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalanceForUser.first",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalanceForUser.second",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalanceForUser.largest",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getBalanceForUser.above",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getBalanceForUser.small",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getBalanceForUser.aboveSmall",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getBalanceForUser.past",
+   "operationId": "getBalanceForUser",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/balance/user/000000000000000000000002",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": null
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.default",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.first",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "query": {
+     "page": "1",
+     "pageSize": "1"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.second",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "query": {
+     "page": "2",
+     "pageSize": "1"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.largest",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "query": {
+     "pageSize": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.above",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "query": {
+     "pageSize": "5001"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.small",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "query": {
+     "pageSize": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.aboveSmall",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "query": {
+     "pageSize": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdSharedReports.past",
+   "operationId": "getWorkspacesWorkspaceIdSharedReports",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/shared-reports",
+    "query": {
+     "page": "1000",
+     "pageSize": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.default",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags"
+   },
+   "headers": {
+    "last-page": "false",
+    "total-count": "106"
+   },
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.first",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false",
+    "total-count": "106"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.second",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false",
+    "total-count": "106"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.largest",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "106"
+   },
+   "response": {
+    "count": 106,
+    "firstId": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.above",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {
+    "total-count": "106"
+   },
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.small",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "106"
+   },
+   "response": {
+    "count": 106,
+    "firstId": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.aboveSmall",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "106"
+   },
+   "response": {
+    "count": 106,
+    "firstId": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTags.past",
+   "operationId": "getWorkspacesWorkspaceIdTags",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "106"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.default",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 18,
+    "firstId": "000000000000000000000009"
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.first",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000009"
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.second",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000007"
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.largest",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 18,
+    "firstId": "000000000000000000000009"
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.above",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.small",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 18,
+    "firstId": "000000000000000000000009"
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.aboveSmall",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 18,
+    "firstId": "000000000000000000000009"
+   }
+  },
+  {
+   "case": "paging.findAllGroupsOnWorkspace.past",
+   "operationId": "findAllGroupsOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user-groups",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.default",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 24,
+    "firstId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.first",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.second",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.largest",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 24,
+    "firstId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.above",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.small",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 24,
+    "firstId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.aboveSmall",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 24,
+    "firstId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "paging.getExpenseCategories.past",
+   "operationId": "getExpenseCategories",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.default",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 2,
+    "firstId": "000000000000000000000011"
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.first",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000011"
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.second",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000012"
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.largest",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 2,
+    "firstId": "000000000000000000000011"
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.above",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.small",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 2,
+    "firstId": "000000000000000000000011"
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.aboveSmall",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 2,
+    "firstId": "000000000000000000000011"
+   }
+  },
+  {
+   "case": "paging.findTasksOnProject.past",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010/tasks",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.default",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries"
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.first",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.second",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000016"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.largest",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 195,
+    "firstId": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.above",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.small",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 195,
+    "firstId": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.aboveSmall",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 195,
+    "firstId": "000000000000000000000013"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdUserUserIdTimeEntries.past",
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.default",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients"
+   },
+   "headers": {
+    "last-page": "false",
+    "total-count": "62"
+   },
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000015"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.first",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false",
+    "total-count": "62"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000015"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.second",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false",
+    "total-count": "62"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000014"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.largest",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "62"
+   },
+   "response": {
+    "count": 62,
+    "firstId": "000000000000000000000015"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.above",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {
+    "total-count": "62"
+   },
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.small",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "62"
+   },
+   "response": {
+    "count": 62,
+    "firstId": "000000000000000000000015"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.aboveSmall",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "62"
+   },
+   "response": {
+    "count": 62,
+    "firstId": "000000000000000000000015"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdClients.past",
+   "operationId": "getWorkspacesWorkspaceIdClients",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true",
+    "total-count": "62"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.default",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects"
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000010"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.first",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000010"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.second",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000018"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.largest",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 154,
+    "firstId": "000000000000000000000010"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.above",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.small",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 154,
+    "firstId": "000000000000000000000010"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.aboveSmall",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 154,
+    "firstId": "000000000000000000000010"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceProjects.past",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.default",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.first",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.second",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000019"
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.largest",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.above",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.small",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.aboveSmall",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.findWorkspaceUsers.past",
+   "operationId": "findWorkspaceUsers",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.default",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 4,
+    "firstId": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.first",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.second",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000020"
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.largest",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.above",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.small",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 4,
+    "firstId": "000000000000000000000003"
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.aboveSmall",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200"
+   }
+  },
+  {
+   "case": "paging.getTimeOffPolicies.past",
+   "operationId": "getTimeOffPolicies",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/policies",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.default",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests"
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.first",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.second",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.largest",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.above",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.small",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.aboveSmall",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getApprovalRequests.past",
+   "operationId": "getApprovalRequests",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/approval-requests",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/approval-requests",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.default",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices"
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.first",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.second",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.largest",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.above",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.small",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.aboveSmall",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceInvoices.past",
+   "operationId": "getWorkspaceInvoices",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.default",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 9,
+    "firstId": "000000000000000000000023"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.first",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000023"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.second",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000022"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.largest",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.above",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.small",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 9,
+    "firstId": "000000000000000000000023"
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.aboveSmall",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getWorkspaceExpenses.past",
+   "operationId": "getWorkspaceExpenses",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.default",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress"
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000021"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.first",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000021"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.second",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.largest",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "must be less than or equal to 1000"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.above",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "must be less than or equal to 1000"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.small",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000021"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.aboveSmall",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000021"
+   }
+  },
+  {
+   "case": "paging.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.past",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.default",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates"
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.first",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.second",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.largest",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.above",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.small",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.aboveSmall",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getTemplates.past",
+   "operationId": "getTemplates",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/templates",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/templates",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.default",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.first",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.second",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.largest",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.above",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.small",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.aboveSmall",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllSchedulingAssignments.past",
+   "operationId": "getAllSchedulingAssignments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+    "query": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.default",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {}
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.first",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.second",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {
+     "page": 2,
+     "pageSize": 1
+    }
+   },
+   "headers": {
+    "last-page": "false"
+   },
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000019"
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.largest",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {
+     "pageSize": 5000
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.above",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {
+     "pageSize": 5001
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 5,000."
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.small",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {
+     "pageSize": 200
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.aboveSmall",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {
+     "pageSize": 201
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 10,
+    "firstId": "000000000000000000000017"
+   }
+  },
+  {
+   "case": "paging.filterWorkspaceUsers.past",
+   "operationId": "filterWorkspaceUsers",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/users/info",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/users/info",
+    "body": {
+     "page": 1000,
+     "pageSize": 50
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.filterInvoices.default",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {}
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterInvoices.first",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterInvoices.second",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "page": 2,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterInvoices.largest",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "pageSize": 5000
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterInvoices.above",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "pageSize": 5001
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterInvoices.small",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "pageSize": 200
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterInvoices.aboveSmall",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "pageSize": 201
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.filterInvoices.past",
+   "operationId": "filterInvoices",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "body": {
+     "page": 1000,
+     "pageSize": 50
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.default",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {}
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.first",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.second",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {
+     "page": 2,
+     "pageSize": 1
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.largest",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {
+     "pageSize": 5000
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.above",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {
+     "pageSize": 5001
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.small",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {
+     "pageSize": 200
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.aboveSmall",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {
+     "pageSize": 201
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getAllTimeOffRequestsOnWorkspace.past",
+   "operationId": "getAllTimeOffRequestsOnWorkspace",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-off/requests",
+    "body": {
+     "page": 1000,
+     "pageSize": 50
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.default",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.first",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.second",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": 2,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.largest",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 5000
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Maximum page size is 200"
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.above",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 5001
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Maximum page size is 200"
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.small",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 200
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.aboveSmall",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 201
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Maximum page size is 200"
+   }
+  },
+  {
+   "case": "paging.getScheduledAssignmentsPerProject.past",
+   "operationId": "getScheduledAssignmentsPerProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": 1000,
+     "pageSize": 50
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.default",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.first",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.second",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": 2,
+     "pageSize": 1
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.largest",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 5000
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.above",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 5001
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.small",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 200
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": null
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.aboveSmall",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "pageSize": 201
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "Page size cannot be larger than 200."
+   }
+  },
+  {
+   "case": "paging.getUsersCapacityTotals.past",
+   "operationId": "getUsersCapacityTotals",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/scheduling/assignments/user-filter/totals",
+    "body": {
+     "start": "2023-01-01T00:00:00Z",
+     "end": "2026-12-31T23:59:59Z",
+     "page": 1000,
+     "pageSize": 50
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": {
+    "count": 1,
+    "firstId": null
+   }
+  }
+ ]
+}

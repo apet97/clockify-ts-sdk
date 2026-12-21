@@ -153,13 +153,13 @@ test("a plan below Pro answers each role as measured where the role and the feat
                 if (lacking) {
                     assert.equal(lower.status, "unknown", plan + " " + role + " " + action);
                     assert.match(lower.reason, /role does not exist on/);
-                    assert.equal(lower.match.plan.inheritanceSource, "spec/evidence/capability-plans.json#/roles");
+                    assert.equal(lower.match.plan.inheritanceSource, "spec/model/plans.json#/roles");
                     continue;
                 }
                 assert.equal(lower.status, measured[index].status, plan + " " + role + " " + action);
                 assert.equal(lower.http, measured[index].http, plan + " " + role + " " + action);
                 if (lower.evidence === "observed") {
-                    assert.equal(lower.match.plan.inheritanceSource, "spec/evidence/capability-plans.json#/roles");
+                    assert.equal(lower.match.plan.inheritanceSource, "spec/model/plans.json#/roles");
                 }
             }
         }

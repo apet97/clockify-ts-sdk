@@ -78,109 +78,6 @@
             ]
           }
         ]
-      },
-      {
-        "id": "createHoliday.effect.answered.admin",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 200.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 200
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/421"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createHoliday.effect.answered.team_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "team_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/53"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createHoliday.effect.answered.project_manager",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/124"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "createHoliday.effect.answered.member",
-        "family": "effect",
-        "subject": "outcome",
-        "statement": "The recorded write was answered with status 403 and code 501.",
-        "context": {
-          "role": "member",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "rule": "answered",
-          "status": 403,
-          "code": 501
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/effects-w-e2.json#rows/174"
-            ]
-          }
-        ]
       }
     ],
     "clears": [
@@ -241,6 +138,52 @@
         ]
       },
       {
+        "id": "createHoliday.lag.list.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, the list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "list",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people-admin.json#rows/150",
+              "spec/evidence/recordings/lag-people-admin.json#rows/151",
+              "spec/evidence/recordings/lag-people-admin.json#rows/152",
+              "spec/evidence/recordings/lag-people-admin.json#rows/153",
+              "spec/evidence/recordings/lag-people-admin.json#rows/154",
+              "spec/evidence/recordings/lag-people-admin.json#rows/155",
+              "spec/evidence/recordings/lag-people-admin.json#rows/156",
+              "spec/evidence/recordings/lag-people-admin.json#rows/157",
+              "spec/evidence/recordings/lag-people-admin.json#rows/158",
+              "spec/evidence/recordings/lag-people-admin.json#rows/159",
+              "spec/evidence/recordings/lag-people-admin.json#rows/160",
+              "spec/evidence/recordings/lag-people-admin.json#rows/161",
+              "spec/evidence/recordings/lag-people-admin.json#rows/162",
+              "spec/evidence/recordings/lag-people-admin.json#rows/166",
+              "spec/evidence/recordings/lag-people-admin.json#rows/168",
+              "spec/evidence/recordings/lag-people-admin.json#rows/169",
+              "spec/evidence/recordings/lag-people-admin.json#rows/171",
+              "spec/evidence/recordings/lag-people-admin.json#rows/173",
+              "spec/evidence/recordings/lag-people-admin.json#rows/174",
+              "spec/evidence/recordings/lag-people-admin.json#rows/176"
+            ]
+          }
+        ]
+      },
+      {
         "id": "createHoliday.lag.search",
         "family": "lag",
         "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
@@ -282,6 +225,52 @@
               "spec/evidence/recordings/lag-people.json#rows/175",
               "spec/evidence/recordings/lag-people.json#rows/178",
               "spec/evidence/recordings/lag-people.json#rows/179"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.lag.search.admin",
+        "family": "lag",
+        "statement": "After each of 10 writes, a filtered list showed the created record on the first read, sent as soon as the write answered (probes at 0, 50, 100, 250, 500, 1000, 2000, 5000 ms); 0 earlier reads did not.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "read": "search",
+          "change": "created",
+          "writes": 10,
+          "visibleByMs": 0,
+          "staleReads": 0
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/lag-people-admin.json#rows/150",
+              "spec/evidence/recordings/lag-people-admin.json#rows/151",
+              "spec/evidence/recordings/lag-people-admin.json#rows/152",
+              "spec/evidence/recordings/lag-people-admin.json#rows/153",
+              "spec/evidence/recordings/lag-people-admin.json#rows/154",
+              "spec/evidence/recordings/lag-people-admin.json#rows/155",
+              "spec/evidence/recordings/lag-people-admin.json#rows/156",
+              "spec/evidence/recordings/lag-people-admin.json#rows/157",
+              "spec/evidence/recordings/lag-people-admin.json#rows/158",
+              "spec/evidence/recordings/lag-people-admin.json#rows/159",
+              "spec/evidence/recordings/lag-people-admin.json#rows/163",
+              "spec/evidence/recordings/lag-people-admin.json#rows/164",
+              "spec/evidence/recordings/lag-people-admin.json#rows/165",
+              "spec/evidence/recordings/lag-people-admin.json#rows/167",
+              "spec/evidence/recordings/lag-people-admin.json#rows/170",
+              "spec/evidence/recordings/lag-people-admin.json#rows/172",
+              "spec/evidence/recordings/lag-people-admin.json#rows/175",
+              "spec/evidence/recordings/lag-people-admin.json#rows/177",
+              "spec/evidence/recordings/lag-people-admin.json#rows/178",
+              "spec/evidence/recordings/lag-people-admin.json#rows/179"
             ]
           }
         ]
@@ -556,6 +545,744 @@
             ]
           }
         ]
+      },
+      {
+        "id": "createHoliday.empty-body.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-project_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-team_manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-admin.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-name-length-101.as-admin.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Holiday name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-admin.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-team-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-team-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-name-length-101.as-team-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Holiday name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-team-manager.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-project-manager.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-project-manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-name-length-101.as-project-manager.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Holiday name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-project-manager.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-member.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A write whose input is the named limit case was answered with this status and code.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.input-name-length-101.as-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.input-name-length-101.as-member.outcome",
+        "statement": "A write whose input is the named limit case was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "input": "name-length-101"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Holiday name must be between 2 and 100 characters long"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/input-limits-member.json#rows/47"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/4",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/9",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-admin.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-admin.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/10",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/11",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/12",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/13",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/14",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/19",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/9"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-project_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-project_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/20",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/21",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/22",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/23",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/24",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/25",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/26",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/27",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/28",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/29",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/10",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/11",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/12",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/13",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-team_manager.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-team_manager.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/30",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/31",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/32",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/33",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/34",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/39",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.empty-body-member.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "createHoliday.empty-body-member.outcome",
+        "statement": "A write whose body is an empty JSON object was answered with this message.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "probe": "empty-body"
+          }
+        },
+        "label": "observed",
+        "value": {
+          "oneOf": [
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be blank"
+            }
+          ],
+          "samples": 16
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/write-errors-calendar.json#rows/4",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/40",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/41",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/42",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/43",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/44",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/45",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/46",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/47",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/48",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/49",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/20",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/21",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/22",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/23",
+              "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/24"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/421"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/53"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/124"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/174"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [
@@ -566,6 +1293,122 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "createHoliday.measured-null.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.projectId",
+        "statement": "response.projectId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.measured-null.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.taskId",
+        "statement": "response.taskId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.measured-null-admin.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.projectId",
+        "statement": "response.projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createHoliday.measured-null-admin.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.taskId",
+        "statement": "response.taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "empty": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-writes-admin.json#rows/22"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

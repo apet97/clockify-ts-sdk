@@ -57,7 +57,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     return { kind: "done", reused: [ref("client", found)] };
                 }
                 clientWrite.sending();
-                const created = await dispatchedWrite(ctx.client.clients.create({
+                const created = await dispatchedWrite(() => ctx.client.clients.create({
                     workspaceId: ctx.workspaceId,
                     body: { name: clientName },
                 }));
@@ -80,9 +80,9 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                             clientId: cid,
                             body,
                         };
-                        await dispatchedWrite(ctx.client.clients.update(request));
+                        await dispatchedWrite(() => ctx.client.clients.update(request));
                         pushChanged(changed, "updated", { ...r, state: "archived" });
-                        await dispatchedWrite(ctx.client.clients.delete({
+                        await dispatchedWrite(() => ctx.client.clients.delete({
                             workspaceId: ctx.workspaceId,
                             clientId: cid,
                         }));
@@ -122,7 +122,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 ...(isPublic !== undefined ? { isPublic } : {}),
             };
             projectWrite.sending();
-            const created = await dispatchedWrite(ctx.client.projects.create(request));
+            const created = await dispatchedWrite(() => ctx.client.projects.create(request));
             projectId = idOf(created);
             data.project = created;
             const r = ref("project", created, projectName);
@@ -132,7 +132,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 kind: "done",
                 created: [r],
                 undo: async () => {
-                    await dispatchedWrite(ctx.client.projects.update({
+                    await dispatchedWrite(() => ctx.client.projects.update({
                         workspaceId: ctx.workspaceId,
                         projectId: pid,
                         name: projectName,
@@ -141,7 +141,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                         archived: true,
                     }));
                     pushChanged(changed, "updated", { ...r, state: "archived" });
-                    await dispatchedWrite(ctx.client.projects.delete({
+                    await dispatchedWrite(() => ctx.client.projects.delete({
                         workspaceId: ctx.workspaceId,
                         projectId: pid,
                     }));
@@ -168,7 +168,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     }
                 }
                 taskWrite.sending();
-                const created = await dispatchedWrite(ctx.client.tasks.create({
+                const created = await dispatchedWrite(() => ctx.client.tasks.create({
                     workspaceId: ctx.workspaceId,
                     projectId,
                     name: taskName,
@@ -195,9 +195,9 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                             taskId: tid,
                             body,
                         };
-                        await dispatchedWrite(ctx.client.tasks.update(request));
+                        await dispatchedWrite(() => ctx.client.tasks.update(request));
                         pushChanged(changed, "updated", { ...r, state: "DONE" });
-                        await dispatchedWrite(ctx.client.tasks.delete({
+                        await dispatchedWrite(() => ctx.client.tasks.delete({
                             workspaceId: ctx.workspaceId,
                             projectId: pid,
                             taskId: tid,
@@ -225,7 +225,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     return { kind: "done", reused: [ref("tag", found)] };
                 }
                 tagWrite.sending();
-                const created = await dispatchedWrite(ctx.client.tags.create({
+                const created = await dispatchedWrite(() => ctx.client.tags.create({
                     workspaceId: ctx.workspaceId,
                     name,
                 }));
@@ -238,7 +238,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        await dispatchedWrite(ctx.client.tags.delete({ workspaceId: ctx.workspaceId, tagId }));
+                        await dispatchedWrite(() => ctx.client.tags.delete({ workspaceId: ctx.workspaceId, tagId }));
                     },
                 };
             },

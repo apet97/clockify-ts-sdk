@@ -11,6 +11,22 @@ import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printD
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
+/**
+ * The workspace plan, or undefined when the workspace cannot be read. A Free-plan project update must send
+ * isPublic: true (updateProject.free-plan-public, owner-stated), which projectUpdate.body adds when it knows the plan.
+ */
+async function workspacePlan(
+    client: { workspaces: { get: (request: { workspaceId: string }) => Promise<{ featureSubscriptionType?: unknown }> } },
+    workspaceId: string,
+): Promise<string | undefined> {
+    try {
+        const { featureSubscriptionType } = await client.workspaces.get({ workspaceId });
+        return typeof featureSubscriptionType === "string" ? featureSubscriptionType : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 export const registerProjectsCommand: Registrar = (program, services) => {
     const projects = program.command("projects").description("Manage projects.");
 
@@ -84,7 +100,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 name?: string;
                 clientId?: string;
                 color?: string;
-            } = await dispatchedWrite(this, client.projects.create(req));
+            } = await dispatchedWrite(this, () => client.projects.create(req));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",
@@ -147,6 +163,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
             const current = await client.projects.get({ workspaceId, projectId: id });
+            const plan = await workspacePlan(client, workspaceId);
             const body = projectUpdate.body(current, {
                 name: opts.name || undefined,
                 clientId: opts.client || undefined,
@@ -154,9 +171,9 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 note: opts.note,
                 billable: opts.billable,
                 archived: opts.archived,
-            });
+            }, { plan });
             const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.projects.update(req));
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.projects.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printWrote(output, {
                 action: "projects.update",
@@ -194,16 +211,17 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         id: projectId,
                         current,
                     }) => {
-                        await dispatchedWrite(this, client.projects.update({
+                        const plan = await workspacePlan(client, currentWorkspaceId);
+                        await dispatchedWrite(this, () => client.projects.update({
                             workspaceId: currentWorkspaceId,
                             projectId,
-                            body: projectUpdate.body(current, { name: current.name, archived: true }),
+                            body: projectUpdate.body(current, { name: current.name, archived: true }, { plan }),
                         }));
                         archivedByCall = true;
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: projectId }) => {
                         try {
-                            await dispatchedWrite(this, client.projects.delete({
+                            await dispatchedWrite(this, () => client.projects.delete({
                                 workspaceId: currentWorkspaceId,
                                 projectId,
                             }));

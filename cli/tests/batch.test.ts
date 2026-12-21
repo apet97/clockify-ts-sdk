@@ -312,13 +312,32 @@ describe("a rate limit", () => {
         }), { status: 201 })],
         ["a bodyless 429", () => new Response(null, { status: 429 })],
         ["a proxy 429", () => Response.json({ message: "Rate exceeded" }, { status: 429 })],
-        ["Clockify's 429 for API keys", () => limited("0")],
-        ["Clockify's 429 for add-ons", () => Response.json({ message: "Too many requests" }, { status: 429, headers: { "Retry-After": "0" } })],
     ])("stops a tags.create batch after %s without a second send (AM-4)", async (_, refusal) => {
         answer = refusal;
         const { code } = await batch([tag("bad"), tag("b")], "--on-error", "continue");
         expect({ code, sent, waits }).toEqual({ code: 1, sent: ["bad"], waits: [] });
         expect(outcomes()).toEqual([[0, "unknown"], [1, "skipped"]]);
+    });
+
+    const clockifyLimits = [
+        ["API keys", () => limited("0")],
+        ["add-ons", () => Response.json({ message: "Too many requests" }, { status: 429, headers: { "Retry-After": "0" } })],
+    ] as const;
+
+    it.each(clockifyLimits)("sends a tags.create again after Clockify's own 429 for %s, which applied nothing", async (_, refusal) => {
+        let refusals = 1;
+        answer = (name) => refusals-- > 0 ? refusal() : Response.json({ id: name });
+        const { code } = await batch([tag("bad"), tag("b")]);
+        expect({ code, sent }).toEqual({ code: 0, sent: ["bad", "bad", "b"] });
+        expect(outcomes()).toEqual([[0, "ok"], [1, "ok"]]);
+    });
+
+    it.each(clockifyLimits)("rejects a tags.create Clockify refused for %s on every send, and stops the batch", async (_, refusal) => {
+        answer = refusal;
+        const { code } = await batch([tag("bad"), tag("b")], "--on-error", "continue");
+        expect({ code, sent: sent.length, waits }).toEqual({ code: 1, sent: 11, waits: [] });
+        expect(outcomes()).toEqual([[0, "rejected"], [1, "skipped"]]);
+        expect(results()[0]).toMatchObject({ code: "rate_limited_retry_after", retryAfterSeconds: 0 });
     });
 
     it("can retry a read after a bodyless 429", async () => {

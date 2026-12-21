@@ -120,7 +120,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         )
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await dispatchedWrite(this, client.timeEntries.delete({ workspaceId, timeEntryId: id }));
+            await dispatchedWrite(this, () => client.timeEntries.delete({ workspaceId, timeEntryId: id }));
             printDeleted(output, {
                 action: "entries.delete",
                 entity: "time_entry",

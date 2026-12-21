@@ -29,6 +29,11 @@ function observed(model,transitions,op,claim) {
     return checkTransition(claim,op.operationId,resource,transitions);
 }
 
+function defaultClearsStatement(v) {
+    const result={kept:"left it unchanged",cleared:"cleared it",reset:"reset it to "+JSON.stringify(v.to)};
+    return "In the recorded update, omitting "+v.field+" "+result[v.onOmit]+".";
+}
+
 // Only the typed value is tested against the recording. Keep its sentence
 // equally narrow, including whether a rate was checked on an independent read.
 function description({family,subject,value:v,context}) {
@@ -58,22 +63,23 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.evidence[0]?.rows?.[0]?.startsWith(REPORT_RECORDING+"#"))return verifyReportFact(model.corpus,c);
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
-    // effects-* recordings: write rows of the raw-effect workers.
-    if(c.label==="observed" && c.family==="effect" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/effects-"))return verifyMeasuredEffect(model.corpus,op,c);
+    // effects-* recordings: write rows of the raw-effect workers (echo and identity effects, and the answer as an errors outcome).
+    if(c.label==="observed" && (c.family==="effect" || (c.family==="errors" && c.subject==="outcome")) && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/effects-"))return verifyMeasuredEffect(model.corpus,op,c);
     // omissions-* recordings: a read, the update without the field and a read (scripts/live/update-omission-probe.mjs).
     if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/omissions-"))return verifyMeasuredOmission(model.corpus,op,c);
     if(c.label==="observed" && c.family==="clears" && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/")) {
-        // omit-defaults recordings are outcome rows; clears-* recordings are their own feature.
-        const verify=c.evidence[0].rows[0].startsWith("spec/evidence/recordings/omit-defaults")?verifyMeasuredDefaultClears:verifyMeasuredClears;
-        const checked=verify(model.corpus,op,c);
-        if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
+        // omit-defaults recordings are outcome rows whose state.omitted names the whole body left out (for example
+        // all-but-name), so their sentence names the field read; clears-* recordings are their own feature.
+        const defaults=c.evidence[0].rows[0].startsWith("spec/evidence/recordings/omit-defaults");
+        const checked=(defaults?verifyMeasuredDefaultClears:verifyMeasuredClears)(model.corpus,op,c);
+        if(c.statement!==(defaults?defaultClearsStatement(c.value):description(c)))throw new Error("Inconsistent observation statement "+c.id);
         return checked;
     }
     if(c.label==="observed" && c.family==="lag")return verifyLag(model.corpus,op,c);
     if(c.label==="observed" && c.family==="pageSize")return verifyMeasuredPaging(model.corpus,op,c);
-    if(c.label==="observed" && c.family==="nullability" && c.id.includes(".measured-null."))return verifyMeasuredNull(model.corpus,op,c);
+    if(c.label==="observed" && c.family==="nullability" && /\.measured-null(?:-[a-z-]+)?\./.test(c.id))return verifyMeasuredNull(model.corpus,op,c);
     if(c.label==="observed" && c.family==="repeatSafe")return verifyMeasuredRepeat(model.corpus,op,c,model);
-    if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string" || c.context.settings!==undefined || typeof c.context.state?.input==="string" || (c.context.state && writeState(c.context.state))))return verifyMeasuredOutcome(model.corpus,op,c);
+    if(c.label==="observed" && (c.context.state?.missingId===true || c.context.state?.malformedId===true || typeof c.context.state?.omitted==="string" || c.context.settings!==undefined || typeof c.context.state?.input==="string" || typeof c.context.state?.invalid==="string" || (c.context.state && writeState(c.context.state)) || typeof c.context.state?.probe==="string"))return verifyMeasuredOutcome(model.corpus,op,c);
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
         if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
@@ -97,9 +103,12 @@ export function verifyAuthored(model,transitions,op,c) {
             if(!equal(effect,c))throw new Error("Unverified documented purpose "+c.id);
         }
     } else if(c.label==="owner-stated") {
+        // The webhook redelivery window, the plan-required project field, and whether Clockify's own 429 applied
+        // a write (checkRates holds that one to the claim generated from the owner's production measurement).
         const window=!op && c.family==="effect" && c.value?.rule==="redelivery-window";
         const planField=op?.operationId==="updateProject" && c.family==="effect" && c.value?.rule==="plan-requires-field";
-        if(!window && !planField)throw new Error("Unsupported owner statement "+c.id);
+        const refusal=!op && c.family==="errors" && /^rate\.(apiKey|addon)\.applied$/.test(c.id) && c.value?.applied==="no";
+        if(!window && !planField && !refusal)throw new Error("Unsupported owner statement "+c.id);
     } else if(c.label==="inferred") {
         // All recording-backed inferences were matched by exact derivation.
         // Remaining inferences must be the consequences of documented reads.

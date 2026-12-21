@@ -184,7 +184,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             },
             execute: async (preview) => {
                 const created: { id?: string }
-                    | undefined = await dispatchedWrite(ctx.client.invoices.create(preview.request));
+                    | undefined = await dispatchedWrite(() => ctx.client.invoices.create(preview.request));
                 return successResult(
                     "clockify_invoices_create",
                     created,
@@ -269,7 +269,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 await unchangedSincePreview("invoice", preview.id, preview.baseline, async () =>
                     replacedFields(invoiceUpdate.body, await ctx.client.invoices.get({ workspaceId: ctx.workspaceId, invoiceId: preview.id }), preview.patch),
                 );
-                const updated = await dispatchedWrite(ctx.client.invoices.update(preview.request));
+                const updated = await dispatchedWrite(() => ctx.client.invoices.update(preview.request));
                 return successResult(
                     "clockify_invoices_update",
                     updated,
@@ -300,7 +300,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 request: { workspaceId: ctx.workspaceId, invoiceId: args.invoiceId },
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.invoices.delete(preview.request));
+                await dispatchedWrite(() => ctx.client.invoices.delete(preview.request));
                 return successResult(
                     "clockify_invoices_delete",
                     { deleted: true, invoiceId: preview.id },
@@ -338,7 +338,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 },
             }),
             execute: async (preview) => {
-                await dispatchedWrite(ctx.client.invoices.updateStatus(preview.request));
+                await dispatchedWrite(() => ctx.client.invoices.updateStatus(preview.request));
                 return successResult(
                     "clockify_invoices_update_status",
                     undefined,
@@ -410,7 +410,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 return { action: "import_time", entity: "invoice", id: invoiceId, request };
             },
             execute: async (preview) => {
-                const imported = await dispatchedWrite(ctx.client.invoiceItems.import(preview.request));
+                const imported = await dispatchedWrite(() => ctx.client.invoiceItems.import(preview.request));
                 return successResult(
                     "clockify_invoices_import_time",
                     imported,
