@@ -73,6 +73,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- The measured input limits no longer refuse an empty client `email` locally. Only a malformed address was recorded refused, so `""` goes to Clockify. A malformed non-empty address is still refused before sending.
 - A PUT or DELETE the model measured as safe to repeat is no longer sent again when Clockify answered it 2xx and the timeout then fired (while the body was read or an `afterResponse` hook ran). It rejects with `ClockifyApiTimeoutError` keeping the 2xx `statusCode`, as every other write does. Since the repeat-evidence gate, such a write was sent a second time.
 - `ws.work.log`, `ws.work.start`, `ws.work.stop` and `ws.projects/tags/clients.ensure` send a write again after Clockify's own `Too many requests` 429, through `resendRefusedWrite`, like every other writer. Before, they failed on the first refusal.
 - `iterAll` and `iterPages` throw `ClockifyResponseDecodeError` naming the page and the request (its path, or the fetcher's name) when a list answer is not a list. Before, a proxy error page or other object failed with an opaque `TypeError` from `yield*`.

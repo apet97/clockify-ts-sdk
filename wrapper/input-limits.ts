@@ -55,7 +55,8 @@ const client = (update: boolean): readonly Rule[] => [
     { kind: "length", at: "name", max: 100, trim: true, message: "Client name cannot be longer than 100." },
     { kind: "length", at: "note", max: 3000, message: "Client note cannot be longer than 3000." },
     { kind: "length", at: "address", max: 3000, message: "Client address cannot be longer than 3000." },
-    { kind: "match", at: "email", pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter valid value for email" },
+    // Only a malformed address was recorded refused; "" is unmeasured, so it goes to Clockify.
+    { kind: "match", at: "email", pattern: /^(?:[^\s@]+@[^\s@]+\.[^\s@]+)?$/, message: "Please enter valid value for email" },
     ...(update ? [{ kind: "items", at: "ccEmails", max: 3, message: "Number of additional emails must be less than 3" } as const] : []),
 ];
 const rate = (at: string): readonly Rule[] => [{ kind: "number", at, min: 0, message: POSITIVE }, { kind: "int32", at }];
