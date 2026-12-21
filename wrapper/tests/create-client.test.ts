@@ -556,11 +556,11 @@ describe("createClockifyClient", () => {
                 retryMutationMethods: true,
             });
 
-            const result = observe(client.tags.update({
+            // A PUT with no measured repeatSafe evidence (tags.update has it since m-repeat and is repeated).
+            const result = observe(client.workspaces.updateUserStatus({
                 workspaceId: "workspace",
-                tagId: "tag",
-                name: "x",
-                archived: false,
+                userId: "user",
+                status: "INACTIVE",
             }));
             await vi.runAllTimersAsync();
 

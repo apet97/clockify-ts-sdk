@@ -31,7 +31,8 @@ describe("checkRole", () => {
     it("warns and does not block when no measured row decides", () => {
         const result = checkRole("createTimeEntry", "project_manager", { ...dev, timeTrackingMode: "STOPWATCH_ONLY", lockTimeEntries: "x" });
         expect(result.decision).not.toBe("deny");
-        const unknown = checkRole("uploadImage", "admin");
+        // Add-on webhook listing is add-on-token only: no API-key row decides it.
+        const unknown = checkRole("getAddonWebhooks", "admin");
         expect(unknown).toMatchObject({ ok: true, decision: "unknown" });
         expect(unknown.warning).toMatch(/No measured answer/);
     });

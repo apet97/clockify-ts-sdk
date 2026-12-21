@@ -319,7 +319,8 @@ test("recorded decisions answer project and entry updates that change fields", a
     assert.equal(updated.status, 200);
     const shown = await updated.json();
     assert.deepEqual([shown.billable, shown.clientId, shown.color, shown.note], [false, client.id, "#FF0000", "Changed"]);
-    assert.equal((await call(e, "/projects/" + project.id, "PUT", { ...body, color: "red" })).status, 501);
+    // Measured since m-limits (input-limits*.json): an invalid color is refused.
+    assert.deepEqual(await (await call(e, "/projects/" + project.id, "PUT", { ...body, color: "red" })).json(), { code: 501, message: "Color not valid" });
     const field = await (await call(e, "/custom-fields", "POST",
         { name: "Ticket", type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", required: false })).json();
     const entry = await (await call(e, "/time-entries", "POST",
@@ -366,7 +367,9 @@ test("model decisions create a project with rates and group a summary by date", 
     assert.equal(created.status, 201);
     const project = await created.json();
     assert.deepEqual([project.hourlyRate, project.costRate], [{ amount: 7200, currency: "USD" }, { amount: 4800, currency: "USD" }]);
-    assert.equal((await call(e, "/projects", "POST", { name: "Bad rate", hourlyRate: { amount: -1 } })).status, 501);
+    // Measured since m-limits (input-limits*.json): a negative rate is refused.
+    assert.deepEqual(await (await call(e, "/projects", "POST", { name: "Bad rate", hourlyRate: { amount: -1 } })).json(),
+        { code: 501, message: "Amount has to be a positive value." });
     for (const start of ["2026-12-01T10:00:00Z", "2026-12-03T10:00:00Z", "2026-12-03T12:00:00Z"]) {
         const entry = await call(e, "/time-entries", "POST",
             { start, end: start.replace(":00:00Z", ":30:00Z"), billable: true, description: "Rated work", projectId: project.id });

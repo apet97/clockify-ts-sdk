@@ -61,10 +61,11 @@ const send = (e, url, method, body) => e.fetch("/workspaces/" + e.workspaceId + 
 
 test("the body is validated (400) before the plan gate, as Clockify does", async () => {
     const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    // The measured empty-body refusal (m-errors2, write-errors-people.json) answers before the plan gate.
     const invalid = await send(e, "/user-groups", "POST", {});
     assert.equal(invalid.status, 400);
-    assert.equal(invalid.headers.get("X-Clockify-Emulator-Evidence"), "inferred");
-    assert.deepEqual(await invalid.json(), { code: 501, message: "Name is required" });
+    assert.equal(invalid.headers.get("X-Clockify-Emulator"), "observed");
+    assert.deepEqual(await invalid.json(), { code: 501, message: "User group name is required" });
     const gated = await send(e, "/user-groups", "POST", { name: "zz-group" });
     assert.equal(gated.status, 403);
     assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
@@ -73,10 +74,12 @@ test("the body is validated (400) before the plan gate, as Clockify does", async
 test("a Free project PUT must send isPublic true (owner-stated)", async () => {
     const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     const [project] = await (await call(e, "/projects")).json();
+    // The model's claim (updateProject.free-plan-public) leaves the refusal's status and text unknown, so the twin
+    // answers its synthetic 400 that says so (emulator-twin.test.mjs) before the plan gate.
     const refused = await send(e, "/projects/" + project.id, "PUT", { name: project.name });
-    assert.equal(refused.status, 403);
-    assert.equal(refused.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    assert.equal(refused.status, 400);
     assert.equal(refused.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+    assert.match((await refused.json()).message, /^unknown: .*updateProject\.free-plan-public/);
     const allowed = await send(e, "/projects/" + project.id, "PUT", { name: project.name, isPublic: true });
     assert.notEqual(allowed.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
     const basic = createClockifyEmulator({ plan: "BASIC", rateLimit: false });

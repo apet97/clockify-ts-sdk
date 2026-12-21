@@ -104,10 +104,11 @@ export function settingRefusal(route, body, settings, { role, userId, workspaceN
     if (moduleReads[action]?.(settings)) return json(403, { code: 501, message: "Access Denied" }, {}, "observed");
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
     if (settings.timeTrackingMode === "STOPWATCH_ONLY" && manual && typeof workspaceName === "string") {
-        const verb = action === "timeEntries.create" && ["owner", "admin", "member"].includes(role) ? "Creating" :
-            action === "timeEntries.update" && role === "member" ? "Updating" : undefined;
+        // As recorded: "Creating time entry with 'end' value", but "Updating time entry 'end' value".
+        const verb = action === "timeEntries.create" && ["owner", "admin", "member"].includes(role) ? "Creating time entry with" :
+            action === "timeEntries.update" && role === "member" ? "Updating time entry" : undefined;
         if (verb) return json(403, { code: 4030, message: "Manual time tracking disabled on '" + workspaceName + "' workspace. " +
-            verb + " time entry 'end' value is not allowed" }, {}, "observed");
+            verb + " 'end' value is not allowed" }, {}, "observed");
     }
     const cutoff = Date.parse(settings.lockTimeEntries);
     if (!Number.isFinite(cutoff) || settings.automaticLock != null || !lockedRoles.has(role)) return undefined;
