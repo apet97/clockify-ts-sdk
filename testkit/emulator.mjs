@@ -14,6 +14,7 @@ import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, re
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
 import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "./emulator-write-refusals.mjs";
+import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { reportRefusal } from "./emulator-reports.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
@@ -248,11 +249,15 @@ const entryFieldWrites = new Set(["timeEntries.create", "timeEntries.createForUs
 const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
     (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
 
+/** The body code of each JSON reply, which names the recording row that a measured rule's refusal cites. */
+const bodyCodes = new WeakMap();
 function json(status, data, headers, kind) {
     if (data instanceof Blob) return new Response(data, { status, headers: { ...headers, "Content-Type": data.type, [marker]: kind } });
-    return new Response(data == null || status === 204 ? null : JSON.stringify(data), {
+    const response = new Response(data == null || status === 204 ? null : JSON.stringify(data), {
         status, headers: { ...headers, "Content-Type": "application/json", [marker]: kind },
     });
+    if (data && typeof data === "object") bodyCodes.set(response, data.code);
+    return response;
 }
 
 function unknown(reason) {
@@ -537,6 +542,11 @@ export function createClockifyEmulator(options = {}, addon) {
                 ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
             return reply;
         }
+        // A refusal that a measured rule of the twin decides, not a recorded decision: it cites the first recording row
+        // that shows Clockify answering this operation with the same status and body code. The prediction's own source
+        // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
+        const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
+        const rule = reply => budget.allow() ? finish(reply, cited(reply)) : finish(quota());
         const token = incoming.get("X-Addon-Token");
         const caller = token === null ? "user" : "addon";
         if (route && (environment.tokenExpired || faults.expired(route.action, caller))) {
@@ -595,20 +605,20 @@ export function createClockifyEmulator(options = {}, addon) {
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
         const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
-        if (refusedMissing) return finish(budget.allow() ? refusedMissing : quota(), prediction);
+        if (refusedMissing) return rule(refusedMissing);
         const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role);
         // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
         // makes before the role answers first.
         const refusedReplace = (prediction.http === null || prediction.http < 400) ?
             (owner ? replaceRefusal(route, request.body, seed) : undefined) ?? measuredWrite :
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
-        if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
+        if (refusedReplace) return rule(refusedReplace);
         // Measured with each role key (spec/evidence/recordings/write-errors-*.json, spec/evidence/samples/write-refusals-repeat-*.json):
         // a write whose body is an empty object is refused this way, for a record the caller can see, by every role that got the
         // owner's answer, unless a recorded decision refuses the request first.
         const refusedEmpty = (prediction.http === null || prediction.http < 400) &&
             emptyBodyRefusal(route, request.body, seed, role);
-        if (refusedEmpty) return finish(budget.allow() ? refusedEmpty : quota(), prediction);
+        if (refusedEmpty) return rule(refusedEmpty);
         const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
             request.body?.[rule.field] !== rule.equals);
         // Owner-stated, not measured: the refusal stands, its status and text are unknown (rule.refusal).
@@ -619,17 +629,17 @@ export function createClockifyEmulator(options = {}, addon) {
         // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
         const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             method !== "GET" && inputRefusal(route.action, request.body, state, route.params);
-        if (limited) return finish(budget.allow() ? json(limited.status, limited.body, {}, "observed") : quota(), prediction);
+        if (limited) return rule(json(limited.status, limited.body, {}, "observed"));
         if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
         const refusedReport = (prediction.http === null || prediction.http < 400) && route.action.startsWith("reports.") &&
             reportRefusal(route.action, request.body, role, settings);
         if (refusedReport) {
             const { status, code, message } = refusedReport;
-            return finish(budget.allow() ? json(status, { code, message }, {}, "observed") : quota(), prediction);
+            return rule(json(status, { code, message }, {}, "observed"));
         }
         const refusedBySetting = !self && settingRefusal(route, request.body, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
-        if (refusedBySetting) return finish(budget.allow() ? refusedBySetting : quota(), prediction);
+        if (refusedBySetting) return rule(refusedBySetting);
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
@@ -683,7 +693,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
         if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
             const { status: refused, code: refusedCode, message } = paging.refusal;
-            return finish(json(refused, { code: refusedCode, message }, {}, "observed"), prediction);
+            const reply = json(refused, { code: refusedCode, message }, {}, "observed");
+            return finish(reply, cited(reply));
         }
         if (http === null && !absent) return finish(unknown(reason), prediction);
         const headers = {};
@@ -704,7 +715,10 @@ export function createClockifyEmulator(options = {}, addon) {
             if (typeof prepared === "string") return finish(unknown(prepared), prediction);
         }
         if (!budget.allow()) return finish(quota(), prediction);
-        if (absent) return finish(absentAnswer(missing), prediction);
+        if (absent) {
+            const reply = absentAnswer(missing);
+            return finish(reply, cited(reply));
+        }
         if (status === "restricted") {
             const message = http === 403 ? deniedText[code] ?? reason : reason;
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},

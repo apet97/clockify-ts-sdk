@@ -66,6 +66,8 @@
     "model:cite": "node scripts/model/cite.mjs",
     "model:roles": "node scripts/model/role-matrix.mjs --write",
     "model:roles:check": "node scripts/model/role-matrix.mjs",
+    "model:refusals": "node scripts/model/measured-refusals.mjs --write",
+    "model:refusals:check": "node scripts/model/measured-refusals.mjs",
     "model:generate": "node scripts/generate/cli.mjs generate",
     "model:drift": "node scripts/generate/cli.mjs drift",
     "model:single-source": "node scripts/generate/single-source.mjs",

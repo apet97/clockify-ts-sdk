@@ -67,6 +67,7 @@ contract-gates: \
 model-gates:
 	npm run model:check
 	npm run model:roles:check
+	npm run model:refusals:check
 	npm run model:drift
 	npm run spec:corrections
 

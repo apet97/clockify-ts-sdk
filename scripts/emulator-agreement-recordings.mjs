@@ -8,6 +8,7 @@ import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
+import { withheldBody } from "./twin/replay.mjs";
 
 const ok = (status) => status >= 200 && status < 300;
 const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -960,6 +961,9 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 ![userId, ...(body?.users?.ids ?? [])].every(target => seed.users.some(user =>
                     user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles))))) {
                 trial = { reason: "transport-abstained" };
+            } else if (withheldBody(row)) {
+                // The recorder kept no field of the body, so `{}` is not the request that Clockify accepted.
+                trial = { reason: "request-body-withheld" };
             } else trial = await transport(model, action, request, wire, workspace, params);
             remember(state, action, row, run);
         }

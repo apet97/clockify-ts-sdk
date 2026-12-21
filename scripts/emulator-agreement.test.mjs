@@ -16,6 +16,7 @@ const root = "/workspaces/{workspaceId}";
 const routes = [
     ["workspaces.get", "GET", ""],
     ["users.list", "GET", "/users"],
+    ["timeOff.submit", "POST", "/time-off/policies/{policyId}/requests"],
     ["users.giveRole", "POST", "/users/{userId}/roles"],
     ["users.removeRole", "DELETE", "/users/{userId}/roles"],
     ["users.filterWorkspaceUsers", "POST", "/users/info"],
@@ -1543,6 +1544,46 @@ test("an inferred HTTP prediction needs a policy and an observed training reply"
         assert.throws(() => check({ ...inferred, ...change }), /observed training reply/);
     }
     assert.throws(() => check({ ...inferred, source: policy + "#/admin/other" }), /withheld/);
+});
+
+test("a measured recording row counts only for the operation and HTTP status it shows", () => {
+    const file = "spec/evidence/recordings/example.json";
+    const shown = [{ action: "tags.create", status: 400 }, { action: "tags.delete", status: 403 }];
+    const measured = name => name === file ? shown : undefined;
+    const check = checkProvenance(new Map(), { sources: [] }, [], [], measured);
+    const refusal = { status: "restricted", http: 400, code: 501, source: file + "#/rows/0" };
+    check(refusal, "tags.create", "owner");
+    check({ ...refusal, http: null, code: null }, "tags.create", "owner");
+    for (const [change, action] of [[{ http: 403, code: 403 }, "tags.create"], [{}, "tags.delete"], [{}, undefined],
+        [{ source: file + "#/rows/2" }, "tags.create"], [{ source: file }, "tags.create"], [{ source: file + "#/rows/0#x" }, "tags.create"],
+        [{ source: "spec/evidence/other.json#/rows/0" }, "tags.create"]]) {
+        assert.throws(() => check({ ...refusal, ...change }, action, "owner"), /missing, invalid or withheld/);
+    }
+    // A file registered as a benchmark recording is judged by its pool, never as a measured recording.
+    const heldOut = { pool: "heldOut", cassette: file, sha256: "digest", calls: 2, feature: "capabilities" };
+    assert.throws(() => checkProvenance(new Map([[file, heldOut]]), { sources: [] }, [], [], measured)(refusal, "tags.create", "owner"),
+        /missing, invalid or withheld/);
+});
+
+test("a write that Clockify accepted with a body the recorder withheld never reaches the transport", async () => {
+    const policy = "5".padStart(24, "0");
+    const request = { path: `/workspaces/${workspaceId}/time-off/policies/${policy}/requests`, query: {}, body: {} };
+    const withheld = call("timeOff.submit", { request, response: { id: project } });
+    const sent = call("timeOff.submit", { request: { ...request, body: { note: "n" } }, response: { id: project } });
+    const refused = call("timeOff.submit", { request, status: 400, code: 501, response: { code: 501 } });
+    let calls = 0;
+    const rows = await collect([snapshot, roster, withheld, sent, refused], { model: {
+        predictClockifyRequest: () => reply("supported", 200),
+        createClockifyEmulator: () => ({
+            requests: [{ action: "timeOff.submit", source }],
+            fetch: async () => {
+                calls++;
+                return Response.json({ id: project }, { headers: { "X-Clockify-Emulator": "observed" } });
+            },
+        }),
+    } });
+    assert.deepEqual(rows.slice(2).map(row => row.results.transport === "request-body-withheld"), [true, false, false]);
+    assert.equal(calls, 2);
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {

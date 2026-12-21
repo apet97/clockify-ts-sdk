@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { checkLedger } from "./model/recordings.mjs";
 import { verifyPools } from "./model/pools.mjs";
 import { registeredCapabilities } from "./generate-capabilities.mjs";
+import { MEASURED_FOLDERS, measuredAnswers } from "./model/measured-refusals.mjs";
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
@@ -38,7 +39,11 @@ function requireThat(condition, message) {
     if (!condition) throw new BenchmarkError(message);
 }
 
-export function checkProvenance(records, evidence, policyFiles = [], settingSources = []) {
+/**
+ * `measured(file)` gives the operation and HTTP status of each row of a measured developer-workspace recording
+ * (scripts/model/measured-refusals.mjs), or undefined for any other file.
+ */
+export function checkProvenance(records, evidence, policyFiles = [], settingSources = [], measured = () => undefined) {
     for (const source of settingSources) {
         const recording = records.get(source);
         requireThat(recording && partition(recording) === "training", "invalid or withheld settings comparison");
@@ -71,6 +76,15 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             (/^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference) || /^\/admin(\/(exceptions|recordedExceptions)\/\d+)?$/.test(reference));
         return { file, row, observed, policy };
     };
+    // A measured recording is no benchmark recording, so it has no pool. Its row counts only for the answer it shows:
+    // the same operation and, when the prediction names an HTTP status, the same status.
+    const shown = (citation, action, http) => {
+        const [file, reference, extra] = (citation ?? "").split("#");
+        const row = /^\/rows\/(\d+)$/.exec(reference ?? "");
+        if (!row || extra !== undefined || !action || records.has(file)) return false;
+        const answer = measured(file)?.[Number(row[1])];
+        return Boolean(answer) && answer.action === action && (http === null || answer.status === http);
+    };
     let refusals;
     const proves = ({ rule, derivedFrom }, action, role) => {
         if (!action || !role || !derivedFrom.every(anchor => cite(anchor).observed)) return false;
@@ -84,19 +98,20 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
     return (prediction, action = prediction?.action, role = prediction?.role) => {
         if (!prediction) return;
         const { status, http, code, source, httpSource, entryReceiptSource } = prediction;
-        const measured = Number.isInteger(http) && http >= 100 && http < 600;
-        requireThat((measured || http === null) && ((measured && Number.isSafeInteger(code)) || code === null) &&
-            (status !== "unknown" || (!measured && code === null)), "invalid emulator prediction");
+        const answered = Number.isInteger(http) && http >= 100 && http < 600;
+        requireThat((answered || http === null) && ((answered && Number.isSafeInteger(code)) || code === null) &&
+            (status !== "unknown" || (!answered && code === null)), "invalid emulator prediction");
         if (prediction.evidence === "derived") {
             const { derivedFrom } = prediction;
-            requireThat(status === "restricted" && !measured && Array.isArray(derivedFrom) &&
+            requireThat(status === "restricted" && !answered && Array.isArray(derivedFrom) &&
                 source && source === derivedFrom[0] && proves(prediction, action, role),
                 "derived refusal needs a rule and observed training rows without an HTTP prediction");
         }
         if (!source && status === "unknown" && entryReceiptSource === undefined && httpSource === undefined) return;
-        const { file, row, observed, policy } = cite(source);
+        const { file, row, policy, ...cited } = cite(source);
+        const observed = cited.observed || shown(source, action, http);
         requireThat(observed || policy, "prediction cites a missing, invalid or withheld source");
-        requireThat(httpSource === undefined ? observed || http === null : policy && measured && cite(httpSource).observed,
+        requireThat(httpSource === undefined ? observed || http === null : policy && answered && cite(httpSource).observed,
             "HTTP prediction needs an observed training reply");
         if (entryReceiptSource !== undefined) {
             const prior = /^([^#]+)#rows\/(\d+)$/.exec(entryReceiptSource);
@@ -390,7 +405,13 @@ export function scorecard() {
 async function benchmark(model, selected) {
     const { records, legacy, policyFiles, settingSources, actionFor, deliveries, supplemental, inputSha256 } = recordingInventory();
     const evidence = model.emulatorEvidence();
-    const validate = checkProvenance(records, evidence, policyFiles, settingSources);
+    const recorded = new Map();
+    const measured = (file) => {
+        if (!MEASURED_FOLDERS.some(folder => file.startsWith(folder) && fileName.test(file.slice(folder.length)))) return undefined;
+        if (!recorded.has(file)) recorded.set(file, existsSync(new URL(file, root)) ? measuredAnswers(JSON.parse(read(file))) : undefined);
+        return recorded.get(file);
+    };
+    const validate = checkProvenance(records, evidence, policyFiles, settingSources, measured);
     const card = scorecard();
     const visibility = {};
     const totalVisibility = {};
@@ -409,7 +430,7 @@ async function benchmark(model, selected) {
             validate(row.predicted, row.action, row.role);
             if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
-                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource });
+                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource }, row.action, row.role);
             if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index),
                 totalVisibility: durations?.get(row.index) }));
             counter.append(row);
