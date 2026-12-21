@@ -914,8 +914,8 @@ export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody
                 return value === undefined || value === null ? [] : [[field, value]];
             }),
         );
-        const given = patch[key];
-        if (given !== undefined && given !== null) {
+        const given: unknown = patch[key];
+        if (isRecord(given)) {
             patched.add(key);
             body[key] = { ...carried, ...Object.fromEntries(definedEntries(given)) };
         } else if (Object.keys(carried).length > 0) body[key] = carried;
@@ -924,7 +924,7 @@ export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody
     for (const [on, off] of [["timeEstimate", "budgetEstimate"], ["budgetEstimate", "timeEstimate"]] as const) {
         if (patched.has(on) && !patched.has(off) && active(on) && active(off)) body[off] = { ...(body[off] as Json), active: false };
     }
-    return body as ProjectEstimateBody;
+    return body;
 }
 
 export type ProjectMembershipsBody = ClockifyRequestBody<ClockifyApi.UpdateMembershipsProjectsRequest>;

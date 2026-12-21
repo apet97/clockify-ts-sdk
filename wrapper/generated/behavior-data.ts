@@ -188,7 +188,10 @@ const R: Record<OperationName, readonly [string, Row[], Row[], Row[], Row[], Row
     "webhooks.updateToken": ["patchWorkspacesWorkspaceIdWebhooksWebhookIdToken", [[0,1,26]], [[1,4]], [[81,0,64,4,5],[82,0,65,4,5]], [[3,4]], [[4,4],[721,0,27,268,260,6],[722,0,443,268,260,44,-1,721],[7,0,21,1,1,6],[8,0,21,2,2,6],[9,0,21,3,3,6],[5,0,1,0,0,6]], [[10,4]], [[11,0,206,4,5],[119,0,206,0,0]]],
 };
 
-const name = (operationId: string, i: number): string => (S[i]!.startsWith(".") ? operationId + S[i] : S[i]!);
+const name = (operationId: string, i: number): string => {
+    const part = S[i]!;
+    return part.startsWith(".") ? operationId + part : part;
+};
 function claim(operationId: string, [id, label, value = -1, context = -1, seen = -1, subject = -1, field = -1, of = -1, conflict = 0]: Row): Claim {
     const item: { -readonly [K in keyof Claim]: Claim[K] } = { id: name(operationId, id!), label: L[label!]! };
     if (subject >= 0) item.subject = S[subject]!;

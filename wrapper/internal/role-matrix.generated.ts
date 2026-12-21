@@ -41,7 +41,7 @@ export function roleOperationId(operation: string): string {
  */
 export function measuredRoleAnswer(operationId: string, role: string, settings: Readonly<Record<string, unknown>> = {}): MeasuredRoleAnswer {
     const op = ROLE_DATA.operations.indexOf(operationId);
-    const roles = String(role).split("+").map((name) => ROLE_MATRIX_ROLES.indexOf(name as never));
+    const roles = role.split("+").map((name) => ROLE_MATRIX_ROLES.indexOf(name as never));
     let size = -1;
     let hits: (typeof ROLE_DATA.rows)[number][] = [];
     for (const row of ROLE_DATA.rows) {
@@ -63,10 +63,10 @@ export function measuredRoleAnswer(operationId: string, role: string, settings: 
     const row = hits.find((r) => DECISIONS[r[3]] === (decision === "varies" ? "deny" : decision)) ?? hits[0]!;
     const denied = hits.find((r) => r[4] >= 0);
     const fieldsRow = hits.find((r) => r[7] >= 0);
-    const source = ROLE_DATA.files[row[5]] + "#/rows/" + row[6];
+    const source = `${ROLE_DATA.files[row[5]]!}#/rows/${row[6]}`;
     const denial = decision !== "allow" && denied ? (() => {
         const [status, code, message] = ROLE_DATA.denials[denied[4]]!;
-        return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: ROLE_DATA.files[denied[5]] + "#/rows/" + denied[6] };
+        return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: `${ROLE_DATA.files[denied[5]]!}#/rows/${denied[6]}` };
     })() : undefined;
     return { decision, operationId, role, source, ...(everyState ? { everyState } : {}), ...(denial ? { denial } : {}),
         ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]]! } : {}) };

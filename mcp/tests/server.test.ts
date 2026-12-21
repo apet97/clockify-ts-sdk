@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
 import { MissingCredentialsError } from "../src/client.js";
-import { createWorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 import { PACKAGE_VERSION } from "../src/generated/version.js";
+import { createWorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 
 import { connectEach } from "./harness.js";
 import { clientRecord, taskRecord } from "./records.js";
