@@ -695,6 +695,19 @@ function latch(target: unknown, key: symbol, value: unknown): void {
     }
 }
 
+/**
+ * A write policy's refusal carries NOT_SENT. A policy may throw an object that the caller also uses as an abort
+ * reason, so a call that began a dispatch withdraws the mark from what it rejects with. The withdrawal stays:
+ * latch() cannot set the mark again, and the object then proves nothing about any call.
+ */
+function withdrawNotSent(error: unknown): void {
+    if (typeof error !== "object" || error === null) return;
+    try {
+        Object.defineProperty(error, NOT_SENT, { value: false, configurable: false });
+    } catch {
+    }
+}
+
 function latched(target: unknown, key: symbol): unknown {
     return typeof target === "object" && target !== null ? (target as Record<symbol, unknown>)[key] : undefined;
 }
@@ -857,6 +870,8 @@ async function dispatchTemplate<T>(
     } catch (cause) {
         const blocked = latched(timedAttempt, BLOCKED_REDIRECT);
         if (blocked !== undefined && winner?.kind !== "caller") throw blocked;
+        // The timeout error is made here and carries its own NOT_SENT. Every other rejection may be the caller's object.
+        if (timedAttempt !== undefined && winner?.kind !== "timeout") withdrawNotSent(winner?.kind === "caller" ? winner.reason : cause);
         throwWinner();
         throw cause;
     } finally {

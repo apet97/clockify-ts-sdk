@@ -91,6 +91,36 @@ describe("the write-policy stage", () => {
         expect(classifyWriteOutcome(refusal)).toBe("definitely-failed");
     });
 
+    it.each([
+        ["the refusal comes first", true],
+        ["the sent call fails first", false],
+    ])("does not call a sent write unsent when its abort reason is also a policy's refusal (%s)", async (_name, refusedFirst) => {
+        // One object, owned by the caller: the policy of one call throws it, and it aborts another call that was sent.
+        const shared = new Error("stop everything");
+        const refuse = async () => {
+            const { client, sent } = spied(() => { throw shared; });
+            await expect(client.tags.create({ workspaceId: "w1", name: "x" })).rejects.toBe(shared);
+            expect(sent).toEqual([]);
+        };
+        if (refusedFirst) await refuse();
+        const controller = new AbortController();
+        const sent: string[] = [];
+        const client = createClockifyClient({
+            apiKey: "k",
+            maxRetries: 0,
+            fetch: (input, init) => new Promise<Response>((_resolve, reject) => {
+                const request = new Request(input, init);
+                sent.push(request.method);
+                request.signal.addEventListener("abort", () => reject(request.signal.reason));
+                controller.abort(shared);
+            }),
+        });
+        await expect(client.tags.create({ workspaceId: "w1", name: "x" }, { abortSignal: controller.signal })).rejects.toBe(shared);
+        expect(sent).toEqual(["POST"]);
+        if (!refusedFirst) await refuse();
+        expect(classifyWriteOutcome(shared)).not.toBe("definitely-failed");
+    });
+
     it("runs after the call's own path check, so a call the client refuses never reaches the policy", async () => {
         const { client, seen, sent } = spied();
         await expect(client.tags.delete({ workspaceId: "w1", tagId: "" })).rejects.toBeInstanceOf(TypeError);
