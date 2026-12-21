@@ -111,7 +111,7 @@ it("MCP-20 distinguishes empty, JSON null, JSON and binary, interpreting only em
 });
 
 it.each(["lean", "full"])("MCP-25 follows recovery, confirmation and pagination on %s", async surface => {
-    const fetch = vi.fn(async () => Response.json([]));
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json([]));
     const call = await session(wire(fetch), surface);
     const tool = "clockify_entries_delete";
     const args = { timeEntryId: id() };
@@ -123,7 +123,7 @@ it.each(["lean", "full"])("MCP-25 follows recovery, confirmation and pagination 
     const [next] = preview.next;
     expect(next.tool).toBe(entry);
     expect(await call(next.tool, next.args)).toMatchObject({ ok: true });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(writesSent(fetch)).toBe(1);
     const { data } = await call("clockify_sdk_snippet", { topic: "pagination", surface: "mcp" });
     expect(data.snippet).toContain(surface === "lean" ? "clockify_tools_read" : "Call clockify_tags_list");
 });
