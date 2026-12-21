@@ -1,6 +1,7 @@
 import { paging } from "./generated/behavior-policy.js";
 import { fields, PAGE_WORDS, pageWords } from "./internal/page-fingerprint.js";
 import { headerPage, type PageFetcher, pageMetadata, type PagePromise, pageResponse } from "./internal/response-page.js";
+import { ClockifyResponseDecodeError } from "./src/errors/ClockifyApiError.js";
 
 export type PaginatedRequest = {
     page?: number;
@@ -142,6 +143,23 @@ export class RepeatedPageError extends IncompletePagesError {
     }
 }
 
+function shapeOf(value: unknown): string {
+    if (value === null) return "null";
+    if (typeof value !== "object") return `a ${typeof value}`;
+    const keys = Object.keys(value).slice(0, 5);
+    return keys.length ? `an object with keys ${keys.join(", ")}` : "an empty object";
+}
+
+/** The list request a page came from: its path when the transport reports one, else the fetcher's name. */
+function sourceOf(fetcher: { name: string }, url: unknown): string {
+    if (typeof url === "string" && url) {
+        try {
+            return `GET ${new URL(url).pathname}`;
+        } catch { /* not an absolute URL */ }
+    }
+    return fetcher.name || "the list request";
+}
+
 function positive(name: string, value: number, max = Number.MAX_SAFE_INTEGER) {
     if (!Number.isSafeInteger(value) || value < 1 || value > max) {
         throw new RangeError(`${name} must be a positive integer <= ${max}`);
@@ -169,7 +187,19 @@ export async function* iterPages<TRequest, TItem>(
         const { data, rawResponse, page: reported, source = [] } = await pageResponse(
             fetcher({ ...baseRequest, page, "page-size": pageSize } as TRequest),
         );
-        const items = "items" in data ? data.items : data;
+        // The declared type is a list or an envelope; the answer itself is unchecked JSON.
+        const answer: unknown = data;
+        const rows = answer !== null && typeof answer === "object" && "items" in answer ? answer.items : answer;
+        if (!Array.isArray(rows)) {
+            // A proxy error page, a changed API or a wrong fixture: name what answered instead of failing in yield*.
+            throw new ClockifyResponseDecodeError({
+                message: `iterPages: page ${page} of ${sourceOf(fetcher, (rawResponse as { url?: unknown } | undefined)?.url)} ` +
+                    `answered ${shapeOf(rows)}, not a list.`,
+                ...(rawResponse?.status !== undefined && { statusCode: rawResponse.status }),
+                body: data,
+            });
+        }
+        const items = rows as readonly TItem[];
         const { partial, lastPageHeader } = pageMetadata(rawResponse);
         const headers = rawResponse?.headers;
         const count = items.length;
