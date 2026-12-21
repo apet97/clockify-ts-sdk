@@ -12,7 +12,8 @@
 // - absent: the probe named this ID as missing when it built the request (row.entity.missingId, field = the path
 //   parameter), or an earlier row already did; the twin gets an ID it holds no record for.
 // Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
-// into the held-out split are reported apart, so the binding rules can be checked on sessions they were not tuned on.
+// into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
+// EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
@@ -277,6 +278,8 @@ if (isDirectInvocation(process.argv[1], import.meta.filename)) {
         console.log(`  ${name}: ${t.matched} of ${t.scored} (${(100 * t.score).toFixed(2)}%), ${t.unbound} unbound; ` +
             `seeded rows ${t.seeded.matched}/${t.seeded.scored}, probe-named absent rows ${t.absent.matched}/${t.absent.scored}`);
     }
+    console.log("  (Held-out sessions are unseen by the binding rules and MISSING_ID_REFUSALS only; EMPTY_BODY_REFUSALS and the " +
+        "behaviour-model claims were built from every recording, held-out included.)");
     console.log("Largest mismatch groups (tuning split):");
     for (const g of result.groups) {
         console.log(`  ${g.count}× ${g.operationId} [${g.role}] ${g.what}: Clockify ${g.clockify.status}/${g.clockify.code} ${JSON.stringify(g.clockify.message)} — twin ${g.twin.status}/${g.twin.code} ${JSON.stringify(g.twin.message)}`);
