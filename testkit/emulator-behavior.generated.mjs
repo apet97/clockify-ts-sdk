@@ -5,7 +5,7 @@ const deep = (value) => {
     return value;
 };
 
-export const PAGING = deep({
+export const PAGING = /* @__PURE__ */ deep({
     "default": {
         "firstPage": 1,
         "maxPageSize": 200,
@@ -430,9 +430,12 @@ export const PAGING = deep({
     }
 });
 
-export const ERRORS = deep([]);
+/** PAGING.operations["reports.detailed"].maxPageSize on its own, so report-rows does not bundle the PAGING table. */
+export const DETAILED_REPORT_MAX_PAGE_SIZE = 1000;
 
-export const MATCHERS = deep([
+export const ERRORS = /* @__PURE__ */ deep([]);
+
+export const MATCHERS = /* @__PURE__ */ deep([
     {
         "id": "http.apiKey.limit",
         "input": "ownMessage",
@@ -813,7 +816,7 @@ export const MATCHERS = deep([
     }
 ]);
 
-export const RATES = deep({
+export const RATES = /* @__PURE__ */ deep({
     "apiKey": {
         "FREE": {
             "limit": 30,
@@ -872,7 +875,7 @@ export const RATES = deep({
     }
 });
 
-export const REDELIVERY = deep({
+export const REDELIVERY = /* @__PURE__ */ deep({
     "windowMs": 86400000,
     "afterWindow": "stops",
     "frequency": "unknown",
@@ -880,7 +883,7 @@ export const REDELIVERY = deep({
     "label": "owner-stated"
 });
 
-export const PLAN_FIELDS = deep([
+export const PLAN_FIELDS = /* @__PURE__ */ deep([
     {
         "action": "projects.update",
         "plan": "FREE",
@@ -893,7 +896,7 @@ export const PLAN_FIELDS = deep([
 ]);
 
 // [role, plan, entity facts, status, code]
-export const OUTCOMES = deep({
+export const OUTCOMES = /* @__PURE__ */ deep({
     "approvals.list": [
         ["member","TRIAL",{"approvalState":"APPROVED"},403,501],
         ["member","TRIAL",{"approvalState":"PENDING"},403,501],
