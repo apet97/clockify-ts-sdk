@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { baselineSources, checkInputs, measureDeliveries } from "./sources.mjs";
+import pinned from "./baseline-inputs.json" with { type: "json" };
+import { baselinePaths, baselineSources, checkInputs, measureDeliveries } from "./sources.mjs";
 
 test("every registered file has the pinned contents and number of rows", () => {
     const sources = baselineSources();
@@ -27,6 +28,12 @@ test("every registered file has the pinned contents and number of rows", () => {
     assert.equal(Object.keys(sources.deliveries).length, 2);
     assert.throws(() => sources.load({ ...[...sources.records.values()][1], sha256: "0" }), /changed/);
     assert.throws(() => sources.load({ ...[...sources.records.values()][1], calls: 0 }), /registration/);
+});
+
+test("every pinned baseline input is in the computed input list, and nothing else is", () => {
+    const computed = new Set(baselinePaths());
+    assert.deepEqual(Object.keys(pinned).filter(file => !computed.has(file)), []);
+    assert.deepEqual([...computed].filter(file => !Object.hasOwn(pinned, file)), []);
 });
 
 test("missing, extra, changed and duplicated inputs fail before scoring", () => {
