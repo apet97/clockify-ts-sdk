@@ -2,6 +2,8 @@
 // in the behaviour model; an operation without a claim of a kind gets no check
 // of that kind. Results are pass, drift or inconclusive and carry only
 // redacted descriptors (statuses, field paths, kinds), never response values.
+// One exception: an unexpected refusal carries Clockify's own sentence, because
+// its numeric code is too coarse to act on (code 400 goes with many sentences).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -196,8 +198,14 @@ export function compareReply(op, context, reply, transfer) {
         context,
     );
     const expected = [...new Set(outcomes.flatMap(statusesOf))].sort();
-    // Clockify's numeric code says why it refused; the reply's text stays out of the report.
-    const observedCode = Number.isInteger(reply.body?.code) ? { observedCode: reply.body.code } : {};
+    // Why Clockify refused: its numeric code and its sentence. The sentence can repeat what the request sent,
+    // so IDs and addresses are replaced here, and the runner replaces the key, the workspace ID and the run marker.
+    const observedCode = {
+        ...(Number.isInteger(reply.body?.code) ? { observedCode: reply.body.code } : {}),
+        ...(reply.status >= 400 && typeof reply.body?.message === "string"
+            ? { observedMessage: reply.body.message.replace(/[0-9a-f]{24}/gi, "{id}").replace(/\S+@\S+/g, "{address}").slice(0, 200) }
+            : {}),
+    };
     if (new Set(outcomes.map((c) => statusesOf(c).join())).size > 1) {
         add({ check: "status", claim: outcomes[0].id, label: "unknown", result: "inconclusive", expected, observed: reply.status,
             reason: "the most specific model outcomes disagree for this context" });
