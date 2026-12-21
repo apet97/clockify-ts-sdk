@@ -43,7 +43,7 @@
       "TimeEntry and TimeEntriesTimeEntry approvalStatus, detailedApprovalStatus and currentApprovalLevel (optional, nullable) and TimeEntriesTimeIntervalDto timeZone, zonedStart and zonedEnd: live developer workspace replies of 2026-12-19, spec/evidence/drift/time-entry-approval-fields-2026-12-19.json",
       "HolidayDto projectId and taskId and ProjectAssignmentsTotal taskId nullable, recorded 400, 403 and 404 reply statuses on 13 operations, and UpdateTimeOffPolicyRequest required as the proposal states it (archived, hasExpiration, users and userGroups optional): corrections from the developer-workspace recordings of 2026-12-19 (spec/model/corrections.json, spec/handover/CORRECTIONS.md)"
     ],
-    "sha256": "e5cb0550b7fa17ee7295870d73690bdb5cef8106861eb734046efb4bea4dcac8",
-    "bytes": 847759
+    "sha256": "68de09723b618b1abd4ec8393803d83a2343472de59960b4fb04ca67eac3e328",
+    "bytes": 848130
   }
 }
