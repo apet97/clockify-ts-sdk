@@ -112,9 +112,9 @@ test("owner-stated: owner and admin stand for each other where only one was meas
         assert.ok(!t.rows.some(r=>r.operation===op&&r.answers?.some(a=>a.evidence==="owner-stated")),op);
     // Measured cells where owner and admin differ in the same settings state. The role matrix reports them; any other fails.
     assert.deepEqual(t.ownerStated.conflicts.map(c=>[c.operation,c.owner,c.admin]),
-        // deleteTimeOffRequest: the owner was only refused on a request it does not own (missing-id probe); the admin
-        // deleted its own request (effects-r13-effect) and was refused on another user's.
-        [["deleteTimeOffRequest","deny","varies"],["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"]]);
+        // deleteTimeOffRequest is not here: owner (reads-r13-owner) and admin (effects-r13-effect) each deleted their own
+        // request and were each refused on one they do not own, so both answer "varies".
+        [["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {

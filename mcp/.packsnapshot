@@ -53,6 +53,8 @@ dist/exact/catalog.d.ts
 dist/exact/catalog.js
 dist/exact/dispatch.d.ts
 dist/exact/dispatch.js
+dist/exact/replacing-updates.d.ts
+dist/exact/replacing-updates.js
 dist/exact/search.d.ts
 dist/exact/search.js
 dist/generated/tool-inputs.json
@@ -236,6 +238,8 @@ dist/tools/workflows/workspace-plan.d.ts
 dist/tools/workflows/workspace-plan.js
 dist/workspace-diagnostics.d.ts
 dist/workspace-diagnostics.js
+dist/write-guard.d.ts
+dist/write-guard.js
 migrations/001_remote.sql
 migrations/002_encryption_key_lookup.sql
 package.json

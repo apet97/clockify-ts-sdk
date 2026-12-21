@@ -48,6 +48,8 @@ dist/cjs/health.d.ts
 dist/cjs/health.js
 dist/cjs/index.d.ts
 dist/cjs/index.js
+dist/cjs/input-limits.d.ts
+dist/cjs/input-limits.js
 dist/cjs/intents.d.ts
 dist/cjs/intents.js
 dist/cjs/internal/assert-never.d.ts
@@ -136,6 +138,8 @@ dist/cjs/internal/report-reconciliation.d.ts
 dist/cjs/internal/report-reconciliation.js
 dist/cjs/internal/response-page.d.ts
 dist/cjs/internal/response-page.js
+dist/cjs/internal/role-matrix.generated.d.ts
+dist/cjs/internal/role-matrix.generated.js
 dist/cjs/internal/routing.d.ts
 dist/cjs/internal/routing.js
 dist/cjs/internal/sqlite-transaction.d.ts
@@ -175,6 +179,8 @@ dist/cjs/otel-hooks.js
 dist/cjs/package.json
 dist/cjs/paginated-list.d.ts
 dist/cjs/paginated-list.js
+dist/cjs/plan-guard.d.ts
+dist/cjs/plan-guard.js
 dist/cjs/plan.d.ts
 dist/cjs/plan.js
 dist/cjs/rate-limit.d.ts
@@ -189,6 +195,8 @@ dist/cjs/requests.d.ts
 dist/cjs/requests.js
 dist/cjs/resolve.d.ts
 dist/cjs/resolve.js
+dist/cjs/role-guard.d.ts
+dist/cjs/role-guard.js
 dist/cjs/scoped-client.d.ts
 dist/cjs/scoped-client.js
 dist/cjs/semantic.d.ts
@@ -1645,6 +1653,8 @@ dist/cjs/workspace-access.d.ts
 dist/cjs/workspace-access.js
 dist/cjs/workspace-profile.d.ts
 dist/cjs/workspace-profile.js
+dist/cjs/write-guard.d.ts
+dist/cjs/write-guard.js
 dist/cjs/write-outcome.d.ts
 dist/cjs/write-outcome.js
 dist/esm/addon-scope-cassette.d.ts
@@ -1693,6 +1703,8 @@ dist/esm/health.d.ts
 dist/esm/health.js
 dist/esm/index.d.ts
 dist/esm/index.js
+dist/esm/input-limits.d.ts
+dist/esm/input-limits.js
 dist/esm/intents.d.ts
 dist/esm/intents.js
 dist/esm/internal/assert-never.d.ts
@@ -1781,6 +1793,8 @@ dist/esm/internal/report-reconciliation.d.ts
 dist/esm/internal/report-reconciliation.js
 dist/esm/internal/response-page.d.ts
 dist/esm/internal/response-page.js
+dist/esm/internal/role-matrix.generated.d.ts
+dist/esm/internal/role-matrix.generated.js
 dist/esm/internal/routing.d.ts
 dist/esm/internal/routing.js
 dist/esm/internal/sqlite-transaction.d.ts
@@ -1819,6 +1833,8 @@ dist/esm/otel-hooks.d.ts
 dist/esm/otel-hooks.js
 dist/esm/paginated-list.d.ts
 dist/esm/paginated-list.js
+dist/esm/plan-guard.d.ts
+dist/esm/plan-guard.js
 dist/esm/plan.d.ts
 dist/esm/plan.js
 dist/esm/rate-limit.d.ts
@@ -1833,6 +1849,8 @@ dist/esm/requests.d.ts
 dist/esm/requests.js
 dist/esm/resolve.d.ts
 dist/esm/resolve.js
+dist/esm/role-guard.d.ts
+dist/esm/role-guard.js
 dist/esm/scoped-client.d.ts
 dist/esm/scoped-client.js
 dist/esm/semantic.d.ts
@@ -3289,6 +3307,8 @@ dist/esm/workspace-access.d.ts
 dist/esm/workspace-access.js
 dist/esm/workspace-profile.d.ts
 dist/esm/workspace-profile.js
+dist/esm/write-guard.d.ts
+dist/esm/write-guard.js
 dist/esm/write-outcome.d.ts
 dist/esm/write-outcome.js
 package.json
