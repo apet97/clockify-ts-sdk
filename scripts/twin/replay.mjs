@@ -5,6 +5,21 @@ import { lockProfile } from "../../testkit/fixtures.mjs";
 import { project, projection, unretained } from "./projection.mjs";
 import { compare } from "./score.mjs";
 import { observe } from "./seed.mjs";
+import { matchRoute } from "../../testkit/emulator-admission.mjs";
+import { EMPTY_BODY_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
+
+/**
+ * A recorded write whose body is `{}` and that Clockify accepted, for an operation whose truly empty body Clockify
+ * refuses (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): the recorder kept
+ * no fields of the body it sent, so replaying `{}` would not repeat the recorded request.
+ */
+export function withheldBody(row) {
+    const body = row.request?.body;
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return false;
+    if (!(row.status >= 200 && row.status < 300)) return false;
+    const action = matchRoute({ method: row.method, path: row.request.path })?.action;
+    return Boolean(action && EMPTY_BODY_REFUSALS[action]);
+}
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
     id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
@@ -114,6 +129,7 @@ export async function replay(record, run, accept, seedFrom) {
             const input = inputFor(row, known);
             const mode = projection(record, input, run.settings);
             mode.unretained = unretained(run.recordedAt, mode.reports);
+            mode.bodyWithheld = withheldBody(row);
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);

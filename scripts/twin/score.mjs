@@ -95,6 +95,7 @@ export function compare(row, reply, mode) {
         codeDiffers: Number(typeof code === "number" && code !== reply?.body?.code),
         lastPageDiffers: Number(typeof row.lastPage === "boolean" && row.lastPage !== reply?.lastPage) };
     if (row.status == null) return { ...fields, result: "not-comparable", reason: "no-http" };
+    if (mode?.bodyWithheld) return { ...fields, result: "not-comparable", reason: "request-body-withheld" };
     if (reason === "binary" || reason === "body-not-retained" || reason === "body-written-by-probe") return { ...fields, result: "not-comparable", reason };
     if (!reason && mode?.uncited) {
         return { ...fields, result:"not-comparable", reason:"request-rewritten-by-probe" };

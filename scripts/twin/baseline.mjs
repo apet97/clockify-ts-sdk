@@ -4,7 +4,7 @@ import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension } from "./projection.mjs";
 import { recorderChange } from "../model/retained.mjs";
 import { replayPools } from "../model/pools.mjs";
-import { replay } from "./replay.mjs";
+import { replay, withheldBody } from "./replay.mjs";
 
 const counts = () => ({rows:0, http:0, ceiling:0, matched:0, mismatched:0, "not-comparable":0,
     afterUnknownOutcome:0, extraKeysOnly:{early:0,current:0}, reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
@@ -80,7 +80,7 @@ export async function measure(sources) {
                 const mode = projection(record,row,run.settings);
                 checkRetained(record.cassette,row,mode);
                 for (const id of mode.extensions) selected.set(id,selected.get(id) || showsExtension(row.response));
-                possible.push(row.status != null && !mode.uncited && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
+                possible.push(row.status != null && !mode.uncited && !withheldBody(row) && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
                     (row.status === 204 || (row.response != null && !(mode.withhold && row.status >= 200 && row.status < 300))));
             }
             for (const [id,present] of selected) {

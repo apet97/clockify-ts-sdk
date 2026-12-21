@@ -53,3 +53,33 @@ test("a change to the template empty-array helper removes credit from its stored
     assert.equal(probeKinds("capabilities/templates",{operationId:"createMany",request:{}}).has("uncited"),true);
     assert.equal(probeKinds("capabilities/audit-owner",{operationId:"searchAuditLogs",request:{}}).has("uncited"),false);
 });
+
+test("an accepted {} body Clockify would refuse as empty is a withheld request, outside the score", async () => {
+    const { withheldBody } = await import("./replay.mjs");
+    const path = "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000035/requests";
+    const row = { method: "POST", status: 200, request: { path, query: {}, body: {} }, response: { id: "x" } };
+    assert.equal(withheldBody(row), true);
+    assert.equal(withheldBody({ ...row, status: 400 }), false);
+    assert.equal(withheldBody({ ...row, request: { ...row.request, body: { note: "n" } } }), false);
+    assert.equal(withheldBody({ ...row, request: { ...row.request, path: "/workspaces/000000000000000000000001/tags" } }), false);
+    const reply = { status: 400, body: { code: 501 }, provenance: "observed" };
+    const scored = compare(row, reply, { bodyWithheld: true });
+    assert.equal(scored.result, "not-comparable");
+    assert.equal(scored.reason, "request-body-withheld");
+});
+
+test("the withheld-body exclusion covers exactly the time-off submits it was measured on", async () => {
+    const { withheldBody } = await import("./replay.mjs");
+    const { baselineSources } = await import("./sources.mjs");
+    const sources = baselineSources(), counts = {};
+    for (const record of sources.records.values()) {
+        if (record.pool === "historical") continue;
+        for (const row of sources.load(record).rows) {
+            if (row.status == null || !withheldBody(row)) continue;
+            const key = record.pool + " " + sources.actionFor(row);
+            counts[key] = (counts[key] ?? 0) + 1;
+        }
+    }
+    assert.deepEqual(counts, { "derive timeOff.submit": 64, "derive timeOff.submitForUser": 200, "heldOut timeOff.submit": 20,
+        "heldOut timeOff.submitForUser": 60, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1 });
+});
