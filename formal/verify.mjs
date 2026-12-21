@@ -583,7 +583,7 @@ const ANCHORS = [
         "const canRetry = (): boolean => budget.spent < budget.limit;",
         "budget.spent++;",
         "fixed: options.explicitRetries,",
-        "repeat: repeatClass({ method }, clientTokenType(clientOptions, requestOptions)),",
+        "const repeat = repeatClass({ method }, clientTokenType(clientOptions, requestOptions));",
     ]),
     ...gen("Verified names Clockify's own 429 message. It is not evidence that a write was refused", [
         "export function isClockifyRateLimitBody(body: unknown): boolean {",

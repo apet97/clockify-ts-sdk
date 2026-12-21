@@ -5,7 +5,7 @@
 // Usage: node scripts/sealed/score.mjs <set folder>
 // The first run on a set writes its SHA-256 and its first-contact score to spec/evidence/sealed-scores.json,
 // next to the in-sample score of the same operations from spec/evidence/emulator-agreement.json. A later run
-// on the same set is a repeat: it is counted and the first-contact score stays. See "Sealed sets" in CONTRIBUTING.md.
+// on the same set is a repeat: it is counted and the first-contact score stays. See the sealed-set rule in AGENTS.md.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";

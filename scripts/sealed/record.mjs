@@ -5,7 +5,7 @@
 // Without --seed the seed is random and is written to the folder only, so nobody can rebuild the requests of a
 // sealed set from the repository. The folder gets rows.json (the recording, redacted like every other one) and
 // set.json (seed, counts, roles, cleanup result). The output shows counts only. Nobody reads a sealed set:
-// see "Sealed sets" in CONTRIBUTING.md. To debug this script, give a --seed and a scratch folder.
+// see the sealed-set rule in AGENTS.md. To debug this script, give a --seed and a scratch folder.
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
