@@ -740,7 +740,9 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         workspaceSettings: settings,
         imageUrl: "",
         featureSubscriptionType: matrix.plan ?? "TRIAL",
-        features: ["TIME_TRACKING", "APPROVAL", "TIME_OFF", "EXPENSES", "SCHEDULING", "CUSTOM_FIELDS", "INVOICING"],
+        // Every paid plan lists PRIVATE_PROJECT_ACCESS (reads-sweep-nulls.json); Free has public projects only.
+        features: ["TIME_TRACKING", "APPROVAL", "TIME_OFF", "EXPENSES", "SCHEDULING", "CUSTOM_FIELDS", "INVOICING",
+            ...((matrix.plan ?? "TRIAL") === "FREE" ? [] : ["PRIVATE_PROJECT_ACCESS"])],
         currencies: [{ id: "000000000000000000001501", code: "USD", isDefault: true }],
         subdomain: { name: null, enabled: false },
         cakeOrganizationId: null,

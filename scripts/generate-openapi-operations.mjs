@@ -13,8 +13,10 @@ const mdPath = path.join(root, "docs", "openapi-operations.md");
 const ruby = String.raw`
 require 'yaml'
 require 'json'
+require 'date'
 
-doc = YAML.load_file(ARGV.fetch(0))
+# Psych 4 (Ruby 3.1+) loads safely by default and refuses the spec's unquoted example dates and times.
+doc = YAML.safe_load(File.read(ARGV.fetch(0)), permitted_classes: [Date, Time], aliases: true)
 component_params = (doc['components'] || {})['parameters'] || {}
 methods = %w[get post put patch delete head options trace]
 operations = []
