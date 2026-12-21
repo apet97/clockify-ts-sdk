@@ -32,6 +32,11 @@ const modelMessage = (status, action, role, facts) => status === 404 ? "Not foun
     status === 403 ? "Forbidden" : `The behaviour model refuses ${action} for the ${role} role with HTTP ${status}` +
         `${Object.keys(facts).length ? ` given ${Object.entries(facts).map(([key, value]) => `${key}=${typeof value === "object" ? JSON.stringify(value) : value}`).join(", ")}` : ""}.` +
         " No recording covers this request.";
+// A role refusal (HTTP 403) with body code 501 reads "Access Denied" in 4,450 of the 4,451 rows with an unredacted message
+// across every file in spec/evidence/recordings/ and spec/evidence/samples/; the other one is clears-project-manager.json's
+// "Action not allowed. Enable rates in your workspace settings.", a settings refusal. With body code 403 it reads as the
+// shared-report and report refusals do. The body code still comes from the model or the measured decision.
+const deniedText = { 501: "Access Denied", 403: "You don't have a permission for that action" };
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -186,9 +191,9 @@ function writeRefusal(route, body, seed, role) {
     return undefined;
 }
 
-function emptyBodyRefusal(route, body, seed) {
+function emptyBodyRefusal(route, body, seed, role) {
     const answer = EMPTY_BODY_REFUSALS[route.action];
-    if (!answer || !body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return undefined;
+    if (!answer?.roles.includes(role) || !body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return undefined;
     const held = Object.keys(route.params).filter(key => Object.hasOwn(heldTables, key));
     if (held.some(key => !seed[heldTables[key]].some(row => row.id === route.params[key]))) return undefined;
     return json(answer.status, { code: answer.code, message: answer.message }, {}, "observed");
@@ -564,10 +569,11 @@ export function createClockifyEmulator(options = {}, addon) {
             (owner ? replaceRefusal(route, request.body, seed) : undefined) ?? measuredWrite :
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
         if (refusedReplace) return finish(budget.allow() ? refusedReplace : quota(), prediction);
-        // Measured with the owner's API key (spec/evidence/recordings/write-errors-*.json): a write whose body is an empty
-        // object is refused this way, for a record the caller can see.
-        const refusedEmpty = (prediction.http === null || prediction.http < 400) && role === "owner" &&
-            emptyBodyRefusal(route, request.body, seed);
+        // Measured with each role key (spec/evidence/recordings/write-errors-*.json, spec/evidence/samples/write-refusals-repeat-*.json):
+        // a write whose body is an empty object is refused this way, for a record the caller can see, by every role that got the
+        // owner's answer, unless a recorded decision refuses the request first.
+        const refusedEmpty = (prediction.http === null || prediction.http < 400) &&
+            emptyBodyRefusal(route, request.body, seed, role);
         if (refusedEmpty) return finish(budget.allow() ? refusedEmpty : quota(), prediction);
         const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
             request.body?.[rule.field] !== rule.equals);
@@ -666,7 +672,8 @@ export function createClockifyEmulator(options = {}, addon) {
         if (!budget.allow()) return finish(quota(), prediction);
         if (absent) return finish(absentAnswer(missing), prediction);
         if (status === "restricted") {
-            return finish(json(http, { code, message: reason }, modeled ? { [decisionMarker]: "model" } : {},
+            const message = http === 403 ? deniedText[code] ?? reason : reason;
+            return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
         const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
