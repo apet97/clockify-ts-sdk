@@ -111,7 +111,7 @@ describe("the write-policy stage", () => {
             fetch: (input, init) => new Promise<Response>((_resolve, reject) => {
                 const request = new Request(input, init);
                 sent.push(request.method);
-                request.signal.addEventListener("abort", () => reject(request.signal.reason));
+                request.signal.addEventListener("abort", () => reject(request.signal.reason as Error));
                 controller.abort(shared);
             }),
         });

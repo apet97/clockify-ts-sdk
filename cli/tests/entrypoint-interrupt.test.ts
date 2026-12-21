@@ -12,7 +12,8 @@ describe("CLI process entrypoint", () => {
         let requests = 0;
         const answer = tags("x".repeat(300_000));
         const port = await listen((request, response) => {
-            requests += 1;
+            // The write guard reads the workspace and the user before the first write. Only the writes are rows.
+            if (request.method === "POST") requests += 1;
             answer(request, response);
         });
         const directory = mkdtempSync(path.join(tmpdir(), "clockify-cli-unread-"));

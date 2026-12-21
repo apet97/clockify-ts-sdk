@@ -1477,7 +1477,8 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             // This server has one caller, the user of its role, whoever is listed. The twin reads the bounds the same way.
             const listed = entriesInListWindow(rows, { start: query.get("start"), end: query.get("end") },
                 state.users.find((user) => user.id === userId)?.settings?.timeZone);
-            if (listed.refused) throw new Error("The mock has no reading for this time-entry list window. " + listed.refused[0]);
+            if (listed.refused) throw new Error("The mock has no reading for this time-entry list window. " + listed.refused[0] +
+                " Give the calling user a settings.timeZone and send RFC3339 bounds.");
             rows = listed.rows;
             const description = query.get("description");
             if (description) rows = rows.filter((item) => item.description.toLowerCase().includes(description.toLowerCase()));

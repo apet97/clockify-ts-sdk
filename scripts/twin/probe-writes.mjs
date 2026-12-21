@@ -119,7 +119,7 @@ export function probeKinds(label, {operationId,request}) {
 export const exclusions = {
     // Standard recorders, always applied: the elevation recorder and the developer-workspace recorder.
     elevation: [328,330,333],
-    "developer-recording": [83,84],
+    "developer-recording": [85,86],
     // Null (withheld), validated empty lists or the original projection. No new vocabulary.
     "capability-addon":[47], "capability-admin-combined-probe":[49],
     "capability-approvals-timeoff-probe":[42,100,247,270], "capability-audit":[92,150],
