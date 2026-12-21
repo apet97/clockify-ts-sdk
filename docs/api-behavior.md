@@ -191,7 +191,8 @@ a 5xx. A call whose earlier attempt was ambiguous stays uncertain whatever the l
 
 The SDK retries reads by default. Its transports never send a write again after an answer, a 429 included: a PUT or DELETE
 opt-in on the client or in its retry policy repeats only an operation with observed evidence
-that a repeat is harmless, and none has it today. A custom list of statuses cannot override this rule.
+that a repeat is harmless: a repeatSafe claim measured by sending the write twice in the developer workspace
+(47 PUT and DELETE operations have one; `behavior(operation).repeatSafe` names them). A custom list of statuses cannot override this rule.
 The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
 An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
 The CLI batch command retries only reads after a 429, and resends a write only after Clockify's own refusal, as above; a
