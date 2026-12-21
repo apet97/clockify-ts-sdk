@@ -140,6 +140,122 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "update.omit.name.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/1",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/2",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "update.omit.name.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/1",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/2",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "update.omit.name.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/1",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/2",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "update.omit.name.member",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name was refused and the record was left unchanged.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/1",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/2",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/3"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

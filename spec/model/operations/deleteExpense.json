@@ -26,6 +26,102 @@
             "quote": "Delete an expense"
           }
         ]
+      },
+      {
+        "id": "deleteExpense.effect.applied.admin",
+        "family": "effect",
+        "subject": "applied",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/114"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.effect.applied.member",
+        "family": "effect",
+        "subject": "applied",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/120"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.effect.applied.project_manager",
+        "family": "effect",
+        "subject": "applied",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/125"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteExpense.effect.applied.team_manager",
+        "family": "effect",
+        "subject": "applied",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/128"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

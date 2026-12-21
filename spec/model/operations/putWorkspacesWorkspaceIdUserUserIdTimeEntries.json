@@ -36,6 +36,358 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.description.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting description reset it to \"\".",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "description"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/6",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/7",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "field": "description",
+          "onOmit": "reset",
+          "to": ""
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.projectId.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting projectId was refused and the record was left unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "projectId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/10",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/11",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "field": "projectId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.billable.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/14",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/15",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/16"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.description.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting description reset it to \"\".",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "description"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/6",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/7",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "field": "description",
+          "onOmit": "reset",
+          "to": ""
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.projectId.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting projectId was refused and the record was left unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "projectId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/10",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/11",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "field": "projectId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.billable.team_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/14",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/15",
+              "spec/evidence/recordings/omissions-gap2-team_manager.json#rows/16"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.description.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting description reset it to \"\".",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "description"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/6",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/7",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "field": "description",
+          "onOmit": "reset",
+          "to": ""
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.projectId.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting projectId was refused and the record was left unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "projectId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/10",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/11",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "field": "projectId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.billable.project_manager",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/14",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/15",
+              "spec/evidence/recordings/omissions-gap2-project_manager.json#rows/16"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.description.member",
+        "family": "clears",
+        "statement": "In the recorded update, omitting description reset it to \"\".",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "description"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/6",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/7",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "field": "description",
+          "onOmit": "reset",
+          "to": ""
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.projectId.member",
+        "family": "clears",
+        "statement": "In the recorded update, omitting projectId was refused and the record was left unchanged.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "projectId"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/10",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/11",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/12"
+            ]
+          }
+        ],
+        "value": {
+          "field": "projectId",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.billable.member",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/14",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/15",
+              "spec/evidence/recordings/omissions-gap2-member.json#rows/16"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [

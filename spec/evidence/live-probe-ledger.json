@@ -49,6 +49,41 @@
       "probedAt": "2026-06-10",
       "fixture": "spec/evidence/fixtures/invoice-item.unitprice.json",
       "note": "Not re-probed by the in-repo prober because it is a write op. Measured live on 2026-12-10 in the role-test workspace: quantity is x100 on the wire and unitPrice is plain minor units ({quantity: 100, unitPrice: 5000} printed 1.00 x 50.00 = 50.00 on the invoice; amount = quantity*unitPrice/100). This corrects the earlier unitPrice minor*100 belief. Re-recorded 2026-12-19 in the developer workspace as spec/evidence/recordings/invoice-units.json (pool measured): a 1.5-hour entry at rate 5000 imports as quantity 150, unitPrice 5000, and the model's addInvoiceItem.scale.* claims cite those rows."
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-m-gap2.json",
+      "sha256": "919af4ab656e5d8b382372e647a8eb3773bda45054dedf9b6e1f59ceb4f82cf9",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 152
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-admin.json",
+      "sha256": "052bb76cf489b6ac9fcb09284ce84fc82c31e2074d0394f46d76e5211ad5a601",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-team_manager.json",
+      "sha256": "5b08a52c52a78d500c8e06adc80fd35859391b352ad7313634e7de2c1b2b6224",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-project_manager.json",
+      "sha256": "b6e655c6adfbdb3b0672b566a5eada37e87cb7b077ae3e870b5974db45a4ffaa",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap2-member.json",
+      "sha256": "ce33e15241c918113e66a988826ac38e91953c9a5ab0fc9c91fb2e6bcb8cfd9f",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 27
     }
   ],
   "elevation": {

@@ -26,6 +26,214 @@
             "quote": "Update project estimate"
           }
         ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.echo.timeEstimate.active.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEstimate.active.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.active",
+          "to": "timeEstimate.active"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.identity.timeEstimate.active.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted timeEstimate.active.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.active",
+          "to": "timeEstimate.active"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.echo.timeEstimate.estimate.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEstimate.estimate.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.estimate",
+          "to": "timeEstimate.estimate"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.identity.timeEstimate.estimate.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted timeEstimate.estimate.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.estimate",
+          "to": "timeEstimate.estimate"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.echo.timeEstimate.type.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEstimate.type.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.type",
+          "to": "timeEstimate.type"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.identity.timeEstimate.type.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted timeEstimate.type.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.type",
+          "to": "timeEstimate.type"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.echo.timeEstimate.includeNonBillable.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEstimate.includeNonBillable.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.includeNonBillable",
+          "to": "timeEstimate.includeNonBillable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectEstimate.effect.identity.timeEstimate.includeNonBillable.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted timeEstimate.includeNonBillable.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEstimate.includeNonBillable",
+          "to": "timeEstimate.includeNonBillable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/45"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
