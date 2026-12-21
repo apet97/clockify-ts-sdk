@@ -525,3 +525,615 @@ export const EMPTY_BODY_REFUSALS = Object.freeze({
         ]
     }
 });
+// A write whose well-formed path ID names no record, answered as Clockify answered it: action, path parameter, role key.
+export const MISSING_ID_REFUSALS = Object.freeze({
+    "balanceAssignment.deleteBalanceAssignment": {
+        "balanceAssignmentId": {
+            "admin": {
+                "status": 404,
+                "code": 501,
+                "message": "BALANCE_ASSIGNMENT with ID '{id}' not found"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 404,
+                "code": 501,
+                "message": "BALANCE_ASSIGNMENT with ID '{id}' not found"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "balanceAssignment.updateBalanceAssignment": {
+        "balanceAssignmentId": {
+            "admin": {
+                "status": 404,
+                "code": 501,
+                "message": "BALANCE_ASSIGNMENT with ID '{id}' not found"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 404,
+                "code": 501,
+                "message": "BALANCE_ASSIGNMENT with ID '{id}' not found"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "customFields.deleteForWorkspace": {
+        "customFieldId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Custom field doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Custom field doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "customFields.removeFromProject": {
+        "projectId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Project doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Project doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "expenseCategories.delete": {
+        "categoryId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Category doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Category doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "expenses.delete": {
+        "expenseId": {
+            "admin": {
+                "status": 404,
+                "code": 501,
+                "message": "EXPENSE with ID '{id}' not found"
+            },
+            "member": {
+                "status": 404,
+                "code": 501,
+                "message": "EXPENSE with ID '{id}' not found"
+            },
+            "owner": {
+                "status": 404,
+                "code": 501,
+                "message": "EXPENSE with ID '{id}' not found"
+            },
+            "project_manager": {
+                "status": 404,
+                "code": 501,
+                "message": "EXPENSE with ID '{id}' not found"
+            },
+            "team_manager": {
+                "status": 404,
+                "code": 501,
+                "message": "EXPENSE with ID '{id}' not found"
+            }
+        }
+    },
+    "holidays.delete": {
+        "holidayId": {
+            "admin": {
+                "status": 404,
+                "code": 501,
+                "message": "HOLIDAY with ID '{id}' not found"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 404,
+                "code": 501,
+                "message": "HOLIDAY with ID '{id}' not found"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "invoiceItems.delete": {
+        "invoiceId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "invoicePayments.delete": {
+        "invoiceId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "invoices.delete": {
+        "invoiceId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "invoices.duplicate": {
+        "invoiceId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Invoice doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "memberProfiles.update": {
+        "userId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "User doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "User doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "scheduling.deleteRecurring": {
+        "assignmentId": {
+            "admin": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "sharedReports.delete": {
+        "sharedReportId": {
+            "admin": {
+                "status": 404,
+                "code": 404,
+                "message": "NOT FOUND"
+            },
+            "member": {
+                "status": 404,
+                "code": 404,
+                "message": "NOT FOUND"
+            },
+            "owner": {
+                "status": 404,
+                "code": 404,
+                "message": "NOT FOUND"
+            },
+            "project_manager": {
+                "status": 404,
+                "code": 404,
+                "message": "NOT FOUND"
+            },
+            "team_manager": {
+                "status": 404,
+                "code": 404,
+                "message": "NOT FOUND"
+            }
+        }
+    },
+    "timeOff.withdraw": {
+        "policyId": {
+            "admin": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "timeOffPolicies.delete": {
+        "policyId": {
+            "admin": {
+                "status": 404,
+                "code": 501,
+                "message": "Policy with id: {id}, not found"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 404,
+                "code": 501,
+                "message": "Policy with id: {id}, not found"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "userGroups.delete": {
+        "groupId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "User group doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "User group doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "userGroups.removeMember": {
+        "groupId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "User group doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "User group doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "webhooks.delete": {
+        "webhookId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Webhook doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Webhook doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "webhooks.updateToken": {
+        "webhookId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "Webhook doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "Webhook doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    },
+    "workspaceDeprecated.removeMember": {
+        "userId": {
+            "admin": {
+                "status": 400,
+                "code": 501,
+                "message": "User doesn't belong to Workspace"
+            },
+            "member": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "owner": {
+                "status": 400,
+                "code": 501,
+                "message": "User doesn't belong to Workspace"
+            },
+            "project_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            },
+            "team_manager": {
+                "status": 403,
+                "code": 501,
+                "message": "Access Denied"
+            }
+        }
+    }
+});

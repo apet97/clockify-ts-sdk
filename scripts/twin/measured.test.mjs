@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
+import { missingIdFiles, missingIdTable } from "../live/write-errors-claims.mjs";
+import { MISSING_ID_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
 import { measuredFiles, measuredPattern, measureRecorded, summarize } from "./measured.mjs";
+import { splitOf } from "./split.mjs";
 
 const root = new URL("../../", import.meta.url);
 
@@ -30,4 +35,56 @@ test("every recorded HTTP row is either scored or counted as unbound", async () 
     assert.equal(summary.rows, summary.scored + summary.unbound);
     assert.equal(summary.scored, results.filter(r => !r.unbound).length);
     assert.equal(summary.matched, results.filter(r => !r.unbound && r.matched).length);
+});
+
+// A session where the record a row names is shown only by that row's own answer or a later row, then by an earlier one.
+function session(dir) {
+    const p = "000000000000000000000077", ws = "000000000000000000000001";
+    const project = { id: p, name: "Seen project", workspaceId: ws, public: true, archived: false, billable: false };
+    const get = { case: "get", method: "GET", path: "/workspaces/{workspaceId}/projects/{projectId}", status: 200,
+        request: { path: `/workspaces/${ws}/projects/${p}` }, response: project };
+    const list = { case: "list", method: "GET", path: "/workspaces/{workspaceId}/projects", status: 200,
+        request: { path: `/workspaces/${ws}/projects` }, response: [project] };
+    const file = join(dir, "reads-binding-fixture.json");
+    writeFileSync(file, JSON.stringify({ context: { role: "owner", plan: "ENTERPRISE", tokenType: "apiKey" },
+        rows: [get, list, get, { ...get, case: "missing", method: "PUT", request: { path: `/workspaces/${ws}/projects/000000000000000000000002`,
+            body: { name: "Renamed" } }, status: 400, response: { code: 501, message: "Project doesn't belong to Workspace" },
+            entity: { missingId: true } }] }));
+    return file;
+}
+
+test("a row is bound only from earlier rows: never from its own answer or a later row", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "measured-"));
+    try {
+        const [own, , after, missing] = await measureRecorded([session(dir)]);
+        // Row 0's own answer shows the project and row 1 lists it later: row 0 stays unbound.
+        assert.equal(own.unbound, true);
+        assert.deepEqual(own.binding, []);
+        // Row 2 follows the list, so the project is seeded from it and the twin answers the read.
+        assert.equal(after.unbound, false);
+        assert.deepEqual(after.binding, ["seeded"]);
+        assert.equal(after.matched, true, JSON.stringify(after.twin));
+        // The probe named the path ID as missing before sending: it is bound to an ID the twin holds no record for.
+        assert.deepEqual(missing.binding, ["absent"]);
+        assert.equal(missing.matched, true, JSON.stringify(missing.twin));
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("the twin's missing-id table reads no held-out session", () => {
+    const files = missingIdFiles();
+    assert.ok(files.some(([file]) => splitOf(file) === "held-out"), "the inputs include held-out files");
+    assert.deepEqual(missingIdTable(files), missingIdTable(files.filter(([file]) => splitOf(file) === "tuning")));
+    assert.deepEqual(missingIdTable(files), MISSING_ID_REFUSALS);
+});
+
+test("the split is fixed by file name and reported apart", async () => {
+    assert.equal(splitOf("spec/evidence/recordings/write-errors-config.json"), "held-out");
+    assert.equal(splitOf("write-errors-config.json"), "held-out");
+    assert.equal(splitOf("spec/evidence/recordings/write-errors-people.json"), "tuning");
+    const results = [{ file: "a", split: "held-out", unbound: false, matched: true, same: { status: true }, binding: [] },
+        { file: "b", split: "tuning", unbound: true, matched: false, same: { status: false }, binding: [] }];
+    const { splits } = summarize(results);
+    assert.deepEqual([splits["held-out"].scored, splits["held-out"].matched, splits.tuning.unbound], [1, 1, 1]);
 });

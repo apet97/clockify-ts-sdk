@@ -13,7 +13,7 @@ import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
-import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
+import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "./emulator-write-refusals.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { reportRefusal } from "./emulator-reports.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
@@ -212,6 +212,23 @@ function emptyBodyRefusal(route, body, seed, role) {
     const held = Object.keys(route.params).filter(key => Object.hasOwn(heldTables, key));
     if (held.some(key => !seed[heldTables[key]].some(row => row.id === route.params[key]))) return undefined;
     return json(answer.status, { code: answer.code, message: answer.message }, {}, "observed");
+}
+
+// The table that holds the record each probed path parameter names.
+const missingTables = { balanceAssignmentId: "balanceAssignments", customFieldId: "customFields", projectId: "projects",
+    categoryId: "expenseCategories", expenseId: "expenses", holidayId: "holidays", invoiceId: "invoices", userId: "users",
+    assignmentId: "assignments", sharedReportId: "sharedReports", policyId: "policies", groupId: "groups", webhookId: "webhooks" };
+
+// Measured with each role key (spec/evidence/recordings/write-errors-*.json, spec/evidence/samples/write-refusals-repeat-*.json):
+// a write whose well-formed path ID names no record answers this way. Only for a table the twin holds.
+function missingIdRefusal(route, seed, role) {
+    for (const [field, answers] of Object.entries(MISSING_ID_REFUSALS[route.action] ?? {})) {
+        const id = route.params[field], rows = seed[missingTables[field]];
+        const answer = answers[role];
+        if (!answer || !Array.isArray(rows) || !/^[0-9a-f]{24}$/.test(id ?? "") || rows.some(row => row.id === id)) continue;
+        return json(answer.status, { code: answer.code, message: answer.message.replaceAll("{id}", id) }, {}, "observed");
+    }
+    return undefined;
 }
 
 class ConnectionClosed extends TypeError {
@@ -577,6 +594,8 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
+        const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
+        if (refusedMissing) return finish(budget.allow() ? refusedMissing : quota(), prediction);
         const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role);
         // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
         // makes before the role answers first.

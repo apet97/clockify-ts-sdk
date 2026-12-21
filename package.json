@@ -86,7 +86,7 @@
     "twin:baseline:test": "Check recorded input integrity, delivery replay and response comparison.",
     "twin:baseline": "Measure strict HTTP status and projected shape agreement over the frozen recordings.",
     "twin:fidelity": "Replay every recorded exchange through the twin and print the fidelity score, coverage, unavailable evidence and top mismatch families.",
-    "twin:measured": "Replay the measured developer-workspace recordings (write refusals and repeat samples, reads, repeats, lag, omissions, effects, input limits, settings, role recordings) and count the rows where the twin gives Clockify's status, code and message; rows naming records the recording did not create are counted as unbound.",
+    "twin:measured": "Replay the measured developer-workspace recordings (write refusals and repeat samples, reads, repeats, lag, omissions, effects, input limits, settings, role recordings) and count the rows where the twin gives Clockify's status, code and message. A path ID is bound from an earlier create, an earlier answer that showed the record, or the probe's missing-id label; rows naming a record no earlier row showed are counted as unbound. Tuning and held-out sessions are reported apart.",
     "twin:baseline:history": "Verify registry migrations and compare the full replay digest and counts with the last baseline.",
     "model:test": "Check wire contract comparisons and behaviour model evidence rules offline.",
     "spec:decompose": "Compare the pinned API contracts with citable recordings by official pointer.",
