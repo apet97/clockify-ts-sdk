@@ -99,7 +99,9 @@ jobs:
   contracts:
     name: Contracts / Node 22.13.0
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The job takes about 16 minutes. Twice on 2026-12-21 a runner about 1.6 to 2 times slower at every step hit
+    # the earlier limit of 25 minutes (runs 50821810128 and 50837618302).
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
