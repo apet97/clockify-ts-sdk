@@ -37,21 +37,20 @@ export function wallClockInstant(text, timeZone) {
 }
 
 /**
- * The one instant whose wall-clock time in timeZone has the UTC digits of `instant`, as the time-entry list reads a
- * bound. Undefined where that wall-clock time is skipped or happens twice, or the zone is unknown.
+ * The instant whose wall-clock time in timeZone has the UTC digits of `instant`, as the time-entry list reads a
+ * bound. Where the zone skips that wall-clock time or has it twice, Clockify read it with the UTC offset in force
+ * before the clock change (time-entry-list-bound-edges-2026-12-21). Undefined when the zone is unknown.
  */
 export function utcDigitsIn(instant, timeZone) {
     if (!Number.isFinite(instant)) return;
-    const found = new Set();
     try {
-        for (const probe of [instant - 2 * 86_400_000, instant, instant + 2 * 86_400_000]) {
-            const candidate = instant - zoneOffsetMs(probe, timeZone);
-            if (candidate + zoneOffsetMs(candidate, timeZone) === instant) found.add(candidate);
-        }
+        // No zone is more than 14 hours from UTC, so a day before the digits is before a clock change at them.
+        const [before, after] = [-86_400_000, 86_400_000].map(day => instant - zoneOffsetMs(instant + day, timeZone));
+        const exists = candidate => candidate + zoneOffsetMs(candidate, timeZone) === instant;
+        return exists(before) || !exists(after) ? before : after;
     } catch {
         return;
     }
-    return found.size === 1 ? [...found][0] : undefined;
 }
 
 function zoneOffsetMs(instant, timeZone) {

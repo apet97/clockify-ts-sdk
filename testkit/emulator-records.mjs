@@ -395,7 +395,8 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
             // lists-readonly-20261218021147869 and time-entry-list-caller-zone-2026-12-21: Clockify read each bound,
             // sent with Z or any offset, as the wall-clock time of its UTC instant in the caller's time zone, for the
             // caller's own list and for another user's. The listed user's zone had no effect. A caller whose zone is
-            // not known answers only when no entry starts near a bound.
+            // not known answers only when no entry starts near a bound. time-entry-list-bound-edges-2026-12-21: an
+            // entry that starts exactly on `start` is in the list, and one that starts exactly on `end` is not.
             const zone = find(state.users, userId)?.settings?.timeZone;
             const known = typeof zone === "string";
             const read = (value) => known ? utcDigitsIn(Date.parse(value), zone) : Date.parse(value);
@@ -406,7 +407,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
                 const start = Date.parse(row.timeInterval.start);
                 return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= maxZoneOffsetMs;
             })) return;
-            rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) <= upper);
+            rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) < upper);
         }
         rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
         return page(rows)?.map(shown);

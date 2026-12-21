@@ -574,6 +574,9 @@ const named = { ...page, name: nonempty };
 const searchable = { ...named, "strict-name-search": flag };
 const singleId = value => nonempty(value) && !value.includes(",");
 export const listInstant = utcInstant;
+/** A list bound: a UTC instant, or one written with a numeric offset (measured with +02:00 and -05:00). */
+const listBound = value => utcInstant(value) || (typeof value === "string" && /[+-]\d{2}:\d{2}$/.test(value) &&
+    utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
 export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
@@ -590,7 +593,7 @@ const listQueries = {
     "userGroups.list": { ...named, includeTeamManagers: flag },
     "sharedReports.list": { page: positive, pageSize: size, sharedReportsFilter: value => value === "ALL" },
     "timeEntries.listInProgress": page,
-    "timeEntries.listForUser": { ...page, description: nonempty, start: listInstant, end: listInstant,
+    "timeEntries.listForUser": { ...page, description: nonempty, start: listBound, end: listBound,
         project: singleId, task: singleId, tags: singleId, "project-required": flag, "task-required": flag,
         "in-progress": value => value === "true", hydrated: value => value === "false",
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },

@@ -433,7 +433,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
   four keys in UTC got the plain UTC day. Earlier measurements fit the rule: seven `Z`-suffixed windows on 2026-12-10
   for one user in America/Los_Angeles, and the owner's own
   [lists](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json) with `+02:00` and with the
-  owner's own offset, `-08:00` in January and `-07:00` in July. Bounds without a zone answered 400. So an add-on
+  owner's own offset, `-08:00` in January and `-07:00` in July. Bounds without a zone answered 400. At a clock change
+  of the caller's zone, a bound in a skipped hour, or in an hour that happens twice, is read with the UTC offset in
+  force before the change. `start` includes an entry that starts exactly on it and `end` does not
+  ([36 lists](../spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json) by the owner, 2026-12-21). So an add-on
   that sends a UTC week misses or adds hours at the edges for every user, by the installing user's UTC offset.
   The recipe: zones run from UTC-12 to UTC+14, so
   `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps

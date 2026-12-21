@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
@@ -80,6 +81,52 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
     await unknown(local, path + "task=a");
 });
 
+const measured = name => JSON.parse(readFileSync(new URL(`../../spec/evidence/drift/${name}.json`, import.meta.url), "utf8"));
+/**
+ * What the twin answers to a measured list: the caller in callerZone, and one 10-minute entry of the listed user at
+ * each offset in hours from origin. The answer is the offsets of the returned entries, or the refusal's status.
+ */
+async function replay({ callerZone, listedZone = callerZone, own = true, origin, offsets, start, end }) {
+    const local = createClockifyEmulator({ rateLimit: false });
+    const caller = local.state.users.find(row => row.id === local.userId);
+    const other = local.state.users.find(row => row.id !== local.userId);
+    caller.settings = { ...caller.settings, timeZone: callerZone };
+    other.settings = { ...other.settings, timeZone: listedZone };
+    const listed = own ? caller.id : other.id;
+    const [template] = local.state.entries;
+    local.state.entries.length = 0;
+    for (const hours of offsets) {
+        const at = Date.parse(origin) + hours * 3_600_000;
+        local.state.entries.push({ ...structuredClone(template), id: String(hours), userId: listed,
+            timeInterval: { ...template.timeInterval, start: new Date(at).toISOString(), end: new Date(at + 600_000).toISOString() } });
+    }
+    const response = await get(local, "/user/" + listed + "/time-entries?" + new URLSearchParams({ start, end }));
+    if (response.status !== 200) return response.status;
+    return (await response.json()).map(row => Number(row.id)).sort((a, b) => a - b);
+}
+
+test("the twin answers each of the 72 measured entry lists as Clockify did, whoever calls and however the bound is written", async () => {
+    const evidence = measured("time-entry-list-caller-zone-2026-12-21");
+    assert.equal(evidence.lists.length, 72);
+    for (const row of evidence.lists) {
+        // An add-on token acts as the user who installed the add-on, here the owner.
+        const own = row.listedUser === (row.caller === "addon" ? "owner" : row.caller);
+        assert.deepEqual(await replay({ callerZone: row.callerTimeZone, listedZone: row.listedUserTimeZone, own,
+            origin: row.day + "T00:00:00Z", offsets: evidence.entryOffsetsHours, start: row.start, end: row.end }),
+        row.returnedOffsetsHours, `${row.caller} lists ${row.listedUser} from ${row.start} to ${row.end}`);
+    }
+});
+
+test("the twin answers each measured list at a clock change and at an entry's own start as Clockify did", async () => {
+    const evidence = measured("time-entry-list-bound-edges-2026-12-21");
+    assert.deepEqual([...new Set(evidence.lists.map(row => row.case))], ["skipped", "twice", "plain"]);
+    for (const row of evidence.lists) {
+        assert.deepEqual(await replay({ callerZone: evidence.callerTimeZone, origin: evidence.cases[row.case],
+            offsets: evidence.entryOffsetsHours, start: row.start, end: row.end }),
+        row.returnedOffsetsHours, `${row.case}: from ${row.start} to ${row.end}`);
+    }
+});
+
 test("entry windows read each bound as wall-clock time in the caller's zone, for any listed user", async () => {
     const local = seeded();
     const path = "/user/" + local.userId + "/time-entries?";
@@ -91,8 +138,6 @@ test("entry windows read each bound as wall-clock time in the caller's zone, for
     assert.deepEqual(await list(local, path + window), []);
     const shifted = "start=2026-12-08T02:30:00Z&end=2026-12-08T03:30:00Z";
     assert.deepEqual(ids(await list(local, path + shifted)), ["second"]);
-    // 01:30 happens twice in Los Angeles on 2026-11-01, so that bound has no single reading.
-    await unknown(local, path + "start=2026-11-01T01:30:00Z&end=2026-12-09T00:00:00Z");
     // time-entry-list-caller-zone-2026-12-21: another user's list follows the caller's zone, not the listed user's.
     const other = local.state.users.find(row => row.id !== local.userId);
     local.state.entries.push({ ...structuredClone(local.state.entries.find(row => row.id === "second")), id: "theirs",
