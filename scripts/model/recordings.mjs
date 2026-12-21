@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import pinned from "../twin/baseline-inputs.json" with {type:"json"};
 import catalog from "../../spec/surface/operation-parity.json" with {type:"json"};
 import { verifyPools } from "./pools.mjs";
-import { matchesPath } from "./recorded-path.mjs";
+import { matchesPath, matchesSharedView } from "./recorded-path.mjs";
 import { settingValues } from "../lib/capability-settings.mjs";
 
 const root=new URL("../../",import.meta.url);
@@ -93,7 +93,7 @@ export function measuredUnits(data,feature) {
         if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !roles.includes(caller)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         // The raw-effect workers kept the path template, not the concrete path.
-        if(feature==="effects"?request.path!==path:!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
+        if(feature==="effects"?request.path!==path:!matchesPath(path,request.path,operationId,entity?.malformedId===true) && !matchesSharedView(path,request.path)) throw new Error("Invalid recorded request path");
         // A changed setting must hold in the snapshot the row was recorded under.
         if(setting!==undefined) {
             const values=data.snapshots?.[snapshot] && settingValues(data.snapshots[snapshot]);
@@ -120,8 +120,7 @@ function measuredReports(data) {
     return data.rows.map(({case:name,role,method,path,status,request,response,afterMs})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !reportRoles.has(role)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
-        const shared=path==="/shared-reports/{sharedReportId}" && /^\/shared-reports\/0{20}\d{4}$/.test(request.path);
-        if(!shared && !matchesPath(path,request.path,operationId,false)) throw new Error("Invalid recorded request path");
+        if(!matchesSharedView(path,request.path) && !matchesPath(path,request.path,operationId,false)) throw new Error("Invalid recorded request path");
         return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
             workspace:data.settings.before,...(Number.isInteger(afterMs)?{afterMs}:{})};
     });

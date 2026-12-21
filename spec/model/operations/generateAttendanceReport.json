@@ -345,6 +345,214 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-admin.entities:item.zonedStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.entities[].zonedStart",
+        "statement": "response.entities[].zonedStart was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.entities[].zonedStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-admin.entities:item.zonedEnd",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.entities[].zonedEnd",
+        "statement": "response.entities[].zonedEnd was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.entities[].zonedEnd",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-team-manager.entities:item.zonedStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.entities[].zonedStart",
+        "statement": "response.entities[].zonedStart was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.entities[].zonedStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-team-manager.entities:item.zonedEnd",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.entities[].zonedEnd",
+        "statement": "response.entities[].zonedEnd was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.entities[].zonedEnd",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-project-manager.groupOne:item.children:item.zonedStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[].zonedStart",
+        "statement": "response.groupOne[].children[].zonedStart was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[].zonedStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-project-manager.groupOne:item.children:item.zonedEnd",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[].zonedEnd",
+        "statement": "response.groupOne[].children[].zonedEnd was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[].zonedEnd",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-member.groupOne:item.children:item.zonedStart",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[].zonedStart",
+        "statement": "response.groupOne[].children[].zonedStart was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[].zonedStart",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateAttendanceReport.measured-null-member.groupOne:item.children:item.zonedEnd",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[].zonedEnd",
+        "statement": "response.groupOne[].children[].zonedEnd was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[].zonedEnd",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/4"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

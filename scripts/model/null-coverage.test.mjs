@@ -74,19 +74,19 @@ test("dropping every recording that shows a claimed null leaves that claim unbac
     assert.ok(gaps.unbacked.includes("getWorkspaceInfo owner response.memberships[].costRate"));
 });
 
-// The 83 operations without an observed null, as the reads-* recordings stand. null-gap.md splits noBody into
-// 16 bodiless answers, 5 bodies the worker cut at 4096 characters (updateMemberProfile, updateUserCostRate,
+// The 77 operations without an observed null, as the reads-* recordings stand. null-gap.md splits noBody into
+// 16 bodiless answers, downloadExpenseReceipt's binary receipt, 5 bodies the worker cut at 4096 characters (updateMemberProfile, updateUserCostRate,
 // updateUserHourlyRate, updateWorkspaceCostRate, plus the non-workspace getAllMyWorkspaces kept out of the
-// recordings) and exportInvoice's PDF; noRow into 9 operations no worker called, routes kept out of the recording
+// recordings) and exportInvoice's PDF; noRow into addWorkspace, which no worker called, routes kept out of the recording
 // format (getCurrentUser, getAllMyWorkspaces, uploadImage, the off-host searchAuditLogs variants) and
 // createApprrovalRequest_1, whose logged {type} placeholder fails the recorded-path rule.
 test("the operations without an observed null are pinned by reason", () => {
     const r=reasons(operations,recordings,claims);
     assert.equal(operations.length,175);
-    assert.equal(r.claimed.length,92);
+    assert.equal(r.claimed.length,98);
     assert.deepEqual(r.bodyWithoutNull,["addExpenseCategory","addInvoice","addNewGroup","addUsersToGroup","archiveExpenseCategory",
         "createApprovalForOtherWithType","createWebhook","deleteGroup","deleteWorkspacesWorkspaceIdTagsTagId","findAllGroupsOnWorkspace",
-        "findUserTeamManagers","getAllTimeOffRequestsOnWorkspace","getBalanceForUser","getBalancesForPolicy","getDeletedEntityInfo",
+        "findUserTeamManagers","getAddonWebhooksOnWorkspace","getAllTimeOffRequestsOnWorkspace","getBalanceForUser","getBalancesForPolicy","getDeletedEntityInfo",
         "getExpenseCategories","getInvoicePayments","getInvoiceSettings","getUpdatedEntityInfo","getUserCapacityTotal","getWebhookById",
         "getWebhookEventStatusesWithLatestLog","getWebhookLogs","getWebhooksOnWorkspace","getWorkspacesWorkspaceIdSharedReports",
         "getWorkspacesWorkspaceIdTags","getWorkspacesWorkspaceIdTagsTagId","patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
@@ -94,13 +94,11 @@ test("the operations without an observed null are pinned by reason", () => {
         "submitApprovalRequest","submitApprovalRequestForUser","updateExpenseCategory","updateGroup","updateWebhook"]);
     assert.deepEqual(r.noBody,["changeInvoiceStatus","createBalanceAssignment","deleteBalanceAssignment","deleteExpense",
         "deleteExpenseCategory","deleteInvoice","deleteTimeOffPolicy","deleteWebhook","deleteWorkspaceCustomField",
-        "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId","deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId","exportInvoice",
+        "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId","deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId","downloadExpenseReceipt","exportInvoice",
         "getScheduledAssignmentsOnProject","patchWorkspacesWorkspaceIdTimeEntriesInvoiced","publishAssignments","updateBalance",
         "updateBalanceAssignment","updateMemberProfile","updateUserCostRate","updateUserHourlyRate","updateWorkspaceCostRate"]);
     assert.deepEqual(r.refusedOnly,["addLimitedUsersWithInfo","addUserToWorkspace","deleteTimeOffRequest","removeMember",
         "removeUserManagerRole","resubmitEntriesForApproval","updateInvoiceSettings","updateTaskBillableRate","updateTaskCostRate",
         "updateUserStatus","updateWorkspaceBillableRate"]);
-    assert.deepEqual(r.noRow,["addWorkspace","createApprrovalRequest_1","downloadExpenseReceipt","generateAttendanceReport",
-        "generateDetailedReport","generateDetailedReportV1","generateSummaryReport","generateWeeklyReport","getAddonWebhooksOnWorkspace",
-        "getAllMyWorkspaces","getCurrentUser","getSharedReportsSharedReportId","searchAuditLogs","uploadImage"]);
+    assert.deepEqual(r.noRow,["addWorkspace","createApprrovalRequest_1","getAllMyWorkspaces","getCurrentUser","searchAuditLogs","uploadImage"]);
 });

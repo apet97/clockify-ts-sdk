@@ -206,12 +206,38 @@
     ],
     "pageSize": [
       {
-        "id": "generateDetailedReportV1.pageSize",
+        "id": "generateDetailedReportV1.pageSize.admin",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 2147483647 was accepted; page 1 is the first page.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "pageSize",
+          "firstPage": 1,
+          "largestAccepted": 2147483647
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/0",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/2",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/3",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/7",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/8",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/9",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/10",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/11",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/12"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -232,6 +258,942 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].projectId",
+        "statement": "response.expenses[].projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].taskId",
+        "statement": "response.expenses[].taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalRequestId",
+        "statement": "response.expenses[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.invoicingInfo.invoiceId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].invoicingInfo.invoiceId",
+        "statement": "response.expenses[].invoicingInfo.invoiceId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].invoicingInfo.invoiceId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalDate",
+        "statement": "response.expenses[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalTime",
+        "statement": "response.expenses[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].currentApprovalLevel",
+        "statement": "response.expenses[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.expenses:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].userCustomFields[].value",
+        "statement": "response.expenses[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-admin.reportName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.reportName",
+        "statement": "response.reportName was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.reportName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].projectId",
+        "statement": "response.expenses[].projectId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].taskId",
+        "statement": "response.expenses[].taskId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalRequestId",
+        "statement": "response.expenses[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.invoicingInfo.invoiceId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].invoicingInfo.invoiceId",
+        "statement": "response.expenses[].invoicingInfo.invoiceId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].invoicingInfo.invoiceId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalDate",
+        "statement": "response.expenses[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalTime",
+        "statement": "response.expenses[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].currentApprovalLevel",
+        "statement": "response.expenses[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.expenses:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].userCustomFields[].value",
+        "statement": "response.expenses[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-team-manager.reportName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.reportName",
+        "statement": "response.reportName was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.reportName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].projectId",
+        "statement": "response.expenses[].projectId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].taskId",
+        "statement": "response.expenses[].taskId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalRequestId",
+        "statement": "response.expenses[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.invoicingInfo.invoiceId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].invoicingInfo.invoiceId",
+        "statement": "response.expenses[].invoicingInfo.invoiceId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].invoicingInfo.invoiceId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalDate",
+        "statement": "response.expenses[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalTime",
+        "statement": "response.expenses[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].currentApprovalLevel",
+        "statement": "response.expenses[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.expenses:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].userCustomFields[].value",
+        "statement": "response.expenses[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-project-manager.reportName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.reportName",
+        "statement": "response.reportName was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.reportName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].projectId",
+        "statement": "response.expenses[].projectId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].taskId",
+        "statement": "response.expenses[].taskId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalRequestId",
+        "statement": "response.expenses[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.invoicingInfo.invoiceId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].invoicingInfo.invoiceId",
+        "statement": "response.expenses[].invoicingInfo.invoiceId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].invoicingInfo.invoiceId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalDate",
+        "statement": "response.expenses[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].approvalTime",
+        "statement": "response.expenses[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].currentApprovalLevel",
+        "statement": "response.expenses[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.expenses:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.expenses[].userCustomFields[].value",
+        "statement": "response.expenses[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.expenses[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateDetailedReportV1.measured-null-member.reportName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.reportName",
+        "statement": "response.reportName was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.reportName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/6"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [

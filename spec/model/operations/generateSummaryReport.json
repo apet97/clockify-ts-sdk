@@ -469,6 +469,58 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "generateSummaryReport.measured-null-admin.groupOne:item._id",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[]._id",
+        "statement": "response.groupOne[]._id was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[]._id",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "generateSummaryReport.measured-null-admin.groupOne:item.children:item._id.PROJECT",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[]._id.PROJECT",
+        "statement": "response.groupOne[].children[]._id.PROJECT was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[]._id.PROJECT",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/7"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
