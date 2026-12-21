@@ -66,8 +66,14 @@ const builders: Readonly<Record<string, Build>> = {
         ctx.client.invoices.get({ workspaceId: ref.workspaceId, invoiceId: param(ref, "invoiceId") })),
     projectUpdate: entity("project", projectUpdate, (ctx, ref) =>
         ctx.client.projects.get({ workspaceId: ref.workspaceId, projectId: param(ref, "projectId") }), { plan: true }),
-    sharedReportUpdate: entity("shared report", sharedReportUpdate, (ctx, ref) =>
-        findSharedReport(ctx.client, { workspaceId: ref.workspaceId, sharedReportId: param(ref, "sharedReportId") })),
+    sharedReportUpdate: async (ctx, ref, { filter, type, ...patch }) => ({
+        ...(await entity("shared report", sharedReportUpdate, () =>
+            findSharedReport(ctx.client, { workspaceId: ref.workspaceId, sharedReportId: param(ref, "sharedReportId") }))(ctx, ref, patch) as object),
+        // The operation's schema requires filter and type. Clockify takes the update without them, so the builder
+        // has no such fields: they are sent as the caller gave them.
+        ...(filter !== undefined && { filter }),
+        ...(type !== undefined && { type }),
+    }),
     tagUpdate: entity("tag", tagUpdate, (ctx, ref) =>
         ctx.client.tags.get({ workspaceId: ref.workspaceId, tagId: param(ref, "tagId") })),
     taskUpdate: entity("task", taskUpdate, (ctx, ref) =>

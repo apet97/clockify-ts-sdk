@@ -7,6 +7,7 @@ import { after, before, test } from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { parse } from "yaml";
 import { createContext } from "../src/client.ts";
+import { exactOperations } from "../src/exact/catalog.ts";
 import { buildServer } from "../src/server.ts";
 import { createUpstream } from "./host-upstream.mjs";
 
@@ -156,6 +157,24 @@ const ws = randomUUID();
 let client, server, upstream, tools;
 const seen = [];
 let respond;
+// A full-replace PUT builds its body from the record it replaces (mcp/src/exact/replacing-updates.ts). While
+// `replaced` is set, the record the upstream answers at `replaced.path`, or the first record of a list it answers
+// (some builders find the record in a list), gets `replaced.fields`; the listed one also gets `replaced.id`.
+let replaced;
+// Fields Clockify sends in a reply that the corrected spec's reply schema leaves out, so the upstream does not send
+// them. The update builders refuse a record without them.
+const unlistedReplyFields = {
+    putWorkspacesWorkspaceIdSharedReportsSharedReportId: { visibleToUsers: [], visibleToUserGroups: [] },
+    updateTimeOffPolicy: {
+        hasExpiration: false,
+        negativeBalance: { amount: 0, period: "YEAR", shouldReset: false, timeUnit: "DAYS" },
+        automaticAccrual: { amount: 0, period: "YEAR", timeUnit: "DAYS" },
+    },
+};
+const replacing = new Set(
+    [...exactOperations().values()].filter((op) => op.replacedBy).map((op) => op.operationId),
+);
+
 before(async () => {
     upstream = await createUpstream();
     const ctx = createContext({
@@ -202,6 +221,20 @@ before(async () => {
                 ...(response.headers.has("last-page") && { lastPageHeader: response.headers.get("last-page") === "true" }),
             };
             if (isJson) seen.at(-1).expectedData = withoutSigningToken(data);
+            if (replaced && req.method === "GET" && data && typeof data === "object") {
+                const list =
+                    url.pathname === replaced.path
+                        ? undefined
+                        : Array.isArray(data)
+                          ? data
+                          : Object.values(data).find(Array.isArray);
+                const record = list ? list[0] : data;
+                if (record && typeof record === "object") {
+                    if (list) record.id = replaced.id;
+                    Object.assign(record, replaced.fields);
+                    return Response.json(data, { status: response.status, headers: response.headers });
+                }
+            }
             return response;
         },
     });
@@ -221,6 +254,25 @@ function lookup(id) {
     const tool = tools.find((t) => t._meta.operationId === id);
     assert.ok(tool, id);
     return tool;
+}
+// Before a write is previewed, the shared write guard reads the caller and the workspace (wrapper/write-guard.ts),
+// and a replacing PUT reads the record it carries fields from (mcp/src/exact/replacing-updates.ts). A preview may
+// send those GETs inside the caller's own workspace and nothing else.
+// A full-replace PUT sends each value the caller gave. Inside an object the caller gave, the builder carries the
+// fields the caller left out.
+function assertSentAsGiven(sent, given, label) {
+    const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    if (!plain(given) || !plain(sent)) return assert.deepEqual(sent, given, label);
+    for (const [key, value] of Object.entries(given)) assertSentAsGiven(sent[key], value, `${label}.${key}`);
+}
+function assertOnlyPreparationReads(start) {
+    // The API host serves /api/v1 and the reports host /v1.
+    const own = new RegExp(`^/(?:api/)?v1/workspaces/${ws}(?:/|$)`);
+    for (const { method, pathname } of seen.slice(start))
+        assert.ok(
+            method === "GET" && (pathname === "/api/v1/user" || own.test(pathname)),
+            `${method} ${pathname} was sent before the confirmed write`,
+        );
 }
 async function call(name, args, read) {
     return client.callTool({
@@ -315,26 +367,52 @@ for (const row of corrected) {
                 path.replace(/\{(.*?)\}/g, (_, k) => encodeURIComponent(k === "workspaceId" ? ws : args.path[k]));
             const start = seen.length;
             let token;
+            const replaces = replacing.has(op.operationId) && args.body !== undefined;
+            if (replaces)
+                replaced = {
+                    path: expectedPath,
+                    id: expectedPath.split("/").at(-1),
+                    fields: unlistedReplyFields[op.operationId],
+                };
+            let sentBody = args.body;
             if (!read) {
                 const preview = (await call(tool.name, { ...args, dry_run: true }, false)).structuredContent;
                 assert.equal(preview.ok, true, JSON.stringify(preview.error));
-                assert.equal(seen.length, start);
+                assertOnlyPreparationReads(start);
                 assert.equal(preview.data.preview.host, host.host);
                 assert.equal(preview.data.preview.path, expectedPath);
                 assert.equal(preview.data.preview.method, method);
                 assert.deepEqual(preview.data.preview.query, args.query ?? {});
-                assert.deepEqual(preview.data.preview.body, args.body);
+                if (replaces) {
+                    // The caller's fields are sent as given; the rest are carried from the record and named.
+                    sentBody = preview.data.preview.body;
+                    const pairs = Array.isArray(args.body)
+                        ? args.body.map((given, i) => [given, sentBody[i], `[${i}].`])
+                        : [[args.body, sentBody, ""]];
+                    const carried = [];
+                    for (const [given, sent, prefix] of pairs) {
+                        for (const [key, value] of Object.entries(given)) {
+                            // expenseUpdate derives changeFields from the fields it sends.
+                            if (op.operationId === "updateExpense" && key === "changeFields") continue;
+                            assertSentAsGiven(sent[key], value, key);
+                        }
+                        carried.push(...Object.keys(sent).filter((key) => !(key in given)).map((key) => prefix + key));
+                    }
+                    assert.deepEqual(preview.data.preview.carried ?? [], carried);
+                } else assert.deepEqual(preview.data.preview.body, args.body);
                 token = preview.data.confirm_token;
                 const changed = changedArgs(tool, args, all);
                 const other = (await call(tool.name, { ...args, dry_run: true }, false)).structuredContent.data
                     .confirm_token;
                 const mismatch = await call(tool.name, { ...changed, confirm_token: other }, false);
                 assert.match(mismatch.structuredContent.error.message, /does not match this tool call/);
-                assert.equal(seen.length, start);
+                assertOnlyPreparationReads(start);
             }
+            // The confirmed call sends the operation's own request and nothing else.
+            const prepared = seen.length;
             const receipt = await call(tool.name, token ? { ...args, confirm_token: token } : args, read);
             assert.equal(receipt.structuredContent.ok, true, JSON.stringify(receipt.structuredContent.error));
-            assert.equal(seen.length, start + 1);
+            assert.equal(seen.length, prepared + 1);
             const wire = seen.at(-1);
             assert.deepEqual(
                 [wire.method, wire.host, wire.pathname, wire.auth],
@@ -351,7 +429,7 @@ for (const row of corrected) {
                     op.operationId === "uploadImage"
                         ? { file: args.body }
                         : Object.fromEntries(
-                              Object.entries(args.body).flatMap(([k, v]) =>
+                              Object.entries(sentBody).flatMap(([k, v]) =>
                                   Array.isArray(v) && !v.length
                                       ? []
                                       : [
@@ -373,7 +451,7 @@ for (const row of corrected) {
                               ),
                           );
                 assert.deepEqual(wire.body, expected);
-            } else assert.deepEqual(wire.body, args.body);
+            } else assert.deepEqual(wire.body, sentBody);
             if ("expectedData" in wire) assert.deepEqual(receipt.structuredContent.data, wire.expectedData);
             assert.equal(upstream.requests.at(-1).route, path);
             assert.deepEqual(receipt.structuredContent.meta, {
@@ -385,7 +463,8 @@ for (const row of corrected) {
             });
             if (token)
                 assert.equal((await call(tool.name, { ...args, confirm_token: token }, false)).isError, true);
-            assert.equal(seen.length, start + 1);
+            assert.equal(seen.length, prepared + 1);
+            replaced = undefined;
         }
     });
 }
@@ -542,7 +621,7 @@ test("mirrors the trusted routing profile on a confirmed write and classifies an
         routing: { profile: "eu", acknowledgeUnconfirmedRegion: true },
         fetch: async (input, init) => {
             const request = new Request(input, init);
-            urls.push(request.url);
+            urls.push(request.method + " " + request.url);
             return Response.json({ message: "try later", code: 77 }, { status: 503 });
         },
     });
@@ -563,9 +642,11 @@ test("mirrors the trusted routing profile on a confirmed write and classifies an
             ).structuredContent;
         const preview = await write({ dry_run: true });
         assert.equal(preview.data.preview.host, "euc1.clockify.me");
-        assert.equal(urls.length, 0);
+        // The preview sends only the write guard's reads, and they follow the routing profile too.
+        assert.ok(urls.every((url) => url.startsWith("GET https://euc1.clockify.me/")), urls.join("\n"));
+        const read = urls.length;
         const failure = await write({ confirm_token: preview.data.confirm_token });
-        assert.deepEqual(urls, ["https://euc1.clockify.me" + preview.data.preview.path]);
+        assert.deepEqual(urls.slice(read), ["DELETE https://euc1.clockify.me" + preview.data.preview.path]);
         assert.equal(failure.error.status, 503);
         assert.equal(failure.error.serverCode, 77);
         assert.equal(failure.recovery.retryable, false);
@@ -669,7 +750,8 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
         lean: "a4de947841a20937ff72a86974ac2a8f0fe5723b5e360c82d303d7b21b623b92",
-        full: "342673b8dd0ab24cd3aa1edf72d82bc45fa647fa56f3bb50400dc8da73286fef",
+        // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201. Nothing else differs.
+        full: "297ad313e72dd1f5eb00dd5eeea66c40c82774da10aa9626d170535d6199a4a2",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

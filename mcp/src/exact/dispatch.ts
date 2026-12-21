@@ -61,36 +61,41 @@ function validateRequest(ctx: Context, op: ExactOperation, args: Fields): string
     return path;
 }
 
-async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
-    const base = new URL(transport(ctx, op).baseUrl);
-    const path = validateRequest(ctx, op, args);
-    const ref = { ...fields(args.path), workspaceId: ctx.workspaceId } as { workspaceId: string } & Record<string, string>;
-    const { body, carried } = await exactBody(ctx, op.replacedBy, ref, args.body);
-    if (body !== undefined) {
-        if (op.media === "multipart/form-data") {
-            const reader: ReadableStreamDefaultReader<Uint8Array> = new Response(multipart(op, body)).body!.getReader();
-            let size = 0;
-            try {
-                for (;;) {
-                    const chunk = await reader.read();
-                    if (chunk.done) break;
-                    size += chunk.value.byteLength;
-                    if (size > DEFAULT_BODY_LIMIT) {
-                        cancelReaderWithoutWaiting(reader);
-                        throw new Error(`invalid input: multipart body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
-                    }
+/** The checks on a request body that need no request: its size on the wire and a webhook's target. */
+async function validateBody(op: ExactOperation, body: unknown): Promise<void> {
+    if (body === undefined) return;
+    if (op.media === "multipart/form-data") {
+        const reader: ReadableStreamDefaultReader<Uint8Array> = new Response(multipart(op, body)).body!.getReader();
+        let size = 0;
+        try {
+            for (;;) {
+                const chunk = await reader.read();
+                if (chunk.done) break;
+                size += chunk.value.byteLength;
+                if (size > DEFAULT_BODY_LIMIT) {
+                    cancelReaderWithoutWaiting(reader);
+                    throw new Error(`invalid input: multipart body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
                 }
-            } finally {
-                releaseReaderLock(reader);
             }
-        } else if (Buffer.byteLength(JSON.stringify(body)) > DEFAULT_BODY_LIMIT) {
-            throw new Error(`invalid input: request body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
+        } finally {
+            releaseReaderLock(reader);
         }
+    } else if (Buffer.byteLength(JSON.stringify(body)) > DEFAULT_BODY_LIMIT) {
+        throw new Error(`invalid input: request body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
     }
     if (["createWebhook", "updateWebhook"].includes(op.operationId)) {
         const url = fields(body).webhookUrl ?? fields(body).url;
         if (typeof url === "string") assertSafeWebhookUrl(url);
     }
+}
+
+async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
+    const base = new URL(transport(ctx, op).baseUrl);
+    const path = validateRequest(ctx, op, args);
+    const ref = { ...fields(args.path), workspaceId: ctx.workspaceId } as { workspaceId: string } & Record<string, string>;
+    const { body, carried } = await exactBody(ctx, op.replacedBy, ref, args.body);
+    // The body sent can differ from the caller's: a replacing update carries fields from the current record.
+    await validateBody(op, body);
     return {
         method: op.method,
         host: base.host,
@@ -273,7 +278,10 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
         defineTool(server, name, config, async (args) => execute(ctx, op, await requestPreview(ctx, op, args)));
     } else {
         defineGuardedTool(server, ctx, name, config, {
-            validate: (args) => void validateRequest(ctx, op, args),
+            validate: async (args) => {
+                validateRequest(ctx, op, args);
+                await validateBody(op, fields(args).body);
+            },
             preview: (args) => requestPreview(ctx, op, args),
             execute: (stored) => dispatchedWrite(() => execute(ctx, op, stored)),
         });

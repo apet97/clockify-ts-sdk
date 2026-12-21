@@ -527,7 +527,7 @@ type GuardedArgs<InputArgs extends ZodRawShape> = ShapeOutput<InputArgs & GuardC
 
 interface GuardedToolHandlers<InputArgs extends ZodRawShape, Preview> {
     /** Local input checks that need no request; they run before the write guard's reads and the preview. */
-    validate?: (args: ShapeOutput<InputArgs>) => void;
+    validate?: (args: ShapeOutput<InputArgs>) => void | Promise<void>;
     preview: (
         args: ShapeOutput<InputArgs>,
         extra: ServerContext,
@@ -617,7 +617,7 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             risk,
                             businessArgs: transition.businessArgs,
                         };
-                        handlers.validate?.(transition.businessArgs);
+                        await handlers.validate?.(transition.businessArgs);
                         const warnings = await guardExactWrite(ctx, name, transition.businessArgs);
                         const preview = await handlers.preview(transition.businessArgs, extra);
                         if (isCallToolResult(preview)) return preview;

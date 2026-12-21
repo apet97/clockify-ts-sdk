@@ -24,17 +24,36 @@ const entry = (description: string, projectId: string) => ({
     body: { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", description, projectId },
 }) as const;
 
-/** Moves fake time on, a second at a time, until the promise settles. */
+/** Requests the twin has not answered yet. Fake time waits for them. */
+let inFlight = 0;
+
+/**
+ * Moves fake time on, a second at a time, until the promise settles. Fake time moves only between requests, while a
+ * fake timer (a pause before a resend) is waiting. While a request is in flight, or a module loads on first use, the
+ * work is real: the helper gives the event loop a turn instead, so a slow machine cannot use up fake time.
+ */
 async function settled<T>(pending: Promise<T>): Promise<T> {
     let done = false;
     void pending.finally(() => { done = true; }).catch(() => undefined);
-    for (let tick = 0; !done && tick < 600; tick++) await vi.advanceTimersByTimeAsync(1_000);
+    while (!done) {
+        if (inFlight === 0 && vi.getTimerCount() > 0) await vi.advanceTimersByTimeAsync(1_000);
+        else await new Promise((resolve) => setImmediate(resolve));
+    }
     return pending;
 }
 
 function twin(fetch?: (local: ClockifyEmulator) => typeof globalThis.fetch) {
     const local = createClockifyEmulator({ rateLimit: false });
-    const client = createClockifyClient({ apiKey: "offline", fetch: fetch ? fetch(local) : local.fetch, retryPolicy: false });
+    const send = fetch ? fetch(local) : local.fetch;
+    const counted: typeof globalThis.fetch = async (input, init) => {
+        inFlight++;
+        try {
+            return await send(input, init);
+        } finally {
+            inFlight--;
+        }
+    };
+    const client = createClockifyClient({ apiKey: "offline", fetch: counted, retryPolicy: false });
     const ws = client.workspace(local.workspaceId).withContext({ userId: local.userId });
     const writes = () => local.requests.filter((r) => r.method !== "GET");
     return { local, ws, writes };
@@ -249,6 +268,26 @@ describe("recovering uncertain writes in the twin", () => {
             expect((await settled(ws.apply(plan, { budget: 1, lag, journal }))).results[0]).toMatchObject({ status: "applied" });
             expect(writes()).toHaveLength(7);
             expect(local.state.entries.filter((row) => row.description === "refused")).toHaveLength(1);
+        } finally {
+            vi.restoreAllMocks();
+            vi.useRealTimers();
+        }
+    });
+
+    it("resends within the write deadline the same way when each request takes real time", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        try {
+            // Each request waits 300 turns of the real event loop, as a loaded machine makes it wait.
+            const { local, ws, writes } = twin((local) => async (input, init) => {
+                for (let turn = 0; turn < 300; turn++) await new Promise((resolve) => setImmediate(resolve));
+                return local.fetch(input, init);
+            });
+            const plan = await ws.plan([entry("slow", String(local.state.projects[2]!.id))]);
+            local.inject({ kind: "clockify-429", operation: "timeEntries.create", remaining: 6 });
+            const result = await settled(ws.apply(plan, { budget: 1, lag, journal: new MemoryPlanJournal() }));
+            expect(result.results[0]).toMatchObject({ status: "failed" });
+            expect(writes()).toHaveLength(6);
         } finally {
             vi.restoreAllMocks();
             vi.useRealTimers();

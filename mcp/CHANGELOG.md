@@ -27,6 +27,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The exact shared-report update tool accepts `filter` and `type` again. Its schema requires both, but since the tool carries the fields a `PUT` leaves out, it refused them with "The shared report update has no field filter", so no call could pass. They are now sent as given.
+- An exact write tool refuses a webhook target on a private network, and a body over the size limit, before the write guard reads anything. Before, each such refusal cost up to four `GET` requests.
 - Access examples recognize workspace admins and use the caller’s complete set of measured roles. A manager grant no longer narrows an admin’s example project scope.
 - A user, group or project that Clockify lists without an ID no longer matches a name. Before, `clockify_scheduling_assignments_create` could create an assignment with an empty project ID. Now it asks which project to use.
 - `clockify_fix_entry` finds an entry by `exact_description` or `description_contains` also when another entry in the window has no description. Before, the search stopped with an error.
