@@ -55,7 +55,7 @@ These values come from the behaviour model (`spec/model/behavior-model.json`); t
 - Never send a write again after Clockify answered it (AM-4), with one exception: Clockify's own 429 (`message` "Too many requests!" or
   "Too many requests") refuses a write before applying it, and `runWrite` sends it again after `Retry-After` or 1 s doubling to 10 s with jitter, at most 10 times,
   running `beforeResend` (check a job's lease there) before each resend. Timeouts and 5xx are never resent.
-  Transport repeats after a 429 are reads-only; a repeated PUT or DELETE needs per-operation evidence, and no operation has it.
+  Transport repeats after a 429 are reads-only; `retryMutationMethods` repeats a PUT or DELETE only if `behavior(op).repeatSafe` was measured `safe`, never after a 429.
   Any other answered write is `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.
 - Reads retry at most 2 times on HTTP 408, 429, 500, 502, 503, 504, backing off from 1 s up to 60 s and honouring a server hint.
   Add-on workspace calls use 0 retries. Add-on limit: 50 requests per 1 s per workspace.
