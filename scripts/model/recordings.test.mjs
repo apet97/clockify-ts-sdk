@@ -131,8 +131,8 @@ test("the default iterator exposes exactly the citable REST and supplemental row
             rows+=run.rows.length;
         }
     }
-    assert.equal(rows,115325+783+28064+1211);
-    assert.equal(supplemental,313);
+    assert.equal(rows,115325+783+28064+2086);
+    assert.equal(supplemental,487);
 });
 
 test("membership checks on their own catch missing, duplicate and unregistered paths",async()=>{

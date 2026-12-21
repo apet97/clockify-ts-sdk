@@ -39,7 +39,7 @@ test("a capture needs a pinned workspace, scoped operation and complete observat
     assert.throws(() => validateElevationCassette({ ...run, workspaceIdSha256: "0".repeat(64) }), /fingerprint/);
     assert.throws(() => validateElevationCassette({ ...run, rows: [] }), /empty/);
     for (const patch of [
-        { role: "admin" }, { plan: "" }, { settings: "unobserved" }, { region: "other" }, { tokenType: "addon" },
+        { role: "viewer" }, { plan: "" }, { settings: "unobserved" }, { region: "other" }, { tokenType: "addon" },
         { method: "POST" }, { operationId: "getWorkspaceInfo" }, { request: { ...request, path: "/user" } },
         { request: { ...request, path: request.path.replace(workspaceId, "000000000000000000000002") } },
         { operationId: "getCurrentUser", path: "/user", request: { path: "/user", query: {} } },
