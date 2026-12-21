@@ -37,7 +37,7 @@ describe("the access report", () => {
     it("shows the project approval scope without inferring authority from an approval role", () => {
         const report = accessReport(["PROJECT_MANAGER"], toProjectManagers);
         const [approval] = about(report, /approve .*timesheets/);
-        expect(approval).toMatchObject({ state: "unknown", source: "docs:approvals", evidence: "none", action: "approvals.updateStatus" });
+        expect(approval).toMatchObject({ state: "unknown", source: "docs:measured-answers", evidence: "none", action: "approvals.updateStatus" });
         expect(approval!.text).toContain("projects you manage");
         expect(report.cannot.join(" ")).not.toMatch(/approve .*timesheets/);
     });
