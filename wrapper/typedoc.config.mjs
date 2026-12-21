@@ -5,7 +5,9 @@ const { exports: entryPoints } = JSON.parse(readFileSync(new URL("./package.json
 /** @type {Partial<import("typedoc").TypeDocOptions>} */
 export default {
     entryPoints: [
-        ...Object.values(entryPoints).map(({ import: built }) => built.default.replace(/^\.\/dist\/esm\/(.*)\.js$/, "$1.ts")),
+        ...Object.values(entryPoints)
+            .filter((target) => typeof target === "object" && target.import !== undefined)
+            .map(({ import: built }) => built.default.replace(/^\.\/dist\/esm\/(.*)\.js$/, "$1.ts")),
         "src/api/resources",
     ],
     entryPointStrategy: "expand",

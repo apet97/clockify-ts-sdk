@@ -115,7 +115,24 @@
     "mapBounded",
     "mapBoundedStream",
     "runComposition",
-    "leftBehindNote"
+    "leftBehindNote",
+    "PlanUnavailableError",
+    "SettingsConflictError",
+    "checkPlan",
+    "checkRole",
+    "checkSetting",
+    "checkSettings",
+    "featureAvailable",
+    "featureFlags",
+    "normalizePlan",
+    "planEntity",
+    "planFeatureFlags",
+    "planGuard",
+    "roleSettings",
+    "settingUsesFeature",
+    "settingsForPlan",
+    "unavailableAnswer",
+    "workspacePlanFacts"
   ],
   "rootPlumbing": [
     "CLOCKIFY_SIGNATURE_HEADER",
@@ -215,7 +232,8 @@
       "mapAddonTokenRestriction",
       "recoveryForCode",
       "retryableForCode",
-      "isClockifyRateLimitBody"
+      "isClockifyRateLimitBody",
+      "isClockifyRateLimitRefusal"
     ],
     "./health": [
       "clockifyHealth"
@@ -384,7 +402,9 @@
       "findTimeOffRequest",
       "expenseCategoriesOf",
       "webhooksOf",
-      "listGroupMembers"
+      "listGroupMembers",
+      "findAssignment",
+      "findSharedReport"
     ],
     "./timer": [
       "findRunningEntry",
@@ -413,7 +433,11 @@
       "projectEstimateBody",
       "projectMembershipsBody",
       "timeEntriesBulkUpdate",
-      "WEBHOOK_TRIGGER_SOURCE_TYPES"
+      "WEBHOOK_TRIGGER_SOURCE_TYPES",
+      "FreePlanProjectError",
+      "expenseUpdate",
+      "recurringAssignmentUpdate",
+      "sharedReportUpdate"
     ],
     "./operations": [
       "callOperation",
@@ -545,7 +569,10 @@
     ],
     "./write-outcome": [
       "resolveUncertainWrite",
-      "runWrite"
+      "runWrite",
+      "clockifyRefusal",
+      "refusalPauseMs",
+      "resendRefusedWrite"
     ],
     "./workspace-profile": [
       "workspaceProfile"
@@ -565,6 +592,11 @@
     ],
     "./behavior-model.schema.json": [
       "default"
+    ],
+    "./input-limits": [
+      "INPUT_LIMIT_OPERATIONS",
+      "inputLimitRefusal",
+      "inputLimitProblems"
     ]
   },
   "typeExports": {
@@ -765,6 +797,9 @@
     ".": [
       "DetailedField",
       "DetailedAmount"
+    ],
+    "./input-limits": [
+      "InputLimitRefusal"
     ]
   }
 }
