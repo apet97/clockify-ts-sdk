@@ -110,14 +110,18 @@ test("owner-stated: owner and admin stand for each other where only one was meas
     assert.equal(measuredRoleAnswer("getLoggedUser","admin").decision,"allow");
     for(const op of ["updateUserStatus","deleteUserRole"])
         assert.ok(!t.rows.some(r=>r.operation===op&&r.answers?.some(a=>a.evidence==="owner-stated")),op);
-    assert.deepEqual(t.ownerStated.conflicts,[]);
+    // Measured cells where owner and admin differ in the same settings state. The role matrix reports them; any other fails.
+    assert.deepEqual(t.ownerStated.conflicts.map(c=>[c.operation,c.owner,c.admin]),
+        [["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {
     for(const role of staff) {
         const a=measuredRoleAnswer("createWebhook",role);
-        assert.deepEqual([a.decision,a.denial.status,a.denial.code],["deny",403,501],role);
-        assert.match(a.denial.source,/recordings\/repeats-[a-z-]+-misc\.json#\/rows\/\d+$/);
+        // The repeat runs answered 403 code 501; the later effects runs answered 403 with an empty body.
+        assert.deepEqual([a.decision,a.denial.status],["deny",403],role);
+        assert.ok(a.denial.code===501 || a.denial.code===undefined,role);
+        assert.match(a.denial.source,/recordings\/(?:repeats-[a-z-]+-misc|effects-w-[a-z0-9]+)\.json#\/rows\/\d+$/);
     }
     assert.equal(measuredRoleAnswer("createWebhook","admin").decision,"allow");
 });

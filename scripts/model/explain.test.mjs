@@ -12,9 +12,9 @@ const show=q=>explain(model,audit,q);
 test("each named uncertainty has an explanation and a way to check it",()=>{
     const debts=`webhook-status evidence-currency approval-withdraw approval-resubmit approval-authorization
         approval-changes description-on-read missing-task receipt-404 profile-404 timeoff-policy-404 amounts
-        empty-cost empty-profit tied-names running-other-role deleted-entries non-project-rates entry-webhook
+        tied-names running-other-role deleted-entries non-project-rates entry-webhook
         page-size plan-context start-optionality`.split(/\s+/);
-    assert.equal(debts.length,22);
+    assert.equal(debts.length,20);
     for(const name of debts) {
         const id="debt."+name,c=model.index.get(id).claim,text=show(id);
         assert.ok(text.includes(id) && text.includes(c.statement),id);
@@ -64,7 +64,8 @@ test("operation aliases retain the context of each alternative, counted scans an
     for(const {id,source,usedBy,unit,reason,migration} of model.policies.policies) {
         assert.ok(ids.has(id),id);
         const {lines}=locateSources({id,source});
-        for(const [i,s] of source.entries())assert.ok(out.includes(s.repo+"/"+s.file+":"+lines[i]),id);
+        // A line in addon-ts-sdk has no number when that checkout is absent (CI checks out this repository only).
+        for(const [i,s] of source.entries())if(lines[i]!==undefined || s.repo!=="A")assert.ok(out.includes(s.repo+"/"+s.file+":"+lines[i]),id);
         for(const x of [unit,reason,...usedBy,migration].filter(Boolean))assert.ok(out.includes(x),id);
     }
 });

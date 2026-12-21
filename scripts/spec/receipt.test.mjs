@@ -58,7 +58,7 @@ test("check recomputation and any retained output independently of the digest fi
 test("the private iterator is not part of the recording API",()=>{
     assert.equal(loader.sealedAudit.length,0);
     assert.deepEqual(Object.keys(loader).sort(),["aggregate","checkLedger","checkMembership","checkPurpose",
-        "checkedSealed","compareSealed","decode","derivationPools","recordings","registry","sealedAudit","sealedDecomposition","sealedInventory","sealedProposal"]);
+        "checkedSealed","compareSealed","decode","derivationPools","measuredUnits","recordings","registry","sealedAudit","sealedDecomposition","sealedInventory","sealedProposal"]);
 });
 test("schema as a header name cannot turn a new header into a contract restriction",()=>{
     const use={operation:"one",wire:"/responses/200/headers/schema",from:{absent:true},to:{value:{schema:{type:"string"}}},

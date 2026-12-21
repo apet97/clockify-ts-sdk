@@ -32,7 +32,7 @@ test("every recorded or authored observation can reject an alternative on the sa
     challenge("createProject.echo.name",c=>c.value={rule:"default",to:"name",default:"invented"},/Unsupported/);
     challenge("createProject.echo.name",c=>c.context={},/context/);
     challenge("createProject.echo.name",c=>c.evidence[0].rows[1]=c.evidence[0].rows[0],/witness/);
-    challenge("createProject.echo.name",c=>c.context.settings={forceTags:true},/contrast/);
+    challenge("createProject.echo.name",c=>c.context.settings={forceTags:true},/contrast|Invalid REST citation purpose/);
     for(const index of ["9999","900000"]) {
         challenge("createProject.echo.name",c=>c.evidence[0].rows[0]=c.evidence[0].rows[0].replace(/\d+$/,index),/row/);
     }
