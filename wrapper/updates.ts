@@ -385,6 +385,43 @@ export const timeEntryUpdate = entityUpdate<
     },
 );
 
+export type TimeEntryBulkItem = ClockifyApi.BulkEditTimeEntryRequest;
+export type TimeEntryBulkRef = Omit<ClockifyApi.StartTimerTimeEntriesRequest, "body">;
+
+/**
+ * The bulk time-entry PUT (`timeEntries.startTimer`, PUT /workspaces/{workspaceId}/user/{userId}/time-entries)
+ * that keeps each entry's description. Measured with the admin, team manager, project manager and member keys
+ * (spec/evidence/recordings/omissions-gap2-<role>.json): an entry sent without description has it reset to "".
+ * `body` gives each entry that leaves description out the description of its record in `current` (entries as
+ * Clockify reads them, matched by id); a missing record or description throws UnsafeUpdateError, and a null one
+ * is left out, as there is nothing to lose. `apply` reads each such entry first (`timeEntries.get`), then sends.
+ */
+export const timeEntriesBulkUpdate = {
+    body(current: readonly unknown[], entries: readonly TimeEntryBulkItem[]): TimeEntryBulkItem[] {
+        return entries.map((entry) => {
+            if (entry.description !== undefined) return { ...entry };
+            const record = current.find((item) => isRecord(item) && item.id === entry.id);
+            const description = isRecord(record) ? record.description : undefined;
+            if (description === null) return { ...entry };
+            if (!isText(description)) throw new UnsafeUpdateError("time entry", "description");
+            return { ...entry, description: description as string };
+        });
+    },
+    async apply(
+        client: ClockifyApiClient,
+        ref: TimeEntryBulkRef,
+        entries: readonly TimeEntryBulkItem[],
+        options?: ClockifyRequestOptions,
+    ): Promise<ClockifyApi.TimeEntriesTimeEntry[]> {
+        const current = await Promise.all(
+            entries
+                .filter((entry) => entry.description === undefined)
+                .map((entry) => client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }, options)),
+        );
+        return client.timeEntries.startTimer({ ...ref, body: timeEntriesBulkUpdate.body(current, entries) }, options);
+    },
+};
+
 export type CustomFieldUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateForWorkspaceCustomFieldsRequest>;
 export const customFieldUpdate = entityUpdate<
     InWorkspace & { customFieldId: string },

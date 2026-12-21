@@ -15,6 +15,7 @@ import {
     projectUpdate,
     tagUpdate,
     taskUpdate,
+    timeEntriesBulkUpdate,
     timeEntryUpdate,
     timeOffPolicyUpdate,
     FreePlanProjectError,
@@ -1288,5 +1289,35 @@ describe("Free-plan project updates (owner-stated, updateProject.free-plan-publi
         await projectUpdate.apply(client, { workspaceId: "w", projectId: "p" }, { archived: true }, { plan: "FREE" });
         expect(sent[0]?.body).toMatchObject({ isPublic: true, archived: true });
         expect(sent[0]?.options).toEqual({});
+    });
+});
+
+// Measured (spec/evidence/recordings/omissions-gap2-<role>.json rows 5-9): the bulk PUT resets an omitted description to "".
+describe("bulk time-entry PUT keeps each entry's description", () => {
+    const entry = (id: string, extra: Json = {}) => ({ id, start: "2021-07-01T08:00:00Z", end: "2021-07-01T09:00:00Z", projectId: "p1", billable: true, ...extra });
+
+    it("reads every entry sent without a description and sends its stored one", async () => {
+        const requests: Array<{ method: string; path: string; body: unknown }> = [];
+        const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+            const request = new Request(input, init);
+            const path = new URL(request.url).pathname;
+            const body: unknown = request.method === "GET" ? undefined : await request.json();
+            requests.push({ method: request.method, path, body });
+            if (request.method === "PUT") return Response.json(body);
+            return Response.json({ id: path.split("/").at(-1), description: "Stored " + path.split("/").at(-1) });
+        };
+        const client = createClockifyClient({ apiKey: "k", fetch });
+        await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, [entry("e1"), entry("e2", { description: "Given" })]);
+        expect(requests.filter(({ method }) => method === "GET").map(({ path }) => path.split("/").at(-1))).toEqual(["e1"]);
+        const put = requests.find(({ method }) => method === "PUT");
+        expect(put?.path.endsWith("/workspaces/w/user/u/time-entries")).toBe(true);
+        expect(put?.body).toEqual([entry("e1", { description: "Stored e1" }), entry("e2", { description: "Given" })]);
+    });
+
+    it("refuses an entry whose record holds no description, and leaves a null one out", () => {
+        expect(() => timeEntriesBulkUpdate.body([{ id: "e1" }], [entry("e1")])).toThrow(UnsafeUpdateError);
+        expect(() => timeEntriesBulkUpdate.body([], [entry("e1")])).toThrow(UnsafeUpdateError);
+        expect(timeEntriesBulkUpdate.body([{ id: "e1", description: null }], [entry("e1")])).toEqual([entry("e1")]);
+        expect(timeEntriesBulkUpdate.body([{ id: "e1", description: "" }], [entry("e1")])).toEqual([entry("e1", { description: "" })]);
     });
 });
