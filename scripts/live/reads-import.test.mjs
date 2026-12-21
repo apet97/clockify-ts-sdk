@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { importRow } from "./reads-import.mjs";
+import { importRow, pageSummary } from "./reads-import.mjs";
+import { matchesSharedView } from "../model/recorded-path.mjs";
 
 const ws = "69bda6b317a0c5babe34b4ff";
 const row = (host, status, body) => ({ op: "getWorkspacesWorkspaceIdTagsTagId", role: "member", note: "",
@@ -34,4 +35,21 @@ test("only developer-host answers import; text is masked and nulls are kept", ()
     const named = row("developer.clockify.me", 403, { code: 403 });
     named.request.path = "/api/v1/workspaces/{workspaceId}/tags/{tagId}";
     assert.match(importRow(named, ws).request.path, /^\/workspaces\/69bda6b317a0c5babe34b4ff\/tags\/fff\d{21}$/);
+});
+
+test("the shared report view imports from the reports host, and --paging keeps the page summary", () => {
+    const shared = { op: "getSharedReportsSharedReportId", role: "member", note: "detailed",
+        request: { method: "GET", path: "/report/v1/shared-reports/{sharedReportId}?exportType=JSON&page=1&pageSize=50", host: "developer.clockify.me", body: null },
+        response: { status: 200, body: JSON.stringify({ totals: [{ _id: "" }], timeentries: [{ _id: "6a0000000000000000000003", projectId: null }] }) } };
+    const imported = importRow(shared, ws);
+    assert.equal(imported.path, "/shared-reports/{sharedReportId}");
+    assert.match(imported.request.path, /^\/shared-reports\/fff\d{21}$/);
+    assert.deepEqual(imported.request.query, { exportType: "JSON", page: "1", pageSize: "50" });
+    assert.equal(imported.response.timeentries[0].projectId, null);
+    assert.deepEqual(importRow(shared, ws, { paging: true }).response, { count: 1, firstId: "6a0000000000000000000003" });
+    assert.deepEqual(pageSummary({ totals: {}, expenses: [{ id: "a" }, { id: "b" }] }), { count: 2, firstId: "a" });
+    assert.equal(pageSummary({ totals: {} }), null);
+    assert.equal(matchesSharedView("/shared-reports/{sharedReportId}", "/shared-reports/000000000000000000000026"), true);
+    assert.equal(matchesSharedView("/shared-reports/{sharedReportId}", "/shared-reports/6a0000000000000000000003"), false);
+    assert.equal(matchesSharedView("/workspaces/{workspaceId}/shared-reports", "/shared-reports/000000000000000000000026"), false);
 });

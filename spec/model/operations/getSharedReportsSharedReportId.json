@@ -100,12 +100,38 @@
     ],
     "pageSize": [
       {
-        "id": "getSharedReportsSharedReportId.pageSize",
+        "id": "getSharedReportsSharedReportId.pageSize.admin",
         "family": "pageSize",
-        "statement": "The server page-size limit has not been established.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Measured paging: page-size 2147483647 was accepted; page 1 is the first page.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "pageSize",
+          "firstPage": 1,
+          "largestAccepted": 2147483647
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/1",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/4",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/5",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/6",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/13",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/14",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/15",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/16",
+              "spec/evidence/recordings/reads-uncalled-paging-admin.json#rows/17"
+            ]
+          }
+        ]
       }
     ],
     "errors": [
@@ -126,6 +152,4582 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.groupOne:item._id",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[]._id",
+        "statement": "response.groupOne[]._id was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[]._id",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.groupOne:item.children:item._id.PROJECT",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[]._id.PROJECT",
+        "statement": "response.groupOne[].children[]._id.PROJECT was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[]._id.PROJECT",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.users",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.users",
+        "statement": "response.filters.filter.users was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.users",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.userGroups",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userGroups",
+        "statement": "response.filters.filter.userGroups was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userGroups",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.clients",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.clients",
+        "statement": "response.filters.filter.clients was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.clients",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.projects",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.projects",
+        "statement": "response.filters.filter.projects was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.projects",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.currency",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.currency",
+        "statement": "response.filters.filter.currency was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.currency",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.tasks",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tasks",
+        "statement": "response.filters.filter.tasks was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tasks",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.tags",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tags",
+        "statement": "response.filters.filter.tags was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tags",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.billable",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.billable",
+        "statement": "response.filters.filter.billable was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.billable",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.archived",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.archived",
+        "statement": "response.filters.filter.archived was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.archived",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.description",
+        "statement": "response.filters.filter.description was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.detailedFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter",
+        "statement": "response.filters.filter.detailedFilter was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.weeklyFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.weeklyFilter",
+        "statement": "response.filters.filter.weeklyFilter was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.weeklyFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.schedulingFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.schedulingFilter",
+        "statement": "response.filters.filter.schedulingFilter was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.schedulingFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.attendanceFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.attendanceFilter",
+        "statement": "response.filters.filter.attendanceFilter was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.attendanceFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.customFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.customFields",
+        "statement": "response.filters.filter.customFields was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.customFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.userCustomFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userCustomFields",
+        "statement": "response.filters.filter.userCustomFields was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userCustomFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.userLocale",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userLocale",
+        "statement": "response.filters.filter.userLocale was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userLocale",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.notes",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.notes",
+        "statement": "response.filters.notes was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.notes",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.workspace.workspaceSettings.kioskAuthType",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+        "statement": "response.filters.workspace.workspaceSettings.kioskAuthType was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.workspace.workspaceSettings.lockDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockDate",
+        "statement": "response.filters.workspace.workspaceSettings.lockDate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.workspace.workspaceSettings.lockTimeEntries",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+        "statement": "response.filters.workspace.workspaceSettings.lockTimeEntries was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.workspace.organizationLink",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.organizationLink",
+        "statement": "response.filters.workspace.organizationLink was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.organizationLink",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].projectId",
+        "statement": "response.timeentries[].projectId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskId",
+        "statement": "response.timeentries[].taskId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalRequestId",
+        "statement": "response.timeentries[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.taskName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskName",
+        "statement": "response.timeentries[].taskName was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.customFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].customFields[].value",
+        "statement": "response.timeentries[].customFields[].value was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].customFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].userCustomFields[].value",
+        "statement": "response.timeentries[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalDate",
+        "statement": "response.timeentries[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalTime",
+        "statement": "response.timeentries[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].currentApprovalLevel",
+        "statement": "response.timeentries[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.tagIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].tagIds",
+        "statement": "response.timeentries[].tagIds was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].tagIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.approvalSubmissionDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionDate",
+        "statement": "response.timeentries[].approvalSubmissionDate was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.timeentries:item.approvalSubmissionTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionTime",
+        "statement": "response.timeentries[].approvalSubmissionTime was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.detailedFilter.auditFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.auditFilter",
+        "statement": "response.filters.filter.detailedFilter.auditFilter was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.auditFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.detailedFilter.options",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.options",
+        "statement": "response.filters.filter.detailedFilter.options was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.options",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.detailedFilter.addonKey",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonKey",
+        "statement": "response.filters.filter.detailedFilter.addonKey was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonKey",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "statement": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.filters.filter.summaryFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.summaryFilter",
+        "statement": "response.filters.filter.summaryFilter was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.summaryFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.customFields:item.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].description",
+        "statement": "response.customFields[].description was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.customFields:item.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].workspaceDefaultValue",
+        "statement": "response.customFields[].workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-admin.customFields:item.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].placeholder",
+        "statement": "response.customFields[].placeholder was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-admin.json#rows/4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].projectId",
+        "statement": "response.timeentries[].projectId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskId",
+        "statement": "response.timeentries[].taskId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalRequestId",
+        "statement": "response.timeentries[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.taskName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskName",
+        "statement": "response.timeentries[].taskName was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].userCustomFields[].value",
+        "statement": "response.timeentries[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.customFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].customFields[].value",
+        "statement": "response.timeentries[].customFields[].value was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].customFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalDate",
+        "statement": "response.timeentries[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalTime",
+        "statement": "response.timeentries[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].currentApprovalLevel",
+        "statement": "response.timeentries[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.tagIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].tagIds",
+        "statement": "response.timeentries[].tagIds was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].tagIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.approvalSubmissionDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionDate",
+        "statement": "response.timeentries[].approvalSubmissionDate was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.timeentries:item.approvalSubmissionTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionTime",
+        "statement": "response.timeentries[].approvalSubmissionTime was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.users",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.users",
+        "statement": "response.filters.filter.users was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.users",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.userGroups",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userGroups",
+        "statement": "response.filters.filter.userGroups was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userGroups",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.clients",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.clients",
+        "statement": "response.filters.filter.clients was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.clients",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.projects",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.projects",
+        "statement": "response.filters.filter.projects was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.projects",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.currency",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.currency",
+        "statement": "response.filters.filter.currency was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.currency",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.tasks",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tasks",
+        "statement": "response.filters.filter.tasks was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tasks",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.tags",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tags",
+        "statement": "response.filters.filter.tags was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tags",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.billable",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.billable",
+        "statement": "response.filters.filter.billable was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.billable",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.archived",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.archived",
+        "statement": "response.filters.filter.archived was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.archived",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.description",
+        "statement": "response.filters.filter.description was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.detailedFilter.auditFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.auditFilter",
+        "statement": "response.filters.filter.detailedFilter.auditFilter was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.auditFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.detailedFilter.options",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.options",
+        "statement": "response.filters.filter.detailedFilter.options was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.options",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.detailedFilter.addonKey",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonKey",
+        "statement": "response.filters.filter.detailedFilter.addonKey was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonKey",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "statement": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.summaryFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.summaryFilter",
+        "statement": "response.filters.filter.summaryFilter was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.summaryFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.weeklyFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.weeklyFilter",
+        "statement": "response.filters.filter.weeklyFilter was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.weeklyFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.schedulingFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.schedulingFilter",
+        "statement": "response.filters.filter.schedulingFilter was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.schedulingFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.attendanceFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.attendanceFilter",
+        "statement": "response.filters.filter.attendanceFilter was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.attendanceFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.customFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.customFields",
+        "statement": "response.filters.filter.customFields was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.customFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.userCustomFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userCustomFields",
+        "statement": "response.filters.filter.userCustomFields was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userCustomFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.userLocale",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userLocale",
+        "statement": "response.filters.filter.userLocale was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userLocale",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.notes",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.notes",
+        "statement": "response.filters.notes was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.notes",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.workspace.workspaceSettings.kioskAuthType",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+        "statement": "response.filters.workspace.workspaceSettings.kioskAuthType was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.workspace.workspaceSettings.lockDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockDate",
+        "statement": "response.filters.workspace.workspaceSettings.lockDate was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.workspace.workspaceSettings.lockTimeEntries",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+        "statement": "response.filters.workspace.workspaceSettings.lockTimeEntries was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.workspace.organizationLink",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.organizationLink",
+        "statement": "response.filters.workspace.organizationLink was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.organizationLink",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.customFields:item.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].description",
+        "statement": "response.customFields[].description was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.customFields:item.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].workspaceDefaultValue",
+        "statement": "response.customFields[].workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.customFields:item.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].placeholder",
+        "statement": "response.customFields[].placeholder was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.groupOne:item._id",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[]._id",
+        "statement": "response.groupOne[]._id was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[]._id",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.groupOne:item.children:item._id.PROJECT",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[]._id.PROJECT",
+        "statement": "response.groupOne[].children[]._id.PROJECT was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[]._id.PROJECT",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-team-manager.filters.filter.detailedFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter",
+        "statement": "response.filters.filter.detailedFilter was null in the measured answer.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-team-manager.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].projectId",
+        "statement": "response.timeentries[].projectId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskId",
+        "statement": "response.timeentries[].taskId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalRequestId",
+        "statement": "response.timeentries[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.customFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].customFields[].value",
+        "statement": "response.timeentries[].customFields[].value was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].customFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].userCustomFields[].value",
+        "statement": "response.timeentries[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.taskName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskName",
+        "statement": "response.timeentries[].taskName was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalDate",
+        "statement": "response.timeentries[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalTime",
+        "statement": "response.timeentries[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].currentApprovalLevel",
+        "statement": "response.timeentries[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.tagIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].tagIds",
+        "statement": "response.timeentries[].tagIds was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].tagIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.approvalSubmissionDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionDate",
+        "statement": "response.timeentries[].approvalSubmissionDate was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.timeentries:item.approvalSubmissionTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionTime",
+        "statement": "response.timeentries[].approvalSubmissionTime was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.users",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.users",
+        "statement": "response.filters.filter.users was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.users",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.userGroups",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userGroups",
+        "statement": "response.filters.filter.userGroups was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userGroups",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.clients",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.clients",
+        "statement": "response.filters.filter.clients was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.clients",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.projects",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.projects",
+        "statement": "response.filters.filter.projects was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.projects",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.currency",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.currency",
+        "statement": "response.filters.filter.currency was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.currency",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.tasks",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tasks",
+        "statement": "response.filters.filter.tasks was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tasks",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.tags",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tags",
+        "statement": "response.filters.filter.tags was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tags",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.billable",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.billable",
+        "statement": "response.filters.filter.billable was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.billable",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.archived",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.archived",
+        "statement": "response.filters.filter.archived was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.archived",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.description",
+        "statement": "response.filters.filter.description was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.detailedFilter.auditFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.auditFilter",
+        "statement": "response.filters.filter.detailedFilter.auditFilter was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.auditFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.detailedFilter.options",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.options",
+        "statement": "response.filters.filter.detailedFilter.options was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.options",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.detailedFilter.addonKey",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonKey",
+        "statement": "response.filters.filter.detailedFilter.addonKey was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonKey",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "statement": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.summaryFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.summaryFilter",
+        "statement": "response.filters.filter.summaryFilter was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.summaryFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.weeklyFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.weeklyFilter",
+        "statement": "response.filters.filter.weeklyFilter was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.weeklyFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.schedulingFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.schedulingFilter",
+        "statement": "response.filters.filter.schedulingFilter was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.schedulingFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.attendanceFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.attendanceFilter",
+        "statement": "response.filters.filter.attendanceFilter was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.attendanceFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.customFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.customFields",
+        "statement": "response.filters.filter.customFields was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.customFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.userCustomFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userCustomFields",
+        "statement": "response.filters.filter.userCustomFields was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userCustomFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.userLocale",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userLocale",
+        "statement": "response.filters.filter.userLocale was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userLocale",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.notes",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.notes",
+        "statement": "response.filters.notes was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.notes",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.workspace.workspaceSettings.kioskAuthType",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+        "statement": "response.filters.workspace.workspaceSettings.kioskAuthType was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.workspace.workspaceSettings.lockDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockDate",
+        "statement": "response.filters.workspace.workspaceSettings.lockDate was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.workspace.workspaceSettings.lockTimeEntries",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+        "statement": "response.filters.workspace.workspaceSettings.lockTimeEntries was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.workspace.organizationLink",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.organizationLink",
+        "statement": "response.filters.workspace.organizationLink was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.organizationLink",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.customFields:item.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].description",
+        "statement": "response.customFields[].description was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.customFields:item.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].workspaceDefaultValue",
+        "statement": "response.customFields[].workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.customFields:item.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].placeholder",
+        "statement": "response.customFields[].placeholder was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.groupOne:item._id",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[]._id",
+        "statement": "response.groupOne[]._id was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[]._id",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.groupOne:item.children:item._id.PROJECT",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[]._id.PROJECT",
+        "statement": "response.groupOne[].children[]._id.PROJECT was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[]._id.PROJECT",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-project-manager.filters.filter.detailedFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter",
+        "statement": "response.filters.filter.detailedFilter was null in the measured answer.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-project-manager.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.projectId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].projectId",
+        "statement": "response.timeentries[].projectId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].projectId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.taskId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskId",
+        "statement": "response.timeentries[].taskId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.approvalRequestId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalRequestId",
+        "statement": "response.timeentries[].approvalRequestId was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalRequestId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.customFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].customFields[].value",
+        "statement": "response.timeentries[].customFields[].value was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].customFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.taskName",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].taskName",
+        "statement": "response.timeentries[].taskName was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].taskName",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.userCustomFields:item.value",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].userCustomFields[].value",
+        "statement": "response.timeentries[].userCustomFields[].value was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].userCustomFields[].value",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.approvalDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalDate",
+        "statement": "response.timeentries[].approvalDate was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.approvalTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalTime",
+        "statement": "response.timeentries[].approvalTime was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].currentApprovalLevel",
+        "statement": "response.timeentries[].currentApprovalLevel was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].currentApprovalLevel",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.tagIds",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].tagIds",
+        "statement": "response.timeentries[].tagIds was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].tagIds",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.approvalSubmissionDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionDate",
+        "statement": "response.timeentries[].approvalSubmissionDate was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.timeentries:item.approvalSubmissionTime",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeentries[].approvalSubmissionTime",
+        "statement": "response.timeentries[].approvalSubmissionTime was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeentries[].approvalSubmissionTime",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.users",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.users",
+        "statement": "response.filters.filter.users was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.users",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.userGroups",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userGroups",
+        "statement": "response.filters.filter.userGroups was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userGroups",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.clients",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.clients",
+        "statement": "response.filters.filter.clients was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.clients",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.projects",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.projects",
+        "statement": "response.filters.filter.projects was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.projects",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.currency",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.currency",
+        "statement": "response.filters.filter.currency was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.currency",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.tasks",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tasks",
+        "statement": "response.filters.filter.tasks was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tasks",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.tags",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.tags",
+        "statement": "response.filters.filter.tags was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.tags",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.billable",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.billable",
+        "statement": "response.filters.filter.billable was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.billable",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.archived",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.archived",
+        "statement": "response.filters.filter.archived was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.archived",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.description",
+        "statement": "response.filters.filter.description was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.detailedFilter.auditFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.auditFilter",
+        "statement": "response.filters.filter.detailedFilter.auditFilter was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.auditFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.detailedFilter.options",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.options",
+        "statement": "response.filters.filter.detailedFilter.options was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.options",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.detailedFilter.addonKey",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonKey",
+        "statement": "response.filters.filter.detailedFilter.addonKey was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonKey",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+        "statement": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter.addonTimeEntriesSentStatus",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.summaryFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.summaryFilter",
+        "statement": "response.filters.filter.summaryFilter was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.summaryFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.weeklyFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.weeklyFilter",
+        "statement": "response.filters.filter.weeklyFilter was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.weeklyFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.schedulingFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.schedulingFilter",
+        "statement": "response.filters.filter.schedulingFilter was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.schedulingFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.attendanceFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.attendanceFilter",
+        "statement": "response.filters.filter.attendanceFilter was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.attendanceFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.customFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.customFields",
+        "statement": "response.filters.filter.customFields was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.customFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.userCustomFields",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userCustomFields",
+        "statement": "response.filters.filter.userCustomFields was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userCustomFields",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.userLocale",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.userLocale",
+        "statement": "response.filters.filter.userLocale was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.userLocale",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.notes",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.notes",
+        "statement": "response.filters.notes was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.notes",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.workspace.workspaceSettings.kioskAuthType",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+        "statement": "response.filters.workspace.workspaceSettings.kioskAuthType was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.kioskAuthType",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.workspace.workspaceSettings.lockDate",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockDate",
+        "statement": "response.filters.workspace.workspaceSettings.lockDate was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockDate",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.workspace.workspaceSettings.lockTimeEntries",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+        "statement": "response.filters.workspace.workspaceSettings.lockTimeEntries was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.workspaceSettings.lockTimeEntries",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.workspace.organizationLink",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.workspace.organizationLink",
+        "statement": "response.filters.workspace.organizationLink was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.workspace.organizationLink",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.customFields:item.description",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].description",
+        "statement": "response.customFields[].description was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].description",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.customFields:item.workspaceDefaultValue",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].workspaceDefaultValue",
+        "statement": "response.customFields[].workspaceDefaultValue was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].workspaceDefaultValue",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.customFields:item.placeholder",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.customFields[].placeholder",
+        "statement": "response.customFields[].placeholder was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.customFields[].placeholder",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.groupOne:item._id",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[]._id",
+        "statement": "response.groupOne[]._id was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[]._id",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.groupOne:item.children:item._id.PROJECT",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.groupOne[].children[]._id.PROJECT",
+        "statement": "response.groupOne[].children[]._id.PROJECT was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.groupOne[].children[]._id.PROJECT",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.measured-null-member.filters.filter.detailedFilter",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.filters.filter.detailedFilter",
+        "statement": "response.filters.filter.detailedFilter was null in the measured answer.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.filters.filter.detailedFilter",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-uncalled-member.json#rows/7"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
