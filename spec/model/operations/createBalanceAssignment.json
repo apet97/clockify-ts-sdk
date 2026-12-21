@@ -233,16 +233,31 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Policy is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Balance has to be a positive value"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/350",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/351",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/352",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/353",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/354",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/355",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/356",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/357",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/358",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/359",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/175",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/176",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/177",
@@ -306,21 +321,31 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Policy is required"
+              "message": "Balance has to be a positive value"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "Balance has to be a positive value"
+              "message": "Policy is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/360",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/361",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/362",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/363",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/364",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/365",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/366",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/367",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/368",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/369",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/180",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/181",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/182",
@@ -392,13 +417,23 @@
               "message": "must not be empty"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/370",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/371",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/372",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/373",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/374",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/375",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/376",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/377",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/378",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/379",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/185",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/186",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/187",
@@ -462,21 +497,31 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Balance has to be a positive value"
+              "message": "must not be empty"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "must not be empty"
+              "message": "Balance has to be a positive value"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/380",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/381",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/382",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/383",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/384",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/385",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/386",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/387",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/388",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/389",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/190",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/191",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/192",
@@ -540,21 +585,31 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Policy is required"
+              "message": "Balance has to be a positive value"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "Balance has to be a positive value"
+              "message": "Policy is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/39",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/390",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/391",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/392",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/393",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/394",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/395",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/396",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/397",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/398",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/399",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/195",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/196",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/197",

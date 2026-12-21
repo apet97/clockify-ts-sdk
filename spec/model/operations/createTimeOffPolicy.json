@@ -316,21 +316,31 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Name is required"
+              "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+              "message": "Name is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/4",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/9",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/0",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/1",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/2",
@@ -394,21 +404,31 @@
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
+              "message": "Name is required"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "Name is required"
+              "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/10",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/11",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/12",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/13",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/14",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/19",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/5",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/6",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/7",
@@ -473,15 +493,30 @@
               "status": 400,
               "code": 501,
               "message": "Name is required"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/20",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/21",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/22",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/23",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/24",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/25",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/26",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/27",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/28",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/29",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/10",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/11",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/12",
@@ -553,13 +588,23 @@
               "message": "Name is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/30",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/31",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/32",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/33",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/34",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/39",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/15",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/16",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/17",
@@ -631,13 +676,23 @@
               "message": "Name is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/4",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/40",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/41",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/42",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/43",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/44",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/45",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/46",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/47",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/48",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/49",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/20",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/21",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/22",

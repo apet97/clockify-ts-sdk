@@ -124,13 +124,23 @@
               "message": "Entity id must be present"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-people.json#rows/50",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/500",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/501",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/502",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/503",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/504",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/505",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/506",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/507",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/508",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/509",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/250",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/251",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/252",
@@ -197,13 +207,23 @@
               "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-people.json#rows/51",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/510",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/511",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/512",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/513",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/514",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/515",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/516",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/517",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/518",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/519",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/255",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/256",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/257",
@@ -270,13 +290,23 @@
               "message": "Entity id must be present"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-people.json#rows/52",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/520",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/521",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/522",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/523",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/524",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/525",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/526",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/527",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/528",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/529",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/260",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/261",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/262",
@@ -343,13 +373,23 @@
               "message": "Entity id must be present"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-people.json#rows/53",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/530",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/531",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/532",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/533",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/534",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/535",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/536",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/537",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/538",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/539",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/265",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/266",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/267",
@@ -416,13 +456,23 @@
               "message": "You entered invalid value for field: [role]. This field can't be empty and can't be null. Make sure that every value representing: [role] must be from the following set: WORKSPACE_ADMIN, TEAM_MANAGER, PROJECT_MANAGER."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-people.json#rows/54",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/540",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/541",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/542",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/543",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/544",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/545",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/546",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/547",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/548",
+              "spec/evidence/samples/write-refusals-repeat-people-10.json#rows/549",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/270",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/271",
               "spec/evidence/samples/write-refusals-repeat-people.json#rows/272",

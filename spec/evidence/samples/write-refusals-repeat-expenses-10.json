@@ -1,0 +1,6808 @@
+{
+ "description": "Answers to refused and allowed writes (expenses): an empty body, each required field left out, a well-formed ID that names no record and a malformed ID in the path, an unknown or archived record named in the body, a duplicate name, and the valid write sent with the admin, project manager, team manager and member API keys (rows marked role), recorded on developer.clockify.me. Every record made was removed again, except approval request history.",
+ "environment": "developer",
+ "recordedAt": "2026-12-20T23:59:19.663Z",
+ "producer": "scripts/live/write-errors-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "activeBillableHours": true,
+   "adminOnlyPages": [],
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "auditLogSettings": {
+    "auditEnabled": false,
+    "clientAuditing": false,
+    "clientStartedRecording": null,
+    "expensesAuditing": false,
+    "expensesStartedRecording": null,
+    "projectAuditing": false,
+    "projectStartedRecording": null,
+    "tagAuditing": false,
+    "tagStartedRecording": null,
+    "timeEntryAuditing": false,
+    "timeEntryStartedRecording": null
+   },
+   "automaticLock": null,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "canManagerEditUsersTime": false,
+   "canManagerLaunchKiosk": false,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "companyAddress": "",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "decimalFormat": false,
+   "defaultBillableProjects": true,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE",
+    "whoCanCreateTasks": "EVERYONE"
+   },
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "expensesEnabled": true,
+   "favoriteEntriesEnabled": false,
+   "forceDescription": false,
+   "forceProjects": true,
+   "forceTags": false,
+   "forceTasks": false,
+   "highResolutionScreenshots": false,
+   "invoicingEnabled": true,
+   "isCostRateActive": true,
+   "isProjectPublicByDefault": true,
+   "kioskAuthType": null,
+   "kioskAutologinEnabled": false,
+   "kioskEnabled": false,
+   "kioskPhotoCaptureEnabled": false,
+   "kioskProjectsAndTasksEnabled": false,
+   "locationsEnabled": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsCreateTag": false,
+   "onlyAdminsCreateTask": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "onlyAdminsSeeDashboard": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "overtimeCalculationPeriod": "DAILY",
+   "projectFavorites": true,
+   "projectGroupingLabel": "CLIENT",
+   "projectLabel": "project",
+   "projectPickerSpecialFilter": false,
+   "round": {
+    "minutes": "15",
+    "round": "Round to nearest"
+   },
+   "schedulingEnabled": true,
+   "schedulingSettings": {
+    "canSeeBillableAndCostAmount": false,
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS"
+   },
+   "screenshotsEnabled": false,
+   "taskBillableEnabled": false,
+   "taskLabel": "task",
+   "taskRateEnabled": false,
+   "timeApprovalEnabled": true,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "timeRoundingInReports": false,
+   "timeTrackingMode": "DEFAULT",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "trackTimeDownToSecond": true,
+   "weekStart": "MONDAY",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "workingDays": [
+    "FRIDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY",
+    "WEDNESDAY"
+   ]
+  }
+ },
+ "workspaceSettings": {
+  "before": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "after": "c9972ae75538fa578efa562d8dbf5a0e2b76a66e8f6459eb10ceaa1700c2f074",
+  "unchanged": true,
+  "changed": []
+ },
+ "rows": [
+  {
+   "case": "empty-body.createExpense",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample2",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample3",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample4",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample5",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample6",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample7",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample8",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample9",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.createExpense.sample10",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample2",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample3",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample4",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample5",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample6",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample7",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample8",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample9",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.createExpense.sample10",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample2",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample3",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample4",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample5",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample6",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample7",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample8",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample9",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.createExpense.sample10",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample2",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample3",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample4",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample5",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample6",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample7",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample8",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample9",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.createExpense.sample10",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample2",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample3",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample4",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample5",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample6",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample7",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "User ID is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample8",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample9",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.createExpense.sample10",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample2",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample3",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample4",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample5",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample6",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample7",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample8",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample9",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpense.sample10",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample2",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample3",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample4",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample5",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample6",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample7",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample8",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample9",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpense.sample10",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample2",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample3",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample4",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample5",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample6",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample7",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample8",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample9",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpense.sample10",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample2",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample3",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample4",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample5",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample6",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample7",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample8",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample9",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpense.sample10",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample2",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample3",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample4",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample5",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample6",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample7",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample8",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Amount is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample9",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "{validation.expense.userid_required}"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpense.sample10",
+   "operationId": "updateExpense",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000002",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample2",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample3",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample4",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample5",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample6",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample7",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample8",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample9",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.deleteExpense.sample10",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample2",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample3",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample4",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample5",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample6",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample7",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample8",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample9",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.admin.deleteExpense.sample10",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample2",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample3",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample4",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample5",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample6",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample7",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample8",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample9",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.project_manager.deleteExpense.sample10",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample2",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample3",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample4",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample5",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample6",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample7",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample8",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample9",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.team_manager.deleteExpense.sample10",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample2",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample3",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample4",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample5",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample6",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample7",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample8",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample9",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "missing-id.expenseId.member.deleteExpense.sample10",
+   "operationId": "deleteExpense",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "status": 404,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "EXPENSE with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "expenseId"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample2",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample3",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample4",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample5",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample6",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample7",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample8",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample9",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.addExpenseCategory.sample10",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample2",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample3",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample4",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample5",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample6",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample7",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample8",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample9",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.addExpenseCategory.sample10",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample2",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample3",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample4",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample5",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample6",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample7",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample8",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample9",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.addExpenseCategory.sample10",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample2",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample3",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample4",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample5",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample6",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample7",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample8",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample9",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.addExpenseCategory.sample10",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample2",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample3",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample4",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample5",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample6",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample7",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample8",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample9",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.addExpenseCategory.sample10",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample2",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample3",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample4",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample5",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample6",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample7",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample8",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample9",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.updateExpenseCategory.sample10",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample2",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample3",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample4",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample5",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample6",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample7",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample8",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample9",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.updateExpenseCategory.sample10",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample2",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample3",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample4",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample5",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample6",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample7",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample8",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample9",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.updateExpenseCategory.sample10",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample2",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample3",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample4",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample5",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample6",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample7",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample8",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample9",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.updateExpenseCategory.sample10",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample2",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample3",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample4",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample5",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample6",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample7",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample8",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample9",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.updateExpenseCategory.sample10",
+   "operationId": "updateExpenseCategory",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Category name is required"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample2",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample3",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample4",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample6",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample7",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample8",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample9",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.archiveExpenseCategory.sample10",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample2",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample3",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample4",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample6",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample7",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample8",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample9",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.admin.archiveExpenseCategory.sample10",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 200,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample2",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample3",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample4",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample6",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample7",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample8",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample9",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.project_manager.archiveExpenseCategory.sample10",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample2",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample3",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample4",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample6",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample7",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample8",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample9",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.team_manager.archiveExpenseCategory.sample10",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample2",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample3",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample4",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample5",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample6",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample7",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample8",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample9",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "empty-body.member.archiveExpenseCategory.sample10",
+   "operationId": "archiveExpenseCategory",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000004/status",
+    "body": {}
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "probe": "empty-body"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample2",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample3",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample4",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample5",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample6",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample7",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample8",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample9",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.deleteExpenseCategory.sample10",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample2",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample3",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample4",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample5",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample6",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample7",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample8",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample9",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.admin.deleteExpenseCategory.sample10",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 400,
+   "role": "admin",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Category doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample2",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample3",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample4",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample5",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample6",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample7",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample8",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample9",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.project_manager.deleteExpenseCategory.sample10",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "project_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample2",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample3",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample4",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample5",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample6",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample7",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample8",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample9",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.team_manager.deleteExpenseCategory.sample10",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "team_manager",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample2",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample3",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample4",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample5",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample6",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample7",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample8",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample9",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  },
+  {
+   "case": "missing-id.categoryId.member.deleteExpenseCategory.sample10",
+   "operationId": "deleteExpenseCategory",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "status": 403,
+   "role": "member",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "entity": {
+    "missingId": true,
+    "probe": "missing-id",
+    "field": "categoryId"
+   }
+  }
+ ]
+}

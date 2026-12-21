@@ -17,11 +17,11 @@ const sha = (text) => createHash("sha256").update(text).digest("hex");
 const slug = (text) => text.replace(/[^A-Za-z0-9_-]+/g, "-");
 
 // Clockify picks one violation at random when a body breaks several rules. Five sends per role and probe
-// (scripts/live/write-refusals-probe.mjs --minimal --all-roles --repeat 5, spec/evidence/samples/write-refusals-repeat-*.json)
+// (scripts/live/write-refusals-probe.mjs --minimal --all-roles --repeat 5 and --repeat 10, spec/evidence/samples/write-refusals-repeat-*.json)
 // never varied the status or code. Where a request's sends (its area row and its repeats) gave more than one message, the
 // message claim lists every answer seen and cites every send.
 const samplesDir = "spec/evidence/samples/";
-export const SAMPLE_FILES = readdirSync(new URL(samplesDir, root)).filter((n) => /^write-refusals-repeat-[a-z]+\.json$/.test(n)).sort()
+export const SAMPLE_FILES = readdirSync(new URL(samplesDir, root)).filter((n) => /^write-refusals-repeat-[a-z]+(?:-10)?\.json$/.test(n)).sort()
     .map((n) => samplesDir + n);
 const answerOf = (row) => ({ status: row.status, code: row.response?.code ?? null, message: row.response?.message ?? null });
 const groupKey = (operationId, state, role) => [operationId, state.probe, state.field ?? "", role].join("|");

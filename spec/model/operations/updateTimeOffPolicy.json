@@ -292,13 +292,23 @@
               "message": "must not be null"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/50",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/51",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/52",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/53",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/54",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/55",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/56",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/57",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/58",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/59",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/25",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/26",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/27",
@@ -365,13 +375,23 @@
               "message": "must not be null"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/60",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/61",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/62",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/63",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/64",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/65",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/66",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/67",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/68",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/69",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/30",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/31",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/32",
@@ -438,13 +458,23 @@
               "message": "Name is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/70",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/71",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/72",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/73",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/74",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/75",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/76",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/77",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/78",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/79",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/35",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/36",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/37",
@@ -511,13 +541,23 @@
               "message": "must not be null"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/80",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/81",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/82",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/83",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/84",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/85",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/86",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/87",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/88",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/89",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/40",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/41",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/42",
@@ -584,13 +624,23 @@
               "message": "Name is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-timeoff.json#rows/9",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/90",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/91",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/92",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/93",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/94",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/95",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/96",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/97",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/98",
+              "spec/evidence/samples/write-refusals-repeat-timeoff-10.json#rows/99",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/45",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/46",
               "spec/evidence/samples/write-refusals-repeat-timeoff.json#rows/47",

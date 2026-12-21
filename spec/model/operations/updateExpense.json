@@ -288,15 +288,30 @@
               "status": 400,
               "code": 501,
               "message": "{validation.expense.userid_required}"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-expenses.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/50",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/51",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/52",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/53",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/54",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/55",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/56",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/57",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/58",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/59",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/25",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/26",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/27",
@@ -1107,21 +1122,31 @@
             {
               "status": 400,
               "code": 501,
-              "message": "Amount is required"
+              "message": "{validation.expense.userid_required}"
             },
             {
               "status": 400,
               "code": 501,
-              "message": "{validation.expense.userid_required}"
+              "message": "Amount is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-expenses-roles.json#rows/4",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/60",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/61",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/62",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/63",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/64",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/65",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/66",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/67",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/68",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/69",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/30",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/31",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/32",
@@ -1193,13 +1218,23 @@
               "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-expenses-roles.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/70",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/71",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/72",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/73",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/74",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/75",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/76",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/77",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/78",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/79",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/35",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/36",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/37",
@@ -1271,13 +1306,23 @@
               "message": "{validation.expense.userid_required}"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-expenses-roles.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/80",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/81",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/82",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/83",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/84",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/85",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/86",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/87",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/88",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/89",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/40",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/41",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/42",
@@ -1341,21 +1386,31 @@
             {
               "status": 400,
               "code": 501,
-              "message": "{validation.expense.userid_required}"
+              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             },
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+              "message": "{validation.expense.userid_required}"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-expenses-roles.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/90",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/91",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/92",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/93",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/94",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/95",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/96",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/97",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/98",
+              "spec/evidence/samples/write-refusals-repeat-expenses-10.json#rows/99",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/45",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/46",
               "spec/evidence/samples/write-refusals-repeat-expenses.json#rows/47",
