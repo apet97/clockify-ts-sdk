@@ -50,7 +50,7 @@ function policyModule(policies) {
 export const RUNTIME_CLAIM_FIELDS=Object.freeze(["id","label","subject","field","of","value","conflict","context","seen"]);
 export const EVIDENCE_CLAIM_FIELDS=Object.freeze(["family","statement","evidence","derivedFrom","rule","wanted"]);
 // The fields of a claim context and of a seen context, the ClaimContext interface.
-export const RUNTIME_CONTEXT_FIELDS=Object.freeze(["role","plan","tokenType","environment","region","settings","state","request"]);
+export const RUNTIME_CONTEXT_FIELDS=Object.freeze(["role","plan","tokenType","environment","region","callerTimeZone","settings","state","request"]);
 const LABELS=["observed","documented","owner-stated","inferred","unknown"];
 
 /**

@@ -66,7 +66,7 @@ compact view of one SDK operation: its `effect` (the first claim's
 `value.kind` is `read`, `create`, `update`, `delete` or `action`),
 `repeatSafe`, `lag`, `errors` and the other claim lists, each claim with its
 evidence label. `inContext(claim, context)` weakens a label outside the
-role, plan or token the evidence covers. The entry carries the claims that hold
+role, plan, token or caller time zone the evidence covers. The entry carries the claims that hold
 without a role or for the owner's API key, plus each other role's `repeatSafe`
 and `answered` verdicts; the other per-role rows are only in
 `@apet97/clockify115-sdk/behavior-model.json`. The add-on creator's request

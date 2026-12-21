@@ -125,21 +125,21 @@ async function replay({ callerZone, listedZone = callerZone, own = true, origin,
 
 test("the twin answers each of the 72 measured entry lists as Clockify did, whoever calls and however the bound is written", async () => {
     const evidence = measured("time-entry-list-caller-zone-2026-12-21");
-    assert.equal(evidence.lists.length, 72);
-    for (const row of evidence.lists) {
-        // An add-on token acts as the user who installed the add-on, here the owner.
-        const own = row.listedUser === (row.caller === "addon" ? "owner" : row.caller);
+    assert.equal(evidence.rows.length, 72);
+    for (const row of evidence.rows) {
+        // An add-on token acts as the user who installed the add-on.
+        const own = row.listedUser === (row.installedBy ?? row.caller);
         assert.deepEqual(await replay({ callerZone: row.callerTimeZone, listedZone: row.listedUserTimeZone, own,
-            origin: row.day + "T00:00:00Z", offsets: evidence.entryOffsetsHours, start: row.start, end: row.end }),
+            origin: evidence.cases[row.case], offsets: evidence.entryOffsetsHours, start: row.start, end: row.end }),
         row.returnedOffsetsHours, `${row.caller} lists ${row.listedUser} from ${row.start} to ${row.end}`);
     }
 });
 
 test("the twin answers each measured list at a clock change and at an entry's own start as Clockify did", async () => {
     const evidence = measured("time-entry-list-bound-edges-2026-12-21");
-    assert.deepEqual([...new Set(evidence.lists.map(row => row.case))], ["skipped", "twice", "plain"]);
-    for (const row of evidence.lists) {
-        assert.deepEqual(await replay({ callerZone: evidence.callerTimeZone, origin: evidence.cases[row.case],
+    assert.deepEqual([...new Set(evidence.rows.map(row => row.case))], ["skipped", "twice", "plain"]);
+    for (const row of evidence.rows) {
+        assert.deepEqual(await replay({ callerZone: row.callerTimeZone, origin: evidence.cases[row.case],
             offsets: evidence.entryOffsetsHours, start: row.start, end: row.end }),
         row.returnedOffsetsHours, `${row.case}: from ${row.start} to ${row.end}`);
     }

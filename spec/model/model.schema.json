@@ -36,6 +36,11 @@
         "tokenType": {"enum":["apiKey","addon","marketplace"]},
         "environment": {"enum":["production","developer"]},
         "region": {"$ref":"#/$defs/id"},
+        "callerTimeZone": {
+          "description": "The profile time zone of the calling user (IANA name). An add-on's installation token calls as the user who installed the add-on.",
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*$"
+        },
         "settings": {
           "type": "object",
           "minProperties": 1,
@@ -245,9 +250,24 @@
             "rule": {"const":"filter"},
             "option": {"type":"string","minLength":1,"pattern":"^[A-Za-z_][.A-Za-z0-9_\\[\\]-]*$"},
             "field": {"type":"string","minLength":1,"pattern":"^[A-Za-z_][.A-Za-z0-9_\\[\\]-]*$"},
-            "match": {"enum":["equal","contains","range","flag"]}
+            "match": {"enum":["equal","contains","flag"]}
           },
           "required": ["rule","option","field","match"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "One bound of a time window, and how the list reads it (scripts/model/windows.mjs).",
+          "properties": {
+            "rule": {"const":"filter"},
+            "option": {"enum":["start","end"]},
+            "field": {"enum":["timeInterval.start","timeInterval.end"]},
+            "match": {"const":"range"},
+            "bound": {"enum":["inclusive","exclusive"]},
+            "zone": {"enum":["caller","listedUser","written"]},
+            "clockChange": {"enum":["offset-before","offset-after"]}
+          },
+          "required": ["rule","option","field","match","bound","zone","clockChange"],
           "additionalProperties": false
         },
         {

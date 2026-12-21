@@ -47,7 +47,7 @@
   ],
   "limitations": {
     "match": "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
-    "search": "Do not bind from a narrow time window or one page. Time-zone and endpoint boundaries are unresolved.",
+    "search": "Do not bind from a narrow time window or one page. The list reads start and end as wall-clock time in the caller's time zone; start includes an entry that starts on it and end does not (filter.start and filter.end, measured for callers in two time zones). For another caller time zone the rule is inferred: ask for a wider window and compare each entry's start instant. The description and project filters are unresolved.",
     "applied": "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
     "changes": "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
   }

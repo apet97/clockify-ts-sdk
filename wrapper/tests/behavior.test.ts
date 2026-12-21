@@ -115,4 +115,20 @@ describe("inContext", () => {
         expect(checked).toBeGreaterThan(seenThere);
         expect(seenThere).toBeGreaterThan(0);
     });
+
+    it("reports the time-window rule of the entry list as observed only for a measured caller time zone", () => {
+        const bounds = behavior("timeEntries.listForUser").effect.filter((claim) => /\.filter\.(start|end)$/.test(claim.id));
+        expect(bounds.map((claim) => [claim.id.split(".").at(-1), claim.label, claim.value])).toEqual([
+            ["start", "observed", expect.objectContaining({ match: "range", zone: "caller", bound: "inclusive", clockChange: "offset-before" })],
+            ["end", "observed", expect.objectContaining({ match: "range", zone: "caller", bound: "exclusive", clockChange: "offset-before" })],
+        ]);
+        for (const claim of bounds) {
+            expect(inContext(claim, { callerTimeZone: "Europe/Belgrade" })?.label).toBe("observed");
+            expect(inContext(claim, { callerTimeZone: "Etc/UTC", role: "member" })?.label).toBe("observed");
+            expect(inContext(claim, { callerTimeZone: "Europe/Belgrade", tokenType: "addon" })?.label).toBe("observed");
+            // Not measured: a third time zone, and an add-on token whose installing user is in UTC.
+            expect(inContext(claim, { callerTimeZone: "America/New_York" })?.label).toBe("inferred");
+            expect(inContext(claim, { callerTimeZone: "Etc/UTC", tokenType: "addon" })?.label).toBe("inferred");
+        }
+    });
 });

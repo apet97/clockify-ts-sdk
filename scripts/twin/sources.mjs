@@ -48,6 +48,10 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers (effects-*).
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";
+// The measured time windows of the entry list (scripts/model/windows.mjs). They decide model claims; the twin's own
+// test replays them (testkit/test/emulator-list.test.mjs).
+const windowFiles = ["spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json",
+    "spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json"];
 
 export function checkInputs(expected, actual) {
     const remaining = new Map(expected);
@@ -63,7 +67,7 @@ export function checkInputs(expected, actual) {
 // Every file the pin in baseline-inputs.json must cover. spec/evidence/samples/ is listed because
 // scripts/live/write-errors-claims.mjs pins the repeat samples there (scripts/model/recordings.mjs reads the same folders).
 export function baselinePaths() {
-    const paths = [matrix, "spec/evidence/live-probe-ledger.json"];
+    const paths = [matrix, "spec/evidence/live-probe-ledger.json", ...windowFiles];
     for (const dir of ["spec/evidence/recordings/", "spec/evidence/fixtures/", "spec/evidence/cassettes/",
         "spec/evidence/samples/", "wrapper/tests/fixtures/webhook-events/"]) {
         for (const name of readdirSync(new URL(dir, root))) {
@@ -81,7 +85,7 @@ export function baselineSources() {
     const paths = baselinePaths();
     const actual = paths.map(file => [file, hash(read(file))]);
     checkInputs(Object.entries(pinned), actual);
-    const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, tokenFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles].includes(path)
+    const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, tokenFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles, ...windowFiles].includes(path)
         && !Object.hasOwn(deliveries, path));
     const scopes = [];
     const { answers } = JSON.parse(read(scopeFile));

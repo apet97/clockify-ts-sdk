@@ -25,6 +25,10 @@ const route=row=>{
     return op.operationId;
 };
 
+// The measured time windows of the entry list (feature "windows").
+const WINDOW_RECORDINGS=["spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json",
+    "spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json"];
+
 export function checkLedger(bytes) {
     if(digest(bytes)!==pinned[path]) throw new Error("Unexpected recording ledger digest");
 }
@@ -46,6 +50,7 @@ export function registry(bytes=read(path)) {
     }
     files.add("spec/evidence/role-access-matrix.json");
     files.add("spec/evidence/role-access-matrix-developer.json");
+    for(const file of WINDOW_RECORDINGS)files.add(file);
     return checkMembership([...elevation.runs,...additional],files);
 }
 
@@ -65,6 +70,7 @@ function supplement(feature,data) {
     if(feature==="control" || feature==="token") return [];
     if(["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","omissions","effects"].includes(feature)) return measuredUnits(data,feature);
     if(feature==="reports") return measuredReports(data);
+    if(feature==="windows") return measuredWindows(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
         ...(data.environment==="developer"?{environment:"developer"}:{}),
@@ -82,9 +88,9 @@ function supplement(feature,data) {
 
 // A measured recording keeps whole requests and projected responses from one
 // API key in the developer workspace. Its rows carry that run's context.
+const roles=["owner","admin","team_manager","project_manager","member"];
 export function measuredUnits(data,feature) {
     const {role,plan,tokenType}=data.context??{};
-    const roles=["owner","admin","team_manager","project_manager","member"];
     // Every feature is measured with each of the five role keys. A recording names one role in its
     // context, or (settings variation) one per row.
     if(data.environment!=="developer" || !Array.isArray(data.rows) || (role!==undefined && !roles.includes(role)) ||
@@ -109,16 +115,44 @@ export function measuredUnits(data,feature) {
     });
 }
 
+// A window recording keeps lists of one user's time entries: who called and in which time zone, the two
+// bounds as sent, and which of the seeded entries came back. A seeded entry is named by its offset in
+// hours from the instant of its case; here it becomes the instant it starts. A row carries no plan
+// and no response body: the probe kept neither.
+const BOUND=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/;
+function timeZone(name) {
+    try { return typeof name==="string" && Boolean(new Intl.DateTimeFormat("en",{timeZone:name})); }
+    catch { return false; }
+}
+export function measuredWindows(data) {
+    const {method,path,cases,entryOffsetsHours:offsets,entryMinutes}=data;
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || !Array.isArray(offsets) || !offsets.every(Number.isFinite) ||
+        new Set(offsets).size!==offsets.length || !Number.isInteger(entryMinutes) || entryMinutes<1 ||
+        !cases || !Object.values(cases).every(instant=>BOUND.test(instant))) throw new Error("Invalid measured recording");
+    const operationId=route({method,route:path});
+    return data.rows.map(({case:name,bound,caller,token,installedBy,callerTimeZone,listedUser,listedUserTimeZone,start,end,status,returnedOffsetsHours:returned})=>{
+        // An add-on's installation token acts for the user who installed the add-on.
+        const who=token==="apiKey" && installedBy===undefined && roles.includes(caller)?{role:caller,tokenType:"apiKey"}:
+            token==="addonInstallation" && caller==="addon" && roles.includes(installedBy)?{tokenType:"addon",installedBy}:undefined;
+        if(!who || !Object.hasOwn(cases,name) || ![undefined,"start","end"].includes(bound) || !roles.includes(listedUser) ||
+            ![callerTimeZone,listedUserTimeZone].every(timeZone) || ![start,end].every(text=>BOUND.test(text)) || !Number.isInteger(status) ||
+            !Array.isArray(returned) || new Set(returned).size!==returned.length || returned.some(hours=>!offsets.includes(hours))) throw new Error("Invalid measured row");
+        const at=hours=>Date.parse(cases[name])+hours*3600000;
+        return {case:name,operationId,method,path,status,request:{path,query:{start,end}},...who,environment:"developer",
+            callerTimeZone,listedUser,listedUserTimeZone,...(bound?{bound}:{}),entryMs:entryMinutes*60000,
+            entries:offsets.map(at),returned:returned.map(at)};
+    });
+}
+
 // A report recording reads the same seeded entries with the owner key and
 // each role key: every row names its role. The workspace settings the
 // answers depend on were snapshotted before and after; they must agree.
-const reportRoles=new Set(["owner","admin","team_manager","project_manager","member"]);
 function measuredReports(data) {
     const {plan,tokenType}=data.context??{};
     if(data.environment!=="developer" || !Array.isArray(data.rows) || typeof plan!=="string" || tokenType!=="apiKey" ||
         data.settings?.unchanged!==true || !data.settings.before) throw new Error("Invalid measured recording");
     return data.rows.map(({case:name,role,method,path,status,request,response,afterMs})=>{
-        if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !reportRoles.has(role)) throw new Error("Invalid measured row");
+        if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !roles.includes(role)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
         if(!matchesSharedView(path,request.path) && !matchesPath(path,request.path,operationId,false)) throw new Error("Invalid recorded request path");
         return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer",
@@ -199,7 +233,7 @@ export function checkPurpose(record,purpose) {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
         // A refused omission is also an outcome of its own row.
-        if(!["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","reports","omissions","effects"].includes(feature) ||
+        if(!["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","reports","omissions","effects","windows"].includes(feature) ||
             (purpose!==feature && !(feature==="omissions" && purpose==="outcomes"))) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");

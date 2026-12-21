@@ -83,7 +83,7 @@ const PROBES={
 export const probeStatements=Object.freeze(Object.fromEntries(Object.entries(PROBES).map(([k,v])=>[k,
     [v+" was answered with this status and code.",v+" was answered with this message."]])));
 
-function cited(corpus,c,purpose,many=false) {
+export function cited(corpus,c,purpose,many=false) {
     const fail=reason=>{throw new Error(c.id+": "+reason);};
     if(c.label!=="observed" || c.conflict || c.evidence.length!==1 || c.evidence[0].kind!=="recording")fail("unsupported measured evidence");
     const rows=c.evidence[0].rows.map(location=>({...corpus.cite(location,purpose),location}));
@@ -91,7 +91,7 @@ function cited(corpus,c,purpose,many=false) {
     return {rows,fail};
 }
 
-function scanned(c,rows) {
+export function scanned(c,rows) {
     const scan=support();
     for(const obs of rows)observe(scan,obs);
     return {claim:c,scan};

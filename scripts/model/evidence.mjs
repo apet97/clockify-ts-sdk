@@ -9,6 +9,7 @@ import {constrained,verifyFact} from "./observed.mjs";
 import {verifyScale} from "./scales.mjs";
 import {verifyLag,verifyMeasuredClears,verifyMeasuredEffect,verifyMeasuredOmission,verifyMeasuredDefaultClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredPaging,verifyMeasuredRepeat,verifyRedelivery,writeState} from "./measured.mjs";
 import {verifyReportFact,REPORT_RECORDING} from "./report-facts.mjs";
+import {verifyWindow} from "./windows.mjs";
 
 function observed(model,transitions,op,claim) {
     const {corpus,resources,ops}=model;
@@ -63,6 +64,8 @@ export function verifyAuthored(model,transitions,op,c) {
     if(c.label==="observed" && c.evidence[0]?.rows?.[0]?.startsWith(REPORT_RECORDING+"#"))return verifyReportFact(model.corpus,c);
     if(c.label==="observed" && c.value?.rule==="scale")return verifyScale(model.corpus,op,c);
     if(c.label==="observed" && c.value?.rule==="redelivery")return verifyRedelivery(model.corpus,c);
+    // Window recordings: lists of entries between two bounds, with the caller's time zone and the entries returned.
+    if(c.label==="observed" && c.value?.rule==="filter" && c.value.match==="range")return verifyWindow(model.corpus,op,c);
     // effects-* recordings: write rows of the raw-effect workers (echo and identity effects, and the answer as an errors outcome).
     if(c.label==="observed" && (c.family==="effect" || (c.family==="errors" && c.subject==="outcome")) && c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/effects-"))return verifyMeasuredEffect(model.corpus,op,c);
     // omissions-* recordings: a read, the update without the field and a read (scripts/live/update-omission-probe.mjs).

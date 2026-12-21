@@ -14,7 +14,8 @@ export function settings({row,run}) {
 
 export function contextOf({row,record}) {
     const context={};
-    for(const k of ["role","plan","tokenType","environment","region"]) {
+    // callerTimeZone: the profile time zone of the calling user, on rows of a window recording.
+    for(const k of ["role","plan","tokenType","environment","region","callerTimeZone"]) {
         if(Object.hasOwn(row,k))context[k]=row[k];
     }
     if(["derive","timing","interrupted","heldOut","other"].includes(record.pool)) {

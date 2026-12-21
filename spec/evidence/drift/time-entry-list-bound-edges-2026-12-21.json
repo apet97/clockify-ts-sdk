@@ -1,493 +1,63 @@
 {
- "description": "Live answers of GET /workspaces/{workspaceId}/user/{userId}/time-entries on developer.clockify.me, recorded to learn how Clockify reads a start or end bound at a clock change of the caller's time zone, and whether a bound includes an entry that starts exactly on it. The caller is the owner, whose profile is in Europe/Belgrade, listing their own entries with an API key. Each case has eight 10-minute entries at the listed offsets in hours from its reference instant. In Belgrade the wall-clock hour 02:00 to 03:00 is skipped on 2032-03-28 (case skipped) and happens twice on 2032-10-31 (case twice); both clock changes are at 01:00 UTC. Case plain is 2032-07-14, without a clock change, where Belgrade is at UTC+2. Each list sends one bound with the given wall-clock digits, written with Z, and the other bound 40 hours away. returnedOffsetsHours names the entries each list returned. Identifiers are left out. The records were named zz-tz-... and deleted at the end; the workspace settings were the same before and after.",
- "environment": "developer",
- "recordedAt": "2026-12-21T15:37:33.799Z",
- "producer": "one-off probe script with the owner API key",
- "callerTimeZone": "Europe/Belgrade",
- "entryOffsetsHours": [
-  -1.75,
-  -1.25,
-  -0.75,
-  -0.25,
-  0.25,
-  0.75,
-  1.25,
-  1.75
- ],
- "cases": {
-  "skipped": "2032-03-28T01:00:00Z",
-  "twice": "2032-10-31T01:00:00Z",
-  "plain": "2032-07-14T01:00:00Z"
- },
- "finding": "Clockify reads a bound whose digits are a skipped wall-clock time, or one that happens twice, with the UTC offset in force before the clock change: 02:30 on 2032-03-28 is 01:30 UTC and 02:30 on 2032-10-31 is 00:30 UTC. start includes an entry that starts exactly on it. end does not: an entry that starts at 01:15:00 UTC is outside end 03:15:00 and inside end 03:15:01 (case plain).",
- "lists": [
-  {
-   "case": "skipped",
-   "bound": "start",
-   "start": "2032-03-28T01:30:00Z",
-   "end": "2032-03-29T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -0.25,
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "end",
-   "start": "2032-03-26T09:00:00Z",
-   "end": "2032-03-28T01:30:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "start",
-   "start": "2032-03-28T02:00:00Z",
-   "end": "2032-03-29T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "end",
-   "start": "2032-03-26T09:00:00Z",
-   "end": "2032-03-28T02:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "start",
-   "start": "2032-03-28T02:15:00Z",
-   "end": "2032-03-29T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "end",
-   "start": "2032-03-26T09:00:00Z",
-   "end": "2032-03-28T02:15:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "start",
-   "start": "2032-03-28T02:30:00Z",
-   "end": "2032-03-29T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "end",
-   "start": "2032-03-26T09:00:00Z",
-   "end": "2032-03-28T02:30:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25,
-    0.25
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "start",
-   "start": "2032-03-28T02:45:00Z",
-   "end": "2032-03-29T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "end",
-   "start": "2032-03-26T09:00:00Z",
-   "end": "2032-03-28T02:45:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25,
-    0.25
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "start",
-   "start": "2032-03-28T03:00:00Z",
-   "end": "2032-03-29T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "end",
-   "start": "2032-03-26T09:00:00Z",
-   "end": "2032-03-28T03:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "start",
-   "start": "2032-03-28T03:30:00Z",
-   "end": "2032-03-29T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "skipped",
-   "bound": "end",
-   "start": "2032-03-26T09:00:00Z",
-   "end": "2032-03-28T03:30:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25,
-    0.25
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "start",
-   "start": "2032-10-31T01:30:00Z",
-   "end": "2032-11-01T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.25,
-    -0.75,
-    -0.25,
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "end",
-   "start": "2032-10-29T09:00:00Z",
-   "end": "2032-10-31T01:30:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "start",
-   "start": "2032-10-31T02:00:00Z",
-   "end": "2032-11-01T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -0.75,
-    -0.25,
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "end",
-   "start": "2032-10-29T09:00:00Z",
-   "end": "2032-10-31T02:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "start",
-   "start": "2032-10-31T02:15:00Z",
-   "end": "2032-11-01T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -0.75,
-    -0.25,
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "end",
-   "start": "2032-10-29T09:00:00Z",
-   "end": "2032-10-31T02:15:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "start",
-   "start": "2032-10-31T02:30:00Z",
-   "end": "2032-11-01T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -0.25,
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "end",
-   "start": "2032-10-29T09:00:00Z",
-   "end": "2032-10-31T02:30:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "start",
-   "start": "2032-10-31T02:45:00Z",
-   "end": "2032-11-01T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -0.25,
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "end",
-   "start": "2032-10-29T09:00:00Z",
-   "end": "2032-10-31T02:45:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "start",
-   "start": "2032-10-31T03:00:00Z",
-   "end": "2032-11-01T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "end",
-   "start": "2032-10-29T09:00:00Z",
-   "end": "2032-10-31T03:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25,
-    0.25,
-    0.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "start",
-   "start": "2032-10-31T03:30:00Z",
-   "end": "2032-11-01T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    1.75
-   ]
-  },
-  {
-   "case": "twice",
-   "bound": "end",
-   "start": "2032-10-29T09:00:00Z",
-   "end": "2032-10-31T03:30:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
+  "description": "Live answers of GET /workspaces/{workspaceId}/user/{userId}/time-entries on developer.clockify.me, recorded to learn how Clockify reads a start or end bound at a clock change of the caller's time zone, and whether a bound includes an entry that starts exactly on it. The caller is the owner, whose profile is in Europe/Belgrade, listing their own entries with an API key. Each case has eight entries, entryMinutes long, at the listed offsets in hours from the case's instant. In Belgrade the wall-clock hour 02:00 to 03:00 is skipped on 2032-03-28 (case skipped) and happens twice on 2032-10-31 (case twice); both clock changes are at 01:00 UTC. Case plain is 2032-07-14, without a clock change, where Belgrade is at UTC+2. Each row is one list. It sends one bound (bound) with the given wall-clock digits, written with Z, and the other bound 40 hours away. returnedOffsetsHours names the entries it returned. Identifiers are left out. The records were named zz-tz-... and deleted at the end; the workspace settings were the same before and after.",
+  "environment": "developer",
+  "recordedAt": "2026-12-21T15:37:33.799Z",
+  "producer": "one-off probe script with the owner API key",
+  "method": "GET",
+  "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+  "entryMinutes": 10,
+  "entryOffsetsHours": [
     -1.75,
     -1.25,
     -0.75,
     -0.25,
     0.25,
     0.75,
-    1.25
-   ]
-  },
-  {
-   "case": "plain",
-   "bound": "start",
-   "start": "2032-07-14T03:00:00Z",
-   "end": "2032-07-15T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.25,
-    0.75,
     1.25,
     1.75
-   ]
+  ],
+  "cases": {
+    "skipped": "2032-03-28T01:00:00Z",
+    "twice": "2032-10-31T01:00:00Z",
+    "plain": "2032-07-14T01:00:00Z"
   },
-  {
-   "case": "plain",
-   "bound": "end",
-   "start": "2032-07-12T09:00:00Z",
-   "end": "2032-07-14T03:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25
-   ]
-  },
-  {
-   "case": "plain",
-   "bound": "start",
-   "start": "2032-07-14T03:15:00Z",
-   "end": "2032-07-15T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.25,
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "plain",
-   "bound": "end",
-   "start": "2032-07-12T09:00:00Z",
-   "end": "2032-07-14T03:15:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25
-   ]
-  },
-  {
-   "case": "plain",
-   "bound": "start",
-   "start": "2032-07-14T03:15:01Z",
-   "end": "2032-07-15T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "plain",
-   "bound": "end",
-   "start": "2032-07-12T09:00:00Z",
-   "end": "2032-07-14T03:15:01Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25,
-    0.25
-   ]
-  },
-  {
-   "case": "plain",
-   "bound": "start",
-   "start": "2032-07-14T03:30:00Z",
-   "end": "2032-07-15T17:00:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    0.75,
-    1.25,
-    1.75
-   ]
-  },
-  {
-   "case": "plain",
-   "bound": "end",
-   "start": "2032-07-12T09:00:00Z",
-   "end": "2032-07-14T03:30:00Z",
-   "status": 200,
-   "returnedOffsetsHours": [
-    -1.75,
-    -1.25,
-    -0.75,
-    -0.25,
-    0.25
-   ]
-  }
- ]
+  "finding": "Clockify reads a bound whose digits are a skipped wall-clock time, or one that happens twice, with the UTC offset in force before the clock change: 02:30 on 2032-03-28 is 01:30 UTC and 02:30 on 2032-10-31 is 00:30 UTC. start includes an entry that starts exactly on it. end does not: an entry that starts at 01:15:00 UTC is outside end 03:15:00 and inside end 03:15:01 (case plain).",
+  "rows": [
+    {"case":"skipped","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-28T01:30:00Z","end":"2032-03-29T17:00:00Z","status":200,"returnedOffsetsHours":[-0.25,0.25,0.75,1.25,1.75]},
+    {"case":"skipped","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-26T09:00:00Z","end":"2032-03-28T01:30:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75]},
+    {"case":"skipped","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-28T02:00:00Z","end":"2032-03-29T17:00:00Z","status":200,"returnedOffsetsHours":[0.25,0.75,1.25,1.75]},
+    {"case":"skipped","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-26T09:00:00Z","end":"2032-03-28T02:00:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25]},
+    {"case":"skipped","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-28T02:15:00Z","end":"2032-03-29T17:00:00Z","status":200,"returnedOffsetsHours":[0.25,0.75,1.25,1.75]},
+    {"case":"skipped","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-26T09:00:00Z","end":"2032-03-28T02:15:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25]},
+    {"case":"skipped","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-28T02:30:00Z","end":"2032-03-29T17:00:00Z","status":200,"returnedOffsetsHours":[0.75,1.25,1.75]},
+    {"case":"skipped","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-26T09:00:00Z","end":"2032-03-28T02:30:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25,0.25]},
+    {"case":"skipped","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-28T02:45:00Z","end":"2032-03-29T17:00:00Z","status":200,"returnedOffsetsHours":[0.75,1.25,1.75]},
+    {"case":"skipped","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-26T09:00:00Z","end":"2032-03-28T02:45:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25,0.25]},
+    {"case":"skipped","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-28T03:00:00Z","end":"2032-03-29T17:00:00Z","status":200,"returnedOffsetsHours":[0.25,0.75,1.25,1.75]},
+    {"case":"skipped","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-26T09:00:00Z","end":"2032-03-28T03:00:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25]},
+    {"case":"skipped","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-28T03:30:00Z","end":"2032-03-29T17:00:00Z","status":200,"returnedOffsetsHours":[0.75,1.25,1.75]},
+    {"case":"skipped","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-03-26T09:00:00Z","end":"2032-03-28T03:30:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25,0.25]},
+    {"case":"twice","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-31T01:30:00Z","end":"2032-11-01T17:00:00Z","status":200,"returnedOffsetsHours":[-1.25,-0.75,-0.25,0.25,0.75,1.25,1.75]},
+    {"case":"twice","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-29T09:00:00Z","end":"2032-10-31T01:30:00Z","status":200,"returnedOffsetsHours":[-1.75]},
+    {"case":"twice","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-31T02:00:00Z","end":"2032-11-01T17:00:00Z","status":200,"returnedOffsetsHours":[-0.75,-0.25,0.25,0.75,1.25,1.75]},
+    {"case":"twice","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-29T09:00:00Z","end":"2032-10-31T02:00:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25]},
+    {"case":"twice","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-31T02:15:00Z","end":"2032-11-01T17:00:00Z","status":200,"returnedOffsetsHours":[-0.75,-0.25,0.25,0.75,1.25,1.75]},
+    {"case":"twice","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-29T09:00:00Z","end":"2032-10-31T02:15:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25]},
+    {"case":"twice","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-31T02:30:00Z","end":"2032-11-01T17:00:00Z","status":200,"returnedOffsetsHours":[-0.25,0.25,0.75,1.25,1.75]},
+    {"case":"twice","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-29T09:00:00Z","end":"2032-10-31T02:30:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75]},
+    {"case":"twice","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-31T02:45:00Z","end":"2032-11-01T17:00:00Z","status":200,"returnedOffsetsHours":[-0.25,0.25,0.75,1.25,1.75]},
+    {"case":"twice","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-29T09:00:00Z","end":"2032-10-31T02:45:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75]},
+    {"case":"twice","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-31T03:00:00Z","end":"2032-11-01T17:00:00Z","status":200,"returnedOffsetsHours":[1.25,1.75]},
+    {"case":"twice","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-29T09:00:00Z","end":"2032-10-31T03:00:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25,0.25,0.75]},
+    {"case":"twice","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-31T03:30:00Z","end":"2032-11-01T17:00:00Z","status":200,"returnedOffsetsHours":[1.75]},
+    {"case":"twice","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-10-29T09:00:00Z","end":"2032-10-31T03:30:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25,0.25,0.75,1.25]},
+    {"case":"plain","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-14T03:00:00Z","end":"2032-07-15T17:00:00Z","status":200,"returnedOffsetsHours":[0.25,0.75,1.25,1.75]},
+    {"case":"plain","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-12T09:00:00Z","end":"2032-07-14T03:00:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25]},
+    {"case":"plain","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-14T03:15:00Z","end":"2032-07-15T17:00:00Z","status":200,"returnedOffsetsHours":[0.25,0.75,1.25,1.75]},
+    {"case":"plain","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-12T09:00:00Z","end":"2032-07-14T03:15:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25]},
+    {"case":"plain","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-14T03:15:01Z","end":"2032-07-15T17:00:00Z","status":200,"returnedOffsetsHours":[0.75,1.25,1.75]},
+    {"case":"plain","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-12T09:00:00Z","end":"2032-07-14T03:15:01Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25,0.25]},
+    {"case":"plain","bound":"start","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-14T03:30:00Z","end":"2032-07-15T17:00:00Z","status":200,"returnedOffsetsHours":[0.75,1.25,1.75]},
+    {"case":"plain","bound":"end","caller":"owner","token":"apiKey","callerTimeZone":"Europe/Belgrade","listedUser":"owner","listedUserTimeZone":"Europe/Belgrade","start":"2032-07-12T09:00:00Z","end":"2032-07-14T03:30:00Z","status":200,"returnedOffsetsHours":[-1.75,-1.25,-0.75,-0.25,0.25]}
+  ]
 }

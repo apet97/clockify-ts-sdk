@@ -423,20 +423,25 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Dates and time zones
 
 - The time-entry list, `GET /workspaces/{workspaceId}/user/{userId}/time-entries`, reads `start` and `end` as wall
-  clock in the **caller's** time zone and ignores the `Z`. The listed user's time zone has no effect. An add-on's
-  installation token is read in the time zone of the user who installed the add-on, for every listed user. A bound
-  with a numeric offset follows the same rule after it is turned into UTC: `00:00+02:00` is read as 22:00 the day
-  before on the caller's clock. On 2026-12-21, with the owner in Europe/Belgrade and four other roles in UTC,
+  clock in the **caller's** time zone and ignores the `Z`. The behaviour model states the measured rule for each
+  bound, with the callers it was measured for (claims `timeEntries.listForUser` `.filter.start` and `.filter.end`;
+  for any other caller time zone the rule is inferred):
+  - `start`: The list keeps the entries that start at or after `start`; an entry that starts exactly on `start` is listed. Clockify turns the bound into UTC and reads the digits as wall-clock time in the caller's time zone, not the listed user's. Digits in an hour that a clock change skips or repeats take the UTC offset in force before the change. Measured in 90 lists in the developer environment, with callers in Etc/UTC and Europe/Belgrade: API keys of 5 roles and an add-on token installed by the owner. 18 of them put the bound on an entry's start or in the hour of a clock change, with a caller in Europe/Belgrade: the API key of the owner.
+  - `end`: The list keeps the entries that start before `end`; an entry that starts exactly on `end` is not listed. Clockify turns the bound into UTC and reads the digits as wall-clock time in the caller's time zone, not the listed user's. Digits in an hour that a clock change skips or repeats take the UTC offset in force before the change. Measured in 90 lists in the developer environment, with callers in Etc/UTC and Europe/Belgrade: API keys of 5 roles and an add-on token installed by the owner. 18 of them put the bound on an entry's start or in the hour of a clock change, with a caller in Europe/Belgrade: the API key of the owner.
+
+  The listed user's time zone has no effect. An add-on's installation token is read in the time zone of the user who
+  installed the add-on, for every listed user. A bound with a numeric offset follows the same rule after it is turned
+  into UTC: `00:00+02:00` is read as 22:00 the day before on the caller's clock. On 2026-12-21, with the owner in
+  Europe/Belgrade and four other roles in UTC,
   [72 lists](../spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json) of the owner's and the admin's
   entries showed it: for a window of `00:00Z` to `23:59:59Z` the owner's key and the add-on token got the entries of
   23:00Z the day before to 22:59:59Z in January and of 22:00Z to 21:59:59Z in July, for both listed users, and the
   four keys in UTC got the plain UTC day. Earlier measurements fit the rule: seven `Z`-suffixed windows on 2026-12-10
   for one user in America/Los_Angeles, and the owner's own
   [lists](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json) with `+02:00` and with the
-  owner's own offset, `-08:00` in January and `-07:00` in July. Bounds without a zone answered 400. At a clock change
-  of the caller's zone, a bound in a skipped hour, or in an hour that happens twice, is read with the UTC offset in
-  force before the change. `start` includes an entry that starts exactly on it and `end` does not
-  ([36 lists](../spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json) by the owner, 2026-12-21). So an add-on
+  owner's own offset, `-08:00` in January and `-07:00` in July. Bounds without a zone answered 400. The lists at a
+  clock change and on an entry's own start are
+  [36 lists](../spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json) by the owner, 2026-12-21. So an add-on
   that sends a UTC week misses or adds hours at the edges for every user, by the installing user's UTC offset.
   The recipe: zones run from UTC-12 to UTC+14, so
   `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps

@@ -25,6 +25,8 @@ export interface ClaimContext {
     readonly tokenType?: string;
     readonly environment?: string;
     readonly region?: string;
+    /** The profile time zone of the calling user. An add-on token calls as the user who installed the add-on. */
+    readonly callerTimeZone?: string;
     readonly settings?: Readonly<Record<string, string | number | boolean | null>>;
     readonly state?: Readonly<Record<string, unknown>>;
     readonly request?: Readonly<Record<string, unknown>>;
@@ -79,7 +81,7 @@ export function weakestLabel(...labels: readonly EvidenceLabel[]): EvidenceLabel
 // nothing about the asked context.
 const CONDITIONS = ["role", "settings", "state", "request"] as const;
 // Where evidence was gathered. Outside the seen contexts a claim is at best inferred.
-const SCOPE = ["role", "plan", "tokenType", "environment", "region"] as const;
+const SCOPE = ["role", "plan", "tokenType", "environment", "region", "callerTimeZone"] as const;
 
 // Key order carries no meaning in a condition: { archived, visibility } is the same state as { visibility, archived }.
 const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);

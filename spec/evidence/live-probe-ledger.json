@@ -10243,6 +10243,20 @@
       "feature": "nulls",
       "pool": "measured",
       "calls": 8
+    },
+    {
+      "cassette": "spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json",
+      "sha256": "af18bc2a6e073781e41c550f938dd61355e2a045d3a42b52567e4c978875e904",
+      "feature": "windows",
+      "pool": "measured",
+      "calls": 72
+    },
+    {
+      "cassette": "spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json",
+      "sha256": "52dfc3bf14fa2f336636b08db3268ef19f33d6158baf41718ebe7701b72ad3ab",
+      "feature": "windows",
+      "pool": "measured",
+      "calls": 36
     }
   ]
 }
