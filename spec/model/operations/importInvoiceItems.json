@@ -36,6 +36,64 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "importInvoiceItems.omit.note.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting note left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "note"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/19",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/20",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/21"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "importInvoiceItems.omit.subject.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting subject left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "subject"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/22",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/23",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/24"
+            ]
+          }
+        ],
+        "value": {
+          "field": "subject",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [

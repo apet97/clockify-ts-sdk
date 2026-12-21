@@ -26,6 +26,98 @@
             "quote": "Duplicate a time entry"
           }
         ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.admin",
+        "family": "effect",
+        "statement": "The recorded write answered with a new record that a later read found.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "create"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/119"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.project_manager",
+        "family": "effect",
+        "statement": "The recorded write answered with a new record that a later read found.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "create"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/121"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.member",
+        "family": "effect",
+        "statement": "The recorded write answered with a new record that a later read found.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "create"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/126"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.team_manager",
+        "family": "effect",
+        "statement": "The recorded write answered with a new record that a later read found.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "create"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/127"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

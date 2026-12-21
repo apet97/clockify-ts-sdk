@@ -26,6 +26,214 @@
             "quote": "Update an expense"
           }
         ]
+      },
+      {
+        "id": "updateExpense.effect.echo.notes.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.effect.identity.notes.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/96"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.effect.echo.notes.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/106"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.effect.identity.notes.member",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/106"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.effect.echo.notes.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/110"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.effect.identity.notes.project_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/110"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.effect.echo.notes.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted notes.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/111"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpense.effect.identity.notes.team_manager",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted notes.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.notes",
+          "to": "notes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/111"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

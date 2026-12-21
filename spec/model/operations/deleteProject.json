@@ -26,6 +26,29 @@
             "quote": "Delete a project from a workspace"
           }
         ]
+      },
+      {
+        "id": "deleteProject.effect.delete.admin",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/90"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

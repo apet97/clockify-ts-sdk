@@ -26,6 +26,98 @@
             "quote": "Delete a time entry from a workspace"
           }
         ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.admin",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/135"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.project_manager",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/137"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.member",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/141"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.team_manager",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/144"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

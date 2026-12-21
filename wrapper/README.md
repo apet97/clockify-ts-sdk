@@ -1142,6 +1142,10 @@ There is one for each entity: `clientUpdate`, `customFieldUpdate`,
 
 Measured on Clockify, an update that leaves a field out resets or clears it for most of these records, even on a `PATCH` (the `clears` claims of each update in `behavior()`, from `@apet97/clockify115-sdk/behavior`). The builders, including `expenseUpdate`, `recurringAssignmentUpdate` (a recurring assignment is found in the `start`–`end` window its ref names) and `sharedReportUpdate`, carry each such field from the record.
 
+The bulk time-entry `PUT` (`timeEntries.startTimer`) resets the description of every entry sent without one.
+`timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, entries)` reads each such entry first and sends its
+stored description; `timeEntriesBulkUpdate.body(records, entries)` does the same from records you already hold.
+
 A list in the patch replaces the list. An object is merged. The parts that you
 leave out stay as they are, in the `approve`, `automaticAccrual`,
 `automaticTimeEntryCreation` and `negativeBalance` of a policy and the

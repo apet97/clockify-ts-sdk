@@ -26,6 +26,29 @@
             "quote": "Duplicate an invoice"
           }
         ]
+      },
+      {
+        "id": "duplicateInvoice.effect.create.admin",
+        "family": "effect",
+        "statement": "The recorded write answered with a new record that a later read found.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "create"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/136"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

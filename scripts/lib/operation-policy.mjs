@@ -79,6 +79,7 @@ export const replacingUpdates = {
     putWorkspacesWorkspaceIdTagsTagId: "tagUpdate",
     updateTaskOnProject: "taskUpdate",
     putWorkspacesWorkspaceIdTimeEntriesTimeEntryId: "timeEntryUpdate",
+    putWorkspacesWorkspaceIdUserUserIdTimeEntries: "timeEntriesBulkUpdate",
     updateTimeOffPolicy: "timeOffPolicyUpdate",
     updateWebhook: "webhookUpdate",
 };
