@@ -743,6 +743,8 @@ async function executeRequest<T>(
             // A repeated write whose later attempt never connected may still have been applied by an earlier one.
             if (!read && attempt > 0) latch(cause, AMBIGUOUS_WRITE, true);
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
+            // A write answered 2xx before its timeout fired was applied; even a harmless write is not sent again.
+            if (!read && cause instanceof ClockifyApiTimeoutError && cause.statusCode !== undefined) throw cause;
             assertNotAborted(template.signal);
             if (!repeatable || !canRetry()) throw cause;
             return { kind: "retry", delayMs: retryDelayMs(undefined, attempt) };

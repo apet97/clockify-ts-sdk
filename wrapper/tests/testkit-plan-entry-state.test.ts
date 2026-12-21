@@ -89,7 +89,9 @@ describe("a time entry depending on an earlier change in the same plan", () => {
         ]);
         expect(plan.items[0]?.capability).toMatchObject({ status: "restricted", evidence: "documented",
             requiredPlan: "BASIC", requiredFeatures: ["time-tracking", "breaks"] });
-        expect(plan.items[1]?.capability.status).toBe("unknown");
+        // Since 426bfa15 a Free workspace answers from the member's measured Trial case: a role answers the same on every tier that has it.
+        expect(plan.items[1]?.capability).toMatchObject({ status: "supported", evidence: "observed",
+            match: { plan: { supplied: "FREE", recorded: "TRIAL", inheritanceSource: "spec/model/plans.json#/roles" } } });
         expect(state.writes).toEqual([]);
     });
 
@@ -203,10 +205,8 @@ describe("a time entry depending on an earlier change in the same plan", () => {
         await expect(ws.apply(restored, { budget: 2 })).rejects.toMatchObject({ code: "restricted", key: "linked" });
         expect(state.writes).toEqual(["PUT"]);
         task.status = "ACTIVE";
+        // Since 426bfa15 a Free workspace answers from the member's measured Trial case, so the entry is no longer withheld there.
         state.plan = "FREE";
-        await expect(ws.apply(restored, { budget: 2 })).rejects.toMatchObject({ code: "restricted", key: "linked" });
-        expect(state.writes).toEqual(["PUT"]);
-        state.plan = "TRIAL";
         await expect(ws.apply(restored, { budget: 2 })).resolves.toMatchObject({ complete: true, applied: 1, skipped: 1 });
         expect(state.writes).toEqual(["PUT", "POST"]);
     });

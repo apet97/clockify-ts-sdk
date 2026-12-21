@@ -192,6 +192,9 @@ const writes = {
     DELETE: (environment: string, options: Partial<CreateClockifyClientOptions>, requestOptions = {}) =>
         client(environment, options).tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }, requestOptions),
 };
+/** A DELETE the model has no evidence that repeating is harmless (deleteRecurringAssignment), so it is never sent again. */
+const unprovenDelete = (environment: string, options: Partial<CreateClockifyClientOptions>) =>
+    client(environment, options).scheduling.deleteRecurring({ workspaceId: WORKSPACE, assignmentId: "assignment" });
 
 describe("a write whose 2xx body is cut off", () => {
     it.each(Object.keys(writes).flatMap((method) => Object.keys(mutationRetries).map((policy) => [method, policy])))(
@@ -316,13 +319,22 @@ describe("a connection that failed before anything was sent", () => {
 });
 
 describe("a DELETE with mutation retries enabled", () => {
+    it.each(Object.entries(mutationRetries))("sends a measured-safe tag DELETE again after a 503, with %s", async (_, options) => {
+        const server = await serve(sequence(unavailable, (_request, response) => {
+            response.writeHead(204).end();
+        }));
+        await writes.DELETE(server.environment, options);
+
+        expect(server.hits()).toBe(2);
+    });
+
     it.each(Object.entries(mutationRetries))("keeps a 503 when the server closes after replying, with %s", async (_, options) => {
         const server = createServer((_request, response) => {
             response.writeHead(503, { Connection: "close" }).end();
             server.close();
         });
         const port = await listen(server);
-        const error = await rejection(writes.DELETE("http://127.0.0.1:" + port, options));
+        const error = await rejection(unprovenDelete("http://127.0.0.1:" + port, options));
 
         expect(error).toMatchObject({ statusCode: 503 });
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
@@ -333,7 +345,7 @@ describe("a DELETE with mutation retries enabled", () => {
             response.writeHead(404).end();
         }));
         const hooks = { afterResponse: ({ response }: { response: Response }) => { Object.freeze(response); } };
-        const error = await rejection(writes.DELETE(server.environment, { ...options, hooks }));
+        const error = await rejection(unprovenDelete(server.environment, { ...options, hooks }));
 
         expect(server.hits()).toBe(1);
         expect(error).toMatchObject({ statusCode: 503 });
@@ -344,7 +356,7 @@ describe("a DELETE with mutation retries enabled", () => {
     it.each(Object.entries(mutationRetries))("stops after a reset even when a hook freezes the error, with %s", async (_, options) => {
         const server = await serve(sequence((request) => request.socket.resetAndDestroy(), okBody));
         const hooks = { onError: ({ error }: { error: unknown }) => { Object.freeze(error); } };
-        const error = await rejection(writes.DELETE(server.environment, { ...options, hooks }));
+        const error = await rejection(unprovenDelete(server.environment, { ...options, hooks }));
 
         expect(server.hits()).toBe(1);
         expect(classifyClockifyError(error)?.code).toBe("connection_error");
