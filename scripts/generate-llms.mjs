@@ -118,7 +118,7 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
             ms(value("retry.refusedWritePause"))+" doubling to "+ms(value("retry.refusedWritePause")*value("retry.refusedWriteCap"))+
             " with jitter, at most "+value("retry.refusedWrites")+" times,",
         "  running `beforeResend` (check a job's lease there) before each resend. Timeouts and 5xx are never resent.",
-        "  Transport repeats after a 429 are "+value("retry.after429")+"; a repeated PUT or DELETE needs per-operation evidence, and no operation has it.",
+        "  Transport repeats after a 429 are "+value("retry.after429")+"; `retryMutationMethods` repeats a PUT or DELETE only if `behavior(op).repeatSafe` was measured `safe`, never after a 429.",
         "  Any other answered write is `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.",
         "- Reads retry at most "+value("retry.transport")+" times on HTTP "+value("retry.statuses").join(", ")+", backing off from "+
             ms(value("retry.initial"))+" up to "+ms(value("retry.cap"))+" and honouring a server hint.",
