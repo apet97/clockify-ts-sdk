@@ -289,6 +289,9 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
         err instanceof ResponseTooLargeError || err.cause instanceof ResponseTooLargeError)) {
         return "possibly-committed";
     }
+    // The client's write policy refused the call before anything was sent. This comes after the abort check:
+    // an abort reason can be one object for several calls, so a mark on it proves nothing about this one.
+    if (typeof err === "object" && err !== null && Reflect.get(err, NOT_SENT) === true) return "definitely-failed";
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return "unknown";
     const status = promoted.statusCode;

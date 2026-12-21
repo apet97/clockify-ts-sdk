@@ -75,11 +75,11 @@ describe("MCP request cancellation", () => {
         { kind: "write" as const, method: "POST" },
     ])("propagates the handler signal to an ordinary $kind fetch", async ({ kind, method }) => {
         let dispatchedSignal: AbortSignal | undefined;
-        let dispatchedMethod: string | undefined;
+        const methods: string[] = [];
         const dispatch = vi.fn<typeof fetch>(async (input, init) => {
             dispatchedSignal =
                 init?.signal ?? (input instanceof Request ? input.signal : undefined);
-            dispatchedMethod = init?.method ?? (input instanceof Request ? input.method : "GET");
+            methods.push(init?.method ?? (input instanceof Request ? input.method : "GET"));
             return jsonResponse({ id: "p-1", name: "Project" });
         });
         const ctx = loadContext(TEST_ENV, { fetch: dispatch });
@@ -96,8 +96,10 @@ describe("MCP request cancellation", () => {
         const result = await run({}, { signal: controller.signal });
 
         expect(envelope(result).ok).toBe(true);
-        expect(dispatch).toHaveBeenCalledOnce();
-        expect(dispatchedMethod).toBe(method);
+        // The call's own request comes last. Before a write, the client's write guard reads the caller and the workspace.
+        expect(methods.at(-1)).toBe(method);
+        expect(methods.filter((sent) => sent !== "GET")).toEqual(kind === "read" ? [] : [method]);
+        if (kind === "read") expect(methods).toHaveLength(1);
         expect(dispatchedSignal?.aborted).toBe(false);
         controller.abort();
         expect(dispatchedSignal?.aborted).toBe(true);
@@ -417,15 +419,18 @@ describe("MCP request cancellation", () => {
             await expect(confirmed).rejects.toThrow(/AbortError/);
             await archiveAborted;
             await new Promise<void>((resolve) => setImmediate(resolve));
-            // Preview reads the project and (since 64007c5f) the workspace plan; execute rereads the project, then archives.
-            expect(calls).toEqual(["GET", "GET", "GET", "PUT"]);
+            // Preview reads the project and (since 64007c5f) the workspace plan; execute rereads the project, the write
+            // guard reads the caller and the workspace, and then the archive is sent.
+            expect(calls.at(-1)).toBe("PUT");
+            expect(calls.filter((method) => method !== "GET")).toEqual(["PUT"]);
+            const sent = calls.length;
 
             const retry = await client.callTool({
                 name: "clockify_projects_delete",
                 arguments: { projectId: "p-1", confirm_token: token },
             });
             expect(envelope(retry)).toMatchObject({ ok: false });
-            expect(calls).toEqual(["GET", "GET", "GET", "PUT"]);
+            expect(calls).toHaveLength(sent);
         } finally {
             await client.close();
             await server.close();

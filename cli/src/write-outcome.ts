@@ -1,4 +1,3 @@
-import type { OperationInput } from "@apet97/clockify115-sdk/operations";
 import type { ResponseAwarePromise } from "@apet97/clockify115-sdk/with-response";
 import type { Command } from "commander";
 
@@ -119,35 +118,6 @@ async function sendOnce<T>(command: Command, send: () => PromiseLike<T>, ownBody
     return data;
 }
 
-/** The SDK operation a write calls, so the plan, settings and role guards can refuse it before it is sent. */
-export interface GuardedWrite {
-    readonly client: object;
-    readonly workspaceId: string | undefined;
-    readonly operation: string;
-    readonly input?: OperationInput;
-}
-
-/** The guard for an SDK client call made with a request of the shape `{ workspaceId, body, ...path ids }`. */
-export function sdkWrite(client: object, operation: string, request: { readonly workspaceId?: string; readonly body?: unknown }): GuardedWrite {
-    const { workspaceId, body, ...path } = request as Readonly<Record<string, unknown>>;
-    return { client, workspaceId: typeof workspaceId === "string" ? workspaceId : undefined, operation, input: { path, body } };
-}
-
-/** Sends `request` through an SDK client method, after the SDK's write guard for `operation` passes. */
-export function guardedWrite<Request extends { readonly workspaceId?: string; readonly body?: unknown }, T>(
-    command: Command, client: object, operation: string, request: Request, send: (request: Request) => PromiseLike<T>,
-): Promise<T> {
-    return dispatchedWrite(command, () => send(request), sdkWrite(client, operation, request));
-}
-
-/** Runs the SDK's shared write guard before anything is sent; its typed refusal is thrown as it is. */
-async function guardWrite(guard: GuardedWrite): Promise<void> {
-    if (!guard.workspaceId) return;
-    const sdk = await import("@apet97/clockify115-sdk");
-    const { warnings } = await sdk.guardWrite(guard.client as Parameters<typeof sdk.guardWrite>[0], guard.workspaceId, guard.operation, guard.input);
-    for (const warning of warnings) process.stderr.write(`warning: ${warning}\n`);
-}
-
 const GUARD_CODES: Readonly<Record<string, string>> = {
     plan_feature_unavailable: "feature_unavailable", settings_conflict: "invalid_request", role_access_restricted: "role_access_restricted",
 };
@@ -162,10 +132,9 @@ export function guardRefusal(err: unknown): { code: string; recovery: string; re
 /**
  * Sends a write. While Clockify refuses it for its own rate limit, which it answers before applying it, the write is
  * sent again through the SDK's `resendRefusedWrite`; no other answer is resent. A raw answer refused every time is
- * returned as it is. With `guard`, the SDK's plan, settings and role guards run first.
+ * returned as it is. The client's write policy (the SDK's plan, settings and role guard) runs inside `send`.
  */
-export async function dispatchedWrite<T>(command: Command, send: () => PromiseLike<T>, guard?: GuardedWrite): Promise<T> {
-    if (guard) await guardWrite(guard);
+export async function dispatchedWrite<T>(command: Command, send: () => PromiseLike<T>): Promise<T> {
     const [{ resendRefusedWrite, clockifyRefusal }, { isClockifyRateLimitBody }] = await Promise.all([
         import("@apet97/clockify115-sdk/write-outcome"),
         import("@apet97/clockify115-sdk/errors"),

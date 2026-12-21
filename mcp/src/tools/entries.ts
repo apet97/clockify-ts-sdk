@@ -14,7 +14,6 @@ import {
     successResult,
     writeReceipt,
 } from "../result.js";
-import { guardSdkWrite } from "../write-guard.js";
 
 import { pageWithMeta } from "./paging.js";
 
@@ -145,7 +144,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.tagIds && args.tagIds.length > 0) body.tagIds = args.tagIds;
             if (args.billable !== undefined) body.billable = args.billable;
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
-            await guardSdkWrite(ctx, "timeEntries.create", req);
             const entry = await dispatchedWrite(() => ctx.client.timeEntries.create(req));
             return successResult(
                 "clockify_entries_log",
@@ -172,7 +170,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             preview: async (args) => {
                 const request = { workspaceId: ctx.workspaceId, timeEntryId: args.timeEntryId };
-                await guardSdkWrite(ctx, "timeEntries.delete", request);
                 return { action: "delete", entity: "time_entry", id: args.timeEntryId, request };
             },
             execute: async (preview) => {
@@ -271,7 +268,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 if (args.taskId) body.taskId = args.taskId;
                 if (args.tagIds) body.tagIds = args.tagIds;
                 if (args.billable !== undefined) body.billable = args.billable;
-                await guardSdkWrite(ctx, "timeEntries.update", { workspaceId: ctx.workspaceId, timeEntryId: args.timeEntryId, body });
                 return {
                     action: "replace",
                     entity: "time_entry",

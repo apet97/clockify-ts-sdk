@@ -50,12 +50,24 @@ describe("a script working as a member where task lists are closed and a task is
         expect(retried.ok).toBe(true);
     });
 
-    it("is told how to stop a timer that lacks the task, and stops it in one call", async () => {
-        const { call } = await session("member", "b");
+    it("is refused a timer that lacks the task before anything is sent, and starts it with the task", async () => {
+        const { call, served } = await session("member", "b");
 
-        const started = await call("clockify_start_work", { project: FX.projects.joined.name });
+        const refused = await call("clockify_start_work", { project: FX.projects.joined.name });
+        expect(refused.ok).toBe(false);
+        expect(refused.error?.code).toBe("invalid_request");
+        expect(refused.error?.message).toContain("forceTasks");
+        expect(refused.recovery?.hint).toMatch(/taskId.*refuses to stop a timer without it/);
+        expect(served().filter((line) => line.startsWith("POST"))).toEqual([]);
+
+        const started = await call("clockify_start_work", { project: FX.projects.joined.name, task: FX.tasks.joined.name });
+        expect(started.error).toBeUndefined();
         expect(started.ok).toBe(true);
-        expect(started.warnings?.map((warning) => warning.code)).toContain("required_field_missing");
+    });
+
+    it("is told how to stop a timer that lacks the task, and stops it in one call", async () => {
+        const { call, startTimerInClockify } = await session("member", "b");
+        await startTimerInClockify({ projectId: FX.projects.joined.id });
 
         const refused = await call("clockify_stop_work");
         expect(refused.ok).toBe(false);
@@ -96,11 +108,8 @@ describe("a script working as a member where every entry needs a tag and a descr
     });
 
     it("stops a timer that lacks both by setting them in the same call", async () => {
-        const { call, served } = await session("member", "f");
-
-        const started = await call("clockify_start_work", { project: FX.projects.joined.name, task: FX.tasks.joined.name });
-        expect(started.ok).toBe(true);
-        expect(started.warnings?.map((warning) => warning.code)).toContain("required_field_missing");
+        const { call, served, startTimerInClockify } = await session("member", "f");
+        await startTimerInClockify({ projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id });
 
         const refused = await call("clockify_stop_work");
         expect(refused.error?.code).toBe("invalid_request");

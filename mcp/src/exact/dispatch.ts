@@ -9,6 +9,7 @@ import { isRecord } from "../is-record.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
 import { AcknowledgedWriteError, defineGuardedTool, defineTool, dispatchedWrite, successResult } from "../result.js";
 import { redactWebhook } from "../tools/webhooks.js";
+import { GuidedError } from "../workspace-diagnostics.js";
 
 import type { ExactOperation } from "./catalog.js";
 import { exactBody } from "./replacing-updates.js";
@@ -43,7 +44,7 @@ function imageData(value: unknown) {
     return { filename, blob: new Blob([fileBytes(dataBase64)], { type: contentType }) };
 }
 
-/** The checks on an exact call's own path and query that need no request: run before the write guard reads anything. */
+/** The checks on an exact call's own path and query that need no request. */
 function validateRequest(ctx: Context, op: ExactOperation, args: Fields): string {
     const path = op.path.replace(/\{([^}]+)\}/g, (_, name: string) => {
         const value = String(name === "workspaceId" ? ctx.workspaceId : fields(args.path)[name]);
@@ -176,6 +177,8 @@ async function execute(ctx: Context, op: ExactOperation, preview: Awaited<Return
         })
         .catch(async (cause: unknown) => {
             throwIfRequestAborted();
+            // The client's write policy refused the write: nothing was sent, and the refusal carries its own next step.
+            if (cause instanceof GuidedError) throw cause;
             const { ClockifyApiError, ClockifyApiTimeoutError } = await sdk();
             if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError) throw cause;
             if ((cause as { name?: unknown } | null)?.name === "RedirectNotAllowedError") throw cause;

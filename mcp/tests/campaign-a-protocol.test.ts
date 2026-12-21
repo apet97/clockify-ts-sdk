@@ -13,7 +13,7 @@ const id = () => randomBytes(12).toString("hex");
 const workspaceId = id();
 const wire = (fetch: typeof globalThis.fetch) => createContext({ apiKey: randomUUID(), workspaceId, fetch });
 const closing: Array<() => Promise<void>> = [];
-/** Calls other than reads: an exact write's preview also reads the workspace, caller and roles for the write guard. */
+/** Calls other than reads: before a write is sent, the write guard also reads the workspace, caller and roles. */
 const writesSent = (fetch: { mock: { calls: Parameters<typeof globalThis.fetch>[] } }) =>
     fetch.mock.calls.filter(([input, init]) => (init?.method ?? (input instanceof Request ? input.method : "GET")) !== "GET").length;
 afterEach(async () => {

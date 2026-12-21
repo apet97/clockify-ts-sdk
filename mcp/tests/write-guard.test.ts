@@ -51,52 +51,76 @@ async function session(plan: string, roles: Array<{ role: string }>, settings: R
         await client.close();
         await server.close();
     });
-    const preview = async () => {
-        const result = await client.callTool({ name: "clockify_api_invoices_create", arguments: { body: invoice, dry_run: true } });
-        return { isError: result.isError === true, envelope: (result.structuredContent ?? {}) as Record<string, unknown> };
-    };
     const call = async (name: string, args: Record<string, unknown>) => {
         const result = await client.callTool({ name, arguments: args });
         return { isError: result.isError === true, envelope: (result.structuredContent ?? {}) as Record<string, unknown> };
     };
-    return { preview, call, writes };
+    /** Preview a guarded tool, then confirm it: the confirmed call is the one that sends the write. */
+    const confirm = async (name: string, args: Record<string, unknown>) => {
+        const preview = await call(name, { ...args, dry_run: true });
+        const token = (preview.envelope.data as { confirm_token?: unknown } | undefined)?.confirm_token;
+        expect(token, `${name} did not issue a preview`).toEqual(expect.any(String));
+        expect(writes).toEqual([]);
+        return call(name, { ...args, confirm_token: token });
+    };
+    return { call, confirm, writes };
 }
 
-describe("MCP exact write guard", () => {
-    it("refuses the preview of a write the workspace plan lacks, naming the required plan", async () => {
-        const { preview, writes } = await session("FREE", []);
-        const refused = await preview();
+const INVOICES = `POST /api/v1/workspaces/${workspaceId}/invoices`;
+
+describe.each([
+    ["an exact tool", "clockify_api_invoices_create", { body: invoice }],
+    // Not guarded before the client carried the policy: its arguments are not the operation's input.
+    ["a curated tool", "clockify_invoices_create", { clientId: invoice.clientId, number: "1", currency: "USD", issuedDate: "2026-12-01", dueDate: "2026-12-31" }],
+] as const)("MCP write guard on %s", (_kind, tool, args) => {
+    it("refuses a write the workspace plan lacks before it is sent, naming the required plan", async () => {
+        const { confirm, writes } = await session("FREE", []);
+        const refused = await confirm(tool, args);
         expect(refused.isError).toBe(true);
         expect(refused.envelope).toMatchObject({ error: { code: "feature_unavailable" }, recovery: { retryable: false } });
         expect(JSON.stringify(refused.envelope)).toMatch(/Required plan: STANDARD/);
+        // A refused write never left the server, so there is nothing to read back.
+        expect(JSON.stringify(refused.envelope)).not.toMatch(/may already have been applied/);
         expect(writes).toEqual([]);
     });
 
-    it("refuses the preview of a write the measured role table denies", async () => {
-        const { preview, writes } = await session("PRO", []);
-        const refused = await preview();
+    it("refuses a write the measured role table denies before it is sent", async () => {
+        const { confirm, writes } = await session("PRO", []);
+        const refused = await confirm(tool, args);
         expect(refused.isError).toBe(true);
         expect(refused.envelope).toMatchObject({ error: { code: "role_access_restricted" } });
+        expect(JSON.stringify(refused.envelope)).not.toMatch(/may already have been applied/);
         expect(writes).toEqual([]);
     });
 
-    it("issues the preview when the plan and the role allow the write", async () => {
-        const { preview } = await session("PRO", [{ role: "WORKSPACE_ADMIN" }]);
-        const issued = await preview();
-        expect(issued.isError).toBe(false);
-        expect((issued.envelope.data as { confirm_token?: unknown }).confirm_token).toEqual(expect.any(String));
+    it("sends the write when the plan and the role allow it", async () => {
+        const { confirm, writes } = await session("PRO", [{ role: "WORKSPACE_ADMIN" }]);
+        const sent = await confirm(tool, args);
+        expect(sent.isError).toBe(false);
+        expect(writes).toEqual([INVOICES]);
     });
 });
 
-describe("MCP curated write guard", () => {
+describe("MCP write guard on a client of another service", () => {
+    it("refuses an exact shared-report write, which goes to the reports host, on facts read from the API host", async () => {
+        const { confirm, writes } = await session("FREE", []);
+        const body = { name: "Q3", type: "SUMMARY", filter: { dateRangeStart: "2026-07-01T00:00:00Z", dateRangeEnd: "2026-09-30T23:59:59Z", exportType: "JSON_V1" } };
+        const refused = await confirm("clockify_api_shared_reports_create", { body });
+        expect(refused.envelope).toMatchObject({ error: { code: "feature_unavailable" } });
+        expect(JSON.stringify(refused.envelope)).toMatch(/Required plan: BASIC/);
+        expect(writes).toEqual([]);
+    });
+});
+
+describe("MCP write guard on the entry and project tools", () => {
     it.each([
-        ["clockify_entries_log", { description: "Work", start: "2026-12-01T09:00:00Z", end: "2026-12-01T10:00:00Z" }],
-        ["clockify_timer_start", { description: "Work" }],
-        ["clockify_entries_update", { timeEntryId: entryId, start: "2026-12-01T09:00:00Z", dry_run: true }],
-        ["clockify_entries_delete", { timeEntryId: entryId, dry_run: true }],
-    ] as const)("%s refuses a member's entry before the lock date before anything is sent", async (tool, args) => {
-        const { call, writes } = await session("PRO", [], locked);
-        const refused = await call(tool, args);
+        ["clockify_entries_log", { description: "Work", start: "2026-12-01T09:00:00Z", end: "2026-12-01T10:00:00Z" }, false],
+        ["clockify_timer_start", { description: "Work" }, false],
+        ["clockify_entries_update", { timeEntryId: entryId, start: "2026-12-01T09:00:00Z" }, true],
+        ["clockify_entries_delete", { timeEntryId: entryId }, true],
+    ] as const)("%s refuses a member's entry before the lock date before anything is sent", async (tool, args, previewed) => {
+        const { call, confirm, writes } = await session("PRO", [], locked);
+        const refused = await (previewed ? confirm(tool, args) : call(tool, args));
         expect(refused.isError).toBe(true);
         expect(refused.envelope).toMatchObject({ error: { code: "role_access_restricted" } });
         expect(writes).toEqual([]);

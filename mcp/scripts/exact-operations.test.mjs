@@ -255,9 +255,9 @@ function lookup(id) {
     assert.ok(tool, id);
     return tool;
 }
-// Before a write is previewed, the shared write guard reads the caller and the workspace (wrapper/write-guard.ts),
-// and a replacing PUT reads the record it carries fields from (mcp/src/exact/replacing-updates.ts). A preview may
-// send those GETs inside the caller's own workspace and nothing else.
+// The preview of a replacing PUT reads the record it carries fields from (mcp/src/exact/replacing-updates.ts). Before
+// a write is sent, the client's write guard reads the caller and the workspace (wrapper/write-guard.ts), unless it
+// keeps them from an earlier write. Only those GETs inside the caller's own workspace may come before the write.
 // A full-replace PUT sends each value the caller gave. Inside an object the caller gave, the builder carries the
 // fields the caller left out.
 function assertSentAsGiven(sent, given, label) {
@@ -265,10 +265,10 @@ function assertSentAsGiven(sent, given, label) {
     if (!plain(given) || !plain(sent)) return assert.deepEqual(sent, given, label);
     for (const [key, value] of Object.entries(given)) assertSentAsGiven(sent[key], value, `${label}.${key}`);
 }
-function assertOnlyPreparationReads(start) {
+function assertOnlyPreparationReads(start, end = seen.length) {
     // The API host serves /api/v1 and the reports host /v1.
     const own = new RegExp(`^/(?:api/)?v1/workspaces/${ws}(?:/|$)`);
-    for (const { method, pathname } of seen.slice(start))
+    for (const { method, pathname } of seen.slice(start, end))
         assert.ok(
             method === "GET" && (pathname === "/api/v1/user" || own.test(pathname)),
             `${method} ${pathname} was sent before the confirmed write`,
@@ -408,11 +408,17 @@ for (const row of corrected) {
                 assert.match(mismatch.structuredContent.error.message, /does not match this tool call/);
                 assertOnlyPreparationReads(start);
             }
-            // The confirmed call sends the operation's own request and nothing else.
+            // The confirmed call sends the operation's own request last. A read sends nothing else, and a write only
+            // the write guard's reads.
             const prepared = seen.length;
             const receipt = await call(tool.name, token ? { ...args, confirm_token: token } : args, read);
             assert.equal(receipt.structuredContent.ok, true, JSON.stringify(receipt.structuredContent.error));
-            assert.equal(seen.length, prepared + 1);
+            const sent = seen.length;
+            if (read) assert.equal(sent, prepared + 1);
+            else {
+                assert.ok(sent > prepared);
+                assertOnlyPreparationReads(prepared, sent - 1);
+            }
             const wire = seen.at(-1);
             assert.deepEqual(
                 [wire.method, wire.host, wire.pathname, wire.auth],
@@ -463,7 +469,7 @@ for (const row of corrected) {
             });
             if (token)
                 assert.equal((await call(tool.name, { ...args, confirm_token: token }, false)).isError, true);
-            assert.equal(seen.length, prepared + 1);
+            assert.equal(seen.length, sent);
             replaced = undefined;
         }
     });
@@ -642,11 +648,11 @@ test("mirrors the trusted routing profile on a confirmed write and classifies an
             ).structuredContent;
         const preview = await write({ dry_run: true });
         assert.equal(preview.data.preview.host, "euc1.clockify.me");
-        // The preview sends only the write guard's reads, and they follow the routing profile too.
-        assert.ok(urls.every((url) => url.startsWith("GET https://euc1.clockify.me/")), urls.join("\n"));
-        const read = urls.length;
+        assert.deepEqual(urls, []);
         const failure = await write({ confirm_token: preview.data.confirm_token });
-        assert.deepEqual(urls.slice(read), ["DELETE https://euc1.clockify.me" + preview.data.preview.path]);
+        // The write guard's reads come first and follow the routing profile too. They fail here, so the write is sent.
+        assert.equal(urls.at(-1), "DELETE https://euc1.clockify.me" + preview.data.preview.path);
+        assert.ok(urls.length > 1 && urls.slice(0, -1).every((url) => url.startsWith("GET https://euc1.clockify.me/")), urls.join("\n"));
         assert.equal(failure.error.status, 503);
         assert.equal(failure.error.serverCode, 77);
         assert.equal(failure.recovery.retryable, false);
@@ -725,7 +731,8 @@ test("a lost write response is a classified connection error with verification r
         };
         const failure = (await call(op.name, { ...args, confirm_token: preview.data.confirm_token }, false))
             .structuredContent;
-        assert.equal(seen.length, start + 1);
+        // The write guard's reads are lost too, so the write is sent unchecked, once.
+        assert.deepEqual(seen.slice(start).filter(({ method }) => method !== "GET").map(({ method }) => method), ["POST"]);
         assert.equal(failure.error.code, "connection_error");
         assert.match(failure.recovery.hint, /may already/);
         assert.equal(failure.recovery.retryable, false);

@@ -15,7 +15,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Added
 
-- 32 of the 38 write commands run the SDK's `guardWrite` before sending (`api` when its method and path match one operation); `batch`, `apply`, `scheduling create` and `shared-reports create`/`update`/`delete` do not yet (`tests/write-guard-coverage.test.ts` pins the list): a write the plan lacks (`feature_unavailable`, naming the required plan), the settings would refuse or strand (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before dispatch. An unknown role cell prints a warning on stderr.
+- Every write of every command passes the SDK's write guard before it is sent, because the CLI creates its client with `writeGuard` as the client's write policy: also `batch`, `apply`, `scheduling create`, `shared-reports create`/`update`/`delete`, and an `api` write whose method and path match one operation. A write the plan lacks (`feature_unavailable`, naming the required plan), the settings would refuse or strand (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before dispatch (`stage: before_dispatch`; a `batch` row is `rejected`). The workspace and the caller are read once for a command, not once for each write. An unknown role cell prints one warning on stderr.
 
 ### Changed
 

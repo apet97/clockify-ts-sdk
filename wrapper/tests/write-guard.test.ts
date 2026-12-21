@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createClockifyClient } from "../create-client.js";
-import { guardWrite, RoleDeniedError } from "../index.js";
+import { createClockifyClient, type ClockifyClient } from "../create-client.js";
+import { classifyWriteOutcome } from "../errors.js";
+import { decideWrite, PlanUnavailableError, RoleDeniedError, SettingsConflictError, workspacePlanFacts, writeGuard, type WriteFacts } from "../index.js";
+import { callOperation, operations, type OperationInput, type OperationName } from "../operations.js";
+
+import { inputFor } from "./operation-samples.js";
 
 const workspaceId = "a".repeat(24);
 const userId = "b".repeat(24);
@@ -12,94 +16,353 @@ const dev = {
     onlyAdminsCreateProject: true, onlyAdminsCreateTag: false, onlyAdminsCreateTask: false,
     onlyAdminsSeeBillableRates: true, timeTrackingMode: "DEFAULT", lockTimeEntries: null as string | null,
 };
+const invoice = { clientId: "c".repeat(24), currency: "USD", dueDate: "2026-12-31T00:00:00Z", issuedDate: "2026-12-01T00:00:00Z", number: "1" };
 
-/** A PRO workspace with `settings`, a caller holding `roles`, and a stored entry that started at `stored`. */
-function workspace(settings: Record<string, unknown>, roles: Array<{ role: string }> = [], stored = "2026-12-21T09:00:00Z") {
+interface World {
+    plan: string;
+    settings: Record<string, unknown>;
+    roles: Array<{ role: string }>;
+    /** The start of the stored entry. */
+    stored: string;
+    /** The status of a read that fails, by the end of its path. */
+    failing: Record<string, number>;
+    /** The workspace custom fields. */
+    fields: Array<Record<string, unknown>>;
+}
+
+/** A workspace that a guarded client reads and writes. Change `world` between calls to change what Clockify holds. */
+function workspace(initial: Partial<World> = {}) {
+    const world: World = { plan: "PRO", settings: {}, roles: [], stored: "2026-12-21T09:00:00Z", failing: {}, fields: [], ...initial };
     const reads: string[] = [];
-    const client = createClockifyClient({
+    const writes: string[] = [];
+    const warnings: string[] = [];
+    const client: ClockifyClient = createClockifyClient({
         apiKey: "k", maxRetries: 0,
+        writePolicy: writeGuard(() => client, { onWarning: (warning) => warnings.push(warning) }),
         fetch: async (input, init) => {
             const request = new Request(input, init);
             const { pathname } = new URL(request.url);
-            reads.push(`${request.method} ${pathname}`);
+            if (request.method !== "GET") {
+                writes.push(`${request.method} ${pathname}`);
+                return Response.json({ id: "1".repeat(24) });
+            }
+            reads.push(`GET ${pathname}`);
+            const failed = Object.entries(world.failing).find(([end]) => pathname.endsWith(end));
+            if (failed) return Response.json({ message: "no" }, { status: failed[1] });
             if (pathname.endsWith("/user")) return Response.json({ id: userId, email: "me@example.com" });
             if (pathname.endsWith(`/workspaces/${workspaceId}`)) {
-                return Response.json({ id: workspaceId, featureSubscriptionType: "PRO", workspaceSettings: settings });
+                return Response.json({ id: workspaceId, featureSubscriptionType: world.plan, workspaceSettings: world.settings });
             }
-            if (pathname.endsWith(`/workspaces/${workspaceId}/users`)) return Response.json([{ id: userId, status: "ACTIVE", roles }]);
+            if (pathname.endsWith(`/workspaces/${workspaceId}/users`)) return Response.json([{ id: userId, status: "ACTIVE", roles: world.roles }]);
+            if (pathname.endsWith("/custom-fields")) return Response.json(world.fields);
             if (pathname.endsWith(`/time-entries/${timeEntryId}`)) {
-                return Response.json({ id: timeEntryId, timeInterval: { start: stored, end: "2026-12-21T10:00:00Z" } });
+                return Response.json({ id: timeEntryId, timeInterval: { start: world.stored, end: "2026-12-21T10:00:00Z" } });
             }
             return Response.json([]);
         },
     });
-    return { client, reads };
+    const call = (name: OperationName, input: OperationInput = {}) => callOperation(client, name, { workspaceId, ...input }) as Promise<unknown>;
+    const count = (end: string) => reads.filter((read) => read.endsWith(end)).length;
+    return { world, client, call, reads, writes, warnings, count };
 }
 
 const locked = { ...dev, lockTimeEntries: LOCK };
-const create = (start: string | undefined) => ({ body: { ...(start === undefined ? {} : { start }), projectId: "p".repeat(24) } });
+const entry = (start: string | undefined, more: Record<string, unknown> = {}) => ({ body: { ...(start === undefined ? {} : { start }), projectId: "p".repeat(24), ...more } });
+const ENTRIES = `POST /api/v1/workspaces/${workspaceId}/time-entries`;
 
-describe("guardWrite under a lock date", () => {
-    it("refuses a member's entry that starts before the lock and passes one at the lock exactly", async () => {
-        const { client } = workspace(locked);
-        await expect(guardWrite(client, workspaceId, "timeEntries.create", create("2026-12-19T23:59:59Z"))).rejects.toBeInstanceOf(RoleDeniedError);
-        await expect(guardWrite(client, workspaceId, "timeEntries.create", create(LOCK))).resolves.toEqual({ warnings: [] });
+afterEach(() => vi.useRealTimers());
+
+describe("the write guard under a lock date", () => {
+    it("refuses a member's entry that starts before the lock and sends one at the lock exactly", async () => {
+        const { call, writes } = workspace({ settings: locked });
+        await expect(call("timeEntries.create", entry("2026-12-19T23:59:59Z"))).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(writes).toEqual([]);
+        await call("timeEntries.create", entry(LOCK));
+        expect(writes).toEqual([ENTRIES]);
     });
 
     it("compares the instant, not the wall clock, of a start with an offset", async () => {
-        const { client } = workspace(locked);
+        const { call, writes } = workspace({ settings: locked });
         // 01:00 at +02:00 is 23:00 UTC the day before the lock.
-        await expect(guardWrite(client, workspaceId, "timeEntries.create", create("2026-12-20T01:00:00+02:00"))).rejects.toBeInstanceOf(RoleDeniedError);
-        await expect(guardWrite(client, workspaceId, "timeEntries.create", create("2026-12-19T23:00:00-02:00"))).resolves.toEqual({ warnings: [] });
+        await expect(call("timeEntries.create", entry("2026-12-20T01:00:00+02:00"))).rejects.toBeInstanceOf(RoleDeniedError);
+        await call("timeEntries.create", entry("2026-12-19T23:00:00-02:00"));
+        expect(writes).toEqual([ENTRIES]);
     });
 
     it("takes an omitted timer start as now", async () => {
-        await expect(guardWrite(workspace(locked).client, workspaceId, "timeEntries.create", create(undefined))).resolves.toEqual({ warnings: [] });
-        const future = { ...dev, lockTimeEntries: new Date(Date.now() + 86_400_000).toISOString() };
-        await expect(guardWrite(workspace(future).client, workspaceId, "timeEntries.create", create(undefined))).rejects.toBeInstanceOf(RoleDeniedError);
+        const past = workspace({ settings: locked });
+        await past.call("timeEntries.create", entry(undefined));
+        expect(past.writes).toEqual([ENTRIES]);
+        const future = workspace({ settings: { ...dev, lockTimeEntries: new Date(Date.now() + 86_400_000).toISOString() } });
+        await expect(future.call("timeEntries.create", entry(undefined))).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(future.writes).toEqual([]);
     });
 
-    it("refuses an update that moves an entry across the lock, either way, and passes one that stays after it", async () => {
+    it("refuses an update that moves an entry across the lock, either way, and sends one that stays after it", async () => {
         const path = { timeEntryId };
-        const after = workspace(locked, [], "2026-12-21T09:00:00Z");
-        await expect(guardWrite(after.client, workspaceId, "timeEntries.update", { path, body: { start: "2026-12-19T09:00:00Z" } }))
-            .rejects.toBeInstanceOf(RoleDeniedError);
-        await expect(guardWrite(after.client, workspaceId, "timeEntries.update", { path, body: { start: "2026-12-22T09:00:00Z" } }))
-            .resolves.toEqual({ warnings: [] });
+        const after = workspace({ settings: locked, stored: "2026-12-21T09:00:00Z" });
+        await expect(after.call("timeEntries.update", { path, body: { start: "2026-12-19T09:00:00Z" } })).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(after.writes).toEqual([]);
+        await after.call("timeEntries.update", { path, body: { start: "2026-12-22T09:00:00Z" } });
+        expect(after.writes).toEqual([`PUT /api/v1/workspaces/${workspaceId}/time-entries/${timeEntryId}`]);
         expect(after.reads).toContain(`GET /api/v1/workspaces/${workspaceId}/time-entries/${timeEntryId}`);
-        const before = workspace(locked, [], "2026-12-19T09:00:00Z");
-        await expect(guardWrite(before.client, workspaceId, "timeEntries.update", { path, body: { start: "2026-12-22T09:00:00Z" } }))
-            .rejects.toBeInstanceOf(RoleDeniedError);
-        await expect(guardWrite(before.client, workspaceId, "timeEntries.delete", { path })).rejects.toBeInstanceOf(RoleDeniedError);
+        const before = workspace({ settings: locked, stored: "2026-12-19T09:00:00Z" });
+        await expect(before.call("timeEntries.update", { path, body: { start: "2026-12-22T09:00:00Z" } })).rejects.toBeInstanceOf(RoleDeniedError);
+        await expect(before.call("timeEntries.delete", { path })).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(before.writes).toEqual([]);
     });
 
     it("warns and sends when the start or the lock date cannot be read", async () => {
-        const unreadable = await guardWrite(workspace(locked).client, workspaceId, "timeEntries.create", create("2026-12-19T09:00:00"));
+        const unreadable = workspace({ settings: locked });
+        // callOperation refuses a start without a zone itself, so this one goes through the client method.
+        await unreadable.client.timeEntries.create({ workspaceId, ...entry("2026-12-19T09:00:00") });
         expect(unreadable.warnings).toEqual([expect.stringMatching(/could not be read/)]);
-        const lockless = await guardWrite(workspace({ ...dev, lockTimeEntries: "soon" }).client, workspaceId, "timeEntries.create", create("2026-12-19T09:00:00Z"));
+        expect(unreadable.writes).toEqual([ENTRIES]);
+        const lockless = workspace({ settings: { ...dev, lockTimeEntries: "soon" } });
+        await lockless.call("timeEntries.create", entry("2026-12-19T09:00:00Z"));
         expect(lockless.warnings).toEqual([expect.stringMatching(/could not be read/)]);
+        expect(lockless.writes).toEqual([ENTRIES]);
     });
 
     it("never refuses an exempt role", async () => {
-        const { client } = workspace(locked, [{ role: "WORKSPACE_ADMIN" }]);
-        await expect(guardWrite(client, workspaceId, "timeEntries.create", create("2026-12-01T09:00:00Z"))).resolves.toHaveProperty("warnings");
+        const { call, writes } = workspace({ settings: locked, roles: [{ role: "WORKSPACE_ADMIN" }] });
+        await call("timeEntries.create", entry("2026-12-01T09:00:00Z"));
+        expect(writes).toEqual([ENTRIES]);
     });
 });
 
-describe("guardWrite under Force timer", () => {
-    it("passes a timer start and refuses an end time", async () => {
-        const { client } = workspace({ ...dev, timeTrackingMode: "STOPWATCH_ONLY" }, [{ role: "WORKSPACE_ADMIN" }]);
-        await expect(guardWrite(client, workspaceId, "timeEntries.create", create("2026-12-21T09:00:00Z"))).resolves.toEqual({ warnings: [] });
-        // The plan guard's own Force timer check refuses the end time first.
-        await expect(guardWrite(client, workspaceId, "timeEntries.create", { body: { start: "2026-12-21T09:00:00Z", end: "2026-12-21T10:00:00Z" } }))
-            .rejects.toMatchObject({ code: "settings_conflict" });
+describe("the write guard under Force timer", () => {
+    it("sends a timer start and refuses an end time", async () => {
+        const { call, writes } = workspace({ settings: { ...dev, timeTrackingMode: "STOPWATCH_ONLY" }, roles: [{ role: "WORKSPACE_ADMIN" }] });
+        await call("timeEntries.create", entry("2026-12-21T09:00:00Z"));
+        expect(writes).toEqual([ENTRIES]);
+        // The settings check refuses the end time before the role table is asked.
+        await expect(call("timeEntries.create", entry("2026-12-21T09:00:00Z", { end: "2026-12-21T10:00:00Z" }))).rejects.toMatchObject({ code: "settings_conflict" });
+        expect(writes).toEqual([ENTRIES]);
     });
 });
 
-describe("guardWrite on a path ID the client refuses", () => {
+describe("the write guard on a path ID the client refuses", () => {
     it.each(["", ".", ".."])("reads nothing for a tag ID of %j, which is never sent", async (tagId) => {
-        const { client, reads } = workspace(dev);
-        await expect(guardWrite(client, workspaceId, "tags.delete", { path: { tagId } })).resolves.toEqual({ warnings: [] });
+        const { client, reads, writes } = workspace();
+        await expect(client.tags.delete({ workspaceId, tagId })).rejects.toBeInstanceOf(TypeError);
         expect(reads).toEqual([]);
+        expect(writes).toEqual([]);
+    });
+});
+
+describe("the write guard on the plan and the role", () => {
+    it("refuses a write the plan lacks, as a write that was never sent", async () => {
+        const { call, writes } = workspace({ plan: "FREE" });
+        const refusal = await call("invoices.create", { body: invoice }).catch((error: unknown) => error);
+        expect(refusal).toBeInstanceOf(PlanUnavailableError);
+        expect(refusal).toMatchObject({ action: "invoices.create", requiredPlan: "STANDARD" });
+        expect(classifyWriteOutcome(refusal)).toBe("definitely-failed");
+        expect(writes).toEqual([]);
+    });
+
+    it("refuses a write the measured role table denies, and sends it for a role the table allows", async () => {
+        const member = workspace();
+        await expect(member.call("invoices.create", { body: invoice })).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(member.writes).toEqual([]);
+        const admin = workspace({ roles: [{ role: "WORKSPACE_ADMIN" }] });
+        await admin.call("invoices.create", { body: invoice });
+        expect(admin.writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/invoices`]);
+    });
+
+    it("reads nothing for a read", async () => {
+        const { client, reads } = workspace();
+        await client.tags.list({ workspaceId });
+        expect(reads).toEqual([`GET /api/v1/workspaces/${workspaceId}/tags`]);
+    });
+});
+
+describe("the write guard on a fact it does not know", () => {
+    it.each([
+        ["the workspace cannot be read", { failing: { [`/workspaces/${workspaceId}`]: 500 } }],
+        ["the current user cannot be read", { failing: { "/user": 500 } }],
+        ["the workspace hides its roles", { failing: { "/users": 403 } }],
+        ["the role list cannot be read", { failing: { "/users": 500 } }],
+        ["the caller holds a role that was not measured", { roles: [{ role: "SOMETHING_NEW" }] }],
+        ["the caller holds two roles", { roles: [{ role: "TEAM_MANAGER" }, { role: "PROJECT_MANAGER" }] }],
+    ] as const)("sends a write that a member is refused when %s", async (_name, change) => {
+        const { call, writes } = workspace(change as Partial<World>);
+        await call("invoices.create", { body: invoice });
+        expect(writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/invoices`]);
+    });
+
+    it("still refuses for the plan when only the role cannot be read", async () => {
+        const { call, writes } = workspace({ plan: "FREE", failing: { "/users": 500 } });
+        await expect(call("invoices.create", { body: invoice })).rejects.toBeInstanceOf(PlanUnavailableError);
+        expect(writes).toEqual([]);
+    });
+
+    it("sends a write whose role cell was never measured, and says so once", async () => {
+        const { call, writes, warnings } = workspace();
+        const { workspaceId: _sample, ...invite } = inputFor(operations().get("workspaces.addUser")!, false);
+        await call("workspaces.addUser", invite);
+        await call("workspaces.addUser", invite);
+        expect(writes).toHaveLength(2);
+        expect(warnings).toEqual([expect.stringMatching(/No measured answer for member/)]);
+    });
+
+    it("keeps a failed read as any other: the next write costs no read, and the facts are read again after 60 seconds", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        const { world, call, writes, count } = workspace({ failing: { "/user": 500 } });
+        await call("invoices.create", { body: invoice });
+        world.failing = {};
+        await call("invoices.create", { body: invoice });
+        expect(writes).toHaveLength(2);
+        expect(count("/user")).toBe(1);
+        vi.setSystemTime(Date.now() + 61_000);
+        await expect(call("invoices.create", { body: invoice })).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(count("/user")).toBe(2);
+    });
+});
+
+describe("the facts the write guard keeps", () => {
+    it("reads the workspace and the caller once for several writes", async () => {
+        const { client, writes, count } = workspace();
+        for (const name of ["one", "two", "three"]) await client.tags.create({ workspaceId, name });
+        expect(writes).toHaveLength(3);
+        expect([count("/user"), count(`/workspaces/${workspaceId}/users`)]).toEqual([1, 1]);
+    });
+
+    it("reads them again for a write that comes more than 60 seconds later", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        const { client, count } = workspace();
+        await client.tags.create({ workspaceId, name: "one" });
+        vi.setSystemTime(Date.now() + 59_000);
+        await client.tags.create({ workspaceId, name: "two" });
+        expect(count("/user")).toBe(1);
+        vi.setSystemTime(Date.now() + 2_000);
+        await client.tags.create({ workspaceId, name: "three" });
+        expect(count("/user")).toBe(2);
+    });
+
+    it("refuses only on facts read for the call: a kept refusal is read again", async () => {
+        const { world, call, writes, count } = workspace({ plan: "FREE" });
+        await expect(call("invoices.create", { body: invoice })).rejects.toBeInstanceOf(PlanUnavailableError);
+        expect(count("/user")).toBe(1);
+        // The workspace is upgraded, and the kept facts still say Free.
+        world.plan = "PRO";
+        await expect(call("invoices.create", { body: invoice })).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(count("/user")).toBe(2);
+        // The caller becomes an admin, and the kept facts still say member.
+        world.roles = [{ role: "WORKSPACE_ADMIN" }];
+        await call("invoices.create", { body: invoice });
+        expect(count("/user")).toBe(3);
+        expect(writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/invoices`]);
+    });
+
+    it("sends a write that kept facts allow, without a read, and leaves the answer to Clockify", async () => {
+        const { world, call, writes, count } = workspace({ roles: [{ role: "WORKSPACE_ADMIN" }] });
+        await call("invoices.create", { body: invoice });
+        world.roles = [];
+        await call("invoices.create", { body: invoice });
+        expect(writes).toHaveLength(2);
+        expect(count("/user")).toBe(1);
+    });
+
+    it("reads the facts again after its own client changes a custom field, so a timer that the new field would strand is refused", async () => {
+        const { world, call, writes } = workspace({ roles: [{ role: "WORKSPACE_ADMIN" }] });
+        await call("timeEntries.create", entry("2026-12-21T09:00:00Z"));
+        const customFieldId = "f".repeat(24);
+        world.fields = [{ id: customFieldId, name: "Ticket", required: true, status: "VISIBLE", entityType: "TIMEENTRY" }];
+        await call("customFields.updateForWorkspace", { path: { customFieldId }, body: { name: "Ticket", type: "TXT", required: true } });
+        await expect(call("timeEntries.create", entry("2026-12-21T10:00:00Z"))).rejects.toMatchObject({ reason: "required-custom-field" });
+        expect(writes).toHaveLength(2);
+    });
+
+    it("reads the custom fields once for several entry creates", async () => {
+        const { call, count } = workspace({ roles: [{ role: "WORKSPACE_ADMIN" }] });
+        await call("timeEntries.create", entry("2026-12-21T09:00:00Z"));
+        await call("timeEntries.create", entry("2026-12-21T10:00:00Z"));
+        expect(count("/custom-fields")).toBe(1);
+    });
+});
+
+describe("the write guard on a raw write", () => {
+    const refusalOf = (error: unknown) => {
+        const { name, code, action, operationId } = error as Record<string, unknown>;
+        return { name, code, action, operationId };
+    };
+    const wire = (body: unknown): BodyInit | null => {
+        if (body === undefined) return null;
+        const fields = Object.entries(body as Record<string, unknown>);
+        if (!fields.some(([, value]) => value instanceof Blob)) return JSON.stringify(body);
+        const form = new FormData();
+        for (const [name, value] of fields) form.append(name, value as Blob);
+        return form;
+    };
+
+    it("judges every write operation as the client call of the same method, path and body is judged", async () => {
+        const refused: string[] = [];
+        for (const operation of operations().values()) {
+            if (operation.effect === "read" || operation.service !== "regular" || !operation.path.includes("{workspaceId}")) continue;
+            const { workspaceId: _sample, ...input } = inputFor(operation, false);
+            const typed = workspace({ plan: "FREE" });
+            const expected = await typed.call(operation.name, input).then(() => "sent", refusalOf);
+            const raw = workspace({ plan: "FREE" });
+            const ids: Record<string, unknown> = { workspaceId, ...input.path };
+            const path = operation.path.replace(/\{(\w+)\}/g, (_match, name: string) => encodeURIComponent(String(ids[name])));
+            const query = new URLSearchParams(Object.entries(input.query ?? {}).flatMap(([name, value]) => (Array.isArray(value) ? value : [value]).map((item) => [name, String(item)])));
+            const actual = await raw.client.fetch(`${path}?${query.toString()}`, { method: operation.method, body: wire(input.body) }).then(() => "sent", refusalOf);
+            expect([operation.name, actual]).toEqual([operation.name, expected]);
+            if (expected !== "sent") refused.push(operation.name);
+        }
+        // A path that fits two templates is the operation with the literal segment.
+        expect(refused).toEqual(expect.arrayContaining(["approvals.resubmit", "approvals.resubmitForUser", "invoiceSettings.update", "invoices.create"]));
+        expect(refused.length).toBeGreaterThan(40);
+    });
+
+    it("sends a raw write whose body it cannot read, and one that fits no operation", async () => {
+        const { client, writes, reads } = workspace({ plan: "FREE" });
+        await client.fetch(`/workspaces/${workspaceId}/invoices`, { method: "POST", body: "{not json" });
+        await client.fetch(`/workspaces/${workspaceId}/no-such-route`, { method: "POST", body: "{}" });
+        expect(writes).toHaveLength(2);
+        expect(reads).toEqual([]);
+    });
+});
+
+describe("decideWrite", () => {
+    const facts = (plan: string | undefined, role: string | undefined, settings: Record<string, unknown> = {}): WriteFacts => ({
+        plan: plan === undefined ? undefined : workspacePlanFacts({ featureSubscriptionType: plan, workspaceSettings: settings }),
+        caller: role === undefined ? undefined : { role, settings },
+        customFields: [], storedStart: undefined, now: Date.parse("2026-12-21T12:00:00Z"),
+    });
+
+    it("refuses for the plan first, then for the role, and allows when both allow", () => {
+        expect(decideWrite("invoices.create", { body: invoice }, facts("FREE", "member"))).toMatchObject({ kind: "refuse", error: expect.any(PlanUnavailableError) as unknown });
+        expect(decideWrite("invoices.create", { body: invoice }, facts("PRO", "member"))).toMatchObject({ kind: "refuse", error: expect.any(RoleDeniedError) as unknown });
+        expect(decideWrite("invoices.create", { body: invoice }, facts("PRO", "admin"))).toEqual({ kind: "allow", warnings: [] });
+    });
+
+    it("refuses a write the settings would strand", () => {
+        const verdict = decideWrite("timeEntries.create", { body: { start: "2026-12-21T09:00:00Z" } }, facts("PRO", "admin", { ...dev, forceProjects: true }));
+        expect(verdict).toMatchObject({ kind: "refuse", error: expect.any(SettingsConflictError) as unknown });
+    });
+
+    it("allows on an undefined fact, for a read and for an operation it does not know", () => {
+        expect(decideWrite("invoices.create", { body: invoice }, facts(undefined, undefined))).toEqual({ kind: "allow", warnings: [] });
+        expect(decideWrite("invoices.create", { body: invoice }, facts("PRO", undefined))).toEqual({ kind: "allow", warnings: [] });
+        expect(decideWrite("invoices.create", { body: invoice }, facts(undefined, "member"))).toMatchObject({ kind: "refuse", error: expect.any(RoleDeniedError) as unknown });
+        expect(decideWrite("invoices.list", {}, facts("FREE", "member"))).toEqual({ kind: "allow", warnings: [] });
+        expect(decideWrite("no.suchOperation", {}, facts("FREE", "member"))).toEqual({ kind: "allow", warnings: [] });
+    });
+
+    it("allows an unmeasured role cell with a warning", () => {
+        expect(decideWrite("workspaces.addUser", { body: { email: "new@example.com" } }, facts("PRO", "member", {})))
+            .toEqual({ kind: "allow", warnings: [expect.stringMatching(/No measured answer for member/)] });
+    });
+
+    it("takes the stored start and the time from the facts", () => {
+        const update = { path: { timeEntryId }, body: { end: "2026-12-22T10:00:00Z" } };
+        const at = (storedStart: unknown) => decideWrite("timeEntries.update", update, { ...facts("PRO", "member", locked), storedStart });
+        expect(at("2026-12-19T09:00:00Z").kind).toBe("refuse");
+        expect(at("2026-12-21T09:00:00Z").kind).toBe("allow");
+        expect(at(undefined)).toEqual({ kind: "allow", warnings: [expect.stringMatching(/could not be read/)] });
+        const timer = (now: string) => decideWrite("timeEntries.create", entry(undefined), { ...facts("PRO", "member", locked), now: Date.parse(now) }).kind;
+        expect([timer("2026-12-19T12:00:00Z"), timer("2026-12-21T12:00:00Z")]).toEqual(["refuse", "allow"]);
     });
 });

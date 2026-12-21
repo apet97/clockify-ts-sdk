@@ -4,7 +4,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
-import { guardedWrite } from "../write-outcome.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printWrote, resolveBaseContext, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -66,11 +66,11 @@ export const registerUsersCommand: Registrar = (program, services) => {
         .action(async function (this: Command, email: string, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const sendEmail = opts.sendEmail !== false;
-            await guardedWrite(this, client, "workspaces.addUser", {
+            await dispatchedWrite(this, () => client.workspaces.addUser({
                 workspaceId,
                 "send-email": sendEmail ? "true" as const : "false" as const,
                 email,
-            }, (request) => client.workspaces.addUser(request));
+            }));
             printReceipt(
                 {
                     ok: true,
@@ -151,7 +151,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 }
                 body.workingDays = days;
             }
-            const updated = (await guardedWrite(this, client, "memberProfiles.update", { workspaceId, userId, body }, (request) => client.memberProfiles.update(request))) as {
+            const updated = (await dispatchedWrite(this, () => client.memberProfiles.update({ workspaceId, userId, body }))) as {
                 id?: string;
             };
             printWrote(output, {

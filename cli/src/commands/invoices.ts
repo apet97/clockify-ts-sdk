@@ -2,7 +2,7 @@ import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-
 import type { Command } from "commander";
 
 import { printRecords } from "../output.js";
-import { dispatchedWrite, sdkWrite } from "../write-outcome.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
@@ -82,7 +82,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 status?: string;
                 currency?: string;
                 amount?: number;
-            } = await dispatchedWrite(this, () => client.invoices.create(req), sdkWrite(client, "invoices.create", req));
+            } = await dispatchedWrite(this, () => client.invoices.create(req));
             const data = {
                 id: created.id ?? "",
                 number: created.number ?? "",

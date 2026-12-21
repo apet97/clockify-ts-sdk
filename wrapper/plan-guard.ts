@@ -266,6 +266,29 @@ export function checkSettings(
     }
 }
 
+/** Whether a call's settings check reads the workspace custom fields: an entry create on a plan that can have them. */
+export function readsRequiredFields(action: Action, facts: WorkspacePlanFacts): boolean {
+    return entryCreates.has(action) && featureAvailable(facts, "custom-fields") !== false;
+}
+
+/** Every custom field of a workspace, for checkSettings. A refused read (401 or 403) gives none. */
+export async function readRequiredFields(client: ClockifyApiClient, workspaceId: string): Promise<RequiredFieldFacts[]> {
+    const all: RequiredFieldFacts[] = [];
+    const pages = iterAll((request: { page?: number; "page-size"?: number }) =>
+        client.customFields.listForWorkspace({ workspaceId, ...request }), {}, {
+        onPartialPage() { throw new Error("The workspace custom fields could not be read completely."); },
+        onTruncated() { throw new Error("The workspace custom fields could not be read completely."); },
+    });
+    try {
+        for await (const field of pages) all.push(field);
+    } catch (error) {
+        // A refused read (401/403, e.g. a token without CUSTOM_FIELDS_READ) skips only the custom-field check.
+        if (error instanceof ClockifyApiError && (error.statusCode === 401 || error.statusCode === 403)) return [];
+        throw error;
+    }
+    return all;
+}
+
 /** A guard that reads the workspace plan, features and settings once, then refuses unavailable calls up front. */
 export interface PlanGuard {
     /** Read the workspace once. Later calls reuse the same read. */
@@ -288,22 +311,7 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
         throw error;
     });
     let fieldsRead: Promise<RequiredFieldFacts[]> | undefined;
-    const fields = () => fieldsRead ??= (async () => {
-        const all: RequiredFieldFacts[] = [];
-        const pages = iterAll((request: { page?: number; "page-size"?: number }) =>
-            client.customFields.listForWorkspace({ workspaceId, ...request }), {}, {
-            onPartialPage() { throw new Error("The workspace custom fields could not be read completely."); },
-            onTruncated() { throw new Error("The workspace custom fields could not be read completely."); },
-        });
-        try {
-            for await (const field of pages) all.push(field);
-        } catch (error) {
-            // A refused read (401/403, e.g. a token without CUSTOM_FIELDS_READ) skips only the custom-field check.
-            if (error instanceof ClockifyApiError && (error.statusCode === 401 || error.statusCode === 403)) return [];
-            throw error;
-        }
-        return all;
-    })().catch((error: unknown) => {
+    const fields = () => fieldsRead ??= readRequiredFields(client, workspaceId).catch((error: unknown) => {
         fieldsRead = undefined;
         throw error;
     });
@@ -311,8 +319,7 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
         const current = await facts();
         checkPlan(action, current, input, entity);
         // Custom fields are read once, only for an entry create on a plan that can have them.
-        const custom = entryCreates.has(action) && featureAvailable(current, "custom-fields") !== false ? await fields() : [];
-        checkSettings(action, current.settings, input, custom);
+        checkSettings(action, current.settings, input, readsRequiredFields(action, current) ? await fields() : []);
     };
     return {
         facts,

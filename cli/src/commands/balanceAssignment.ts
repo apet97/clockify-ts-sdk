@@ -4,7 +4,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
-import { guardedWrite } from "../write-outcome.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     parseSignedFloatArg,
@@ -88,7 +88,7 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 };
             if (opts.note !== undefined) body.note = opts.note;
             if (range !== undefined) body.dateRange = range;
-            await guardedWrite(this, client, "balanceAssignment.createBalanceAssignment", { workspaceId, body }, (request) => client.balanceAssignment.createBalanceAssignment(request));
+            await dispatchedWrite(this, () => client.balanceAssignment.createBalanceAssignment({ workspaceId, body }));
             printReceipt(
                 {
                     ok: true,
@@ -136,13 +136,13 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 { balanceChange: opts.change };
             if (opts.note !== undefined) body.note = opts.note;
             if (range !== undefined) body.dateRange = range;
-            await guardedWrite(this, client, "balanceAssignment.updateBalanceAssignment", {
+            await dispatchedWrite(this, () => client.balanceAssignment.updateBalanceAssignment({
                 workspaceId,
                 userId: opts.user,
                 policyId: opts.policy,
                 balanceAssignmentId: opts.id,
                 body,
-            }, (request) => client.balanceAssignment.updateBalanceAssignment(request));
+            }));
             printWrote(output, {
                 action: "timeoff.balance-assignment.update",
                 entity: "balance_assignment",
@@ -178,13 +178,13 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 );
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await guardedWrite(this, client, "balanceAssignment.deleteBalanceAssignment", {
+            await dispatchedWrite(this, () => client.balanceAssignment.deleteBalanceAssignment({
                 workspaceId,
                 userId: opts.user,
                 policyId: opts.policy,
                 balanceAssignmentId: opts.id,
                 body: { note: opts.note },
-            }, (request) => client.balanceAssignment.deleteBalanceAssignment(request));
+            }));
             printDeleted(output, {
                 action: "timeoff.balance-assignment.delete",
                 entity: "balance_assignment",

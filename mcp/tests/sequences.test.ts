@@ -17,10 +17,9 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 
 describe("a timer repaired and stopped with an explicit end", () => {
     it("completes once and returns a receipt for the stopped entry", async () => {
-        const { call, served, mock } = await session("member", "b");
-        const started = await call("clockify_start_work", { project: FX.projects.joined.name, start: hoursAgo(2) });
-        expect(started.ok).toBe(true);
-        const entryId = started.ids?.entryId;
+        const { call, served, mock, startTimerInClockify } = await session("member", "b");
+        // The server refuses to start a timer that lacks the required task; Clockify itself starts one.
+        const entryId = await startTimerInClockify({ projectId: FX.projects.joined.id, start: hoursAgo(2) });
         const end = hoursAgo(1);
 
         const stopped = await call("clockify_stop_work", { task: FX.tasks.joined.name, end });
@@ -46,10 +45,8 @@ describe("a timer repaired and stopped with an explicit end", () => {
     });
 
     it("keeps the repair in the receipt when the stop is refused afterwards", async () => {
-        const { call, mock } = await session("member", "f");
-        const started = await call("clockify_start_work", { project: FX.projects.joined.name, task: FX.tasks.joined.name, start: hoursAgo(2) });
-        expect(started.ok).toBe(true);
-        const entryId = started.ids?.entryId;
+        const { call, mock, startTimerInClockify } = await session("member", "f");
+        const entryId = await startTimerInClockify({ projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, start: hoursAgo(2) });
 
         const refused = await call("clockify_stop_work", { description: "Repaired", end: hoursAgo(1) });
 
@@ -226,6 +223,9 @@ describe("a workflow called directly in lean mode", () => {
         const failed: string[] = [];
         const needsInput: Record<string, RegExp> = {
             "clockify_status -> clockify_create_work_package": /project or project_id is required/,
+            // The workspace requires a project, so the write guard refuses a timer without one.
+            "clockify_status -> clockify_start_work": /forceProjects \(required-project\)/,
+            "clockify_start_work -> clockify_switch_work": /forceProjects \(required-project\)/,
             "clockify_review_day -> clockify_log_work": /start is required/,
             "clockify_create_work_package -> clockify_log_work": /start is required/,
             "clockify_switch_work -> clockify_fix_entry": /requires a project/,

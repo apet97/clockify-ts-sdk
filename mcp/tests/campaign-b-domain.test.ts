@@ -86,7 +86,8 @@ it("MCP-17 keeps an acknowledged archive alongside the DELETE failure", async ()
     const methods: string[] = [];
     const app = await session(wire(async (input, init) => {
         const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-        methods.push(method);
+        // The write guard's reads are not part of the sequence.
+        if (method !== "GET") methods.push(method);
         return method === "DELETE" ? Response.json({}, { status: 409 }) : Response.json({});
     }));
     const categoryId = id();
@@ -306,7 +307,9 @@ it.each([
     }));
     const dryRun = ["clockify_time_off_balance_for_user", "clockify_time_off_balance_assignments_list", "clockify_time_off_requests_list", "clockify_groups_add_member"].includes(name) ? {} : { dry_run: true };
     const result = await app.call(name, { ...args, ...dryRun });
-    expect(paths.filter((path) => path.endsWith("/v1/user"))).toEqual([]);
+    // The tool does not look the caller up. The one call here that sends a write has the write guard's read of the
+    // caller, once, and its refused read does not stop the write.
+    expect(paths.filter((path) => path.endsWith("/v1/user"))).toHaveLength(name === "clockify_groups_add_member" ? 1 : 0);
     expect(JSON.stringify(result)).not.toMatch(/refused|current user/i);
 });
 it.each([["refused", 403, { message: "refused" }], ["unnamed", 200, {}]])(

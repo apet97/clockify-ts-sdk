@@ -7,7 +7,7 @@ import { InvalidArgumentError, type Command } from "commander";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
 import { pickFields, printObject, printRecords, printWarning, warnUnknownFields } from "../output.js";
-import { guardedWrite } from "../write-outcome.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
@@ -211,11 +211,11 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            const created: { id?: string } = await guardedWrite(this, client, "expenses.create", {
+            const created: { id?: string } = await dispatchedWrite(this, () => client.expenses.create({
                 ...fields,
                 userId,
                 workspaceId,
-            }, (request) => client.expenses.create(request));
+            }));
             const data = { id: created.id ?? "" };
             printWrote(output, {
                 action: "expenses.create",
@@ -275,13 +275,13 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            const updated: { id?: string } = await guardedWrite(this, client, "expenses.update", {
+            const updated: { id?: string } = await dispatchedWrite(this, () => client.expenses.update({
                 ...fields,
                 changeFields: expenseChangeFields(fields),
                 userId: opts.user,
                 expenseId: id,
                 workspaceId,
-            }, (request) => client.expenses.update(request));
+            }));
             const data = { id: updated.id ?? id };
             printWrote(output, {
                 action: "expenses.update",
@@ -305,7 +305,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 expenses delete expense_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await guardedWrite(this, client, "expenses.delete", { workspaceId, expenseId: id }, (request) => client.expenses.delete(request));
+            await dispatchedWrite(this, () => client.expenses.delete({ workspaceId, expenseId: id }));
             printDeleted(output, {
                 action: "expenses.delete",
                 entity: "expense",

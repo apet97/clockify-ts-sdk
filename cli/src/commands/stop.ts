@@ -5,7 +5,7 @@ import type { Command } from "commander";
 import { GuidedFailure, UsageError } from "../failure.js";
 import type { OutputOptions } from "../output.js";
 import { followUpCommand, printReceipt, shellWord } from "../receipt.js";
-import { guardedWrite } from "../write-outcome.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -99,13 +99,13 @@ export const registerStopCommand: Registrar = (program, services) => {
                 const tagIds = opts.tag === undefined ? undefined : await resolveTagIds(client, workspaceId, opts.tag);
                 const body = timeEntryUpdate.body(running, { projectId, taskId, tagIds, description: opts.description });
                 if (projectId !== undefined && projectId !== running.projectId && taskId === undefined) delete body.taskId;
-                const repaired = await guardedWrite(this, client, "timeEntries.update", { workspaceId, timeEntryId: running.id, body }, (request) => client.timeEntries.update(request));
+                const repaired = await dispatchedWrite(this, () => client.timeEntries.update({ workspaceId, timeEntryId: running.id, body }));
                 entry = { ...body, ...repaired, id: running.id };
             }
 
             const end = new Date().toISOString();
             const required = async () => requiredEntryFields((await client.workspaces.get({ workspaceId })).workspaceSettings);
-            const stopped = await guardedWrite(this, client, "timeEntries.updateForUser", { workspaceId, userId, end }, (request) => client.timeEntries.updateForUser(request)).catch(async (err: unknown) => {
+            const stopped = await dispatchedWrite(this, () => client.timeEntries.updateForUser({ workspaceId, userId, end })).catch(async (err: unknown) => {
                 throw (await refusedStop(err, entry, required, output)) ?? err;
             });
             const data = {

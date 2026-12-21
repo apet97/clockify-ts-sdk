@@ -46,7 +46,6 @@ import {
     type UnguardedToolName,
 } from "./tool-risk.js";
 import { GuidedError, RoleRestrictedError } from "./workspace-diagnostics.js";
-import { guardExactWrite } from "./write-guard.js";
 
 export { CONFIRMATION_META_KEY, RISK_META_KEY } from "./tool-risk.js";
 
@@ -526,7 +525,7 @@ type GuardControlShape = {
 type GuardedArgs<InputArgs extends ZodRawShape> = ShapeOutput<InputArgs & GuardControlShape>;
 
 interface GuardedToolHandlers<InputArgs extends ZodRawShape, Preview> {
-    /** Local input checks that need no request; they run before the write guard's reads and the preview. */
+    /** Local input checks that need no request; they run before the preview. */
     validate?: (args: ShapeOutput<InputArgs>) => void | Promise<void>;
     preview: (
         args: ShapeOutput<InputArgs>,
@@ -618,7 +617,6 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             businessArgs: transition.businessArgs,
                         };
                         await handlers.validate?.(transition.businessArgs);
-                        const warnings = await guardExactWrite(ctx, name, transition.businessArgs);
                         const preview = await handlers.preview(transition.businessArgs, extra);
                         if (isCallToolResult(preview)) return preview;
                         const store = confirmationStore(ctx);
@@ -631,7 +629,6 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                                 expires_at: issued.expiresAt,
                                 preview_hash: issued.previewHash,
                                 risk_class: risk,
-                                ...(warnings.length > 0 && { warnings }),
                             },
                             { workspaceId },
                             {

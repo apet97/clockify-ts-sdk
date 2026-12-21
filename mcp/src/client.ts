@@ -23,6 +23,7 @@ import { MissingCredentialsError } from "./setup-error.js";
 import type { ToolAuthorizer } from "./tool-authorization.js";
 import { requireResolvedUserId } from "./tools/user-refs.js";
 import { createWorkspaceAccessMemo, type WorkspaceAccessMemo } from "./workspace-diagnostics.js";
+import { guidedWriteGuard } from "./write-guard.js";
 
 export { MissingCredentialsError };
 export {
@@ -171,6 +172,8 @@ export function createContext(config: ClockifyContextConfig): Context {
     const requestId =
         config.requestId === undefined ? undefined : requiredRequestId(config.requestId);
     const clientOptions = {
+        // Every client of this context refuses a write that the facts read through `client` say Clockify would refuse.
+        writePolicy: guidedWriteGuard((): ClockifyClient => client),
         ...(config.hooks === undefined ? {} : { hooks: config.hooks }),
         fetch: rateLimitBudgetFetch(requestSignalFetch(config.fetch ?? globalThis.fetch)),
         ...(requestId === undefined ? {} : { requestId: () => requestId }),

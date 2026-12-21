@@ -168,16 +168,18 @@ describe("clockify_tags_list", () => {
 
 describe("clockify_tags_create", () => {
     it("requires read-back after a dispatched create loses its acknowledgement", async () => {
-        const methods: string[] = [];
+        const writes: string[] = [];
         const client = await connect(createContext({
             apiKey: randomUUID(), workspaceId: randomUUID(),
             fetch: async (input, init) => {
-                methods.push(new Request(input, init).method);
+                // The write guard's reads fail too, so the create is sent unchecked.
+                const { method } = new Request(input, init);
+                if (method !== "GET") writes.push(method);
                 return Response.json({ message: "Gateway failure" }, {status: 502});
             },
         }));
         const result = await client.callTool({name: "clockify_tags_create", arguments: {name: "Research"}});
-        expect(methods).toEqual(["POST"]);
+        expect(writes).toEqual(["POST"]);
         expect(envelope(result)).toMatchObject({ok: false, error: {code: "clockify_upstream_error"},
             recovery: {retryable: false, hint: expect.stringMatching(/read.back|verify/i)}});
     });

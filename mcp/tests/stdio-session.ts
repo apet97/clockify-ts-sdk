@@ -63,7 +63,20 @@ export async function openStdioSession(role: MockRole | "admin", profile: string
     const call = async (name: string, args: Record<string, unknown> = {}): Promise<Envelope> =>
         (await client.callTool({ name, arguments: args })).structuredContent as unknown as Envelope;
     const served = () => mock.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`);
-    return { call, served, mock, client, close };
+    /**
+     * A timer started in Clockify itself, not through the server. Clockify starts one that lacks a field the workspace
+     * requires; the server's write guard refuses to.
+     */
+    const startTimerInClockify = async (body: Record<string, unknown>): Promise<string> => {
+        const response = await fetch(`${baseUrl}/workspaces/${mock.workspaceId}/time-entries`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-api-key": env.CLOCKIFY_API_KEY! },
+            body: JSON.stringify({ start: new Date().toISOString(), ...body }),
+        });
+        if (response.status !== 201) throw new Error(`The mock did not start the timer: ${response.status} ${await response.text()}`);
+        return ((await response.json()) as { id: string }).id;
+    };
+    return { call, served, mock, client, close, startTimerInClockify };
 }
 
 /** Returns an open function whose sessions close after each test. */

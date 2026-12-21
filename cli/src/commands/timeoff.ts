@@ -4,7 +4,7 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
-import { dispatchedWrite, sdkWrite } from "../write-outcome.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { registerBalanceAssignmentCommands } from "./balanceAssignment.js";
 import {
@@ -176,7 +176,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                 id?: string;
                 status?: { statusType?: string };
                 userId?: string;
-            } = await dispatchedWrite(this, () => client.timeOff.submit(req), sdkWrite(client, "timeOff.submit", req));
+            } = await dispatchedWrite(this, () => client.timeOff.submit(req));
             const data = {
                 id: created.id ?? "",
                 user: created.userId ?? "",

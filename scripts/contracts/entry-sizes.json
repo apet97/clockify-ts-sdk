@@ -80,16 +80,16 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 wrap-gaps (2026-12-21): iterPages throws ClockifyResponseDecodeError naming the page, request and answer shape when a list answer is not a list (+1045 bytes over the previous limit), bringing the entry to 5451 bytes."
         },
         "./errors": {
-          "acceptedBytes": 2468,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): errors.ts gains the check for Clockify's own 429 refusal that the shared resend loop uses (+222 bytes), and the frozen retry and errors.match policy groups it reads gained the resend bounds and the duplicate-name matcher (+304), bringing the entry to 27626 bytes."
+          "acceptedBytes": 2550,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): errors.ts gains the check for Clockify's own 429 refusal that the shared resend loop uses (+222 bytes), and the frozen retry and errors.match policy groups it reads gained the resend bounds and the duplicate-name matcher (+304), bringing the entry to 27626 bytes. Write policy (2026-12-21, measured): classifyWriteOutcome answers definitely-failed for a write that the client's write policy refused before it was sent (errors.ts +82 bytes), bringing the entry to 27708 bytes."
         },
         "./rate-limit": {
           "acceptedBytes": 640,
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. The retry group also holds retry.refusedWrites, retry.refusedWritePause and retry.refusedWriteCap, the resend bounds after Clockify's own 429."
         },
         "./operation-receipt": {
-          "acceptedBytes": 1966,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the shared errors.ts 429-refusal check and the larger retry and errors.match policy groups it bundles (+399 bytes together), bringing the entry to 25906 bytes."
+          "acceptedBytes": 2048,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the shared errors.ts 429-refusal check and the larger retry and errors.match policy groups it bundles (+399 bytes together), bringing the entry to 25906 bytes. Write policy (2026-12-21, measured): classifyWriteOutcome answers definitely-failed for a write that the client's write policy refused before it was sent (errors.ts +82 bytes), bringing the entry to 25988 bytes."
         },
         "./dates": {
           "acceptedBytes": 6004,
@@ -128,8 +128,8 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         },
         "./write-outcome": {
-          "acceptedBytes": 4935,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. It also holds the one resend loop every writer shares after Clockify's own 429 (sendWhileRefused, resendRefusedWrite, clockifyRefusal), with its jitter and deadline. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the shared resend loop after Clockify's own 429 and its bounds (write-outcome.ts +1624 bytes, retry policy +639, errors.ts +226, request helpers +196), bringing the entry to 32628 bytes."
+          "acceptedBytes": 5017,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. It also holds the one resend loop every writer shares after Clockify's own 429 (sendWhileRefused, resendRefusedWrite, clockifyRefusal), with its jitter and deadline. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the shared resend loop after Clockify's own 429 and its bounds (write-outcome.ts +1624 bytes, retry policy +639, errors.ts +226, request helpers +196), bringing the entry to 32628 bytes. Write policy (2026-12-21, measured): classifyWriteOutcome answers definitely-failed for a write that the client's write policy refused before it was sent (errors.ts +82 bytes), bringing the entry to 32710 bytes."
         },
         "./workspace-profile": {
           "acceptedBytes": 704,

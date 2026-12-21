@@ -84,8 +84,14 @@ async function createRoutedClient(
     transport?: typeof fetch,
 ) {
     const routing = await buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
-    const { createClockifyClient } = await import("@apet97/clockify115-sdk");
-    const options = { apiKey, allowNonClockifyHttpsHost: false, ...(transport && { fetch: transport }) };
+    const { createClockifyClient, writeGuard } = await import("@apet97/clockify115-sdk");
+    const options = {
+        apiKey,
+        allowNonClockifyHttpsHost: false,
+        // Every write of every command passes the SDK's plan, settings and role guard before it is sent.
+        writePolicy: writeGuard((): ClockifyClient => client, { onWarning: (warning) => process.stderr.write(`warning: ${warning}\n`) }),
+        ...(transport && { fetch: transport }),
+    };
     const client = routing === undefined
         ? createClockifyClient({ ...options, ...(config.baseUrl !== undefined && { environment: config.baseUrl }) })
         : createClockifyClient({ ...options, routing });

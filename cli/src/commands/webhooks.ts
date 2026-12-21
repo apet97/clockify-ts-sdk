@@ -8,7 +8,7 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
-import { guardedWrite } from "../write-outcome.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { printDeleted, printWrote, resolveContext, splitList } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -145,7 +145,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 url?: string;
                 webhookEvent?: string;
                 enabled?: boolean;
-            } = await guardedWrite(this, client, "webhooks.create", request, (request) => client.webhooks.create(request));
+            } = await dispatchedWrite(this, () => client.webhooks.create(request));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",
@@ -175,7 +175,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 webhooks delete webhook_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await guardedWrite(this, client, "webhooks.delete", { workspaceId, webhookId: id }, (request) => client.webhooks.delete(request));
+            await dispatchedWrite(this, () => client.webhooks.delete({ workspaceId, webhookId: id }));
             printDeleted(output, {
                 action: "webhooks.delete",
                 entity: "webhook",

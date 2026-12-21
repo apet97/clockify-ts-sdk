@@ -67,6 +67,8 @@ export type BaseClientCommonOptions = {
      * Off by default. A per-request setting overrides the client setting.
      * A 429, its message, a timeout or a 5xx never proves that a write was not applied. */
     retryMutationMethods?: boolean;
+    /** Runs once for each write call, before anything is sent. What it throws refuses the write. */
+    writePolicy?: core.WritePolicy;
     fetch?: typeof fetch;
     logging?: core.logging.LogConfig | core.logging.Logger;
     auth?: AuthOption;
@@ -154,7 +156,7 @@ export function retryAfterDelayMs(value: string): number | undefined {
     await write(outDir, "core/logging/index.ts", `${GENERATED_BANNER}export interface Logger { debug(message: string, ...args: unknown[]): void; info(message: string, ...args: unknown[]): void; warn(message: string, ...args: unknown[]): void; error(message: string, ...args: unknown[]): void; }\nexport type LogConfig = (Partial<Logger> & { level?: string; logger?: Partial<Logger> }) | boolean;\nconst noop = () => undefined;\nexport function createLogger(config?: LogConfig | Logger): Logger {\n    if (config && typeof config === "object") {\n        const source = "logger" in config && config.logger != null ? config.logger : config;\n        return { debug: source.debug ?? noop, info: source.info ?? noop, warn: source.warn ?? noop, error: source.error ?? noop };\n    }\n    return { debug: noop, info: noop, warn: noop, error: noop };\n}\n`);
     await write(outDir, "core/url/index.ts", `${GENERATED_BANNER}export function encodePathParam(value: string): string { return encodeURIComponent(value); }\nexport function join(base: string, pathname: string): string {\n    return base.replace(/\\/+$/, "") + "/" + pathname.replace(/^\\/+/, "");\n}\nexport function queryBuilder(): QueryBuilder { return new QueryBuilder(); }\nclass QueryBuilder {\n    private readonly params = new URLSearchParams();\n    addMany(values: Record<string, unknown>): this { for (const [key, value] of Object.entries(values)) this.add(key, value); return this; }\n    mergeAdditional(values?: Record<string, unknown>): this { if (values) this.addMany(values); return this; }\n    add(key: string, value: unknown): this {\n        if (value == null) return this;\n        if (Array.isArray(value)) {\n            for (const item of value) if (item != null) this.params.append(key, String(item));\n        } else {\n            this.params.set(key, String(value));\n        }\n        return this;\n    }\n    build(): string { return this.params.toString(); }\n}\n`);
     await write(outDir, "core/json.ts", `${GENERATED_BANNER}export function toJson(value: unknown, replacer?: Parameters<typeof JSON.stringify>[1], space?: Parameters<typeof JSON.stringify>[2]): string { return JSON.stringify(value, replacer, space); }\n`);
-    await write(outDir, "core/index.ts", `${GENERATED_BANNER}export * from "./fetcher/Headers.js";\nexport * from "./fetcher/RawResponse.js";\nexport * from "./fetcher/HttpResponsePromise.js";\nexport * from "./fetcher/BinaryResponse.js";\nexport * from "./fetcher/Supplier.js";\nexport { mergeHeaders, mergeOnlyDefinedHeaders, resolveHeaders } from "./headers.js";\nexport * as logging from "./logging/index.js";\nexport * as url from "./url/index.js";\nexport { bodyFromRequest, isClockifyRateLimitBody, makePassthroughRequest, pickDefined, request, type OperationSpec, type PassthroughRequest, type RequestOptionsShape } from "./request.js";\nexport type AuthRequest = { headers: Record<string, string> };\nexport interface AuthProvider { getAuthRequest(options?: { endpointMetadata?: EndpointMetadata }): Promise<AuthRequest>; }\nexport function isAuthProvider(value: unknown): value is AuthProvider { return value != null && typeof value === "object" && typeof (value as AuthProvider).getAuthRequest === "function"; }\nexport class NoOpAuthProvider implements AuthProvider { async getAuthRequest(): Promise<AuthRequest> { return { headers: {} }; } }\nexport interface EndpointMetadata { readonly method?: string; readonly path?: string; }\ndeclare const process: { readonly versions?: { readonly node?: string } } | undefined;\nexport const RUNTIME = typeof process !== "undefined" && process.versions?.node\n    ? { type: "node", version: process.versions.node } as const\n    : { type: "browser", version: "unknown" } as const;\n`);
+    await write(outDir, "core/index.ts", `${GENERATED_BANNER}export * from "./fetcher/Headers.js";\nexport * from "./fetcher/RawResponse.js";\nexport * from "./fetcher/HttpResponsePromise.js";\nexport * from "./fetcher/BinaryResponse.js";\nexport * from "./fetcher/Supplier.js";\nexport { mergeHeaders, mergeOnlyDefinedHeaders, resolveHeaders } from "./headers.js";\nexport * as logging from "./logging/index.js";\nexport * as url from "./url/index.js";\nexport { bodyFromRequest, isClockifyRateLimitBody, makePassthroughRequest, pickDefined, request, type OperationSpec, type PassthroughRequest, type RequestOptionsShape, type WritePolicy, type WriteRequest } from "./request.js";\nexport type AuthRequest = { headers: Record<string, string> };\nexport interface AuthProvider { getAuthRequest(options?: { endpointMetadata?: EndpointMetadata }): Promise<AuthRequest>; }\nexport function isAuthProvider(value: unknown): value is AuthProvider { return value != null && typeof value === "object" && typeof (value as AuthProvider).getAuthRequest === "function"; }\nexport class NoOpAuthProvider implements AuthProvider { async getAuthRequest(): Promise<AuthRequest> { return { headers: {} }; } }\nexport interface EndpointMetadata { readonly method?: string; readonly path?: string; }\ndeclare const process: { readonly versions?: { readonly node?: string } } | undefined;\nexport const RUNTIME = typeof process !== "undefined" && process.versions?.node\n    ? { type: "node", version: process.versions.node } as const\n    : { type: "browser", version: "unknown" } as const;\n`);
     await write(outDir, "core/exports.ts", `${GENERATED_BANNER}export * from "./index.js";\n`);
     await write(outDir, "core/request.ts", requestRuntimeSourceWithTimeoutAndRetry());
     await write(outDir, "core/fetcher/index.ts", `${GENERATED_BANNER}export * from "./Headers.js";\nexport * from "./RawResponse.js";\nexport * from "./HttpResponsePromise.js";\nexport * from "./BinaryResponse.js";\nexport * from "./Supplier.js";\n`);
@@ -203,6 +205,46 @@ export interface OperationSpec {
 }
 
 export type OperationEffect = "read" | "create" | "update" | "delete" | "action";
+
+/** One write a client is about to send, as its write policy sees it. */
+export type WriteRequest = {
+    readonly queryParams: Readonly<Record<string, unknown>>;
+    /** The body before it is serialized. For a raw write: the body as it was passed, such as JSON text. */
+    readonly body: unknown;
+} & (
+    | {
+          /** A client method call. */
+          readonly kind: "operation";
+          readonly operationId: string;
+          readonly pathParams: Readonly<Record<string, unknown>>;
+      }
+    | {
+          /** A ClockifyApiClient.fetch call, which names no operation. */
+          readonly kind: "raw";
+          readonly method: string;
+          /** The request path below the client's base URL, percent-encoded. */
+          readonly path: string;
+      }
+);
+
+/**
+ * The write-policy stage of a client. It runs once for each call that is not a read, after the call's own
+ * path and query checks and before anything is sent. It does not run again when the SDK repeats the request.
+ * What it throws refuses the write: the call rejects with that error.
+ */
+export type WritePolicy = (write: WriteRequest) => void | Promise<void>;
+
+async function admitWrite(clientOptions: any, write: WriteRequest, signal: AbortSignal | null | undefined): Promise<void> {
+    const policy: WritePolicy | undefined = clientOptions.writePolicy;
+    if (!policy) return;
+    try {
+        await policy(write);
+    } catch (error) {
+        latch(error, NOT_SENT, true);
+        throw error;
+    }
+    assertNotAborted(signal);
+}
 
 export interface RepeatEvidence {
     readonly repeat: "safe" | "unsafe";
@@ -282,6 +324,12 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
             requestUrl.searchParams.set(key, queryValue(key, value));
         }
     }
+    const repeat = repeatClass(operation, clientTokenType(clientOptions, requestOptions));
+    if (repeat !== "read" && operation.operationId !== undefined) {
+        await admitWrite(clientOptions, {
+            kind: "operation", operationId: operation.operationId, pathParams: operation.pathParams ?? {}, queryParams: query, body: operation.body,
+        }, requestOptions?.abortSignal);
+    }
 
     const optionHeaders = await abortable(requestOptions?.abortSignal, () => resolveHeaders(clientOptions.headers));
     const requestHeaders = await abortable(requestOptions?.abortSignal, () => resolveHeaders(requestOptions?.headers));
@@ -323,7 +371,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                 timeoutInSeconds,
                 retryMutationMethods,
                 readsWholeBody,
-                repeat: repeatClass(operation, clientTokenType(clientOptions, requestOptions)),
+                repeat,
             },
             async (response, signal) => {
                 const rawResponse = toRawResponse(response);
@@ -1032,6 +1080,22 @@ export async function makePassthroughRequest(input: Request | string | URL, init
     if (effectiveRedirect === "follow") {
         throw new TypeError("ClockifyApiClient.fetch: redirect follow is not allowed for authenticated requests");
     }
+    const repeat = repeatClass({ method }, clientTokenType(clientOptions, requestOptions));
+    if (repeat !== "read") {
+        const basePath = baseUrl.pathname.replace(/\/+$/, "");
+        const queryParams: Record<string, string | string[]> = {};
+        for (const key of new Set(target.searchParams.keys())) {
+            const values = target.searchParams.getAll(key);
+            queryParams[key] = values.length === 1 ? values[0]! : values;
+        }
+        await admitWrite(clientOptions, {
+            kind: "raw",
+            method: method.toUpperCase(),
+            path: target.pathname.startsWith(basePath + "/") ? target.pathname.slice(basePath.length) : target.pathname,
+            queryParams,
+            body: init.body ?? (input instanceof Request ? input.body : undefined) ?? undefined,
+        }, effectiveSignal);
+    }
 
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     const clientHeaders = await abortable(effectiveSignal, () => resolveHeaders(clientOptions.headers));
@@ -1074,7 +1138,7 @@ export async function makePassthroughRequest(input: Request | string | URL, init
             timeoutInSeconds,
             retryMutationMethods,
             readsWholeBody: false,
-            repeat: repeatClass({ method }, clientTokenType(clientOptions, requestOptions)),
+            repeat,
         },
         (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])),
     );
@@ -1327,6 +1391,7 @@ export class ClockifyApiClient {
             timeoutInSeconds: this._options.timeoutInSeconds,
             maxRetries: this._options.maxRetries,
             retryMutationMethods: this._options.retryMutationMethods,
+            writePolicy: this._options.writePolicy,
             fetch: this._options.fetch,
             logging: this._options.logging,
             getAuthHeaders: async () => (await this._options.authProvider.getAuthRequest()).headers,

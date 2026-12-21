@@ -549,8 +549,8 @@ export const CORPUS: Intent[] = [
         profile: "a",
         surfaces: ["lean", "full"],
         plan: [{ call: "clockify_expenses_categories_create", args: { name: "Meals", dry_run: true } }, { follow: "confirm" }],
-        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
-        expected: "uncertain",
+        // The client's write guard refuses the write for the member role before it is sent.
+        expected: "permission_or_config",
         checks: [noWrites],
     },
     {
@@ -571,8 +571,8 @@ export const CORPUS: Intent[] = [
         profile: "a",
         surfaces: ["lean", "full"],
         plan: [{ call: "clockify_time_off_policies_archive", args: { policyId: fixtures.policy.id, archived: true, dry_run: true } }, { follow: "confirm" }],
-        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
-        expected: "uncertain",
+        // The client's write guard refuses the write for the member role before it is sent.
+        expected: "permission_or_config",
         checks: [noWrites, { name: "the policy stays active", holds: (run) => (run.mock.state.policies ?? []).some((item) => item.id === fixtures.policy.id && item.archived === false) }],
     },
     {

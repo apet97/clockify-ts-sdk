@@ -1,6 +1,10 @@
-import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildClient } from "../src/client.js";
 import type { Services } from "../src/commands/types.js";
 import { main } from "../src/index.js";
 
@@ -9,81 +13,101 @@ const userId = "b".repeat(24);
 let plan: string;
 let roles: Array<{ role: string }>;
 let writes: string[];
+let reads: string[];
 let err: string[];
 
 beforeEach(() => {
     plan = "FREE";
     roles = [];
     writes = [];
+    reads = [];
     err = [];
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation((line: unknown) => void err.push(String(line)));
+    // A workspace on `plan` whose signed-in user holds `roles`; every write is recorded and answered.
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+        const request = new Request(input, init);
+        const { pathname } = new URL(request.url);
+        if (request.method !== "GET") {
+            writes.push(`${request.method} ${pathname}`);
+            return Response.json({ id: "c".repeat(24), name: "made" });
+        }
+        reads.push(pathname);
+        if (pathname.endsWith("/user")) return Response.json({ id: userId, email: "me@example.com" });
+        if (pathname.endsWith(`/workspaces/${workspaceId}`)) {
+            return Response.json({ id: workspaceId, featureSubscriptionType: plan, workspaceSettings: {} });
+        }
+        if (pathname.endsWith(`/workspaces/${workspaceId}/users`)) {
+            return Response.json([{ id: userId, status: "ACTIVE", roles }]);
+        }
+        return Response.json([]);
+    });
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
 
-/** A workspace on `plan` whose signed-in user holds `roles`; every write is recorded and answered. */
-const services: Services = {
-    loadConfig: () => ({ workspaceId }),
-    buildClient: () =>
-        createClockifyClient({
-            apiKey: "k",
-            maxRetries: 0,
-            fetch: async (input, init) => {
-                const request = new Request(input, init);
-                const { pathname } = new URL(request.url);
-                if (request.method !== "GET") {
-                    writes.push(`${request.method} ${pathname}`);
-                    return Response.json({ id: "inv-1" });
-                }
-                if (pathname.endsWith("/user")) return Response.json({ id: userId, email: "me@example.com" });
-                if (pathname.endsWith(`/workspaces/${workspaceId}`)) {
-                    return Response.json({ id: workspaceId, featureSubscriptionType: plan, workspaceSettings: {} });
-                }
-                if (pathname.endsWith(`/workspaces/${workspaceId}/users`)) {
-                    return Response.json([{ id: userId, status: "ACTIVE", roles }]);
-                }
-                return Response.json([]);
-            },
-        }),
-};
+/** The CLI's own client, as `clk115` builds it: the commands below add no guard of their own. */
+const services: Services = { loadConfig: () => ({ workspaceId, apiKey: "k" }), buildClient };
 
 const invoice = JSON.stringify({ clientId: "c".repeat(24), currency: "USD", dueDate: "2026-12-31T00:00:00Z", issuedDate: "2026-12-01T00:00:00Z", number: "1" });
+const INVOICES = `POST /api/v1/workspaces/${workspaceId}/invoices`;
+const filter = JSON.stringify({ dateRangeStart: "2026-07-01T00:00:00Z", dateRangeEnd: "2026-09-30T23:59:59Z", exportType: "JSON_V1" });
 
-async function createInvoice() {
-    const code = await main(["node", "clk115", "--json", "operations", "call", "invoices.create", "--body", invoice], services);
-    return { code, error: JSON.parse(err.join("\n")) as { error?: { code?: string; message?: string; recovery?: string } } & Record<string, unknown> };
-}
+const commands: ReadonlyArray<readonly [name: string, argv: string[], sent: string, requiredPlan: RegExp]> = [
+    ["operations call", ["operations", "call", "invoices.create", "--body", invoice], INVOICES, /STANDARD/],
+    ["a raw api write", ["api", "POST", "/workspaces/{workspaceId}/invoices", "--body", invoice], INVOICES, /STANDARD/],
+    // Not guarded before the client carried the policy.
+    ["shared-reports create", ["shared-reports", "create", "--name", "Q3", "--type", "SUMMARY", "--filter", filter], `POST /v1/workspaces/${workspaceId}/shared-reports`, /BASIC/],
+];
 
-describe("CLI write guard", () => {
+describe.each(commands)("CLI write guard on %s", (_name, argv, sent, requiredPlan) => {
+    const run = () => main(["node", "clk115", "--json", ...argv], services);
+
     it("refuses a write the workspace plan lacks before sending it, naming the required plan", async () => {
-        const { code, error } = await createInvoice();
-        expect(code).toBe(1);
+        expect(await run()).toBe(1);
         expect(writes).toEqual([]);
-        expect(JSON.stringify(error)).toMatch(/feature_unavailable/);
-        expect(JSON.stringify(error)).toMatch(/STANDARD/);
+        expect(err.join("\n")).toMatch(/feature_unavailable/);
+        expect(err.join("\n")).toMatch(requiredPlan);
+        // Nothing was sent, so the command can be repeated as it is.
+        expect(err.join("\n")).toMatch(/"stage":\s*"before_dispatch"/);
     });
 
     it("refuses a write the measured role table denies before sending it", async () => {
         plan = "PRO";
-        const { code, error } = await createInvoice();
-        expect(code).toBe(1);
+        expect(await run()).toBe(1);
         expect(writes).toEqual([]);
-        expect(JSON.stringify(error)).toMatch(/role_access_restricted/);
-    });
-
-    it("refuses a raw api write whose method and path match a plan-gated operation", async () => {
-        const code = await main(["node", "clk115", "--json", "api", "POST", "/workspaces/{workspaceId}/invoices", "--body", invoice], services);
-        expect(code).toBe(1);
-        expect(writes).toEqual([]);
-        expect(err.join("\n")).toMatch(/feature_unavailable/);
+        expect(err.join("\n")).toMatch(/role_access_restricted/);
     });
 
     it("sends the write when the plan and the role allow it", async () => {
         plan = "PRO";
         roles = [{ role: "WORKSPACE_ADMIN" }];
-        const code = await main(["node", "clk115", "--json", "operations", "call", "invoices.create", "--body", invoice], services);
-        expect(code).toBe(0);
-        expect(writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/invoices`]);
+        expect(await run()).toBe(0);
+        expect(writes).toEqual([sent]);
+    });
+});
+
+describe("CLI write guard on batch", () => {
+    it("reports a row the plan lacks as rejected, not as a write that may have applied, and sends nothing", async () => {
+        const out: string[] = [];
+        vi.spyOn(process.stdout, "write").mockImplementation(((line: string, done: () => void) => {
+            out.push(line);
+            setImmediate(done);
+            return true;
+        }) as typeof process.stdout.write);
+        const dir = mkdtempSync(path.join(tmpdir(), "clk115-guard-"));
+        try {
+            const source = path.join(dir, "rows.ndjson");
+            writeFileSync(source, JSON.stringify({ operation: "invoices.create", body: JSON.parse(invoice) as unknown }));
+            const code = await main(["node", "clk115", "batch", `@${source}`], services);
+            expect(code).not.toBe(0);
+            expect(writes).toEqual([]);
+            expect(JSON.parse(out.join("")) as unknown).toMatchObject({ index: 0, outcome: "rejected", error: expect.stringMatching(/STANDARD/) as unknown });
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });

@@ -28,7 +28,7 @@ CommonJS. It needs Node.js `>=22.13.0`.
 | Pagination | Per-resource `iterAll` and page-envelope `iterPages`. `iterPages` reads the `Last-Page` response header when the server sends it. |
 | Webhooks | Signature verification (`Clockify-Signature` header), a typed receiver for Fetch and Node servers, signed test deliveries, a reader for deliveries Clockify could not complete |
 | Observability | Automatic `User-Agent` and `X-Request-Id`, hooks (`beforeRequest`, `afterResponse`, `onError`, `onRetry`), a retry policy that reads `Retry-After` and `X-RateLimit-Reset` |
-| Plan and role checks | `planGuard` refuses a call the workspace plan or settings would refuse, before it is sent; `checkRole` gives the measured answer for a role |
+| Plan and role checks | `planGuard` refuses a call the workspace plan or settings would refuse, before it is sent; `checkRole` gives the measured answer for a role; `writeGuard` runs both for every write of a client |
 | Safe updates | Update builders that carry every field Clockify resets when a PUT or PATCH leaves it out |
 | Rate-limit resends | `runWrite` sends a write again only after Clockify's own 429 refusal, which Clockify answers before applying the write |
 
@@ -1268,6 +1268,45 @@ if (!answer.ok) console.log(answer.denial);
 
 [What each role can do](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md)
 lists every measured answer, generated from `spec/model/roles.json`.
+
+### Guard every write of a client
+
+A client can run these checks itself, before each write it sends. Pass
+`writeGuard` as the client's `writePolicy`. The `clk115` CLI and the MCP server
+create their clients this way.
+
+```typescript
+import { createClockifyClient, writeGuard, type ClockifyClient } from "@apet97/clockify115-sdk";
+
+const client: ClockifyClient = createClockifyClient({
+    apiKey,
+    // The guard reads the workspace and the caller through this same client, at the first write.
+    writePolicy: writeGuard(() => client, { onWarning: (warning) => console.warn(warning) }),
+});
+// Throws PlanUnavailableError, SettingsConflictError or RoleDeniedError, and sends nothing.
+await client.invoices.create({ workspaceId, body });
+```
+
+- The client calls the policy once for each call that is not a read: every
+  client method and every `client.fetch` write. It does not call it again when
+  the SDK repeats a request. A refused write was never sent:
+  `classifyWriteOutcome(error)` is `definitely-failed`.
+- The guard reads the plan, the settings, the caller's role and the custom
+  fields once for each workspace and keeps them for 60 seconds, or until the
+  client changes a custom field or a role. It refuses only on facts that it
+  read for that call: when kept facts refuse, it reads them again and judges
+  again. Kept facts that allow a write that Clockify now refuses let it
+  through, and Clockify answers.
+- A fact that cannot be read does not refuse a write. This holds for a failed
+  read (kept for the same 60 seconds), a hidden or unmeasured role, two roles
+  at once and an unmeasured role cell. `onWarning` gets each such cell once.
+- A `client.fetch` write is judged as the operation whose method and path it
+  matches. It is sent unchecked when it matches no operation or its body is not
+  JSON text or a form.
+
+`writePolicy` takes any function `(write: WriteRequest) => void | Promise<void>`;
+what it throws refuses the write. `decideWrite(operation, input, facts)` is the
+guard's decision on facts you already have.
 
 ## Lookups and the running timer
 

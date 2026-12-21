@@ -40,8 +40,9 @@ function run(args: string[], client: unknown, settings: CliConfig = config) {
 }
 
 /**
- * The SDK write guard's reads before a guarded write (63c2425a): the current user, the workspace and its users, and
- * custom fields, answered as a PRO workspace whose caller is an admin. Anything else is not a guard read.
+ * The reads of the write guard in a client from buildClient, before its first write: the current user, the workspace
+ * and its users, and custom fields, answered as a PRO workspace whose caller is an admin. Anything else is not a guard
+ * read.
  */
 function guardRead(input: string | URL | Request): Response | undefined {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input));
@@ -372,10 +373,9 @@ it("CLI-13 sends a write again after Clockify's own 429 and reports it applied: 
         const client = createClockifyClient({
             apiKey: crypto.randomUUID(),
             retryPolicy: false,
-            fetch: async (input) => guardRead(input) ?? (++calls === 1 ? ownRefusal("Too many requests")() : Response.json({ id: "t1", name: "focus" }, { status: 201 })),
+            fetch: async () => (++calls === 1 ? ownRefusal("Too many requests")() : Response.json({ id: "t1", name: "focus" }, { status: 201 })),
         });
         expect(await run(["--json", ...args], client)).toBe(0);
-        // Writes only: the guard's reads are answered by guardRead.
         expect(calls).toBe(2);
     }
 });
@@ -393,10 +393,11 @@ it("CLI-13 records the actual transport boundary, including a locally refused SD
 });
 
 it("CLI-13 carries the known create into the receipt when scheduling publish fails", async () => {
-    const fetch = vi
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValueOnce(Response.json([{ id: "created" }], { status: 201 }))
-        .mockResolvedValueOnce(new Response(null, { status: 403 }));
+    // The create, the refused publish, and a read-back that is refused too. Every request has an answer here: a spy
+    // with only once-answers passes the next request to the real fetch.
+    const answers = [Response.json([{ id: "created" }], { status: 201 }), new Response(null, { status: 403 })];
+    const sent = vi.fn(async (_input: string | URL | Request, _init?: RequestInit) => answers.shift() ?? new Response(null, { status: 401 }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => guardRead(input) ?? sent(input, init));
     expect(
         await main(
             [
@@ -424,7 +425,7 @@ it("CLI-13 carries the known create into the receipt when scheduling publish fai
         ),
     ).toBe(1);
     // AM-4: the 403 does not prove that nothing was published, so the CLI reads the window back. It never resends.
-    expect(fetch.mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["POST", "PUT", "GET"]);
+    expect(sent.mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["POST", "PUT", "GET"]);
     expect(JSON.parse(out[0]!)).toMatchObject({
         stage: "partially_applied",
         status: 403,

@@ -1,11 +1,18 @@
-// The one pre-send check the CLI and MCP write paths share: the plan guard, then the measured role table.
-// A refusal throws the guard's typed error; a read the check needs and cannot make lets the write through.
-import { findOperation, type OperationInput } from "./operations.js";
-import { planGuard, PlanUnavailableError, SettingsConflictError } from "./plan-guard.js";
+// The write guard: the write policy that the CLI and the MCP server create their clients with. Before a write is
+// sent, it refuses the call when the workspace plan, the settings or the measured role table say that Clockify
+// would refuse it. decideWrite is the decision, a pure function. writeGuard reads the facts at the edge and keeps them.
+import { findOperation, operations, type Operation, type OperationInput } from "./operations.js";
+import {
+    checkPlan, checkSettings, planGuard, PlanUnavailableError, readRequiredFields, readsRequiredFields, SettingsConflictError,
+    type RequiredFieldFacts, type WorkspacePlanFacts,
+} from "./plan-guard.js";
 import { checkRole, type RoleCheck } from "./role-guard.js";
+import type { WritePolicy, WriteRequest } from "./src/core/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import type { ClockifyApiClient } from "./src/index.js";
 import { loadWorkspaceCaller } from "./workspace-access.js";
+
+export type { WritePolicy, WriteRequest };
 
 /** The measured role table refuses this call for the caller's role in the current settings. */
 export class RoleDeniedError extends Error {
@@ -26,12 +33,34 @@ export class RoleDeniedError extends Error {
 }
 brandErrorClass(RoleDeniedError, "RoleDeniedError");
 
-export interface WriteGuardResult {
-    /** Unknown role cells: the write is sent unchecked for the role. */
-    readonly warnings: readonly string[];
+type Settings = Readonly<Record<string, unknown>>;
+
+/**
+ * What the guard knows about one workspace and its caller. A part that could not be read is undefined, and no
+ * write is refused on an undefined part.
+ */
+export interface WorkspaceWriteFacts {
+    /** The plan, the feature flags and the settings of the workspace. */
+    readonly plan: WorkspacePlanFacts | undefined;
+    /** The caller's one measured role and the settings it is judged under. Undefined for a hidden, unmeasured or combined role. */
+    readonly caller: { readonly role: string; readonly settings: Settings } | undefined;
 }
 
-type Settings = Readonly<Record<string, unknown>>;
+/** Everything decideWrite reads besides the call itself. */
+export interface WriteFacts extends WorkspaceWriteFacts {
+    /** The workspace custom fields. Empty when they were not read. */
+    readonly customFields: readonly RequiredFieldFacts[];
+    /** The start of the stored entry that an update or a delete changes. Undefined when it was not read. */
+    readonly storedStart: unknown;
+    /** The time, in epoch ms, at which a timer without a start begins. */
+    readonly now: number;
+}
+
+export type WriteVerdict =
+    /** The write is sent. Each warning names a check that could not be made. */
+    | { readonly kind: "allow"; readonly warnings: readonly string[] }
+    | { readonly kind: "refuse"; readonly error: PlanUnavailableError | SettingsConflictError | RoleDeniedError };
+
 const record = (value: unknown): Settings =>
     value !== null && typeof value === "object" && !Array.isArray(value) ? value as Settings : {};
 
@@ -45,21 +74,9 @@ function instant(value: unknown): number | undefined {
     return Number.isNaN(ms) ? undefined : ms;
 }
 
-/** The starts a lock date is compared with: the new start (a timer without one starts now) and, for an update or delete, the stored one. */
-async function entryStarts(client: ClockifyApiClient, workspaceId: string, action: string, input: OperationInput): Promise<(number | undefined)[]> {
-    const body = record(input.body);
-    const starts: (number | undefined)[] = [];
-    if (action !== "timeEntries.delete" && (action !== "timeEntries.update" || body.start !== undefined)) {
-        starts.push(body.start === undefined || body.start === null ? (action === "timeEntries.update" ? undefined : Date.now()) : instant(body.start));
-    }
-    if (EXISTING_ENTRY.has(action)) {
-        const timeEntryId = record(input.path).timeEntryId;
-        const stored = typeof timeEntryId === "string" && timeEntryId
-            ? await client.timeEntries.get({ workspaceId, timeEntryId }).then((entry: unknown) => record(record(entry).timeInterval).start, () => undefined)
-            : undefined;
-        starts.push(instant(stored));
-    }
-    return starts;
+/** Whether the role answer for this call depends on the start of the stored entry: an update or delete under a lock date. */
+function readsStoredStart(action: string, settings: Settings): boolean {
+    return EXISTING_ENTRY.has(action) && typeof settings.lockTimeEntries === "string" && settings.lockTimeEntries !== "";
 }
 
 /**
@@ -68,9 +85,9 @@ async function entryStarts(client: ClockifyApiClient, workspaceId: string, actio
  * Force timer only an end time. When the input is outside them, the call is judged as in an unlocked workspace or
  * one without Force timer. `undetermined` is set when a lock date applies but a start or the date cannot be read.
  */
-async function effectiveSettings(
-    client: ClockifyApiClient, workspaceId: string, action: string, input: OperationInput, settings: Settings,
-): Promise<{ settings: Settings; undetermined?: Settings }> {
+function effectiveSettings(
+    action: string, input: OperationInput, settings: Settings, { storedStart, now }: Pick<WriteFacts, "storedStart" | "now">,
+): { settings: Settings; undetermined?: Settings } {
     if (!ENTRY_WRITES.has(action)) return { settings };
     let effective: Settings = settings;
     const body = record(input.body);
@@ -81,47 +98,178 @@ async function effectiveSettings(
     if (typeof lock !== "string" || !lock) return { settings: effective };
     const unlocked = { ...effective, lockTimeEntries: null };
     const lockMs = instant(lock);
-    const starts = await entryStarts(client, workspaceId, action, input);
+    // The starts the lock date is compared with: the new start (a timer without one starts now) and, for an update or delete, the stored one.
+    const starts: (number | undefined)[] = [];
+    if (action !== "timeEntries.delete" && (action !== "timeEntries.update" || body.start !== undefined)) {
+        starts.push(body.start === undefined || body.start === null ? (action === "timeEntries.update" ? undefined : now) : instant(body.start));
+    }
+    if (EXISTING_ENTRY.has(action)) starts.push(instant(storedStart));
     if (lockMs === undefined || starts.some((start) => start === undefined)) return { settings: effective, undetermined: unlocked };
     return { settings: starts.every((start) => start! >= lockMs) ? unlocked : effective };
 }
 
+const ALLOWED: WriteVerdict = { kind: "allow", warnings: [] };
+
 /**
- * The client refuses a path ID that is empty, "." or ".." before sending anything (pathSegment in
- * src/core/request.ts), so such a write needs no check and costs no read.
+ * The verdict for one write (SDK action name or operationId) on the facts given: the plan and settings checks, then
+ * the measured role table. A lock-date or Force timer refusal applies only to the inputs it covers (see
+ * effectiveSettings). A read, an unknown operation, an undefined fact and an unmeasured role cell allow the write.
  */
-function refusedLocally(template: string, workspaceId: string, input: OperationInput): boolean {
-    const path = record(input.path);
-    return [...template.matchAll(/\{(\w+)\}/g)].some(([, name = ""]) => {
-        const value = name === "workspaceId" ? workspaceId : path[name];
-        return typeof value === "string" && ["", ".", ".."].includes(value);
-    });
+export function decideWrite(operation: string, input: OperationInput, facts: WriteFacts): WriteVerdict {
+    const found = findOperation(operation);
+    if (!found || found.effect === "read") return ALLOWED;
+    if (facts.plan) {
+        try {
+            checkPlan(found.name, facts.plan, input);
+            checkSettings(found.name, facts.plan.settings, input, facts.customFields);
+        } catch (error) {
+            if (error instanceof PlanUnavailableError || error instanceof SettingsConflictError) return { kind: "refuse", error };
+            throw error;
+        }
+    }
+    if (!facts.caller) return ALLOWED;
+    const { role } = facts.caller;
+    const { settings, undetermined } = effectiveSettings(found.name, input, facts.caller.settings, facts);
+    const answer = checkRole(found.name, role, settings);
+    if (answer.ok) return answer.warning ? { kind: "allow", warnings: [answer.warning] } : ALLOWED;
+    if (undetermined && checkRole(found.name, role, undetermined).ok) {
+        return { kind: "allow", warnings: [`The lock date refuses ${role} entries that start before it, and this entry's start or the lock date could not be read; the request is sent unchecked for the lock.`] };
+    }
+    return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.source) };
+}
+
+interface IdentifiedWrite {
+    readonly operation: Operation;
+    readonly workspaceId: string | undefined;
+    readonly input: OperationInput;
+}
+
+/** The one operation that a raw method and path call. Of several path templates that fit, the one with the fewest parameters is the call. */
+function matchOperation(method: string, path: string): { operation: Operation; path: Record<string, string> } | undefined {
+    const segments = path.replace(/\/+$/, "").split("/");
+    let best: { operation: Operation; path: Record<string, string> }[] = [];
+    for (const operation of operations().values()) {
+        const template = operation.path.split("/");
+        if (operation.method !== method || template.length !== segments.length) continue;
+        const values: Record<string, string> = {};
+        const fits = template.every((part, index) => {
+            const name = /^\{(\w+)\}$/.exec(part)?.[1];
+            if (name === undefined) return part === segments[index];
+            try {
+                values[name] = decodeURIComponent(segments[index]!);
+            } catch {
+                return false;
+            }
+            return values[name] !== "";
+        });
+        if (!fits) continue;
+        const fewest = best[0] && Object.keys(best[0].path).length;
+        const count = Object.keys(values).length;
+        if (fewest === undefined || count < fewest) best = [{ operation, path: values }];
+        else if (count === fewest) best.push({ operation, path: values });
+    }
+    return best.length === 1 ? best[0] : undefined;
+}
+
+/** The body of a raw write as the operation's input: JSON text parsed, a form as its fields. Undefined when it cannot be read. */
+function rawBody(body: unknown): { readonly value: unknown } | undefined {
+    if (body === undefined || body === null) return { value: undefined };
+    if (typeof FormData !== "undefined" && body instanceof FormData) return { value: Object.fromEntries(body) };
+    if (typeof body !== "string") return undefined;
+    try {
+        return { value: JSON.parse(body) as unknown };
+    } catch {
+        return undefined;
+    }
+}
+
+/** The operation, workspace and input of a write. Undefined for a raw write that names no single operation or whose body cannot be read. */
+function identify(write: WriteRequest): IdentifiedWrite | undefined {
+    if (write.kind === "operation") {
+        const operation = findOperation(write.operationId);
+        const { workspaceId, ...path } = write.pathParams;
+        return operation && { operation, workspaceId: typeof workspaceId === "string" ? workspaceId : undefined, input: { path, query: write.queryParams, body: write.body } };
+    }
+    const body = rawBody(write.body);
+    const matched = body && matchOperation(write.method, write.path);
+    if (!matched) return undefined;
+    const { workspaceId, ...path } = matched.path;
+    return { operation: matched.operation, workspaceId, input: { path, query: write.queryParams, body: body.value } };
+}
+
+/** Kept facts that are older than this are read again before the next write is judged. */
+const FACTS_MAX_AGE_MS = 60_000;
+/** Writes that change a fact the guard keeps: a custom field or a role. After one, the next write reads the facts again. */
+const CHANGES_KEPT_FACTS = /^(?:customFields\.|users\.(?:giveRole|removeRole)$)/;
+
+interface WorkspaceRead {
+    readonly at: number;
+    readonly workspace: Promise<WorkspaceWriteFacts>;
+    fields: Promise<readonly RequiredFieldFacts[]> | undefined;
+}
+
+/** A read that fails leaves its fact undefined. The client has repeated the read already, so it is kept as any other. */
+async function readWorkspace(client: ClockifyApiClient, workspaceId: string): Promise<WorkspaceWriteFacts> {
+    const plan = await planGuard(client, workspaceId).facts().catch(() => undefined);
+    const caller = await loadWorkspaceCaller(client, workspaceId).catch(() => undefined);
+    const role = caller?.context.role;
+    return { plan, caller: role === undefined ? undefined : { role, settings: caller?.context.settings ?? {} } };
+}
+
+export interface WriteGuardOptions {
+    /** Called once for each distinct check that could not be made, such as an unmeasured role cell. The write is sent. */
+    readonly onWarning?: (warning: string) => void;
 }
 
 /**
- * Check one write (SDK action name, operationId or exact MCP tool name) before it is sent: throws
- * PlanUnavailableError or SettingsConflictError for a call the plan or settings refuse or would strand, and
- * RoleDeniedError for one the measured role table refuses. A lock-date or Force timer refusal applies only to the
- * inputs it covers (see effectiveSettings). Reads, unknown operations and reads that fail pass.
+ * The write policy for `createClockifyClient({ writePolicy })`. It throws PlanUnavailableError or SettingsConflictError
+ * for a write that the plan or the settings refuse or would strand, and RoleDeniedError for one that the measured role
+ * table refuses. `reader` gives the client that reads the facts; it is called at the first write, so it can give the
+ * guarded client itself.
+ *
+ * The facts (plan, settings, the caller's role, custom fields) are read once for each workspace and kept for 60
+ * seconds, or until this client changes a custom field or a role. A refusal is made only on facts that were read for
+ * this call: when kept facts refuse, they are read again and the write is judged again. A fact that cannot be read
+ * does not refuse a write.
  */
-export async function guardWrite(
-    client: ClockifyApiClient, workspaceId: string, operation: string, input: OperationInput = {},
-): Promise<WriteGuardResult> {
-    const found = findOperation(operation);
-    if (!found || found.effect === "read" || !workspaceId || refusedLocally(found.path, workspaceId, input)) return { warnings: [] };
-    try {
-        await planGuard(client, workspaceId).check(found.name, input);
-    } catch (error) {
-        if (error instanceof PlanUnavailableError || error instanceof SettingsConflictError) throw error;
-    }
-    const caller = await loadWorkspaceCaller(client, workspaceId).catch(() => undefined);
-    const role = caller?.context.role;
-    if (!caller || !role) return { warnings: [] };
-    const { settings, undetermined } = await effectiveSettings(client, workspaceId, found.name, input, caller.context.settings ?? {});
-    const answer = checkRole(found.name, role, settings);
-    if (!answer.ok && undetermined && checkRole(found.name, role, undetermined).ok) {
-        return { warnings: [`The lock date refuses ${role} entries that start before it, and this entry's start or the lock date could not be read; the request is sent unchecked for the lock.`] };
-    }
-    if (!answer.ok) throw new RoleDeniedError(answer.operationId, role, answer.denial, answer.source);
-    return { warnings: answer.warning ? [answer.warning] : [] };
+export function writeGuard(reader: () => ClockifyApiClient, options: WriteGuardOptions = {}): WritePolicy {
+    const kept = new Map<string, WorkspaceRead>();
+    const warned = new Set<string>();
+
+    const read = (workspaceId: string): WorkspaceRead => {
+        const entry: WorkspaceRead = { at: Date.now(), workspace: readWorkspace(reader(), workspaceId), fields: undefined };
+        kept.set(workspaceId, entry);
+        return entry;
+    };
+
+    const judge = async (entry: WorkspaceRead, workspaceId: string, { operation, input }: IdentifiedWrite): Promise<WriteVerdict> => {
+        const client = reader();
+        const workspace = await entry.workspace;
+        // Read only for an entry create on a plan that can have custom fields; a failed read skips only their check.
+        const customFields = workspace.plan && readsRequiredFields(operation.name, workspace.plan)
+            ? await (entry.fields ??= readRequiredFields(client, workspaceId).catch(() => []))
+            : [];
+        const timeEntryId = record(input.path).timeEntryId;
+        const storedStart = workspace.caller && readsStoredStart(operation.name, workspace.caller.settings) && typeof timeEntryId === "string"
+            ? await client.timeEntries.get({ workspaceId, timeEntryId }).then((stored: unknown) => record(record(stored).timeInterval).start, () => undefined)
+            : undefined;
+        return decideWrite(operation.name, input, { ...workspace, customFields, storedStart, now: Date.now() });
+    };
+
+    return async (write) => {
+        const call = identify(write);
+        if (!call || call.operation.effect === "read" || !call.workspaceId) return;
+        const { workspaceId } = call;
+        const last = kept.get(workspaceId);
+        const earlier = last && Date.now() - last.at < FACTS_MAX_AGE_MS ? last : undefined;
+        let verdict = await judge(earlier ?? read(workspaceId), workspaceId, call);
+        if (verdict.kind === "refuse" && earlier) verdict = await judge(read(workspaceId), workspaceId, call);
+        if (verdict.kind === "refuse") throw verdict.error;
+        if (CHANGES_KEPT_FACTS.test(call.operation.name)) kept.delete(workspaceId);
+        for (const warning of verdict.warnings) {
+            if (warned.has(warning)) continue;
+            warned.add(warning);
+            options.onWarning?.(warning);
+        }
+    };
 }
