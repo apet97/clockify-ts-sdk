@@ -205,16 +205,36 @@
             {
               "status": 400,
               "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Assignment hours per day is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "Project id is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/150",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/151",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/152",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/153",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/154",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/155",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/156",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/157",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/158",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/159",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/75",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/76",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/77",
@@ -283,16 +303,36 @@
             {
               "status": 400,
               "code": 501,
+              "message": "Assignment hours per day is required."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "User id is required"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/160",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/161",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/162",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/163",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/164",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/165",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/166",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/167",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/168",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/169",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/80",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/81",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/82",
@@ -356,26 +396,36 @@
             {
               "status": 400,
               "code": 501,
+              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Assignment hours per day is required."
             },
             {
               "status": 400,
               "code": 501,
               "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-            },
-            {
-              "status": 400,
-              "code": 501,
-              "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/170",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/171",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/172",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/173",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/174",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/175",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/176",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/177",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/178",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/179",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/85",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/86",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/87",
@@ -439,26 +489,36 @@
             {
               "status": 400,
               "code": 501,
+              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "Assignment hours per day is required."
             },
             {
               "status": 400,
               "code": 501,
               "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
-            },
-            {
-              "status": 400,
-              "code": 501,
-              "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/180",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/181",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/182",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/183",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/184",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/185",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/186",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/187",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/188",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/189",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/90",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/91",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/92",
@@ -530,13 +590,23 @@
               "message": "Assignment hours per day is required."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/19",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/190",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/191",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/192",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/193",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/194",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/195",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/196",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/197",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/198",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/199",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/95",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/96",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/97",

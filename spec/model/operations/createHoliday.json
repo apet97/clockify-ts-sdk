@@ -887,13 +887,23 @@
               "message": "must not be null"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/0",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/4",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/5",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/6",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/7",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/8",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/9",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/0",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/1",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/2",
@@ -932,13 +942,23 @@
               "message": "must not be blank"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/1",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/10",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/11",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/12",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/13",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/14",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/15",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/16",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/17",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/18",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/19",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/5",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/6",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/7",
@@ -977,13 +997,23 @@
               "message": "must not be blank"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/2",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/20",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/21",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/22",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/23",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/24",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/25",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/26",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/27",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/28",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/29",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/10",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/11",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/12",
@@ -1022,13 +1052,23 @@
               "message": "must not be blank"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/3",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/30",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/31",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/32",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/33",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/34",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/35",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/36",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/37",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/38",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/39",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/15",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/16",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/17",
@@ -1067,13 +1107,23 @@
               "message": "must not be blank"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-calendar.json#rows/4",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/40",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/41",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/42",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/43",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/44",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/45",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/46",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/47",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/48",
+              "spec/evidence/samples/write-refusals-repeat-calendar-10.json#rows/49",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/20",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/21",
               "spec/evidence/samples/write-refusals-repeat-calendar.json#rows/22",

@@ -588,15 +588,30 @@
               "status": 400,
               "code": 501,
               "message": "must not be blank"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "must not be null"
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-config.json#rows/30",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/300",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/301",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/302",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/303",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/304",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/305",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/306",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/307",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/308",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/309",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/150",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/151",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/152",
@@ -660,12 +675,12 @@
             {
               "status": 400,
               "code": 501,
-              "message": "must not be blank"
+              "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
             },
             {
               "status": 400,
               "code": 501,
-              "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+              "message": "must not be blank"
             },
             {
               "status": 400,
@@ -673,13 +688,23 @@
               "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-config.json#rows/31",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/310",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/311",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/312",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/313",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/314",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/315",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/316",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/317",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/318",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/319",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/155",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/156",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/157",
@@ -748,16 +773,31 @@
             {
               "status": 400,
               "code": 501,
+              "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-config.json#rows/32",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/320",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/321",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/322",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/323",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/324",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/325",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/326",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/327",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/328",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/329",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/160",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/161",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/162",
@@ -821,16 +861,36 @@
             {
               "status": 400,
               "code": 501,
+              "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+            },
+            {
+              "status": 400,
+              "code": 501,
               "message": "must not be null"
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-config.json#rows/33",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/330",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/331",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/332",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/333",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/334",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/335",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/336",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/337",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/338",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/339",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/165",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/166",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/167",
@@ -900,15 +960,30 @@
               "status": 400,
               "code": 501,
               "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
+            },
+            {
+              "status": 400,
+              "code": 501,
+              "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
             }
           ],
-          "samples": 6
+          "samples": 16
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/write-errors-config.json#rows/34",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/340",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/341",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/342",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/343",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/344",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/345",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/346",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/347",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/348",
+              "spec/evidence/samples/write-refusals-repeat-config-10.json#rows/349",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/170",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/171",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/172",
