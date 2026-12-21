@@ -7,7 +7,7 @@ import {
     PLAN_SETTINGS, PLAN_UNAVAILABLE,
 } from "./internal/capability-data.js";
 import { includesPlan } from "./internal/capability-result.js";
-import { readCompleteRecord } from "./iter.js";
+import { iterAll, readCompleteRecord } from "./iter.js";
 import { callOperation, type OperationCall, type OperationInput, type OperationName } from "./operations.js";
 import type { ClockifyApiClient } from "./src/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
@@ -101,7 +101,8 @@ export class PlanUnavailableError extends Error {
 brandErrorClass(PlanUnavailableError, "PlanUnavailableError");
 
 export type SettingsConflictReason =
-    | "required-project" | "required-task" | "required-tags" | "required-description" | "force-timer" | "feature-off";
+    | "required-project" | "required-task" | "required-tags" | "required-description" | "required-custom-field"
+    | "force-timer" | "feature-off";
 
 /** A request the workspace settings would refuse, or a timer they would leave unstoppable. */
 export class SettingsConflictError extends Error {
@@ -193,15 +194,30 @@ export function checkSetting(facts: WorkspacePlanFacts, key: string, value: unkn
         "spec/model/plans.json#/settings/keys/" + key, key);
 }
 
+/** The parts of a workspace custom field (customFields.listForWorkspace) the stranded-timer check reads. */
+export interface RequiredFieldFacts {
+    readonly id?: string;
+    readonly name?: string;
+    readonly required?: boolean;
+    readonly status?: string;
+    readonly entityType?: string;
+    readonly workspaceDefaultValue?: unknown;
+    readonly projectDefaultValues?: readonly { readonly projectId?: string; readonly status?: string; readonly value?: unknown }[] | null;
+}
+
 const entryCreates = new Set<Action>(["timeEntries.create", "timeEntries.createForUser"]);
 const moduleSwitches: Readonly<Record<string, string>> = Object.fromEntries(
     Object.entries(PLAN_UNAVAILABLE.features).filter(([, entry]) => entry.featureOff).map(([feature, entry]) => [feature, entry.setting]));
 
 /**
  * Throw SettingsConflictError for a write the current settings refuse or that would strand data: a timer started
- * without a required project, task, tag or description cannot be stopped later, and Force timer refuses an end time.
+ * without a required project, task, tag, description or custom field cannot be stopped later, and Force timer
+ * refuses an end time. Pass the workspace custom fields to check required ones.
  */
-export function checkSettings(action: Action, settings: Readonly<Record<string, unknown>>, input: OperationInput = {}): void {
+export function checkSettings(
+    action: Action, settings: Readonly<Record<string, unknown>>, input: OperationInput = {},
+    customFields: readonly RequiredFieldFacts[] = [],
+): void {
     const rule = PLAN_REQUIREMENTS[action];
     for (const feature of rule?.features ?? []) {
         const setting = moduleSwitches[feature];
@@ -232,6 +248,20 @@ export function checkSettings(action: Action, settings: Readonly<Record<string, 
                 : "Supply " + field + ".");
         }
     }
+    // Measured (m-settings): a required custom field lets a timer start (201), then its stop answers 400 code 501.
+    // A field that is inactive, or inactive on the entry's project, or that has a default value, is not checked.
+    const supplied = Array.isArray(body.customFields) ? body.customFields.map(record) : [];
+    for (const field of customFields) {
+        if (field.required !== true || !field.id || field.status === "INACTIVE") continue;
+        if (field.entityType !== undefined && field.entityType !== "TIMEENTRY") continue;
+        const onProject = (field.projectDefaultValues ?? []).find((entry) => entry.projectId === body.projectId);
+        if (onProject?.status === "INACTIVE" || !blank(onProject?.value) || !blank(field.workspaceDefaultValue)) continue;
+        if (supplied.some((value) => value.customFieldId === field.id && !blank(value.value))) continue;
+        const named = "custom field " + JSON.stringify(field.name ?? field.id) + " (customFieldId " + field.id + ")";
+        throw new SettingsConflictError(action, "customFields." + field.id + ".required", "required-custom-field", timer
+            ? "Supply a value for " + named + " in customFields when starting the timer: Clockify refuses to stop a timer without it."
+            : "Supply a value for " + named + " in customFields.");
+    }
 }
 
 /** A guard that reads the workspace plan, features and settings once, then refuses unavailable calls up front. */
@@ -255,10 +285,26 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
         read = undefined;
         throw error;
     });
+    let fieldsRead: Promise<RequiredFieldFacts[]> | undefined;
+    const fields = () => fieldsRead ??= (async () => {
+        const all: RequiredFieldFacts[] = [];
+        const pages = iterAll((request: { page?: number; "page-size"?: number }) =>
+            client.customFields.listForWorkspace({ workspaceId, ...request }), {}, {
+            onPartialPage() { throw new Error("The workspace custom fields could not be read completely."); },
+            onTruncated() { throw new Error("The workspace custom fields could not be read completely."); },
+        });
+        for await (const field of pages) all.push(field);
+        return all;
+    })().catch((error: unknown) => {
+        fieldsRead = undefined;
+        throw error;
+    });
     const check = async (action: Action, input: OperationInput = {}, entity?: CapabilityEntity) => {
         const current = await facts();
         checkPlan(action, current, input, entity);
-        checkSettings(action, current.settings, input);
+        // Custom fields are read once, only for an entry create on a plan that can have them.
+        const custom = entryCreates.has(action) && featureAvailable(current, "custom-fields") !== false ? await fields() : [];
+        checkSettings(action, current.settings, input, custom);
     };
     return {
         facts,

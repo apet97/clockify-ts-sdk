@@ -124,6 +124,32 @@ describe("settings by plan", () => {
         }
     });
 
+    it("refuses a timer start that a required custom field would strand", () => {
+        // m-settings: with "QA required field" required, the timer start answered 201 and its stop 400 code 501.
+        const field = { id: "cf1", name: "QA required field", required: true, status: "VISIBLE", entityType: "TIMEENTRY" };
+        const start = { body: { start: "2026-12-20T10:00:00Z", projectId: "p", description: "d" } };
+        const error = caught(() => checkSettings("timeEntries.create", {}, start, [field])) as SettingsConflictError;
+        expect(error).toBeInstanceOf(SettingsConflictError);
+        expect(error.reason).toBe("required-custom-field");
+        expect(error.setting).toBe("customFields.cf1.required");
+        expect(error.recovery).toContain("QA required field");
+        expect(error.recovery).toContain("stop a timer");
+        const manual = { body: { ...start.body, end: "2026-12-20T11:00:00Z" } };
+        expect(caught(() => checkSettings("timeEntries.create", {}, manual, [field]))).toBeInstanceOf(SettingsConflictError);
+        const valued = { body: { ...start.body, customFields: [{ customFieldId: "cf1", value: "x" }] } };
+        expect(() => checkSettings("timeEntries.create", {}, valued, [field])).not.toThrow();
+        const empty = { body: { ...start.body, customFields: [{ customFieldId: "cf1", value: "" }] } };
+        expect(() => checkSettings("timeEntries.create", {}, empty, [field])).toThrow(SettingsConflictError);
+        expect(() => checkSettings("timeEntries.create", {}, start, [{ ...field, required: false }])).not.toThrow();
+        expect(() => checkSettings("timeEntries.create", {}, start, [{ ...field, status: "INACTIVE" }])).not.toThrow();
+        expect(() => checkSettings("timeEntries.create", {}, start, [{ ...field, entityType: "USER" }])).not.toThrow();
+        expect(() => checkSettings("timeEntries.create", {}, start,
+            [{ ...field, projectDefaultValues: [{ projectId: "p", status: "INACTIVE", value: null }] }])).not.toThrow();
+        expect(() => checkSettings("timeEntries.create", {}, start,
+            [{ ...field, projectDefaultValues: [{ projectId: "other", status: "INACTIVE", value: null }] }])).toThrow(SettingsConflictError);
+        expect(() => checkSettings("timeEntries.update", {}, start, [field])).not.toThrow();
+    });
+
     it("refuses an end time under Force timer and a call to a switched-off feature", () => {
         const manual = { body: { start: "2026-12-20T10:00:00Z", end: "2026-12-20T11:00:00Z" } };
         expect(() => checkSettings("timeEntries.create", { timeTrackingMode: "STOPWATCH_ONLY" }, manual)).toThrow(SettingsConflictError);
@@ -153,6 +179,31 @@ describe("planGuard", () => {
         await expect(guard.call("approvals.list")).rejects.toBeInstanceOf(PlanUnavailableError);
         await guard.check("projects.list");
         expect(reads).toBe(1);
+        expect(sent).toBe(0);
+    });
+
+    it("reads the workspace custom fields once for a timer start and refuses a missing required one", async () => {
+        let fieldReads = 0, sent = 0;
+        const fetch = async (url: string | URL | Request) => {
+            const path = new URL(String(url instanceof Request ? url.url : url)).pathname;
+            if (path.endsWith("/workspaces/aaaaaaaaaaaaaaaaaaaaaaaa")) {
+                return Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "ENTERPRISE_YEAR_2021", workspaceSettings: {} });
+            }
+            if (path.endsWith("/custom-fields")) {
+                fieldReads++;
+                return Response.json([{ id: "cf1", name: "QA required field", required: true, status: "VISIBLE", entityType: "TIMEENTRY" }]);
+            }
+            sent++;
+            return Response.json({});
+        };
+        const client = createClockifyClient({ apiKey: "offline", fetch: fetch as typeof globalThis.fetch });
+        const guard = planGuard(client, "aaaaaaaaaaaaaaaaaaaaaaaa");
+        const start = { body: { start: "2026-12-20T10:00:00Z", projectId: "p" } };
+        await expect(guard.check("timeEntries.create", start)).rejects.toMatchObject({ reason: "required-custom-field" });
+        await expect(guard.call("timeEntries.create", start)).rejects.toBeInstanceOf(SettingsConflictError);
+        await guard.check("timeEntries.create", { body: { ...start.body, customFields: [{ customFieldId: "cf1", value: "x" }] } });
+        await guard.check("projects.list");
+        expect(fieldReads).toBe(1);
         expect(sent).toBe(0);
     });
 });
