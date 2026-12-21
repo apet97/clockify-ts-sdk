@@ -3,7 +3,7 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { guardedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
@@ -120,7 +120,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         )
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await dispatchedWrite(this, () => client.timeEntries.delete({ workspaceId, timeEntryId: id }));
+            await guardedWrite(this, client, "timeEntries.delete", { workspaceId, timeEntryId: id }, (request) => client.timeEntries.delete(request));
             printDeleted(output, {
                 action: "entries.delete",
                 entity: "time_entry",

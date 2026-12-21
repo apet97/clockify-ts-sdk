@@ -4,7 +4,7 @@ import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { guardedWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -84,7 +84,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 projectId,
                 body,
             };
-            const created: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tasks.create(req));
+            const created: { id?: string; name?: string } = await guardedWrite(this, client, "tasks.create", req, (request) => client.tasks.create(request));
             const data = { id: created.id ?? "", name: created.name ?? name };
             printWrote(output, {
                 action: "tasks.create",
@@ -158,7 +158,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 taskId: id,
                 body,
             };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tasks.update(req));
+            const updated: { id?: string; name?: string } = await guardedWrite(this, client, "tasks.update", req, (request) => client.tasks.update(request));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printWrote(output, {
                 action: "tasks.update",
@@ -189,10 +189,10 @@ export const registerTasksCommand: Registrar = (program, services) => {
             const changedStatus = taskUpdate.changed(current, { status: "DONE" }).length > 0;
             const body = taskUpdate.body(current, { status: "DONE" });
             if (changedStatus) {
-                await dispatchedWrite(this, () => client.tasks.update({ workspaceId, projectId, taskId: id, body }));
+                await guardedWrite(this, client, "tasks.update", { workspaceId, projectId, taskId: id, body }, (request) => client.tasks.update(request));
             }
             try {
-                await dispatchedWrite(this, () => client.tasks.delete({ workspaceId, projectId, taskId: id }));
+                await guardedWrite(this, client, "tasks.delete", { workspaceId, projectId, taskId: id }, (request) => client.tasks.delete(request));
             } catch (error) {
                 if (changedStatus) {
                     throw new PartialDeleteError(error, "marked_done", `clk115 tasks get ${projectId} ${id} --json`);

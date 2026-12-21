@@ -1,11 +1,12 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
+import type { Operation } from "@apet97/clockify115-sdk/operations";
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
 import { AlreadyReportedError, printData } from "../output.js";
-import { dispatchedWrite, writeFailure } from "../write-outcome.js";
+import { dispatchedWrite, writeFailure, type GuardedWrite } from "../write-outcome.js";
 
 import { collect, parseIntArg, parseJson, parsePair, printScan, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -108,7 +109,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             }
 
             const send = () => client.fetch(path, requestInit(method, headers, body), queryParams(query));
-            const response = method === "GET" ? await send() : await dispatchedWrite(this, send);
+            const response = method === "GET" ? await send() : await dispatchedWrite(this, send, await rawWriteGuard(client, config.workspaceId, method, path, body));
             if (response.ok && isBinaryResponse(response)) {
                 if (binaryConflict) {
                     void response.body?.cancel().catch(() => undefined);
@@ -202,6 +203,34 @@ function validatePagingFlags(command: Command, method: string, options: ApiOptio
             "--include-headers is not supported with --all; each page's status and headers are consumed by the pagination walk.",
         );
     }
+}
+
+/** The SDK write guard for a raw write whose method and path match one regular API operation; none when no single one matches. */
+async function rawWriteGuard(client: ClockifyClient, workspaceId: string | undefined, method: string, path: string, text: string | undefined): Promise<GuardedWrite | undefined> {
+    const { operations } = await import("@apet97/clockify115-sdk/operations");
+    const bare = path.split("?")[0]!.replace(/\/$/, "");
+    const matches: { operation: Operation; values: Record<string, string> }[] = [];
+    for (const operation of operations().values()) {
+        if (operation.service !== "regular" || operation.method !== method) continue;
+        const names: string[] = [];
+        const pattern = operation.path.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\?\{(\w+)\\?\}/g, (_, name: string) => {
+            names.push(name);
+            return "([^/]+)";
+        });
+        const match = new RegExp(`^${pattern}$`).exec(bare);
+        if (match) matches.push({ operation, values: Object.fromEntries(names.map((name, i) => [name, decodeURIComponent(match[i + 1]!)])) });
+    }
+    if (matches.length !== 1) return undefined;
+    const [{ operation, values }] = matches as [(typeof matches)[number]];
+    if (workspaceId !== undefined && values.workspaceId !== undefined && values.workspaceId !== workspaceId) return undefined;
+    const { workspaceId: pathWorkspace, ...pathIds } = values;
+    let body: unknown;
+    try {
+        body = text === undefined ? undefined : JSON.parse(text) as unknown;
+    } catch {
+        body = undefined;
+    }
+    return { client, workspaceId: pathWorkspace ?? workspaceId, operation: operation.name, input: { path: pathIds, body } };
 }
 
 function resolvePath(path: string, workspaceId?: string): string {

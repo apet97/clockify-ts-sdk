@@ -3,7 +3,7 @@ import type { Command } from "commander";
 
 import { parseDuration } from "../duration.js";
 import { UsageError } from "../failure.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { guardedWrite } from "../write-outcome.js";
 
 import { printWrote, requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -62,7 +62,7 @@ export const registerLogCommand: Registrar = (program, services) => {
             };
 
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId, body };
-            const created = await dispatchedWrite(this, () => client.timeEntries.create(req));
+            const created = await guardedWrite(this, client, "timeEntries.create", req, (request) => client.timeEntries.create(request));
             const data = {
                 id: created.id ?? "",
                 description: created.description ?? "",

@@ -210,7 +210,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
             else if (answersWithFile(operation) && !fileFitsStdout) throw new UsageError(IS_A_FILE);
             const client = await services.buildClient(config, this);
             const call = (): PromiseLike<unknown> => callOperation(client, operation.name, input);
-            const answer = reads ? await call() : await dispatchedWrite(this, call);
+            const answer = reads ? await call() : await dispatchedWrite(this, call, { client, workspaceId, operation: operation.name, input });
             const data = outputFile === undefined ? await responseData(operation, answer) : await written(outputFile, operation, answer);
             if (Buffer.isBuffer(data)) {
                 if (!fileFitsStdout) throw new Error(IS_A_FILE);
