@@ -16,7 +16,7 @@
         {"layer": "sdk-runtime", "where": {"path": "wrapper/dates.ts", "symbol": "entryListBounds"}},
         {"layer": "sdk-runtime", "where": {"path": "wrapper/dates.ts", "symbol": "entryStartsIn"}},
         {"layer": "sdk-runtime", "where": {"path": "wrapper/dates.ts", "symbol": "entriesInPeriod"}},
-        {"layer": "twin", "where": {"path": "testkit/emulator-records.mjs", "symbol": "utcDigitsIn"}},
+        {"layer": "twin", "where": {"path": "testkit/report-rows.mjs", "symbol": "entriesInListWindow"}},
         {"layer": "creator-check", "where": {"path": "wrapper/helper-operations.json", "symbol": "wallClockWindows"}},
         {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/scopes.mjs", "symbol": "E_RAW_TIME_WINDOW"}},
         {"layer": "sdk-runtime", "where": {"repository": "addon-ts-sdk", "path": "addon-sdk/src/define/reports.ts", "symbol": "timeEntriesIn"}},
@@ -104,7 +104,7 @@
         "spec/model/plans.json"
       ],
       "enforcement": [
-        {"layer": "sdk-runtime", "where": {"path": "wrapper/write-guard.ts", "symbol": "guardWrite"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/write-guard.ts", "symbol": "writeGuard"}},
         {"layer": "sdk-runtime", "where": {"path": "wrapper/role-guard.ts", "symbol": "checkRole"}},
         {"layer": "sdk-runtime", "where": {"path": "wrapper/capabilities.ts", "symbol": "canPerform"}},
         {"layer": "twin", "where": {"path": "testkit/emulator-roles.generated.mjs", "symbol": "ROLE_DATA"}},
