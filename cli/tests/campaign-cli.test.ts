@@ -39,6 +39,20 @@ function run(args: string[], client: unknown, settings: CliConfig = config) {
     });
 }
 
+/**
+ * The SDK write guard's reads before a guarded write (63c2425a): the current user, the workspace and its users, and
+ * custom fields, answered as a PRO workspace whose caller is an admin. Anything else is not a guard read.
+ */
+function guardRead(input: string | URL | Request): Response | undefined {
+    const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+    const workspace = `/workspaces/${config.workspaceId}`;
+    if (pathname.endsWith("/v1/user")) return Response.json({ id: user, email: "me@example.com" });
+    if (pathname.endsWith(workspace)) return Response.json({ id: config.workspaceId, featureSubscriptionType: "PRO", workspaceSettings: {} });
+    if (pathname.endsWith(`${workspace}/users`)) return Response.json([{ id: user, status: "ACTIVE", roles: [{ role: "WORKSPACE_ADMIN" }] }]);
+    if (pathname.endsWith(`${workspace}/custom-fields`)) return Response.json([]);
+    return undefined;
+}
+
 const balanceArgs = [
     "timeoff",
     "balance-assignment",
@@ -358,21 +372,23 @@ it("CLI-13 sends a write again after Clockify's own 429 and reports it applied: 
         const client = createClockifyClient({
             apiKey: crypto.randomUUID(),
             retryPolicy: false,
-            fetch: async () => (++calls === 1 ? ownRefusal("Too many requests")() : Response.json({ id: "t1", name: "focus" }, { status: 201 })),
+            fetch: async (input) => guardRead(input) ?? (++calls === 1 ? ownRefusal("Too many requests")() : Response.json({ id: "t1", name: "focus" }, { status: 201 })),
         });
         expect(await run(["--json", ...args], client)).toBe(0);
+        // Writes only: the guard's reads are answered by guardRead.
         expect(calls).toBe(2);
     }
 });
 
 it("CLI-13 records the actual transport boundary, including a locally refused SDK path", async () => {
     const services = { loadConfig: () => config, buildClient };
-    const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("response lost"));
+    const writes = vi.fn(async () => Promise.reject(new TypeError("response lost")));
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => guardRead(input) ?? writes());
     expect(await main(["node", "clk115", "--json", "tags", "delete", ".."], services)).toBe(1);
     expect(fetch).not.toHaveBeenCalled();
     expect(JSON.parse(err.pop()!)).toMatchObject({ stage: "before_dispatch", replaySafe: true });
     expect(await main(["node", "clk115", "--json", ...balanceArgs], services)).toBe(1);
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(writes).toHaveBeenCalledOnce();
     expect(JSON.parse(err.pop()!)).toMatchObject({ stage: "dispatched_unknown", replaySafe: false });
 });
 
@@ -485,7 +501,8 @@ it.each([
     ["a 400 reply, which proves nothing about the write (AM-4)", () => Response.json({ code: 501, message: "No" }, { status: 400 }), "dispatched_unknown", false],
     ["an undecodable success", () => new Response("{", { status: 201, headers: { "content-length": "1", "content-type": "application/json" } }), undefined, undefined],
 ] as const)("the built-in transport reports %s of a write", async (_name, answer, stage, replaySafe) => {
-    const sent = vi.spyOn(globalThis, "fetch").mockImplementation(async () => answer());
+    const sent = vi.fn(async () => answer());
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => guardRead(input) ?? sent());
     const code = await main(["node", "clk115", "--json", ...balanceArgs], { loadConfig: () => config, buildClient });
     expect(sent).toHaveBeenCalledTimes(1);
     if (stage === undefined) return expect(code).toBe(0);
@@ -496,6 +513,8 @@ it.each([
 it("the built-in transport counts an earlier applied write", async () => {
     const methods: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const guarded = guardRead(input);
+        if (guarded) return guarded;
         const { method } = input as Request;
         methods.push(method);
         if (method === "GET") return Response.json(clientRecord({ id: "1", name: "Example" }));
@@ -559,6 +578,8 @@ describe.each(["projects", "clients"])("CLI-25 %s delete", (resource) => {
     async function failedDelete(archived: boolean, mode: string, putStatus = 204) {
         const methods: string[] = [];
         vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+            const guarded = guardRead(input);
+            if (guarded) return guarded;
             const { method } = input as Request;
             methods.push(method);
             if (method === "GET") return Response.json(clientRecord({ id: "example", name: "Example", archived, billable: false, public: false }));

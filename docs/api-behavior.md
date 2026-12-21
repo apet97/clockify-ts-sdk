@@ -205,7 +205,7 @@ So `runWrite` sends a write that Clockify refused this way again after a pause, 
 doubled per resend up to ten times that pause, plus a random jitter of up to half that pause, so writers
 refused together do not resend at once (pass `random` to fix it in tests). `beforeResend` runs before each resend (check a job's fence
 there). Every other writer uses the same loop, `resendRefusedWrite`: plan `apply` and `reconcile` (within the write deadline, and
-`beforeSend` again before each resend), the CLI batch command, the MCP server's write tools and the add-on SDK's client. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
+checking again before each resend of a create that its matching records are still the ones the plan saw), the CLI batch command, the MCP server's write tools and the add-on SDK's client. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
 may come from something in front of Clockify after the write was applied, so it is never resent; nor is a timeout or
 a 5xx. A call whose earlier attempt was ambiguous stays uncertain whatever the later 429 says.
 

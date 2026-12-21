@@ -95,3 +95,11 @@ describe("guardWrite under Force timer", () => {
             .rejects.toMatchObject({ code: "settings_conflict" });
     });
 });
+
+describe("guardWrite on a path ID the client refuses", () => {
+    it.each(["", ".", ".."])("reads nothing for a tag ID of %j, which is never sent", async (tagId) => {
+        const { client, reads } = workspace(dev);
+        await expect(guardWrite(client, workspaceId, "tags.delete", { path: { tagId } })).resolves.toEqual({ warnings: [] });
+        expect(reads).toEqual([]);
+    });
+});

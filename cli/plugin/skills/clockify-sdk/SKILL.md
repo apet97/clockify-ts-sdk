@@ -33,8 +33,9 @@ const projects = await callOperation(client, "projects.list", { workspaceId, que
 
 Most Clockify `PUT` routes replace the record, so a field that is left out is cleared. The helpers in
 `@apet97/clockify115-sdk/updates` read the record, keep what you did not mention, and send nothing when the read is not
-complete: `clientUpdate`, `projectUpdate`, `taskUpdate`, `tagUpdate`, `timeEntryUpdate`, `customFieldUpdate`,
-`expenseCategoryUpdate`, `timeOffPolicyUpdate`, `holidayUpdate`, `webhookUpdate` and `invoiceUpdate`.
+complete: `clientUpdate`, `projectUpdate`, `taskUpdate`, `tagUpdate`, `timeEntryUpdate`, `timeEntriesBulkUpdate`,
+`customFieldUpdate`, `projectCustomFieldUpdate`, `expenseUpdate`, `expenseCategoryUpdate`, `timeOffPolicyUpdate`,
+`holidayUpdate`, `recurringAssignmentUpdate`, `sharedReportUpdate`, `webhookUpdate` and `invoiceUpdate`.
 
 ```ts sdk-include=safe-update.ts
     const { changed, entity } = await projectUpdate.apply(client, { workspaceId, projectId }, { note: "Q3" });

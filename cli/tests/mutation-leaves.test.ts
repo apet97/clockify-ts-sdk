@@ -731,13 +731,19 @@ const cases: readonly MutationCase[] = [
         ],
         action: "shared-reports.update",
         calls: [
+            // 79fe9fd4: the update reads the report first and carries what Clockify resets when it is left out.
+            {
+                path: "sharedReports.list",
+                expected: { workspaceId: WORKSPACE_ID, sharedReportsFilter: "ALL_ADMIN" },
+                result: { reports: [{ id: "report-1", name: "Report A", isPublic: true, visibleToUsers: [{ id: "user-2", name: "U" }], visibleToUserGroups: [] }] },
+            },
             {
                 path: "sharedReports.update",
                 result: { id: "report-1", name: "Report B" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     sharedReportId: "report-1",
-                    body: { name: "Report B", type: "SUMMARY" },
+                    body: { name: "Report B", type: "SUMMARY", isPublic: true, visibleToUsers: ["user-2"], visibleToUserGroups: [] },
                 },
             },
         ],
