@@ -3,7 +3,7 @@ import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printRecords } from "../output.js";
+import { printRecords, printWarning } from "../output.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
@@ -52,12 +52,9 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             const timeViewMode = opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const userId = await requireCurrentUserId(client);
-            const req: ClockifyApi.ListForUserTimeEntriesRequest = {
-                workspaceId,
-                userId,
-                page: opts.page,
-                "page-size": clampPageSize(opts.limit),
-            };
+            const page: number = opts.page;
+            const pageSize = clampPageSize(opts.limit);
+            const req: ClockifyApi.ListForUserTimeEntriesRequest = { workspaceId, userId, page, "page-size": pageSize };
             // Clockify reads start and end as wall-clock time in the caller's time zone. A bare date sent as midnight is
             // therefore the caller's own day. An RFC3339 bound is an instant that Clockify would read up to 14 hours
             // away: ask for the wider window and keep the entries that start in the one given.
@@ -69,7 +66,8 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             if (opts.description) req.description = opts.description;
             if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
             const listed = await client.timeEntries.listForUser(req);
-            const items = instants.start || instants.end ? listed.filter((entry) => entryStartsIn(entry, instants)) : listed;
+            const windowed = instants.start !== undefined || instants.end !== undefined;
+            const items = windowed ? listed.filter((entry) => entryStartsIn(entry, instants)) : listed;
             const rows = items.map(({ id, description, projectId, taskId, billable, timeInterval }: Partial<ClockifyApi.TimeEntry>) => ({
                 id: id ?? "",
                 description: description ?? "",
@@ -81,6 +79,11 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 duration: timeInterval?.duration ?? "",
             }));
             printRecords(rows, output);
+            // The page that Clockify returned was full, so a later page can hold more, however few entries are in the window.
+            if (listed.length >= pageSize) {
+                const counted = windowed ? `${listed.length} entries, ${items.length} in the given window` : `${listed.length} entries`;
+                printWarning(`Page ${page} is full (${counted}). Read on with --page ${page + 1}.`, output);
+            }
         });
 
     leafCommand(entries, "get-many", "read")

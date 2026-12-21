@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
 import { registerEntriesCommand } from "../src/commands/entries.js";
@@ -157,6 +157,29 @@ describe("entries list", () => {
         ]);
         expect(listCalls[0]).toMatchObject({ start: "2026-06-01T00:00:00Z", end: "2026-06-02T02:00:00.000Z" });
         expect((lastJson() as Array<{ id: string }>).map((row) => row.id)).toEqual(["in"]);
+    });
+
+    // An instant bound is applied here, after Clockify answered the wider window. So a full page from Clockify can print
+    // fewer entries than --limit, or none, while a later page holds more.
+    it.each([
+        [["--limit", "2"], "Page 1 is full (2 entries). Read on with --page 2."],
+        [["--limit", "2", "--page", "3"], "Page 3 is full (2 entries). Read on with --page 4."],
+        [["--limit", "2", "--from", "2026-06-01T10:00:00Z"], "Page 1 is full (2 entries, 1 in the given window). Read on with --page 2."],
+        [["--limit", "2", "--page", "2", "--to", "2026-06-01T08:00:00Z"], "Page 2 is full (2 entries, 0 in the given window). Read on with --page 3."],
+        [["--limit", "3"], undefined],
+        [["--limit", "3", "--from", "2026-06-01T10:00:00Z"], undefined],
+        [[], undefined],
+    ])("says when the page that Clockify returned was full, so that a later page may hold more: %j", async (options, warning) => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        onTestFinished(() => error.mockRestore());
+        const { client } = makeListClient([
+            { id: "early", timeInterval: { start: "2026-06-01T09:00:00Z" } },
+            { id: "late", timeInterval: { start: "2026-06-01T11:00:00Z" } },
+        ]);
+        await makeProgram(registerEntriesCommand, client).parseAsync(["node", "clk115", "--json", "entries", "list", ...options]);
+        expect(error.mock.calls.map(([line]) => String(line))).toEqual(warning === undefined ? [] : [`WARN ${warning}`]);
+        const printed = (lastJson() as Array<{ id: string }>).map((row) => row.id);
+        expect(printed).toEqual(options.includes("--from") ? ["late"] : options.includes("--to") ? [] : ["early", "late"]);
     });
 
     it("rejects an unparseable --from before listing", async () => {
