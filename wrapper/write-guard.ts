@@ -87,6 +87,18 @@ async function effectiveSettings(
 }
 
 /**
+ * The client refuses a path ID that is empty, "." or ".." before sending anything (pathSegment in
+ * src/core/request.ts), so such a write needs no check and costs no read.
+ */
+function refusedLocally(template: string, workspaceId: string, input: OperationInput): boolean {
+    const path = record(input.path);
+    return [...template.matchAll(/\{(\w+)\}/g)].some(([, name = ""]) => {
+        const value = name === "workspaceId" ? workspaceId : path[name];
+        return typeof value === "string" && ["", ".", ".."].includes(value);
+    });
+}
+
+/**
  * Check one write (SDK action name, operationId or exact MCP tool name) before it is sent: throws
  * PlanUnavailableError or SettingsConflictError for a call the plan or settings refuse or would strand, and
  * RoleDeniedError for one the measured role table refuses. A lock-date or Force timer refusal applies only to the
@@ -96,7 +108,7 @@ export async function guardWrite(
     client: ClockifyApiClient, workspaceId: string, operation: string, input: OperationInput = {},
 ): Promise<WriteGuardResult> {
     const found = findOperation(operation);
-    if (!found || found.effect === "read" || !workspaceId) return { warnings: [] };
+    if (!found || found.effect === "read" || !workspaceId || refusedLocally(found.path, workspaceId, input)) return { warnings: [] };
     try {
         await planGuard(client, workspaceId).check(found.name, input);
     } catch (error) {

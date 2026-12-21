@@ -235,10 +235,24 @@ describe("docs/api-behavior.md", () => {
         const subpaths = Object.keys(packages.get("@apet97/clockify115-sdk")!.exports ?? {}).filter((name) => name !== "./package.json");
         const modules: object[] = await Promise.all(subpaths.map((name) => import(`@apet97/clockify115-sdk${name.slice(1)}`)));
         const helpers = new Set(modules.flatMap((exports) => Object.keys(exports)));
-        const spec = read("spec/corrected/clockify.corrected.openapi.yaml");
-        const names = spans.filter((span) => /^[a-z]+[A-Z]\w*$/.test(span));
-        expect(names.filter((name) => helpers.has(name)).length).toBeGreaterThan(25);
-        expect(names.filter((name) => !helpers.has(name) && !new RegExp(`\\b${name}\\b`).test(spec))).toEqual([]);
+        // A field exists in the corrected spec or in the SDK's published declarations (an option such as
+        // `beforeResend`, an error field such as `requiredPlan`). A recorded fact (a token claim such as
+        // `workspaceRole`) exists only as a key of a recording cited in the same section of the page; b634d36a
+        // made the page name all three.
+        const declarations = path.join(ROOT, "wrapper/dist/esm");
+        const sources = [
+            read("spec/corrected/clockify.corrected.openapi.yaml"),
+            ...readdirSync(declarations, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".d.ts"))
+                .map((file) => readFileSync(path.join(declarations, file), "utf8")),
+        ];
+        const camel = (span: string) => /^[a-z]+[A-Z]\w*$/.test(span);
+        const missing = read("docs/api-behavior.md").split(/^(?=## )/m).flatMap((section) => {
+            const cited = [...section.matchAll(/\]\(\.\.\/(spec\/evidence\/recordings\/[\w.-]+\.json)\)/g)].map(([, file = ""]) => read(file));
+            return [...section.matchAll(/`([^`]+)`/g)].map(([, span = ""]) => span).filter(camel).filter((name) =>
+                !helpers.has(name) && !sources.some((text) => new RegExp(`\\b${name}\\b`).test(text)) && !cited.some((text) => text.includes(`"${name}"`)));
+        });
+        expect(spans.filter(camel).filter((name) => helpers.has(name)).length).toBeGreaterThan(25);
+        expect(missing).toEqual([]);
     });
 
     it("names operations that exist", () => {
