@@ -3210,6 +3210,35 @@
     ],
     "repeatSafe": [
       {
+        "id": "updateTaskOnProject.repeatSafe.team_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/5",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/6",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/7",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
         "id": "updateTaskOnProject.repeatSafe",
         "family": "repeatSafe",
         "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
@@ -3228,6 +3257,64 @@
               "spec/evidence/recordings/repeats-projects.json#rows/41",
               "spec/evidence/recordings/repeats-projects.json#rows/42",
               "spec/evidence/recordings/repeats-projects.json#rows/43"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "updateTaskOnProject.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/7",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/8",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/9",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/10"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "updateTaskOnProject.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 200.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-r13.json#rows/5",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/6",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/7",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/8"
             ]
           }
         ],

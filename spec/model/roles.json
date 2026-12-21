@@ -13957,6 +13957,17 @@
      "plan": "ENTERPRISE",
      "case": "imported.updateWorkspaceCostRate.pass2 same-value amount 0",
      "source": "spec/evidence/recordings/reads-effect-e3-admin.json#/rows/139"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.updateWorkspaceCostRate.same value",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/36"
     }
    ]
   },
@@ -18371,6 +18382,41 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getDeletedEntityInfo.TIME_ENTRY",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getDeletedEntityInfo.TASKS",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getDeletedEntityInfo.CLIENTS",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getDeletedEntityInfo.TAGS",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getDeletedEntityInfo.TIME_OFF_REQUEST",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getDeletedEntityInfo",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/34"
     },
@@ -19081,6 +19127,41 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getUpdatedEntityInfo.TIME_ENTRY",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getUpdatedEntityInfo.TASKS",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getUpdatedEntityInfo.CLIENTS",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getUpdatedEntityInfo.TAGS",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getUpdatedEntityInfo.TIME_OFF_REQUEST",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/16"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -21633,6 +21714,13 @@
      "source": "spec/evidence/recordings/repeats-project-manager-fixes2.json#/rows/4"
     },
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.expense",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/37"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -21795,6 +21883,13 @@
      "plan": "ENTERPRISE",
      "case": "repeat.expense.create.second",
      "source": "spec/evidence/recordings/repeats-team-manager-fixes2.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.expense",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/22"
     },
     {
      "status": 403,
@@ -21965,6 +22060,13 @@
      "plan": "ENTERPRISE",
      "case": "repeat.expense.create.second",
      "source": "spec/evidence/recordings/repeats-member-fixes2.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.expense",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/22"
     },
     {
      "status": 403,
@@ -24896,6 +24998,13 @@
      "source": "spec/evidence/recordings/repeats-project-manager-fixes2.json#/rows/1"
     },
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.category",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/36"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -25106,6 +25215,13 @@
      "source": "spec/evidence/recordings/repeats-team-manager-fixes2.json#/rows/1"
     },
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.category",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/21"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -25314,6 +25430,13 @@
      "plan": "ENTERPRISE",
      "case": "setup.category",
      "source": "spec/evidence/recordings/repeats-member-fixes2.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.category",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/21"
     },
     {
      "status": 403,
@@ -25840,6 +25963,13 @@
      "source": "spec/evidence/recordings/repeats-project-manager-fixes2.json#/rows/23"
     },
     {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.category",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/98"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -25936,6 +26066,13 @@
      "source": "spec/evidence/recordings/repeats-team-manager-fixes2.json#/rows/23"
     },
     {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.category",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/50"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -26030,6 +26167,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.category",
      "source": "spec/evidence/recordings/repeats-member-fixes2.json#/rows/23"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.category",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/46"
     },
     {
      "status": 403,
@@ -27827,6 +27971,13 @@
      "source": "spec/evidence/recordings/repeats-project-manager-fixes2.json#/rows/22"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.category-archive",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/97"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -27948,6 +28099,13 @@
      "source": "spec/evidence/recordings/repeats-team-manager-fixes2.json#/rows/22"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.category-archive",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/49"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -28067,6 +28225,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.category-archive",
      "source": "spec/evidence/recordings/repeats-member-fixes2.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.category-archive",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/45"
     },
     {
      "status": 403,
@@ -28439,6 +28604,13 @@
      "source": "spec/evidence/recordings/repeats-project-manager-fixes2.json#/rows/21"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.delete.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/42"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -28564,6 +28736,13 @@
      "source": "spec/evidence/recordings/repeats-team-manager-fixes2.json#/rows/21"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.delete.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/27"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -28687,6 +28866,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.expense",
      "source": "spec/evidence/recordings/repeats-member-fixes2.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.delete.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/27"
     },
     {
      "status": 403,
@@ -29250,6 +29436,20 @@
      "plan": "ENTERPRISE",
      "case": "nulls.getExpenseById",
      "source": "spec/evidence/recordings/reads-role-project-manager-nulls.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/41"
     }
    ]
   },
@@ -29417,6 +29617,20 @@
      "plan": "ENTERPRISE",
      "case": "nulls.getExpenseById",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/26"
     }
    ]
   },
@@ -29710,6 +29924,20 @@
      "plan": "ENTERPRISE",
      "case": "nulls.getExpenseById",
      "source": "spec/evidence/recordings/reads-role-member-nulls.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.after-first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.after-second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/26"
     }
    ]
   },
@@ -30348,6 +30576,20 @@
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/52"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/40"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -30535,6 +30777,20 @@
      "plan": "ENTERPRISE",
      "case": "imported.updateExpense.admin's expense",
      "source": "spec/evidence/recordings/reads-effect-e1-team-manager.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/25"
     },
     {
      "status": 403,
@@ -30822,6 +31078,20 @@
      "plan": "ENTERPRISE",
      "case": "imported.updateExpense.admin's expense",
      "source": "spec/evidence/recordings/reads-effect-e1-member.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.expense.update.second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/25"
     },
     {
      "status": 403,
@@ -35756,6 +36026,17 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.updateWorkspaceBillableRate.same value",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/37"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -41008,6 +41289,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getInvoiceSettings",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getInvoiceSettings",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/14"
     },
@@ -41370,6 +41658,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.updateInvoiceSettings.same value",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/35"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -49256,6 +49551,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "paging.getInvoicePayments.default",
      "source": "spec/evidence/recordings/reads-role-admin-paging.json#/rows/64"
     },
@@ -49445,6 +49747,69 @@
    "answers": [
     {
      "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.default",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.first",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/18"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.second",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/19"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.largest",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/20"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.above",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/22"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.small",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/24"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/25"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.past",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/26"
+    },
+    {
+     "status": 403,
      "code": 501,
      "message": "redacted",
      "gate": "denied",
@@ -49506,6 +49871,69 @@
    "answers": [
     {
      "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.default",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/14"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.first",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.second",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/20"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.largest",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/21"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.above",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/22"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.small",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/24"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/25"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.past",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/26"
+    },
+    {
+     "status": 403,
      "code": 501,
      "message": "redacted",
      "gate": "denied",
@@ -49565,6 +49993,69 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.default",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/14"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.first",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.second",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/20"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.largest",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/21"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.above",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/22"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.small",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/24"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/25"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getInvoicePayments.past",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/26"
+    },
     {
      "status": 403,
      "code": 501,
@@ -51375,6 +51866,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getMemberProfile.before",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getMemberProfile.after",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getMemberProfile",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/17"
     },
@@ -52001,6 +52506,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.updateMemberProfile.same values as current profile; clears test not possible: omitting fields could alter a role user",
      "source": "spec/evidence/recordings/reads-effect-e3-admin.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.updateMemberProfile.empty body on own profile",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/1"
     }
    ]
   },
@@ -56372,6 +56884,13 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "setup.project",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.project",
      "source": "spec/evidence/recordings/repeats-project-manager-scheduling.json#/rows/0"
     },
     {
@@ -57007,6 +57526,13 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "setup.project",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.project",
      "source": "spec/evidence/recordings/repeats-team-manager-scheduling.json#/rows/0"
     },
     {
@@ -57636,6 +58162,13 @@
      "plan": "ENTERPRISE",
      "case": "repeat.project.create.second",
      "source": "spec/evidence/recordings/repeats-member-projects.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.project",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/0"
     },
     {
      "status": 201,
@@ -59568,6 +60101,31 @@
      "source": "spec/evidence/recordings/repeats-project-manager-misc.json#/rows/23"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.delete.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/88"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.delete.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/90"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.project",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/104"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -59872,6 +60430,13 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "cleanup.project",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.project",
      "source": "spec/evidence/recordings/repeats-team-manager-scheduling.json#/rows/21"
     },
     {
@@ -60166,6 +60731,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.project",
      "source": "spec/evidence/recordings/repeats-member-misc.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.project",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/51"
     },
     {
      "status": 200,
@@ -63024,6 +63596,104 @@
      "plan": "ENTERPRISE",
      "case": "imported.getProjectById.refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-worker-r1-project-manager.json#/rows/106"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.update.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.update.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/58"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.estimate.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/60"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.estimate.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.assign-users.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.assign-users.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.memberships.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/68"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.memberships.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/70"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-hourly-rate.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-hourly-rate.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-cost-rate.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-cost-rate.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.delete.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/89"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.delete.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/91"
     }
    ]
   },
@@ -65267,6 +65937,34 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "repeat.project.update.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.update.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.project-archive",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/87"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.project-archive",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/103"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "cleanup.project-archive",
      "source": "spec/evidence/recordings/repeats-project-manager-scheduling.json#/rows/20"
     },
@@ -65685,6 +66383,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.project-archive",
      "source": "spec/evidence/recordings/repeats-team-manager-misc.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.project-archive",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/54"
     },
     {
      "status": 200,
@@ -66113,6 +66818,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.project-archive",
      "source": "spec/evidence/recordings/repeats-member-misc.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.project-archive",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/50"
     },
     {
      "status": 200,
@@ -69104,6 +69816,20 @@
      "source": "spec/evidence/recordings/reads-writes-project-manager.json#/rows/12"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.estimate.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/59"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.estimate.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/61"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -70258,6 +70984,24 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Action not allowed. Enable rates in your workspace settings.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.memberships.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/67"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Action not allowed. Enable rates in your workspace settings.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.memberships.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/69"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -71101,7 +71845,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -71147,6 +71891,27 @@
      "plan": "ENTERPRISE",
      "case": "project.addMembers",
      "source": "spec/evidence/recordings/reads-writes-project-manager.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.pm-member",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.assign-users.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.assign-users.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/65"
     },
     {
      "status": 403,
@@ -73677,6 +74442,34 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.delete.after-second",
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.delete.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.delete.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/23"
     }
    ]
   },
@@ -74179,6 +74972,20 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.delete.after-second",
      "source": "spec/evidence/recordings/repeats-team-manager-fixes.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/4"
     }
    ]
   },
@@ -74683,6 +75490,20 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.delete.after-second",
      "source": "spec/evidence/recordings/repeats-member-fixes.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.after-first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.after-second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/4"
     }
    ]
   },
@@ -76237,6 +77058,13 @@
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/1"
     },
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/3"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -76971,6 +77799,13 @@
      "plan": "ENTERPRISE",
      "case": "setup.task",
      "source": "spec/evidence/recordings/repeats-team-manager-fixes.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/1"
     },
     {
      "status": 403,
@@ -77709,6 +78544,13 @@
      "source": "spec/evidence/recordings/repeats-member-fixes.json#/rows/1"
     },
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.create.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/1"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -78353,6 +79195,24 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.cost-rate.second",
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/8"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.cost-rate.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.cost-rate.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/17"
     },
     {
      "status": 403,
@@ -79076,6 +79936,24 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.hourly-rate.second",
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/4"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.hourly-rate.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/11"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.hourly-rate.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/13"
     },
     {
      "status": 403,
@@ -79880,7 +80758,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -80014,6 +80892,13 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.delete.second",
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.delete.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/20"
     },
     {
      "status": 403,
@@ -81740,6 +82625,48 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.cost-rate.after-second",
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.hourly-rate.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.hourly-rate.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.cost-rate.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.cost-rate.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/18"
     }
    ]
   },
@@ -82052,6 +82979,20 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.cost-rate.after-second",
      "source": "spec/evidence/recordings/repeats-team-manager-fixes.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/8"
     }
    ]
   },
@@ -82330,6 +83271,20 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.cost-rate.after-second",
      "source": "spec/evidence/recordings/repeats-member-fixes.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.after-first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.after-second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/8"
     }
    ]
   },
@@ -83060,6 +84015,27 @@
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/10"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.task-done",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/19"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -83379,6 +84355,20 @@
      "source": "spec/evidence/recordings/repeats-team-manager-fixes.json#/rows/10"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/7"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -83689,6 +84679,20 @@
      "plan": "ENTERPRISE",
      "case": "setup.task-done",
      "source": "spec/evidence/recordings/repeats-member-fixes.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.task.update.second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/7"
     },
     {
      "status": 403,
@@ -85489,6 +86493,24 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Action not allowed. Enable rates in your workspace settings.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-cost-rate.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/75"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Action not allowed. Enable rates in your workspace settings.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-cost-rate.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/77"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -86076,6 +87098,24 @@
      "plan": "ENTERPRISE",
      "case": "project.userHourlyRate",
      "source": "spec/evidence/recordings/reads-writes-project-manager.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Action not allowed. Enable rates in your workspace settings.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-hourly-rate.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/71"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Action not allowed. Enable rates in your workspace settings.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.project.user-hourly-rate.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/73"
     },
     {
      "status": 403,
@@ -88955,6 +89995,34 @@
      "plan": "ENTERPRISE",
      "case": "paging.getAllSchedulingAssignments.past",
      "source": "spec/evidence/recordings/reads-role-project-manager-paging.json#/rows/191"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.create.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/80"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.create.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.publish.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/84"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.publish.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/86"
     },
     {
      "status": 403,
@@ -91902,6 +92970,24 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "repeat.assignment.publish.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/83"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.publish.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/85"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.publish.first",
      "source": "spec/evidence/recordings/repeats-project-manager-scheduling.json#/rows/5"
     },
     {
@@ -92592,6 +93678,24 @@
      "plan": "ENTERPRISE",
      "case": "imported.createRecurringAssignment.Pete Regular, unpublished, 2027-03; repeat weekly x2; refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-effect-e2-project-manager.json#/rows/56"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.create.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/79"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.assignment.create.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/81"
     },
     {
      "status": 403,
@@ -96352,6 +97456,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getUserCapacityTotal",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getUserCapacityTotal",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/38"
     },
@@ -96455,6 +97566,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getUserCapacityTotal",
+     "source": "spec/evidence/recordings/reads-r13-project-manager.json#/rows/1"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -96598,6 +97716,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getUserCapacityTotal",
+     "source": "spec/evidence/recordings/reads-r13-team-manager.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getUserCapacityTotal",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/36"
     },
@@ -96733,6 +97858,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getUserCapacityTotal",
+     "source": "spec/evidence/recordings/reads-r13-member.json#/rows/1"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -108508,6 +109640,27 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "own.timer",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/25"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.many-a",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/30"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.many-b",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.entry.create.first",
      "source": "spec/evidence/recordings/repeats-roles-project-manager.json#/rows/16"
     },
@@ -109325,6 +110478,27 @@
      "plan": "ENTERPRISE",
      "case": "setup.entry",
      "source": "spec/evidence/recordings/repeats-team-manager-fixes2.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.timer",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.many-a",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.many-b",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/16"
     },
     {
      "status": 201,
@@ -110198,6 +111372,27 @@
      "plan": "ENTERPRISE",
      "case": "setup.entry",
      "source": "spec/evidence/recordings/repeats-member-fixes2.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.timer",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.many-a",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.many-b",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/16"
     },
     {
      "status": 201,
@@ -113264,6 +114459,13 @@
      "status": 204,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "cleanup.entry",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/101"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.entry.delete.first",
      "source": "spec/evidence/recordings/repeats-roles-project-manager.json#/rows/24"
     },
@@ -113719,6 +114921,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.entry",
      "source": "spec/evidence/recordings/repeats-team-manager-fixes2.json#/rows/19"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.entry",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/53"
     },
     {
      "status": 204,
@@ -114187,6 +115396,13 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.entry",
      "source": "spec/evidence/recordings/repeats-member-fixes2.json#/rows/19"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.entry",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/49"
     },
     {
      "status": 204,
@@ -115903,6 +117119,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.entry.update.after-first",
      "source": "spec/evidence/recordings/repeats-roles-project-manager.json#/rows/21"
     },
@@ -116466,6 +117696,20 @@
      "plan": "ENTERPRISE",
      "case": "repeat.timer.stop.after-second",
      "source": "spec/evidence/recordings/repeats-team-manager-entries.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/14"
     }
    ]
   },
@@ -117006,6 +118250,20 @@
      "plan": "ENTERPRISE",
      "case": "repeat.timer.stop.after-second",
      "source": "spec/evidence/recordings/repeats-member-entries.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.after-first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.after-second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/14"
     },
     {
      "status": 200,
@@ -122647,6 +123905,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getBalancesForPolicy",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getBalancesForPolicy",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/40"
     },
@@ -122750,6 +124015,15 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getBalancesForPolicy",
+     "source": "spec/evidence/recordings/reads-r13-project-manager.json#/rows/4"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -122872,6 +124146,15 @@
    "decision": "varies",
    "answers": [
     {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getBalancesForPolicy",
+     "source": "spec/evidence/recordings/reads-r13-team-manager.json#/rows/4"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -122992,6 +124275,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getBalancesForPolicy",
+     "source": "spec/evidence/recordings/reads-r13-member.json#/rows/5"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -124259,6 +125549,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getBalanceForUser",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getBalanceForUser",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/39"
     },
@@ -124394,6 +125691,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getBalanceForUser",
+     "source": "spec/evidence/recordings/reads-r13-project-manager.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getBalanceForUser",
      "source": "spec/evidence/recordings/reads-role-project-manager-nulls.json#/rows/37"
     },
@@ -124476,6 +125780,34 @@
      "plan": "ENTERPRISE",
      "case": "imported.getBalanceForUser.refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-worker-r1-project-manager.json#/rows/95"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/54"
     }
    ]
   },
@@ -124511,6 +125843,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getBalanceForUser",
+     "source": "spec/evidence/recordings/reads-r13-team-manager.json#/rows/3"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -124597,6 +125936,52 @@
      "plan": "ENTERPRISE",
      "case": "imported.getBalanceForUser.refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-worker-r1-team-manager.json#/rows/92"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/39"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create-for-user.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/41"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create-for-user.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/43"
     }
    ]
   },
@@ -124632,6 +126017,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getBalanceForUser",
+     "source": "spec/evidence/recordings/reads-r13-member.json#/rows/4"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -124718,6 +126110,34 @@
      "plan": "ENTERPRISE",
      "case": "imported.getBalanceForUser.refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-worker-r1-member.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.after-first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.after-second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.after-first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.after-second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/39"
     }
    ]
   },
@@ -127350,7 +128770,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 400,
@@ -127456,6 +128876,13 @@
      "source": "spec/evidence/recordings/reads-effect-e3-project-manager.json#/rows/0"
     },
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.policy",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/46"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -127532,7 +128959,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 400,
@@ -127638,6 +129065,13 @@
      "source": "spec/evidence/recordings/reads-effect-e3-team-manager.json#/rows/0"
     },
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.policy",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/31"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -127714,7 +129148,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 400,
@@ -127818,6 +129252,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.createTimeOffPolicy",
      "source": "spec/evidence/recordings/reads-effect-e3-member.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.policy",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/31"
     },
     {
      "status": 403,
@@ -128228,7 +129669,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -128600,6 +130041,13 @@
      "source": "spec/evidence/recordings/reads-effect-e2-project-manager.json#/rows/196"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.policy",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/95"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -128641,7 +130089,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -129013,6 +130461,13 @@
      "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/196"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.policy",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/47"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -129054,7 +130509,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -129424,6 +130879,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.deleteTimeOffPolicy.archived policy; refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-effect-e2-member.json#/rows/221"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.policy",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/43"
     },
     {
      "status": 403,
@@ -132069,7 +133531,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -132135,6 +133597,13 @@
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/25"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.policy-archive",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/94"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -132176,7 +133645,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -132242,6 +133711,13 @@
      "source": "spec/evidence/recordings/reads-effect-e1-team-manager.json#/rows/23"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.policy-archive",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/46"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -132283,7 +133759,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -132347,6 +133823,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.changeTimeOffPolicyStatus.archive",
      "source": "spec/evidence/recordings/reads-effect-e1-member.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.policy-archive",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/42"
     },
     {
      "status": 403,
@@ -134411,6 +135894,29 @@
    "action": "timeOff.submit",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.createTimeOffRequest",
+     "source": "spec/evidence/recordings/reads-r13-owner.json#/rows/1"
+    }
+   ]
+  },
+  {
+   "operation": "createTimeOffRequest",
+   "action": "timeOff.submit",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -134451,6 +135957,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.createTimeOffRequest.HOURS policy, 4h, self, no approval",
      "source": "spec/evidence/recordings/reads-effect-e1-admin.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.createTimeOffRequest",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/27"
     }
    ]
   },
@@ -134481,6 +135994,20 @@
      "plan": "ENTERPRISE",
      "case": "imported.createTimeOffRequest.HOURS policy, 4h, self, no approval",
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/49"
     }
    ]
   },
@@ -134529,6 +136056,20 @@
      "plan": "ENTERPRISE",
      "case": "imported.createTimeOffRequest.HOURS policy, 4h, self, no approval",
      "source": "spec/evidence/recordings/reads-effect-e1-team-manager.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/34"
     }
    ]
   },
@@ -134577,6 +136118,27 @@
      "plan": "ENTERPRISE",
      "case": "imported.createTimeOffRequest.HOURS policy, 4h, self, no approval",
      "source": "spec/evidence/recordings/reads-effect-e1-member.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.createTimeOffRequest",
+     "source": "spec/evidence/recordings/reads-r13-member.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create.second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/34"
     }
    ]
   },
@@ -134610,8 +136172,15 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.deleteTimeOffRequest.own pending",
+     "source": "spec/evidence/recordings/reads-r13-owner.json#/rows/2"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134653,8 +136222,15 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.deleteTimeOffRequest.own pending",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/31"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134678,8 +136254,49 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.deleteTimeOffRequest.member's pending",
+     "source": "spec/evidence/recordings/reads-r13-project-manager.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/51"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/53"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.request",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/92"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.request",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/93"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134721,8 +136338,49 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.deleteTimeOffRequest.member's pending",
+     "source": "spec/evidence/recordings/reads-r13-team-manager.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/36"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/38"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.request",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.request",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/45"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134764,8 +136422,47 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.deleteTimeOffRequest.own pending",
+     "source": "spec/evidence/recordings/reads-r13-member.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/36"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.delete.second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/38"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.request",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.request",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/41"
+    },
     {
      "status": 403,
      "code": 501,
@@ -136033,6 +137730,24 @@
      "plan": "ENTERPRISE",
      "case": "imported.createTimeOffRequestForUser.target Alex Regular (member); one day, body period {start:YYYY-MM-DD,end,days:1}; refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/185"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create-for-user.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/40"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "repeat.request.create-for-user.second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/42"
     }
    ]
   },
@@ -136558,6 +138273,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getAllTimeOffRequestsOnWorkspace",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getAllTimeOffRequestsOnWorkspace",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/45"
     },
@@ -136681,6 +138403,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.getAllTimeOffRequestsOnWorkspace.read-only POST; no filter on users",
      "source": "spec/evidence/recordings/reads-effect-e2-project-manager.json#/rows/191"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getAllTimeOffRequestsOnWorkspace",
+     "source": "spec/evidence/recordings/reads-r13-project-manager.json#/rows/2"
     },
     {
      "status": 200,
@@ -136832,6 +138561,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getAllTimeOffRequestsOnWorkspace",
+     "source": "spec/evidence/recordings/reads-r13-team-manager.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getAllTimeOffRequestsOnWorkspace",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/42"
     },
@@ -136973,6 +138709,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.getAllTimeOffRequestsOnWorkspace.read-only POST; no filter on users",
      "source": "spec/evidence/recordings/reads-effect-e2-member.json#/rows/216"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getAllTimeOffRequestsOnWorkspace",
+     "source": "spec/evidence/recordings/reads-r13-member.json#/rows/3"
     },
     {
      "status": 200,
@@ -143633,6 +145376,13 @@
      "source": "spec/evidence/recordings/repeats-project-manager-entries.json#/rows/36"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/32"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -143971,6 +145721,13 @@
      "source": "spec/evidence/recordings/repeats-team-manager-entries.json#/rows/40"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/17"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -144307,6 +146064,13 @@
      "plan": "ENTERPRISE",
      "case": "repeat.entry.delete-many.second",
      "source": "spec/evidence/recordings/repeats-member-entries.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/17"
     },
     {
      "status": 403,
@@ -147970,6 +149734,27 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "own.in-progress",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.after-first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.after-second",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.entry.create.after-first",
      "source": "spec/evidence/recordings/repeats-roles-project-manager.json#/rows/17"
     },
@@ -149181,6 +150966,27 @@
      "plan": "ENTERPRISE",
      "case": "repeat.entry.delete-many.after-second",
      "source": "spec/evidence/recordings/repeats-team-manager-entries.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.in-progress",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.after-first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.after-second",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/20"
     }
    ]
   },
@@ -150373,6 +152179,27 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "own.in-progress",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.after-first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.entry.delete-many.after-second",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.entry.create.after-first",
      "source": "spec/evidence/recordings/repeats-roles-member.json#/rows/17"
     },
@@ -151058,6 +152885,13 @@
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/61"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.first",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/26"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -151481,6 +153315,13 @@
      "source": "spec/evidence/recordings/reads-effect-e1-team-manager.json#/rows/63"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.first",
+     "source": "spec/evidence/recordings/repeats-team-manager-r13.json#/rows/11"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -151848,6 +153689,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.patchWorkspacesWorkspaceIdUserUserIdTimeEntries.stop Pete's timer",
      "source": "spec/evidence/recordings/reads-effect-e1-member.json#/rows/69"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "repeat.timer.stop.first",
+     "source": "spec/evidence/recordings/repeats-member-r13.json#/rows/11"
     },
     {
      "status": 403,
@@ -157870,8 +159718,26 @@
    "operation": "updateUserStatus",
    "action": "workspaces.updateUserStatus",
    "role": "admin",
-   "when": {},
-   "answer": "unknown"
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.updateUserStatus.same-value ACTIVE on the owner",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/33"
+    }
+   ]
   },
   {
    "operation": "updateUserStatus",
@@ -158752,6 +160618,17 @@
      "plan": "ENTERPRISE",
      "case": "imported.updateUserHourlyRate.clears: since/includeApproved omitted",
      "source": "spec/evidence/recordings/reads-effect-e2-admin.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.updateUserHourlyRate.same value, own",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/38"
     }
    ]
   },
@@ -159311,6 +161188,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.findUserTeamManagers",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.findUserTeamManagers.member",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.findUserTeamManagers",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/35"
     },
@@ -159463,6 +161354,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.findUserTeamManagers",
+     "source": "spec/evidence/recordings/reads-r13-project-manager.json#/rows/0"
+    },
     {
      "status": 403,
      "code": 501,
@@ -159684,6 +161584,15 @@
     {
      "status": 403,
      "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.findUserTeamManagers",
+     "source": "spec/evidence/recordings/reads-r13-team-manager.json#/rows/0"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -159899,6 +161808,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.findUserTeamManagers",
+     "source": "spec/evidence/recordings/reads-r13-member.json#/rows/0"
+    },
     {
      "status": 403,
      "code": 501,
@@ -160155,8 +162073,24 @@
    "operation": "deleteUserRole",
    "action": "users.removeRole",
    "role": "admin",
-   "when": {},
-   "answer": "unknown"
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.removeUserManagerRole",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/32"
+    }
+   ]
   },
   {
    "operation": "deleteUserRole",
@@ -160170,7 +162104,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -160187,6 +162121,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.removeUserManagerRole.role member does not hold (no-op probe)",
      "source": "spec/evidence/recordings/reads-effect-e3-project-manager.json#/rows/9"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.pm-role",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/102"
     }
    ]
   },
@@ -160454,7 +162395,7 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
@@ -160473,6 +162414,13 @@
      "plan": "ENTERPRISE",
      "case": "imported.giveUserManagerRole.Pete TEAM_MANAGER of zz group",
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setup.pm-role",
+     "source": "spec/evidence/recordings/repeats-project-manager-r13.json#/rows/2"
     }
    ]
   },
@@ -163403,6 +165351,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getWebhookById",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getWebhookById",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/30"
     },
@@ -164898,6 +166853,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getWebhookLogs",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/49"
     },
@@ -164995,6 +166957,69 @@
      "plan": "ENTERPRISE",
      "case": "imported.getWebhookLogs",
      "source": "spec/evidence/recordings/reads-effect-e3-project-manager.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.default",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/28"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.first",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/30"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.second",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/32"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.largest",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/34"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.above",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/36"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.small",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/38"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/40"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/42"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.past",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/44"
     }
    ]
   },
@@ -165027,6 +167052,69 @@
      "plan": "ENTERPRISE",
      "case": "imported.getWebhookLogs",
      "source": "spec/evidence/recordings/reads-effect-e3-team-manager.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.default",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/28"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.first",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/30"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.second",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/32"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.largest",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/34"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.above",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/36"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.small",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/38"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/40"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/42"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.past",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/44"
     }
    ]
   },
@@ -165059,6 +167147,69 @@
      "plan": "ENTERPRISE",
      "case": "imported.getWebhookLogs",
      "source": "spec/evidence/recordings/reads-effect-e3-member.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.default",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/28"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.first",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/30"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.second",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/32"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.largest",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/34"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.above",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/36"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.small",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/38"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/40"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/42"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookLogs.past",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/44"
     }
    ]
   },
@@ -165229,6 +167380,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getWebhookEventStatusesWithLatestLog",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/42"
     },
@@ -165376,6 +167534,69 @@
    "answers": [
     {
      "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.default",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/27"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.first",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/29"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.second",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/31"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.largest",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/33"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.above",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/35"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.small",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/37"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/39"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/41"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.past",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/43"
+    },
+    {
+     "status": 403,
      "code": 501,
      "message": "redacted",
      "gate": "denied",
@@ -165437,6 +167658,69 @@
    "answers": [
     {
      "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.default",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/27"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.first",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/29"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.second",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/31"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.largest",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/33"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.above",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/35"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.small",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/37"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/39"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/41"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.past",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/43"
+    },
+    {
+     "status": 403,
      "code": 501,
      "message": "redacted",
      "gate": "denied",
@@ -165496,6 +167780,69 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.default",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/27"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.first",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/29"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.second",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/31"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.largest",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/33"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.above",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/35"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.small",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/37"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/39"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/41"
+    },
+    {
+     "status": 403,
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWebhookEventStatusesWithLatestLog.past",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/43"
+    },
     {
      "status": 403,
      "code": 501,
@@ -166446,6 +168793,69 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.default",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.first",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.second",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.small",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.largest",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.above",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.past",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "imported.getSharedReportsSharedReportId.detailed",
      "source": "spec/evidence/recordings/reads-uncalled-project-manager.json#/rows/6"
     },
@@ -166494,6 +168904,69 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.second",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.first",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.default",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.largest",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.above",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.past",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.small",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "imported.getSharedReportsSharedReportId.detailed",
      "source": "spec/evidence/recordings/reads-uncalled-team-manager.json#/rows/6"
     },
@@ -166538,6 +169011,69 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.default",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.first",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.second",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.above",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.largest",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.small",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.past",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getSharedReportsSharedReportId.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/19"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -169353,6 +171889,69 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.first",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.default",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.second",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.largest",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.above",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.small",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.past",
+     "source": "spec/evidence/recordings/reads-r13-project-manager-paging.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "imported.generateDetailedReportV1",
      "source": "spec/evidence/recordings/reads-uncalled-project-manager.json#/rows/5"
     },
@@ -169415,6 +172014,69 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.first",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.default",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.second",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.largest",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.above",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.small",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.past",
+     "source": "spec/evidence/recordings/reads-r13-team-manager-paging.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "imported.generateDetailedReportV1",
      "source": "spec/evidence/recordings/reads-uncalled-team-manager.json#/rows/5"
     },
@@ -169473,6 +172135,69 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.first",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.default",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.second",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.largest",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.above",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.small",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.aboveSmall",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.past",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.generateDetailedReportV1.maxInt",
+     "source": "spec/evidence/recordings/reads-r13-member-paging.json#/rows/13"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -172219,6 +174944,13 @@
      "plan": "ENTERPRISE",
      "case": "after.visibleToUserGroups",
      "source": "spec/evidence/recordings/omissions-sharedreport-admin.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "imported.getWorkspacesWorkspaceIdSharedReports",
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/23"
     },
     {
      "status": 200,

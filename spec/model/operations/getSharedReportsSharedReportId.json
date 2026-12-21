@@ -132,6 +132,108 @@
             ]
           }
         ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.pageSize.team_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 2147483647 was accepted; page 1 is the first page.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "pageSize",
+          "firstPage": 1,
+          "largestAccepted": 2147483647
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/3",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/4",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/5",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/8",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/9",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/16",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/17",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/18",
+              "spec/evidence/recordings/reads-r13-team-manager-paging.json#rows/19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.pageSize.project_manager",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 2147483647 was accepted; page 1 is the first page.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "pageSize",
+          "firstPage": 1,
+          "largestAccepted": 2147483647
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/1",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/3",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/4",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/10",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/11",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/12",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/13",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/14",
+              "spec/evidence/recordings/reads-r13-project-manager-paging.json#rows/21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getSharedReportsSharedReportId.pageSize.member",
+        "family": "pageSize",
+        "statement": "Measured paging: page-size 2147483647 was accepted; page 1 is the first page.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "pageParam": "page",
+          "sizeParam": "pageSize",
+          "firstPage": 1,
+          "largestAccepted": 2147483647
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/2",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/4",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/5",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/8",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/9",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/16",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/17",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/18",
+              "spec/evidence/recordings/reads-r13-member-paging.json#rows/19"
+            ]
+          }
+        ]
       }
     ],
     "errors": [

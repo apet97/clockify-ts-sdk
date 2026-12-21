@@ -2640,6 +2640,96 @@
     ],
     "repeatSafe": [
       {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe.team_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 404 code 404.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/11",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/12",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/13",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/14"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 404,
+            "code": 404
+          }
+        }
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 404 code 404.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/26",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/27",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/28",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/29"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 404,
+            "code": 404
+          }
+        }
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 404 code 404.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-r13.json#rows/11",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/12",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/13",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/14"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 404,
+            "code": 404
+          }
+        }
+      },
+      {
         "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe",
         "family": "repeatSafe",
         "statement": "Sent twice, the second request left the state as the first left it and answered 404 code 404.",

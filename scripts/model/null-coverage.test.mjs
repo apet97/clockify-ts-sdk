@@ -74,19 +74,21 @@ test("dropping every recording that shows a claimed null leaves that claim unbac
     assert.ok(gaps.unbacked.includes("getWorkspaceInfo owner response.memberships[].costRate"));
 });
 
-// The 77 operations without an observed null, as the reads-* recordings stand. null-gap.md splits noBody into
-// 16 bodiless answers, downloadExpenseReceipt's binary receipt, 5 bodies the worker cut at 4096 characters (updateMemberProfile, updateUserCostRate,
-// updateUserHourlyRate, updateWorkspaceCostRate, plus the non-workspace getAllMyWorkspaces kept out of the
-// recordings) and exportInvoice's PDF; noRow into addWorkspace, which no worker called, routes kept out of the recording
-// format (getCurrentUser, getAllMyWorkspaces, uploadImage, the off-host searchAuditLogs variants) and
-// createApprrovalRequest_1, whose logged {type} placeholder fails the recorded-path rule.
+// The 71 operations without an observed null, as the reads-* recordings stand. null-gap.md splits noBody into
+// bodiless answers, downloadExpenseReceipt's binary receipt and exportInvoice's PDF; updateUserCostRate's only body was
+// cut at 4096 characters by its worker (the r13 batch did not resend it: the admin's own cost rate is null, so a
+// same-value write was not possible). noRow holds addWorkspace, which no worker called, routes kept out of the
+// recording format (getCurrentUser, getAllMyWorkspaces, uploadImage, the off-host searchAuditLogs variants) and
+// createApprrovalRequest_1, whose logged {type} placeholder fails the recorded-path rule. The r13-reads batch added
+// deleteTimeOffRequest, getAllTimeOffRequestsOnWorkspace, updateMemberProfile, updateUserHourlyRate,
+// updateWorkspaceBillableRate and updateWorkspaceCostRate.
 test("the operations without an observed null are pinned by reason", () => {
     const r=reasons(operations,recordings,claims);
     assert.equal(operations.length,175);
-    assert.equal(r.claimed.length,98);
+    assert.equal(r.claimed.length,104);
     assert.deepEqual(r.bodyWithoutNull,["addExpenseCategory","addInvoice","addNewGroup","addUsersToGroup","archiveExpenseCategory",
         "createApprovalForOtherWithType","createWebhook","deleteGroup","deleteWorkspacesWorkspaceIdTagsTagId","findAllGroupsOnWorkspace",
-        "findUserTeamManagers","getAddonWebhooksOnWorkspace","getAllTimeOffRequestsOnWorkspace","getBalanceForUser","getBalancesForPolicy","getDeletedEntityInfo",
+        "findUserTeamManagers","getAddonWebhooksOnWorkspace","getBalanceForUser","getBalancesForPolicy","getDeletedEntityInfo",
         "getExpenseCategories","getInvoicePayments","getInvoiceSettings","getUpdatedEntityInfo","getUserCapacityTotal","getWebhookById",
         "getWebhookEventStatusesWithLatestLog","getWebhookLogs","getWebhooksOnWorkspace","getWorkspacesWorkspaceIdSharedReports",
         "getWorkspacesWorkspaceIdTags","getWorkspacesWorkspaceIdTagsTagId","patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
@@ -95,10 +97,9 @@ test("the operations without an observed null are pinned by reason", () => {
     assert.deepEqual(r.noBody,["changeInvoiceStatus","createBalanceAssignment","deleteBalanceAssignment","deleteExpense",
         "deleteExpenseCategory","deleteInvoice","deleteTimeOffPolicy","deleteWebhook","deleteWorkspaceCustomField",
         "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId","deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId","downloadExpenseReceipt","exportInvoice",
-        "getScheduledAssignmentsOnProject","patchWorkspacesWorkspaceIdTimeEntriesInvoiced","publishAssignments","updateBalance",
-        "updateBalanceAssignment","updateMemberProfile","updateUserCostRate","updateUserHourlyRate","updateWorkspaceCostRate"]);
-    assert.deepEqual(r.refusedOnly,["addLimitedUsersWithInfo","addUserToWorkspace","deleteTimeOffRequest","removeMember",
-        "removeUserManagerRole","resubmitEntriesForApproval","updateInvoiceSettings","updateTaskBillableRate","updateTaskCostRate",
-        "updateUserStatus","updateWorkspaceBillableRate"]);
+        "getScheduledAssignmentsOnProject","patchWorkspacesWorkspaceIdTimeEntriesInvoiced","publishAssignments","removeUserManagerRole","updateBalance",
+        "updateBalanceAssignment","updateInvoiceSettings","updateUserCostRate"]);
+    assert.deepEqual(r.refusedOnly,["addLimitedUsersWithInfo","addUserToWorkspace","removeMember","resubmitEntriesForApproval",
+        "updateTaskBillableRate","updateTaskCostRate","updateUserStatus"]);
     assert.deepEqual(r.noRow,["addWorkspace","createApprrovalRequest_1","getAllMyWorkspaces","getCurrentUser","searchAuditLogs","uploadImage"]);
 });

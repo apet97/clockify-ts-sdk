@@ -4250,6 +4250,36 @@
     ],
     "repeatSafe": [
       {
+        "id": "addTaskOnProject.repeatSafe.team_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/1",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/2",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/3",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/4"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
         "id": "addTaskOnProject.repeatSafe",
         "family": "repeatSafe",
         "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
@@ -4268,6 +4298,66 @@
               "spec/evidence/recordings/repeats-projects.json#rows/37",
               "spec/evidence/recordings/repeats-projects.json#rows/38",
               "spec/evidence/recordings/repeats-projects.json#rows/39"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
+        "id": "addTaskOnProject.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/3",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/4",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/5",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/6"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "safe",
+          "answer": {
+            "status": 400,
+            "code": 501
+          }
+        }
+      },
+      {
+        "id": "addTaskOnProject.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request left the state as the first left it and answered 400 code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-r13.json#rows/1",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/2",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/3",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/4"
             ]
           }
         ],
