@@ -1,6 +1,7 @@
 import type { Action, CapabilityEntity } from "../capabilities.js";
 import { ensureClient, ensureProject, ensureTag, type NamedRecord } from "../ensure.js";
 import type { Workspace } from "../scoped-client.js";
+import { resendRefusedWrite } from "../write-outcome.js";
 
 import type { IdInput } from "./domain-ids.js";
 import { checkPermission } from "./intent-guard.js";
@@ -47,7 +48,8 @@ export async function ensureNamed<K extends keyof typeof targets>(
             attempt.warnings = checkPermission(action, ws.can(action, query));
             const input = { name: value };
             attempt.sent = { action, input };
-            return ws[resource].create(input);
+            // Clockify's own rate-limit refusal applied nothing, so the create is sent again after a pause.
+            return resendRefusedWrite(() => ws[resource].create(input));
         },
     });
     if (!created && attempt.sent) {

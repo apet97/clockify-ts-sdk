@@ -7,6 +7,7 @@ import type { ClockifyApi } from "../requests.js";
 import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import { findRunningEntry } from "../timer.js";
+import { resendRefusedWrite } from "../write-outcome.js";
 
 import { unconfirmedCapability } from "./capability-result.js";
 import {
@@ -116,6 +117,7 @@ async function prepare(
     return { resolved, sent: { action: create, input: body }, warnings };
 }
 
+/** Writes go through resendRefusedWrite: Clockify's own rate-limit refusal applied nothing, so it is sent again after a pause. */
 export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (action: typeof create | typeof stop) => WorkspaceContext): WorkIntents {
     const running = (userId: string) => findRunningEntry(client, { workspaceId: ws.workspaceId, userId });
     return {
@@ -125,7 +127,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             const interval = workInterval({ ...input, ...(timeZone && { timeZone }) });
             const receipt = await prepare(ws, await entryContext(ws, scope), input, interval);
             if (timeZone) receipt.resolved.timeZone = timeZone;
-            return { ...receipt, returned: await ws.timeEntries.create(receipt.sent.input) };
+            return { ...receipt, returned: await resendRefusedWrite(() => ws.timeEntries.create(receipt.sent.input)) };
         },
         async start(input = {}) {
             const scope = context(create);
@@ -136,7 +138,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
                 throw new IntentRefusedError(create, "A timer is already running.", "Stop the existing timer first.");
             }
             receipt.resolved.userId = userId;
-            return { ...receipt, returned: await ws.timeEntries.create(receipt.sent.input) };
+            return { ...receipt, returned: await resendRefusedWrite(() => ws.timeEntries.create(receipt.sent.input)) };
         },
         async stop(input = {}): Promise<WorkStopReceipt> {
             const scope = context(stop);
@@ -163,7 +165,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
                 ...entryFields(bound, bound.entity, current),
             });
             const request = { userId, end };
-            const returned = await ws.timeEntries.updateForUser(request);
+            const returned = await resendRefusedWrite(() => ws.timeEntries.updateForUser(request));
             checkStopTime(returned, end, warnings);
             return {
                 resolved: { userId, timeEntryId: current.id },
