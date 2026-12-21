@@ -112,6 +112,7 @@ jobs:
       - run: npm ci
       - run: make sdk-codegen
       - run: npm run build
+      - run: npm run model:test
       - name: Doc and contract drift suite
         run: make contract-gates
         env:

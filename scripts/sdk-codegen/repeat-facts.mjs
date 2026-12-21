@@ -6,7 +6,9 @@ const EFFECTS = new Set(["read", "create", "update", "delete", "action"]);
 /**
  * Reads, for each operation, the declared effect and the repeat claims that the generated
  * transport's repeatClass needs (AM-4). Unknown claims and claims inferred from the HTTP method
- * carry no evidence and are left out. The transport makes the decision. This only copies facts.
+ * carry no evidence and are left out. So is a "safe" observation whose repeat did not answer 2xx:
+ * repeating a failed call says nothing about repeating a successful write (the recorder already
+ * requires the first send to be 2xx). The transport makes the decision. This only copies facts.
  */
 export function loadRepeatFacts(modelDir) {
     const dir = path.join(modelDir, "operations");
@@ -23,6 +25,7 @@ export function loadRepeatFacts(modelDir) {
         }
         const repeatEvidence = (operation.claims?.repeatSafe ?? [])
             .filter((claim) => claim.label === "observed" || (claim.label === "inferred" && claim.rule !== "http-method"))
+            .filter((claim) => claim.label !== "observed" || claim.value?.repeat !== "safe" || answered2xx(claim))
             .map((claim) => evidence(claim, byId))
             .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
         facts.set(operation.operationId, {
@@ -38,7 +41,8 @@ function evidence(claim, byId) {
     const repeat = claim.value?.repeat === "safe" ? "safe" : "unsafe";
     const tokenType = claim.context?.tokenType;
     const from = claim.label === "inferred"
-        ? (claim.derivedFrom ?? []).map((id) => byId.get(id)?.label ?? "unknown")
+        ? (claim.derivedFrom ?? []).map((id) => byId.get(id))
+            .map((source) => source?.label === "observed" && (source.value?.repeat !== "safe" || answered2xx(source)) ? "observed" : "other")
         : [];
     return {
         repeat,
@@ -48,4 +52,9 @@ function evidence(claim, byId) {
         ...(claim.label === "inferred" ? { from: from.length > 0 && from.every((label) => label === "observed") ? "observed" : "other" } : {}),
         ...(tokenType === "apiKey" || tokenType === "addon" ? { tokenType } : {}),
     };
+}
+
+function answered2xx(claim) {
+    const status = claim.value?.answer?.status;
+    return Number.isInteger(status) && status >= 200 && status < 300;
 }
