@@ -36,6 +36,93 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.omit.name.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting name left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "name"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/0",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/1",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/2"
+            ]
+          }
+        ],
+        "value": {
+          "field": "name",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.omit.url.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting url left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "url"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/3",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/4",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/5"
+            ]
+          }
+        ],
+        "value": {
+          "field": "url",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken.omit.webhookEvent.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting webhookEvent left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "webhookEvent"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/6",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/7",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "field": "webhookEvent",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [

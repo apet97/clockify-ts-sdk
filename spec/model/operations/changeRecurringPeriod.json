@@ -26,6 +26,84 @@
             "quote": "Change the recurring period"
           }
         ]
+      },
+      {
+        "id": "changeRecurringPeriod.effect.echo.frequency.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted frequency in recurring.frequency.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.frequency",
+          "to": "recurring.frequency"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap3.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeRecurringPeriod.effect.echo.interval.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted interval in recurring.interval.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.interval",
+          "to": "recurring.interval"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap3.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changeRecurringPeriod.effect.echo.occurrences.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted occurrences in recurring.occurrences.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.occurrences",
+          "to": "recurring.occurrences"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap3.json#rows/1"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -36,6 +114,93 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "changeRecurringPeriod.omit.note.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting note left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "note"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/9",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/10",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/11"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "changeRecurringPeriod.omit.hoursPerDay.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting hoursPerDay left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "hoursPerDay"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/12",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/13",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/14"
+            ]
+          }
+        ],
+        "value": {
+          "field": "hoursPerDay",
+          "onOmit": "kept"
+        }
+      },
+      {
+        "id": "changeRecurringPeriod.omit.billable.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting billable left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "billable"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/15",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/16",
+              "spec/evidence/recordings/omissions-gap3-admin.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [

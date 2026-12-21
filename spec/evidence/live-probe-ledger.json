@@ -10082,6 +10082,41 @@
       "feature": "effects",
       "pool": "measured",
       "calls": 293
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-m-gap3.json",
+      "sha256": "ab6b6b6c75e1eefc5f32d88e261d64c012428bd4645db2f7b92c58f6a4fc99da",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 12
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-admin.json",
+      "sha256": "fe46f8d9296582e0715432f1fde0ffec66c169486ea6d4230d9755031da002f0",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-team_manager.json",
+      "sha256": "d2f24490e16a7563ecc237ffb55137e7f32d70ab4b75ec88e7bd5b100b9cd7f9",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-project_manager.json",
+      "sha256": "d6d0a380cf6e63debbbdb1e209c66417309440fd641fe36e06555eed6a9e1bce",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/omissions-gap3-member.json",
+      "sha256": "8238ee9a3e60b5a078f3a2a60647fa0aa6a43024216c4fbf3d7eaba2ca60406a",
+      "feature": "omissions",
+      "pool": "measured",
+      "calls": 25
     }
   ]
 }
