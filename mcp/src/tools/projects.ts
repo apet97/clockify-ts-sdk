@@ -7,8 +7,9 @@ import { z } from "zod";
 import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
-
 import { workspacePlan } from "../workspace-diagnostics.js";
+import { guardSdkWrite } from "../write-guard.js";
+
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { listGroupRefs, userRefHelpers } from "./user-refs.js";
@@ -120,6 +121,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 body: defined(args),
             };
+            await guardSdkWrite(ctx, "projects.create", req);
             const project = await dispatchedWrite(() => ctx.client.projects.create(req));
             const projectId = entityId(project);
             return successResult(
@@ -341,6 +343,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 projectId,
                 body: projectUpdate.body(current, patch, { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
             };
+            await guardSdkWrite(ctx, "projects.update", req);
             const updated = await dispatchedWrite(() => ctx.client.projects.update(req));
             return successResult(
                 "clockify_projects_update",
