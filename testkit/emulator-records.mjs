@@ -67,10 +67,14 @@ function listedUsers(rows, query, page, workspaceId, modeled) {
     const filterMembership = query.status && query.status !== "ALL";
     for (const { memberships, roles, ...user } of rows) {
         if (filterMembership || query.memberships === "WORKSPACE") {
-            if (!Array.isArray(memberships)) return;
-            const bindings = memberships.filter(item => item?.membershipType === "WORKSPACE" && item.targetId === workspaceId);
+            const bindings = Array.isArray(memberships)
+                ? memberships.filter(item => item?.membershipType === "WORKSPACE" && item.targetId === workspaceId) : [];
             if (bindings.length !== 1 || (bindings[0].userId !== undefined && bindings[0].userId !== user.id) ||
-                !membershipStates.includes(bindings[0].membershipStatus)) return;
+                !membershipStates.includes(bindings[0].membershipStatus)) {
+                return "users.list: the twin cannot answer `" + (filterMembership ? "status" : "memberships") + "` for the seeded users. " +
+                    "Each user in the seed needs memberships with exactly one entry of membershipType WORKSPACE for this workspace " +
+                    "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".";
+            }
             if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
             if (query.memberships === "WORKSPACE") user.memberships = bindings;
         }

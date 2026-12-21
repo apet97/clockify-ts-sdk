@@ -81,6 +81,24 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
     await unknown(local, path + "task=a");
 });
 
+test("a roster filter that the seeded users cannot answer names the parameter and what the seed lacks", async () => {
+    // The default users hold no workspace membership, so the twin has no answer for a filter on its status.
+    const local = createClockifyEmulator({ rateLimit: false });
+    for (const [query, parameter] of [["status=ACTIVE", "status"], ["memberships=WORKSPACE", "memberships"]]) {
+        const response = await get(local, "/users?" + query);
+        assert.equal(response.status, 501, query);
+        const { code, message } = await response.json();
+        assert.equal(code, "emulator_unknown");
+        assert.match(message, new RegExp("users\\.list.*`" + parameter + "`"), query);
+        assert.match(message, /seed.*memberships.*WORKSPACE.*membershipStatus/s, query);
+    }
+    // With the membership seeded, the same filter answers.
+    const [first] = local.state.users;
+    for (const user of local.state.users) user.memberships = [{ userId: user.id, targetId: local.workspaceId,
+        membershipType: "WORKSPACE", membershipStatus: user === first ? "ACTIVE" : "INACTIVE" }];
+    assert.deepEqual(ids(await list(local, "/users?status=ACTIVE")), [first.id]);
+});
+
 const measured = name => JSON.parse(readFileSync(new URL(`../../spec/evidence/drift/${name}.json`, import.meta.url), "utf8"));
 /**
  * What the twin answers to a measured list: the caller in callerZone, and one 10-minute entry of the listed user at
