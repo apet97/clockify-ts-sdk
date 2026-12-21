@@ -62,10 +62,12 @@ The [TypeScript examples](./wrapper/examples/README.md) also cover
 | Job | Where to start |
 |---|---|
 | Log a shift or run a timer | [Workspace intents](./docs/intents.md) resolve names, handle local times across daylight saving changes and return a receipt with the resolved IDs and warnings. |
-| Edit one field | [Safe updates](./wrapper/examples/safe-update.ts) read the current record, preserve fields a replacement would overwrite and stop if a required value is missing. |
+| Edit one field | [Safe updates](./wrapper/README.md#safe-updates) read the current record, carry every field Clockify resets when an update leaves it out (projects, tags, clients, tasks, time entries, expenses, recurring assignments, shared reports) and stop if a required value is missing. Project memberships keep the existing members unless you pass `replace: true`. |
+| Stay within the plan, settings and role | [`planGuard`](./wrapper/README.md#plan-and-role-checks) refuses a call the workspace plan or settings would refuse before it is sent, including a timer Clockify could not stop because a required field is missing. `checkRole` gives the [measured answer for each role](./docs/roles-and-permissions.md). |
+| Survive rate limits | `runWrite` resends a write only after Clockify's own 429 refusal, which comes before the write is applied: after `Retry-After` or 1 s doubling to 10 s with jitter, up to 10 times, with a lease check before each resend. Other 429s, timeouts and 5xx are never resent. See [Retries](./wrapper/README.md#after-a-write-is-answered-429). |
 | Review an import | [`ws.plan()`](./docs/plan.md) shows the diff without writing. `ws.apply()` takes a mutation budget and records outcomes. Use a durable journal to resume across restarts. |
 | Check time and money | [Report queries](./docs/report-query.md) stream entries, check elapsed time and compare earnings, cost and profit within each currency. [Domain types](./docs/domain.md) distinguish IDs, durations and monetary units. |
-| Test an integration | [Emulate a workspace](./docs/testkit.md#emulate-a-workspace) with role restrictions, delayed reads and webhook retries. Check [agreement against live recordings](./docs/emulator-agreement.md). |
+| Test an integration | [Emulate a workspace](./docs/testkit.md#emulate-a-workspace) with role restrictions, delayed reads and webhook retries. The twin follows the plan matrix, answers each role from the measured role table, refuses writes past the measured input limits with Clockify's text, issues add-on tokens as measured (a new `addonId` on reinstall) and redelivers webhooks on the measured schedule ([testkit changelog](./testkit/CHANGELOG.md)). Check [agreement against live recordings](./docs/emulator-agreement.md). |
 | React to changes | [Stream changes with `ws.changes()`](./docs/changes.md), save a cursor and recover after a missed webhook. |
 | Keep a local copy | [Workspace sync](./docs/sync.md) mirrors eight collections in SQLite or PostgreSQL. Verified webhooks trigger refreshes and reconciliation repairs missed changes. |
 
@@ -80,6 +82,20 @@ when asked for cost or profit. All three monetary totals agreed with the entry r
 The SDK [checks time and money separately](./docs/report-query.md#investigate-differences)
 so the discrepancy stays visible. Explore the [behavior reference](https://apet97.github.io/clockify-ts-sdk/behavior/)
 and [API notes](./docs/api-behavior.md) for more recorded cases.
+
+To refuse a call the plan or settings would refuse, before sending it:
+
+```js
+import { PlanUnavailableError, planGuard } from "@apet97/clockify115-sdk";
+
+const guard = planGuard(client, workspaceId);
+try {
+    await guard.call("invoices.list", {});
+} catch (error) {
+    if (error instanceof PlanUnavailableError) console.log(error.requiredPlan, error.recovery);
+    else throw error;
+}
+```
 
 To check access before creating a project, continue the quickstart with the caller’s known role.
 `withSettings` reads the workspace once. The subsequent lookup runs locally and creates nothing.

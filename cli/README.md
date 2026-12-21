@@ -429,13 +429,16 @@ Each row gets one result line with its `index`, `id`, `operation`, `outcome` and
 | Outcome | Meaning |
 |---|---|
 | `ok` | Clockify answered with success. |
-| `rejected` | The write was never sent (for example the connection was refused). Nothing changed. |
+| `rejected` | Nothing changed: the write was never sent (for example the connection was refused), or Clockify refused it for its rate limit on every send. |
 | `unknown` | The write may have applied. Read the record back before you send the row again. |
 | `failed` | A read failed. |
 | `skipped` | The row was not sent. |
 
-Only a read is retried after a 429. A write answered with any 429, or with another 4xx, has an `unknown`
-outcome: it may have applied, so it is never sent again and the batch stops (AM-4). A read permits up to three
+A read is retried after a 429. A write is sent again only after Clockify's own rate-limit refusal (a 429 whose
+`message` is "Too many requests!" or "Too many requests"), which comes before the write is applied: after the asked
+wait, or 1 s doubling to 10 s, at most 10 times; refused every time, it is `rejected`. A write answered with another
+429, or with another 4xx, has an `unknown` outcome: it may have applied, so it is never sent again and the batch
+stops (AM-4). A read permits up to three
 waits of at most a minute each.
 A longer rate limit or an uncertain write stops the batch even with `--on-error continue`. Interrupting the batch (Ctrl-C, SIGTERM, or a terminal that closes) lets the
 requests in flight finish. Interrupting it again gives them up, and a write that was given up is `unknown`. When the

@@ -54,6 +54,15 @@ A 401 for an add-on token has three meanings. Read the message to tell them apar
 | The manifest does not declare the scope | `Addon with id <id> does not have permission <SCOPE>.` | Add the scope that the message names to the manifest. |
 | The developer API refused add-on access | `API is not accessible.` | Treat the operation as unreachable with an installation token. |
 
+Token facts measured on `developer.clockify.me` on 2026-12-20 with an add-on the owner installed by link
+([recording](../spec/evidence/recordings/addon-token.json)):
+
+- A call outside the manifest's scopes answers 401 `Addon with id <id> does not have permission TAG_READ.`, not 403.
+- The installation token lives 100 years and acts as the add-on's own user, not the installing owner. The owner's
+  component (iframe) token lives 30 minutes and adds `language`, `theme` and `workspaceRole`; it has no time zone.
+- Uninstall revokes the installation token at once (401, code 4017). A reinstall issues a new token with a new
+  `addonId` and the same `user`. Store the token from each `INSTALLED`, and do not key data by `addonId`.
+
 Clockify documents 403 for a missing scope. The probe received 401. In 148 cases, that response named
 a required scope. Each follow-up token carried 15 scopes together, either all read scopes or all write scopes.
 There was no second scope refusal with those tokens. This cannot establish that one scope alone suffices or
@@ -151,6 +160,17 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   the role may not make answers 403 `Access Denied` (a duplicate client or project create, an invoice duplicate, item
   or import, a project's custom field or members for team and project managers and members). An empty invoice number
   was answered `Invoice number is required` or `Invoice ID has to be between 1 and 3000 characters long`.
+- A request with several invalid fields gets one refusal, and which one varies between identical sends. Sending
+  each refused write many times (16 sends each) showed more than one message for many of them: an empty holiday
+  update answered `must not be null` or `must not be blank`. Such an error claim lists every answer seen under
+  `oneOf`, with the number of `samples`. Match any of them, and fix every field you know is wrong, not only the one named.
+- A call the workspace plan does not include is refused before it is sent by `planGuard(client, workspaceId)`: it
+  reads the plan, `features` and `workspaceSettings` once (`workspaces.get`), then `check(action, input)` or
+  `call(action, input)` throws `PlanUnavailableError` (`code: "plan_feature_unavailable"`, `requiredPlan`,
+  `features`, and `answer`, what Clockify would reply). A call a workspace setting refuses throws
+  `SettingsConflictError` (`code: "settings_conflict"`): a switched-off feature (403 code 501 `Access Denied`), an end
+  time under Force timer, or a timer start without a project, task, tag or description the workspace requires.
+  The plan matrix is [`spec/model/plans.json`](../spec/model/plans.json) ([summary](../spec/model/plans.md)).
 
 ## Write outcomes
 
@@ -321,7 +341,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 | Invoice | clears note, subject and addresses, sets tax and discount to zero |
 | Holiday | refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known |
 | Time-off policy | accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known |
-| Expense | changes only the fields named in `changeFields` |
+| Expense | resets `billable` to false and clears notes and task; refuses an update without amount, date, project, user or category. `changeFields` names the fields sent |
+| Recurring assignment (PATCH) | resets `hoursPerDay` to 0 and `billable` to true, and clears note, task and start time |
+| Shared report | resets `isPublic` and `fixedDate` to false and clears the users and groups it is visible to |
+| Project memberships (PATCH) | removes every member the list leaves out, and clears a listed member's project rate sent without it |
+| Project estimate (PATCH) | turns off an estimate left out, clears its reset option and resets `includeExpenses` to false |
 
 - A project's `public` is written as `isPublic`.
 - A policy's `hasExpiration` is returned by no read. Know it before you update a
@@ -332,6 +356,16 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `automaticTimeEntryCreation` in the update.
 - An update of a client can archive its projects and finish their tasks (`archive-projects`, `mark-tasks-as-done`).
 - `projects.updateMemberships` replaces the whole list. A member you leave out loses access.
+  `projectMembershipsBody(project, body)` keeps every current member and each member's stored rates; pass
+  `{ replace: true }` to send the list as the whole member set. `projectEstimateBody(project, patch)` keeps the
+  estimates the patch does not name.
+- The update builders cover time entries, tags, clients, tasks, projects, custom fields, expense categories,
+  expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`)
+  and shared reports (`sharedReportUpdate`). Each carries the fields a PUT or PATCH would reset when left out.
+- On the Free plan a project PUT must send `isPublic: true`, because Free has no private projects (owner-stated,
+  claim `updateProject.free-plan-public`; the refusal's status and text are not measured). Pass the plan:
+  `projectUpdate.body(project, patch, { plan: "FREE" })` sends `isPublic: true`, and an explicit `isPublic: false`
+  throws `FreePlanProjectError` before anything is sent.
 - When the owner created a time entry field with `required: true`, both the POST response and the next
   workspace list showed `required: false`. The owner then sent a PUT with `required: true` and the next
   list confirmed the change. Check both steps before assuming the field is mandatory.
@@ -382,6 +416,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
+- A timer started without a project, task, tag or description that the workspace requires runs, but Clockify refuses to
+  stop it until the field is set. `planGuard(...).check("timeEntries.create", { body })` throws `SettingsConflictError`
+  (reason `required-project`, `required-task`, `required-tags` or `required-description`) before such a start is sent.
 
 ## Dates and time zones
 
@@ -545,7 +582,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
   code 501 and "Membership status already ACTIVE". `clockify_users_set_status` reports it as unchanged.
 - The user and group lists answer 403 to Members, Project managers and Team managers while `adminOnlyPages` contains
   `TEAM`. `PROJECT` leaves both lists open and closes the task list of a project to Members and Team managers.
-- What each role is answered, setting by setting, is in [What each role can do](./roles-and-permissions.md).
+- What each role is answered, setting by setting, is in [What each role can do](./roles-and-permissions.md),
+  generated from [`spec/model/roles.json`](../spec/model/roles.json). Owner and admin behave the same, except that an
+  admin cannot deactivate other admins or the owner (owner-stated). `checkRole(operation, role, settings)` returns the
+  measured answer (`allow`, `deny`, `varies` or `unknown`) without a request; an `unknown` cell carries a `warning`
+  and does not block. Run the plan check first: a plan refusal comes before a role answer.
 
 ## Webhooks
 

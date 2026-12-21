@@ -114,7 +114,10 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
         "These values come from the behaviour model (`spec/model/behavior-model.json`); the SDK applies them at runtime.",
         "",
         "- Never send a write again after Clockify answered it (AM-4), with one exception: Clockify's own 429 (`message` \"Too many requests!\" or",
-        "  \"Too many requests\") refuses a write before applying it, and `runWrite` sends it again after a pause, at most "+value("retry.refusedWrites")+" times.",
+        "  \"Too many requests\") refuses a write before applying it, and `runWrite` sends it again after `Retry-After` or "+
+            ms(value("retry.refusedWritePause"))+" doubling to "+ms(value("retry.refusedWritePause")*value("retry.refusedWriteCap"))+
+            " with jitter, at most "+value("retry.refusedWrites")+" times,",
+        "  running `beforeResend` (check a job's lease there) before each resend. Timeouts and 5xx are never resent.",
         "  Transport repeats after a 429 are "+value("retry.after429")+"; a repeated PUT or DELETE needs per-operation evidence, and no operation has it.",
         "  Any other answered write is `possibly-committed`: read it back (`runWrite` with `readBack`, from `write-outcome`) before deciding to send it again.",
         "- Reads retry at most "+value("retry.transport")+" times on HTTP "+value("retry.statuses").join(", ")+", backing off from "+
@@ -131,6 +134,13 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
         "- Request only the scopes an add-on uses: `scopesForOperations` (from `addon-scopes`). Of "+operations+" operations, "+
             (statuses.recorded??0)+" have a recorded add-on scope,",
         "  "+(statuses.unverified??0)+" are unverified and "+(statuses.unreachable??0)+" are unreachable with an add-on token.",
+        "- Update with the builders in `updates` (`projectUpdate`, `timeEntryUpdate`, `expenseUpdate`, `sharedReportUpdate`, ...): a PUT or",
+        "  PATCH resets fields it leaves out. `projectMembershipsBody` keeps existing members unless `{ replace: true }`. On the Free plan",
+        "  pass `{ plan }`: a project update must send `isPublic: true` (`FreePlanProjectError` otherwise).",
+        "- Check the plan, settings and role before a write: `planGuard(client, workspaceId)` throws `PlanUnavailableError` or",
+        "  `SettingsConflictError` (a timer started without a required project, task, tag or description cannot be stopped);",
+        "  `checkRole(operation, role, settings)` gives the measured role answer. Plans: `spec/model/plans.json`; roles: `spec/model/roles.json`.",
+        "- An error claim with `oneOf` lists every answer repeated sends got: Clockify names one violation of several, which varies. Match any.",
         "- A value marked `unknown` in the model is not a server guarantee: check it, don't assume it.",
         "",
         "## Optional",
