@@ -559,7 +559,7 @@ Every non-2xx throws a typed error:
 | `ForbiddenError`          | 403    | Authenticated but not permitted.                                  |
 | `NotFoundError`           | 404    | Resource doesn't exist or doesn't belong to this workspace.       |
 | `MethodNotAllowedError`   | 405    | Wrong verb (rare).                                                |
-| `ConflictError`           | 409    | Idempotency / uniqueness conflict (e.g. duplicate tag).           |
+| `ConflictError`           | 409    | Conflict with the record's state. A duplicate name answers 400.   |
 | `RateLimitError`          | 429    | Rate limit exceeded. Carries `retryAfterMs` + `rateLimitResetAt`. |
 | `InternalServerError`     | 500    | Upstream failure.                                                 |
 | `ServiceUnavailableError` | 503    | Backend overloaded or maintenance.                                |

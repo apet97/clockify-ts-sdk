@@ -33,7 +33,7 @@ the `clockify://guide/which-tool` resource — an intent → first-tool decision
 
 ```jsonc
 { "tool": "clockify_log_work",
-  "arguments": { "duration": "1h30m", "description": "Sprint planning", "project": "Acme" } }
+  "arguments": { "duration_seconds": 5400, "description": "Sprint planning", "project": "Acme" } }
 ```
 
 **business-admin** — invoice a client. Risky writes are two-step: preview with
@@ -42,10 +42,10 @@ the `clockify://guide/which-tool` resource — an intent → first-tool decision
 ```jsonc
 // 1) preview — returns a confirm_token, changes nothing
 { "tool": "clockify_invoice_client_work",
-  "arguments": { "client": "Acme", "dry_run": true } }
+  "arguments": { "client": "Acme", "currency": "USD", "dry_run": true } }
 // 2) commit — reuse the EXACT token from the preview
 { "tool": "clockify_invoice_client_work",
-  "arguments": { "client": "Acme", "confirm_token": "<token from step 1>" } }
+  "arguments": { "client": "Acme", "currency": "USD", "confirm_token": "<token from step 1>" } }
 ```
 
 **demo-cleanup** — seed demo objects, then remove them by deterministic prefix

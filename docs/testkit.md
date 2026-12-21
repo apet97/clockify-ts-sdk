@@ -128,9 +128,10 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
   Request `"include-roles": true` to include roles.
 - For [entries](../spec/official/clockify.official.openapi.yaml#L7735), combine a single
   project, task and tag ID with a description or a requirement for a linked project
-  or task. Use UTC timestamps ending in `Z` for date filters. The service can
-  interpret them in the user's [local time](./api-behavior.md). If that could change
-  which entries fit, the emulator needs a UTC user.
+  or task. Use UTC timestamps ending in `Z` for date filters. Clockify reads them
+  as wall-clock time in the caller's [time zone](./api-behavior.md#dates-and-time-zones),
+  and the emulator does the same. When the caller's zone is unknown and an entry starts
+  within 14 hours of a bound, the emulator answers 501.
 - Other supported filters include task activity, project visibility, template status,
   billable projects, archived records, a single excluded tag ID and time-off policy status.
 

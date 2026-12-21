@@ -217,7 +217,7 @@ node scripts/live/elevation-evidence.mjs
 node scripts/generate-capabilities.mjs --check
 node scripts/capability-coverage.mjs --check
 node scripts/emulator-agreement.mjs --check
-node scripts/generate-behavior-site.mjs --check
+node scripts/generate-behavior-site.mjs   # writes the local site to docs/api/behavior/ (ignored by Git)
 ```
 
 The [compiler](../scripts/generate-capabilities.mjs) checks the ledger and recording digests. It excludes validation, spot checks and interrupted runs from training. [Coverage](../scripts/capability-coverage.mjs) compares the public SDK against every eligible measurement. A retry cannot erase a contradiction. Use `--refresh` on the coverage command to rebuild the JSON and marked tables while retaining SDK 0.11.0 counts. To replace those counts, `--write` needs the ESM capabilities module built from commit `33073a41b7123125456f1452f39ba6deb1790b12`.
