@@ -333,6 +333,14 @@ The held-out row includes every validation attempt, including interrupted or sup
 
 Workspace settings come from an earlier owner read. When the same caller previously read a complete settings response on this profile, the benchmark uses that response for their own requests. Rate visibility can vary by actor. Changing workspace, plan or profile clears all caller overrides.
 
+## The agreement budget
+
+The [budget](../spec/evidence/agreement-budget.json) holds the largest allowed value of each count that can get worse: the mismatches of each metric (`mismatches.http`), the number of disagreement groups (`disagreements`) and the rows of each abstention reason (`omitted.http.unmodeled-request-or-target`). The counts come from the totals, the disagreement table and the abstention counts of the report above.
+
+- `node scripts/emulator-agreement.mjs --check` fails when a count is above its entry, and names the count. It also fails when an entry is above its count.
+- `--write` lowers an entry when its count fell. It never raises an entry.
+- To accept a rise, edit the entry by hand: raise `allowed` and write a `reason` next to it, for example `{"allowed":93,"reason":"The R14 recordings add one 404 that the twin answers 200."}`. Then run `--write`. A new recording adds rows to the abstention counts, so it needs such an edit for each count it raises.
+
 ## What the scores measure
 
 - **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted request and earlier verified state. Dated weekly reports always use the request predictor for HTTP because the permission question omits the date range. The permission answer remains separately scored. A conflicting workspace ID, plan or setting on the owner read invalidates the profile until a new consistent read. Omitted response fields cannot supply missing settings.

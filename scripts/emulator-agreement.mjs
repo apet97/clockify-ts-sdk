@@ -16,6 +16,7 @@ const captures = base + "cassettes/elevation/";
 const matrix = base + "role-access-matrix.json";
 const ledger = base + "live-probe-ledger.json";
 const output = base + "emulator-agreement.json";
+const budgetFile = base + "agreement-budget.json";
 const docs = "docs/emulator-agreement.md";
 // The policy files a prediction may cite: the plan matrix (the twin's plan refusals) and the recorded role rules.
 const sources = ["spec/model/plans.json", base + "capability-roles.json"];
@@ -666,18 +667,52 @@ export function checkFiles(expected, contents) {
         "stale emulator report. Run node scripts/emulator-agreement.mjs --write");
 }
 
+/** The counts that the budget limits, by name. They come from the report's own totals, disagreement groups and omitted rows. */
+export function budgetCounts({ totals, disagreements, omitted }) {
+    return Object.fromEntries([
+        ...metrics.map(key => ["mismatches." + key, totals[key].compared - totals[key].matched]),
+        ["disagreements", disagreements.length],
+        ...metrics.flatMap(key => Object.entries(omitted[key]).map(([reason, { count }]) => ["omitted." + key + "." + reason, count])),
+    ]);
+}
+
+/** The budget that `--write` saves: an entry falls to a lower count and never rises. A count without an entry gets zero. */
+export function lowerBudget(budget, counts) {
+    return Object.fromEntries(Object.entries(counts).map(([name, count]) =>
+        [name, count < (budget[name]?.allowed ?? 0) ? { allowed: count } : budget[name] ?? { allowed: 0 }]));
+}
+
+export function checkBudget(budget, counts) {
+    const over = [];
+    for (const [name, count] of Object.entries(counts)) {
+        const { allowed = 0, reason } = budget[name] ?? {};
+        requireThat(Number.isSafeInteger(allowed) && allowed >= 0 &&
+            (reason === undefined || (typeof reason === "string" && reason.trim() !== "")), "invalid budget entry " + name);
+        if (count > allowed) over.push(name + " is " + count + ", the budget allows " + allowed);
+    }
+    requireThat(!over.length, "emulator agreement is worse than its budget: " + over.join("; ") +
+        ". Correct the emulator. If the rise is intended, raise \"allowed\" by hand in " + budgetFile +
+        " and write a \"reason\" next to it.");
+}
+
+export const renderBudget = (budget) => "{\n" + Object.entries(budget)
+    .map(([name, entry]) => "  " + JSON.stringify(name) + ": " + JSON.stringify(entry)).join(",\n") + "\n}\n";
+
 async function main(args) {
     const [mode = "--check", selected] = args;
     requireThat((["--write", "--check"].includes(mode) && args.length <= 1) ||
         (mode === "--details" && selected && args.length === 2), "use --check, --write or --details <recording>");
     const result = await benchmark(await import("../testkit/emulator.mjs"), selected);
     if (selected) return;
-    const expected = [[output, renderJson(result)], [docs, updateDocumentation(read(docs).toString(), result)]];
+    requireThat(existsSync(new URL(budgetFile, root)), "missing " + budgetFile);
+    const budget = JSON.parse(read(budgetFile)), counts = budgetCounts(result);
+    const expected = [[output, renderJson(result)], [docs, updateDocumentation(read(docs).toString(), result)],
+        [budgetFile, renderBudget(lowerBudget(budget, counts))]];
     if (mode === "--write") {
         for (const [file, text] of expected) writeFileSync(new URL(file, root), text);
-    } else {
-        checkFiles(expected, file => existsSync(new URL(file, root)) && read(file).toString());
     }
+    checkBudget(budget, counts);
+    if (mode === "--check") checkFiles(expected, file => existsSync(new URL(file, root)) && read(file).toString());
     console.log("Emulator agreement across " + result.totals.rows + " rows. Exact HTTP " +
         agreement(result.totals.http) + ". Support " + agreement(result.totals.support) + ".");
 }

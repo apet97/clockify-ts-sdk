@@ -1631,3 +1631,65 @@ test("recomputing the assignment hash cannot authorize an edited ledger",async()
     assert.throws(()=>recordingInventory(path=>path.endsWith("live-probe-ledger.json")?edited:
         readFileSync(new URL("../"+path,import.meta.url))),/ledger digest/);
 });
+
+test("the agreement budget fails on one more mismatch or one more omitted row, and a write only lowers it", async () => {
+    const { budgetCounts, checkBudget, lowerBudget, renderBudget } = await import("./emulator-agreement.mjs");
+    const skip = { support: "no-support-prediction", code: "no-observed-code", transport: "transport-abstained", fields: "transport-abstained" };
+    const rows = [
+        { http: 200, predicted: { http: 200 }, results: { http: true, ...skip } },
+        { http: 403, predicted: { http: 200 }, results: { http: false, ...skip } },
+        { http: 200, predicted: { http: null }, results: { http: "unmodeled-request-or-target", ...skip } },
+    ];
+    const counted = (list) => {
+        const card = scorecard();
+        const run = card.recording({ pool: "derive", cassette: training, feature: "capabilities", calls: list.length });
+        list.forEach((row, index) => run.append({ index, kind: "request", role: "owner", action: "tags.get", ...row }));
+        run.finish();
+        return budgetCounts(JSON.parse(renderJson(card.result)));
+    };
+    const counts = counted(rows);
+    assert.equal(counts["mismatches.http"], 1);
+    assert.equal(counts.disagreements, 1);
+    assert.equal(counts["omitted.http.unmodeled-request-or-target"], 1);
+    assert.equal(counts["omitted.code.no-observed-code"], 3);
+    const budget = lowerBudget(Object.fromEntries(Object.keys(counts).map(name => [name, { allowed: 9 }])), counts);
+    assert.deepEqual(budget["omitted.code.no-observed-code"], { allowed: 3 });
+    checkBudget(budget, counts);
+
+    const mismatch = counted([...rows, { http: 404, predicted: { http: 200 }, results: { http: false, ...skip } }]);
+    assert.throws(() => checkBudget(budget, mismatch),
+        error => /mismatches\.http is 2, the budget allows 1\b/.test(error.message) &&
+            /disagreements is 2, the budget allows 1\b/.test(error.message) && /reason/.test(error.message));
+    const omitted = counted([...rows, { http: 200, predicted: { http: null }, results: { http: "no-matching-context", ...skip } }]);
+    assert.throws(() => checkBudget(budget, omitted), /omitted\.http\.no-matching-context is 1, the budget allows 0\b/);
+    assert.throws(() => checkBudget(budget, counted([...rows, rows[2]])),
+        /omitted\.http\.unmodeled-request-or-target is 2, the budget allows 1\b/);
+
+    // A write keeps an entry that the count is above, so the check stays red until a person raises it.
+    assert.deepEqual(lowerBudget(budget, mismatch)["mismatches.http"], { allowed: 1 });
+    assert.deepEqual(lowerBudget(budget, omitted)["omitted.http.no-matching-context"], { allowed: 0 });
+    // A raised entry carries its reason. The reason stays while the number does, and goes when the count falls below it.
+    // The extra row is one more mismatch and one more omitted row in the four other metrics: each count needs its own raise.
+    assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: 2, reason: "One more recorded 404." } }, mismatch),
+        /disagreements is 2/);
+    const raised = Object.fromEntries(Object.entries(mismatch).map(([name, count]) =>
+        [name, count > budget[name].allowed ? { allowed: count, reason: "One more recorded 404 that the twin answers 200." } : budget[name]]));
+    assert.deepEqual(raised["mismatches.http"], { allowed: 2, reason: "One more recorded 404 that the twin answers 200." });
+    checkBudget(raised, mismatch);
+    assert.deepEqual(lowerBudget(raised, mismatch), raised);
+    assert.deepEqual(lowerBudget(raised, counts), budget);
+    const fewer = counted(rows.slice(0, 2));
+    assert.equal(lowerBudget(budget, fewer)["omitted.http.unmodeled-request-or-target"], undefined);
+    assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: "1" } }, counts), /invalid budget entry mismatches\.http/);
+    assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: 2, reason: "" } }, counts), /invalid budget entry mismatches\.http/);
+    assert.equal(renderBudget(JSON.parse(renderBudget(raised))), renderBudget(raised));
+});
+
+test("the committed agreement budget is the committed report's counts", async () => {
+    const { budgetCounts, checkBudget, lowerBudget, renderBudget } = await import("./emulator-agreement.mjs");
+    const evidence = (name) => readFileSync(new URL("../spec/evidence/" + name, import.meta.url), "utf8");
+    const counts = budgetCounts(JSON.parse(evidence("emulator-agreement.json")));
+    const text = evidence("agreement-budget.json");
+    checkBudget(JSON.parse(text), counts);
+    assert.equal(renderBudget(lowerBudget(JSON.parse(text), counts)), text);
+});
