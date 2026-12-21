@@ -82,7 +82,6 @@ export function reportControl(verb, row, settings) {
 const invalidDate = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO " +
     "date format [1996-03-15T23:59:59.999Z]";
 const offsetBound = (value) => typeof value === "string" && /[+-]\d{2}:?\d{2}$/.test(value) && !/[+-]00:?00$/.test(value);
-const weeklySubgroups = { PROJECT: ["TIME", "USER", "CLIENT", "TASK", "TAG", "DATE"] };
 export function reportRefusal(action, body, role, settings) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return;
     const verb = action.split(".")[1];

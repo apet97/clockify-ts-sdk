@@ -392,16 +392,17 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         rows = matching(rows, "description", query.description);
         if (!rows) return;
         if (query.start || query.end) {
-            // lists-readonly-20261218021147869: a user's list of their own entries read each bound, sent with Z, the
-            // user's own offset or another one, as the wall-clock time of its UTC instant in the user's own zone.
-            // Another user's list is unmeasured, so outside UTC it answers only when no entry starts near a bound.
-            const zone = find(state.users, params.userId)?.settings?.timeZone;
-            const own = params.userId === userId && typeof zone === "string" && zone !== "UTC";
-            const read = (value) => own ? utcDigitsIn(Date.parse(value), zone) : Date.parse(value);
+            // lists-readonly-20261218021147869 and time-entry-list-caller-zone-2026-12-21: Clockify read each bound,
+            // sent with Z or any offset, as the wall-clock time of its UTC instant in the caller's time zone, for the
+            // caller's own list and for another user's. The listed user's zone had no effect. A caller whose zone is
+            // not known answers only when no entry starts near a bound.
+            const zone = find(state.users, userId)?.settings?.timeZone;
+            const known = typeof zone === "string";
+            const read = (value) => known ? utcDigitsIn(Date.parse(value), zone) : Date.parse(value);
             const lower = query.start ? read(query.start) : -Infinity;
             const upper = query.end ? read(query.end) : Infinity;
             if (lower === undefined || upper === undefined) return;
-            if (!own && zone !== "UTC" && rows.some(row => {
+            if (!known && rows.some(row => {
                 const start = Date.parse(row.timeInterval.start);
                 return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= maxZoneOffsetMs;
             })) return;

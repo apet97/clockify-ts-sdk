@@ -51,7 +51,7 @@ perfect-full: contract-gates release-proof
 
 contract-gates: \
 	model-gates generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift \
+	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift helper-operations-drift \
 	generator-comparison live-evidence-tests \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
@@ -164,6 +164,11 @@ openapi-operations:
 	node scripts/generate-openapi-operations.mjs --write
 openapi-operations-drift:
 	node scripts/generate-openapi-operations.mjs --check
+helper-operations:
+	node scripts/generate-helper-operations.mjs --write
+helper-operations-drift:
+	node --test scripts/generate-helper-operations.test.mjs
+	node scripts/generate-helper-operations.mjs --check
 product-surface:
 	node scripts/generate-product-surface.mjs --write
 product-surface-drift:

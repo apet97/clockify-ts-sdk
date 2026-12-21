@@ -335,7 +335,8 @@
       "entryStartsIn",
       "dayIn",
       "localPeriod",
-      "entriesStartingIn"
+      "entriesStartingIn",
+      "entriesInPeriod"
     ],
     "./resolve": [
       "looksLikeClockifyId",
@@ -595,6 +596,9 @@
       "default"
     ],
     "./behavior-model.schema.json": [
+      "default"
+    ],
+    "./helper-operations.json": [
       "default"
     ],
     "./input-limits": [

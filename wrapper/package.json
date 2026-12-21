@@ -528,6 +528,7 @@
       }
     },
     "./behavior-model.json": "./dist/behavior-model.json",
+    "./helper-operations.json": "./dist/helper-operations.json",
     "./behavior-model.schema.json": "./dist/behavior-model.schema.json"
   },
   "files": [

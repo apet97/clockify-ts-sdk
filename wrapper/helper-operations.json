@@ -1,0 +1,23 @@
+{
+  "package": "@apet97/clockify115-sdk",
+  "helpers": {
+    "entriesInPeriod": {
+      "uses": [
+        "timeEntries.listForUser"
+      ]
+    },
+    "entriesStartingIn": {
+      "uses": [
+        "timeEntries.listForUser"
+      ]
+    }
+  },
+  "wallClockWindows": {
+    "timeEntries.listForUser": {
+      "helpers": [
+        "entriesInPeriod",
+        "entriesStartingIn"
+      ]
+    }
+  }
+}

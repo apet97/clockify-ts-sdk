@@ -37,8 +37,8 @@ for (const [label, names] of nameLists) {
 
 for (const [subpath, entry] of Object.entries(entryPoints)) {
     if (typeof entry === "string") {
-        // Generated data: the checked behaviour bundle and its schema.
-        if (!/^\.\/behavior-model(?:\.schema)?\.json$/.test(subpath) || entry !== `./dist/${subpath.slice(2)}`) {
+        // Generated data: the checked behaviour bundle, its schema and the operations each helper calls.
+        if (!/^\.\/(?:behavior-model(?:\.schema)?|helper-operations)\.json$/.test(subpath) || entry !== `./dist/${subpath.slice(2)}`) {
             failures.push(`wrapper/package.json entry point ${subpath} is not a generated data file in dist`);
         }
         continue;

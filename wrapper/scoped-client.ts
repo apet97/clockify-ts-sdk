@@ -1,5 +1,6 @@
 import { canPerform, capabilitySnapshot, type Action, type Capability, type CapabilityContext, type CapabilitySnapshot, type WorkspaceRole } from "./capabilities.js";
 import type { ChangeFeed, ChangeFeedOptions } from "./changes.js";
+import { entriesInPeriod, type EntriesInPeriodRequest } from "./dates.js";
 import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelper, ensureTag as ensureTagHelper, type EnsureResult, type NamedRecord } from "./ensure.js";
 import type { NamedIntents, WorkIntents, WorkspaceContext } from "./intents.js";
 import { expandedSettings, transportConflict, type LookupContext } from "./internal/capability-result.js";
@@ -305,6 +306,15 @@ export class Workspace {
     }
     get timeEntries(): ScopedResource<TimeEntriesClient> {
         return this.scoped("timeEntries");
+    }
+    /**
+     * Time entries by period. `entries.inPeriod({ users, period })` yields every entry of those users that starts in
+     * the period, in every time zone; see {@link entriesInPeriod}.
+     */
+    get entries(): {
+        inPeriod(request: EntriesInPeriodRequest, options?: IterOptions): AsyncGenerator<ClockifyApi.TimeEntry, void, void>;
+    } {
+        return { inPeriod: (request, options) => entriesInPeriod(this.timeEntries, request, options) };
     }
     get timeOff(): ScopedResource<TimeOffClient> {
         return this.scoped("timeOff");

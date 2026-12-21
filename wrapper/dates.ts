@@ -284,8 +284,9 @@ const OFFSET_CORRECTION_PASSES = datePolicy.offsetCorrections;
 /**
  * The `start` and `end` to send to the time-entry list (`timeEntries.listForUser`, GET
  * /workspaces/{workspaceId}/user/{userId}/time-entries) so that it returns every entry that starts in `window`, however
- * Clockify reads them. Measured on 2026-12-10, it read them as wall-clock time in the user's own time zone and ignored
- * the Z, so a bound could land up to 14 hours from the instant sent (time zones run from UTC-12 to UTC+14). The bounds
+ * Clockify reads them. Measured on 2026-12-10 and 2026-12-21, it read them as wall-clock time in the caller's time zone
+ * (for an add-on token, the installing user's), whoever the listed user is, and ignored the Z. So a bound could land up
+ * to 14 hours from the instant sent (time zones run from UTC-12 to UTC+14). The bounds
  * are 14 hours wider on each side; the answer then holds extra entries, which {@link entryStartsIn} removes. A bound
  * finer than a millisecond moves out to the next whole one, so the list still covers it.
  */
@@ -422,5 +423,38 @@ export async function* entriesStartingIn(
         options,
     )) {
         if (entryStartsIn(entry, window)) yield entry;
+    }
+}
+
+/** What {@link entriesInPeriod} reads: whose entries, and of which period. */
+export interface EntriesInPeriodRequest {
+    /** The IDs of the users whose entries to read. A user listed twice is read once. */
+    readonly users: readonly string[];
+    /**
+     * The period as two instants, such as a {@link localPeriod} (a user's local day, week or month) or any
+     * `{ start, end }`. An entry belongs to it when it starts at or after `start` and before `end`.
+     */
+    readonly period: { readonly start: string; readonly end: string };
+}
+
+/**
+ * Every time entry of the given users that starts in a period, running ones included. This is the way to read "the
+ * entries of this day, week or month": on a scoped client it is `workspace.entries.inPeriod(...)`. Clockify reads the
+ * `start` and `end` of `timeEntries.listForUser` as wall-clock time in the caller's time zone, so a window sent to that
+ * list directly is shifted by the caller's UTC offset; this reads each user with {@link entriesStartingIn}, which is
+ * exact in every zone. Entries come user by user, newest first within a user, each once.
+ */
+export async function* entriesInPeriod(
+    timeEntries: Pick<Workspace["timeEntries"], "listForUser">,
+    { users, period }: EntriesInPeriodRequest,
+    options?: IterOptions,
+): AsyncGenerator<ClockifyApi.TimeEntry, void, void> {
+    const seen = new Set<string>();
+    for (const userId of new Set(users)) {
+        for await (const entry of entriesStartingIn(timeEntries, userId, period, options)) {
+            if (seen.has(entry.id)) continue;
+            seen.add(entry.id);
+            yield entry;
+        }
     }
 }

@@ -3311,4 +3311,5 @@ dist/esm/write-guard.d.ts
 dist/esm/write-guard.js
 dist/esm/write-outcome.d.ts
 dist/esm/write-outcome.js
+dist/helper-operations.json
 package.json

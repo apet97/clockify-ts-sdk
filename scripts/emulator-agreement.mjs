@@ -16,7 +16,8 @@ const matrix = base + "role-access-matrix.json";
 const ledger = base + "live-probe-ledger.json";
 const output = base + "emulator-agreement.json";
 const docs = "docs/emulator-agreement.md";
-const sources = ["capability-plans.json", "capability-roles.json"].map(name => base + name);
+// The policy files a prediction may cite: the plan matrix (the twin's plan refusals) and the recorded role rules.
+const sources = ["spec/model/plans.json", base + "capability-roles.json"];
 const read = (file) => readFileSync(new URL(file, root));
 const list = (dir) => readdirSync(new URL(dir, root)).filter((name) => !name.startsWith(".")).sort();
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -60,10 +61,12 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
     }
     const cite = (citation) => {
         const [file, reference, extra] = (citation ?? "").split("#");
-        const row = /^rows\/(\d+)$/.exec(reference);
+        // A row is cited as rows/N, or as the JSON pointer /rows/N that the role matrix (spec/model/roles.json) uses.
+        const row = /^\/?rows\/(\d+)$/.exec(reference);
+        const inFile = row && Number(row[1]) < allowed.get(file);
         const observed = extra === undefined && allowed.has(file) && (file === matrix
-            ? /^[a-z]+\/[a-z_]+\/[a-z_.]+$/.test(reference)
-            : row && Number(row[1]) < allowed.get(file));
+            ? /^[a-z]+\/[a-z_]+\/[a-z_.]+$/.test(reference) || inFile
+            : inFile);
         const policy = extra === undefined && policyFiles.includes(file) &&
             (/^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference) || /^\/admin(\/(exceptions|recordedExceptions)\/\d+)?$/.test(reference));
         return { file, row, observed, policy };

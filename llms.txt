@@ -28,9 +28,9 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 
 ## SDK entry points
 
-`@apet97/clockify115-sdk` exports 130 root names and 51 subpaths. Import from the subpath:
+`@apet97/clockify115-sdk` exports 132 root names and 52 subpaths. Import from the subpath:
 
-- `composed-fetch`, `create-client`, `errors`, `health`, `iter`, `expense-list`, `otel-hooks`, `paginated-list`, `rate-limit`, `scoped-client`, `webhook-events`, `webhooks`, `with-response`, `diagnostics`, `request-options`, `operation-receipt`, `money`, `invoice-body`, `dates`, `resolve`, `ensure`, `requests`, `reports`, `bulk`, `compose`, `error-codes`, `lookup`, `timer`, `updates`, `operations`, `addon-scopes`, `workspace-access`, `capabilities`, `intents`, `plan`, `sync`, `sync-sqlite`, `sync-postgres`, `changes`, `report-query`, `semantic`, `domain`, `bounded-fetch`, `lag`, `write-outcome`, `workspace-profile`, `webhook-codecs`, `behavior`, `behavior-model.json`, `behavior-model.schema.json`, `input-limits`
+- `composed-fetch`, `create-client`, `errors`, `health`, `iter`, `expense-list`, `otel-hooks`, `paginated-list`, `rate-limit`, `scoped-client`, `webhook-events`, `webhooks`, `with-response`, `diagnostics`, `request-options`, `operation-receipt`, `money`, `invoice-body`, `dates`, `resolve`, `ensure`, `requests`, `reports`, `bulk`, `compose`, `error-codes`, `lookup`, `timer`, `updates`, `operations`, `addon-scopes`, `workspace-access`, `capabilities`, `intents`, `plan`, `sync`, `sync-sqlite`, `sync-postgres`, `changes`, `report-query`, `semantic`, `domain`, `bounded-fetch`, `lag`, `write-outcome`, `workspace-profile`, `webhook-codecs`, `behavior`, `behavior-model.json`, `behavior-model.schema.json`, `helper-operations.json`, `input-limits`
 
 ## Examples
 

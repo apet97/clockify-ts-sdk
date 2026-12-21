@@ -423,18 +423,24 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Dates and time zones
 
 - The time-entry list, `GET /workspaces/{workspaceId}/user/{userId}/time-entries`, reads `start` and `end` as wall
-  clock in the user's own time zone and ignores the `Z`. The rule is inferred from seven `Z`-suffixed windows measured
-  on 2026-12-10 for one user in America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and not one at
-  03:00Z, and a start of 10:30Z left out the 10:00Z entry. A bound with a numeric offset follows the same rule after
-  it is turned into UTC: `00:00+02:00` is read as 22:00 the day before on the user's clock. For the owner, day windows
-  ending in `+02:00` and in the owner's own offset, `-08:00` in January and `-07:00` in July,
-  [listed](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json) entries that way, and bounds
-  without a zone answered 400. Other users and other zones were not measured. A report from elsewhere, rows missing
-  from a window that starts at `00:00Z`, fits the same rule. The recipe: zones run from UTC-12 to UTC+14, so
+  clock in the **caller's** time zone and ignores the `Z`. The listed user's time zone has no effect. An add-on's
+  installation token is read in the time zone of the user who installed the add-on, for every listed user. A bound
+  with a numeric offset follows the same rule after it is turned into UTC: `00:00+02:00` is read as 22:00 the day
+  before on the caller's clock. On 2026-12-21, with the owner in Europe/Belgrade and four other roles in UTC,
+  [72 lists](../spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json) of the owner's and the admin's
+  entries showed it: for a window of `00:00Z` to `23:59:59Z` the owner's key and the add-on token got the entries of
+  23:00Z the day before to 22:59:59Z in January and of 22:00Z to 21:59:59Z in July, for both listed users, and the
+  four keys in UTC got the plain UTC day. Earlier measurements fit the rule: seven `Z`-suffixed windows on 2026-12-10
+  for one user in America/Los_Angeles, and the owner's own
+  [lists](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json) with `+02:00` and with the
+  owner's own offset, `-08:00` in January and `-07:00` in July. Bounds without a zone answered 400. So an add-on
+  that sends a UTC week misses or adds hours at the edges for every user, by the installing user's UTC offset.
+  The recipe: zones run from UTC-12 to UTC+14, so
   `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps
   the entries that start in the window, whichever way Clockify reads the bounds; `startOfDayIn` gives the instant a
   day starts in a zone. `localPeriod` gives a user's local day, week (from their `weekStart`) or month as both a report
-  range and an entry window, and `entriesStartingIn` lists a user's entries in such a window this way. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day
+  range and an entry window, and `entriesStartingIn` lists a user's entries in such a window this way. For several
+  users, `workspace.entries.inPeriod({ users, period })` (`entriesInPeriod`) does the same and yields each entry once. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day
   review reads up to 52 hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list`
   and `clk115 entries list`, send the bounds as given.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers in it.

@@ -1,0 +1,1172 @@
+{
+  "description": "Live answers of GET /workspaces/{workspaceId}/user/{userId}/time-entries on developer.clockify.me, recorded to learn whose time zone decides how Clockify reads start and end. The owner's profile is in Europe/Belgrade; the admin, team manager, project manager and member are in Etc/UTC. The owner and the admin each had five 10-minute entries on each probe day, at the listed offsets in hours from 00:00 UTC. Each caller listed each of the two users with a window of one UTC day (00:00:00Z to 23:59:59Z), written with Z, with +02:00 and with -05:00. returnedOffsetsHours names the entries each list returned. The add-on rows used the installation token of an add-on that the owner installed; GET /user with that token answered the owner. Identifiers are left out. The records were named zz-tz-... and deleted at the end; the workspace settings were the same before and after.",
+  "environment": "developer",
+  "recordedAt": "2026-12-21T12:19:36.367Z",
+  "producer": "one-off probe script with the five role API keys; the add-on rows came from the same requests sent with an installation token",
+  "entryOffsetsHours": [
+    -1.5,
+    -0.5,
+    12,
+    22.5,
+    23.5
+  ],
+  "days": {
+    "winter": "2032-01-14",
+    "summer": "2032-07-14"
+  },
+  "lists": [
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "owner",
+      "token": "apiKey",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "admin",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "team_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "project_manager",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "member",
+      "token": "apiKey",
+      "callerTimeZone": "Etc/UTC",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        12,
+        22.5,
+        23.5
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "owner",
+      "listedUserTimeZone": "Europe/Belgrade",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T00:00:00Z",
+      "end": "2032-01-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-14T02:00:00+02:00",
+      "end": "2032-01-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-01-14",
+      "start": "2032-01-13T19:00:00-05:00",
+      "end": "2032-01-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -0.5,
+        12,
+        22.5
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T00:00:00Z",
+      "end": "2032-07-14T23:59:59Z",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-14T02:00:00+02:00",
+      "end": "2032-07-15T01:59:59+02:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    },
+    {
+      "caller": "addon",
+      "token": "addonInstallation",
+      "callerTimeZone": "Europe/Belgrade",
+      "listedUser": "admin",
+      "listedUserTimeZone": "Etc/UTC",
+      "day": "2032-07-14",
+      "start": "2032-07-13T19:00:00-05:00",
+      "end": "2032-07-14T18:59:59-05:00",
+      "status": 200,
+      "returnedOffsetsHours": [
+        -1.5,
+        -0.5,
+        12
+      ]
+    }
+  ],
+  "finding": "Clockify turns each bound into a UTC instant and reads its digits as wall-clock time in the caller's time zone, daylight saving included. The listed user's time zone has no effect. An add-on installation token is read in the installing user's time zone."
+}

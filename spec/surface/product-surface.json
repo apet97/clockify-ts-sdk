@@ -40,6 +40,8 @@
         "./errors",
         "./expense-list",
         "./health",
+        "./helper-operations.json",
+        "./input-limits",
         "./intents",
         "./invoice-body",
         "./iter",

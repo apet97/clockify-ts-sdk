@@ -816,6 +816,8 @@ function writtenTo({ path, query = {}, body }, response) {
 
 export function transientReply(rows, index) {
     const row = rows[index];
+    // A row of the historical role matrix has no retained request, so no later row can be matched with it.
+    if (!row.request) return { kind: "unexplained" };
     const { path } = row.request;
     const object = path.split("/").slice(3).findLast(id);
     const collection = !id(path.split("/").at(-1));

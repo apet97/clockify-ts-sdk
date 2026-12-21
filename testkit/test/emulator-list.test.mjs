@@ -80,26 +80,36 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
     await unknown(local, path + "task=a");
 });
 
-test("entry windows read the user's own bounds as wall-clock time and decline what was not measured", async () => {
+test("entry windows read each bound as wall-clock time in the caller's zone, for any listed user", async () => {
     const local = seeded();
     const path = "/user/" + local.userId + "/time-entries?";
     const window = "start=2026-12-08T10:30:00Z&end=2026-12-08T11:30:00.000Z";
     assert.deepEqual(ids(await list(local, path + window)), ["second"]);
     const settings = local.state.users.find(row => row.id === local.userId).settings;
     settings.timeZone = "America/Los_Angeles";
-    // The digits of each bound's UTC instant are read on the user's own clock: 10:30Z is 10:30 in Los Angeles.
+    // The digits of each bound's UTC instant are read on the caller's clock: 10:30Z is 10:30 in Los Angeles.
     assert.deepEqual(await list(local, path + window), []);
-    assert.deepEqual(ids(await list(local, path + "start=2026-12-08T02:30:00Z&end=2026-12-08T03:30:00Z")), ["second"]);
+    const shifted = "start=2026-12-08T02:30:00Z&end=2026-12-08T03:30:00Z";
+    assert.deepEqual(ids(await list(local, path + shifted)), ["second"]);
     // 01:30 happens twice in Los Angeles on 2026-11-01, so that bound has no single reading.
     await unknown(local, path + "start=2026-11-01T01:30:00Z&end=2026-12-09T00:00:00Z");
-    // Another user's list was not measured: outside UTC it declines when an entry starts near a bound.
+    // time-entry-list-caller-zone-2026-12-21: another user's list follows the caller's zone, not the listed user's.
     const other = local.state.users.find(row => row.id !== local.userId);
-    other.settings = { ...other.settings, timeZone: "America/Los_Angeles" };
     local.state.entries.push({ ...structuredClone(local.state.entries.find(row => row.id === "second")), id: "theirs",
         userId: other.id });
-    await unknown(local, "/user/" + other.id + "/time-entries?" + window);
-    other.settings.timeZone = "UTC";
-    assert.deepEqual(ids(await list(local, "/user/" + other.id + "/time-entries?" + window)), ["theirs"]);
+    const theirs = "/user/" + other.id + "/time-entries?";
+    for (const listed of ["UTC", "Asia/Kolkata", "America/Los_Angeles"]) {
+        other.settings = { ...other.settings, timeZone: listed };
+        assert.deepEqual(await list(local, theirs + window), [], listed);
+        assert.deepEqual(ids(await list(local, theirs + shifted)), ["theirs"], listed);
+    }
+    settings.timeZone = "UTC";
+    assert.deepEqual(ids(await list(local, theirs + window)), ["theirs"]);
+    assert.deepEqual(await list(local, theirs + shifted), []);
+    // A caller without a recorded zone has no reading for an entry that starts near a bound.
+    delete settings.timeZone;
+    await unknown(local, path + window);
+    assert.deepEqual(await list(local, path + "start=2027-03-01T00:00:00Z&end=2027-03-02T00:00:00Z"), []);
     settings.timeZone = "UTC";
     delete local.state.entries.find(row => row.id === "first").tagIds;
     await unknown(local, path + "tags=x");

@@ -176,7 +176,7 @@ Surfaces: sdk, cli, mcp
 
 ## `name_reserved_after_delete`
 
-Meaning: A project, tag, or client with that name already exists. Archived entities keep holding their name, and an archived row is easy to miss in a long list even though the list call returns it. (Live probe 2026-08-07: deleting an entity releases its name immediately, so the code's own name is a misnomer kept for compatibility.)
+Meaning: A project, task, tag, client, user group or custom field with that name already exists. Archived entities keep holding their name, and an archived row is easy to miss in a long list even though the list call returns it. (Live probe 2026-08-07: deleting an entity releases its name immediately, so the code's own name is a misnomer kept for compatibility.)
 
 Retryable: no
 

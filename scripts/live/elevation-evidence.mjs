@@ -104,7 +104,10 @@ export function validateElevationCassette(run) {
     }
     const start = run.rows[0];
     const confirmedStart = start?.role === "owner" && start.operationId === "getWorkspaceInfo" && start.status === 200;
-    const accepted = confirmedStart ? [...ROLES, ...temporaryRoles] : ROLES;
+    // The developer workspace has an admin account with its own key. In the pinned workspace an admin is a role the
+    // owner grants for the run, so it counts only after the owner's workspace read.
+    const keyed = developer ? ROLES : ROLES.filter((role) => role !== "admin");
+    const accepted = confirmedStart ? [...keyed, ...temporaryRoles] : keyed;
     for (const [index, row] of run.rows.entries()) {
         if (/^testkit-(?:timing|totals)(?:-incomplete)?$/.test(run.feature) && row.status !== null) {
             const value = row.observed;

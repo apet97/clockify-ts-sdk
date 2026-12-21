@@ -31,5 +31,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)) {
     mkdirSync(dist,{recursive:true});
     copyFileSync(new URL("spec/model/behavior-model.json",root),new URL("behavior-model.json",dist));
     copyFileSync(new URL("spec/model/model.schema.json",root),new URL("behavior-model.schema.json",dist));
-    console.log("Copied the checked behaviour bundle and schema into dist.");
+    // The operations each helper calls (scripts/generate-helper-operations.mjs; its drift gate keeps the file current).
+    copyFileSync(new URL("helper-operations.json",new URL("../",import.meta.url)),new URL("helper-operations.json",dist));
+    console.log("Copied the checked behaviour bundle, its schema and the helper operations into dist.");
 }

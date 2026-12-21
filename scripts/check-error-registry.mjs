@@ -38,7 +38,8 @@ const FIELDS = {
     reachable: (value) => typeof value === "boolean",
 };
 const producesOrAsserts = (code, text) =>
-    new RegExp(`(?:return\\s*|code\\s*=\\s*|code:\\s*|(?:toBe|toEqual)\\(\\s*)"${code}"`).test(text);
+    // `?? "code"` is the fallback of a classifier that returns the first match or that code.
+    new RegExp(`(?:return\\s*|\\?\\?\\s*|code\\s*=\\s*|code:\\s*|(?:toBe|toEqual)\\(\\s*)"${code}"`).test(text);
 
 /**
  * The error codes are public. Their names and fields are complete, the SDK has a copy of each, and every code that a

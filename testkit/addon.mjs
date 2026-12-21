@@ -704,7 +704,6 @@ export function emulateAddon(options) {
                 row = entry;
                 await commit({ action: change, params: input }, structuredClone(row), input);
                 return { change, record: structuredClone([entry, second]) };
-                break;
             }
             default: return assertNever(change);
         }
