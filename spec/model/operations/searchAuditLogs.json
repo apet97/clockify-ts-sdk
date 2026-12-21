@@ -80,6 +80,102 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "searchAuditLogs.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 405.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 405
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/179"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "searchAuditLogs.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 405.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 405
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/180"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "searchAuditLogs.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 405.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 405
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/181"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "searchAuditLogs.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 405.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 405
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/182"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

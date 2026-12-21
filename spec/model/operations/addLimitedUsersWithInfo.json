@@ -346,6 +346,106 @@
             ]
           }
         ]
+      },
+      {
+        "id": "addLimitedUsersWithInfo.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addLimitedUsersWithInfo.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addLimitedUsersWithInfo.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/36"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "addLimitedUsersWithInfo.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 400 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/48"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

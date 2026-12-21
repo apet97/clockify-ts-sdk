@@ -26,6 +26,162 @@
             "quote": "Create custom fields on a workspace"
           }
         ]
+      },
+      {
+        "id": "createWorkspaceCustomField.effect.echo.name.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted name.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.name",
+          "to": "name"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.effect.echo.type.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted type.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.type",
+          "to": "type"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.effect.echo.placeholder.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted placeholder.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.placeholder",
+          "to": "placeholder"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.effect.echo.onlyAdminCanEdit.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted onlyAdminCanEdit.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.onlyAdminCanEdit",
+          "to": "onlyAdminCanEdit"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.effect.echo.status.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted status.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.status",
+          "to": "status"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.effect.echo.entityType.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted entityType.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.entityType",
+          "to": "entityType"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/12"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -965,6 +1121,105 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/input-limits-member.json#rows/35"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/29"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/40"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWorkspaceCustomField.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/55"
             ]
           }
         ]

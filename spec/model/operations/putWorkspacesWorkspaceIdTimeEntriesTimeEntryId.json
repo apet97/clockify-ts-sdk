@@ -26,6 +26,422 @@
             "quote": "Update time entry on a workspace"
           }
         ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.description.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted description.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.description",
+          "to": "description"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/212"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.projectId.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/212"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.taskId.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted taskId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.taskId",
+          "to": "taskId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/212"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.billable.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/212"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.description.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted description.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.description",
+          "to": "description"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/252"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.projectId.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/252"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.taskId.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted taskId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.taskId",
+          "to": "taskId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/252"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.billable.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/252"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.description.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted description.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.description",
+          "to": "description"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/269"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.projectId.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/269"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.taskId.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted taskId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.taskId",
+          "to": "taskId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/269"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.billable.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/269"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.description.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted description.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.description",
+          "to": "description"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/279"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.projectId.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted projectId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.projectId",
+          "to": "projectId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/279"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.taskId.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted taskId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.taskId",
+          "to": "taskId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/279"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.echo.billable.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted billable.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.billable",
+          "to": "billable"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/279"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -3798,6 +4214,102 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/input-limits-member.json#rows/28"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/212"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/252"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/269"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e1.json#rows/279"
             ]
           }
         ]

@@ -26,6 +26,214 @@
             "quote": "Update an expense category"
           }
         ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.echo.name.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted name.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.name",
+          "to": "name"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.echo.hasUnitPrice.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted hasUnitPrice.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.hasUnitPrice",
+          "to": "hasUnitPrice"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.echo.priceInCents.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted priceInCents.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.priceInCents",
+          "to": "priceInCents"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.echo.unit.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted unit.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.unit",
+          "to": "unit"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.identity.name.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted name.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.name",
+          "to": "name"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.identity.hasUnitPrice.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted hasUnitPrice.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.hasUnitPrice",
+          "to": "hasUnitPrice"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.identity.priceInCents.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted priceInCents.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.priceInCents",
+          "to": "priceInCents"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.effect.identity.unit.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted unit.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.unit",
+          "to": "unit"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -1580,6 +1788,105 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/input-limits-member.json#rows/39"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/89"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403 and code 501.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/149"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateExpenseCategory.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 200.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 200
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e2.json#rows/218"
             ]
           }
         ]

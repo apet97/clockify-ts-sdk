@@ -26,6 +26,110 @@
             "quote": "Create a webhook"
           }
         ]
+      },
+      {
+        "id": "createWebhook.effect.identity.name.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted name.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.name",
+          "to": "name"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/90"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWebhook.effect.identity.url.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted url.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.url",
+          "to": "url"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/90"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWebhook.effect.identity.webhookEvent.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted webhookEvent.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.webhookEvent",
+          "to": "webhookEvent"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/90"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWebhook.effect.identity.triggerSourceType.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted triggerSourceType.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.triggerSourceType",
+          "to": "triggerSourceType"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/90"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -704,6 +808,102 @@
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/147",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/148",
               "spec/evidence/samples/write-refusals-repeat-config.json#rows/149"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWebhook.answered.team_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/87"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWebhook.answered.project_manager",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/88"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWebhook.answered.member",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 403.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 403
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/89"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createWebhook.answered.admin",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "The recorded write was answered with status 201.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "status": 201
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-w-e3.json#rows/90"
             ]
           }
         ]

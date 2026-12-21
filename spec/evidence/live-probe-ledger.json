@@ -10019,6 +10019,27 @@
       "feature": "nulls",
       "pool": "measured",
       "calls": 44
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-w-e1.json",
+      "sha256": "c3e1a0a7430d201af6f355c43ec448c7251ea704ab9795db187b8395f8435e9f",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 352
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-w-e2.json",
+      "sha256": "cf2aae8b6ef3570eb0998a48e62a39684447d59faee2f817a6cac3979ff031e7",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 798
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-w-e3.json",
+      "sha256": "043461c2b99759361a113a803ca248b1f71e7131bcadcb404d9fac2df23b752f",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 293
     }
   ]
 }

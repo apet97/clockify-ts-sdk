@@ -39,8 +39,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     ...readdirSync(new URL("spec/evidence/samples/", root)).filter(name => /^write-refusals-repeat-[a-z]+(?:-10)?\.json$/.test(name)).sort().map(name => "spec/evidence/samples/" + name),
     // scripts/live/repeat-probe.mjs: one recording per batch; scripts/live/lag-probe.mjs: one recording per area and role.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(?:repeats-[a-z0-9-]+|lag-[a-z_-]+)\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
-    // scripts/live/update-omission-probe.mjs: one recording per group and role.
-    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^omissions-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
+    // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers (effects-*).
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";
 
 export function checkInputs(expected, actual) {

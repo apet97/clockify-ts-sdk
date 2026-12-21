@@ -63,7 +63,7 @@ export function checkMembership(records,paths) {
 function supplement(feature,data) {
     // token: add-on token claims and request-rate runs, cited by documents and report evidence, not by rows.
     if(feature==="control" || feature==="token") return [];
-    if(["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","omissions"].includes(feature)) return measuredUnits(data,feature);
+    if(["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","omissions","effects"].includes(feature)) return measuredUnits(data,feature);
     if(feature==="reports") return measuredReports(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
@@ -82,17 +82,18 @@ function supplement(feature,data) {
 
 // A measured recording keeps whole requests and projected responses from one
 // API key in the developer workspace. Its rows carry that run's context.
-export function measuredUnits(data) {
+export function measuredUnits(data,feature) {
     const {role,plan,tokenType}=data.context??{};
     const roles=["owner","admin","team_manager","project_manager","member"];
     // Every feature is measured with each of the five role keys. A recording names one role in its
     // context, or (settings variation) one per row.
     if(data.environment!=="developer" || !Array.isArray(data.rows) || (role!==undefined && !roles.includes(role)) ||
         typeof plan!=="string" || tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers,role:caller=role,setting,snapshot,probe,read})=>{
+    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers,role:caller=role,setting,snapshot,probe,read,readBack})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !roles.includes(caller)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
-        if(!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
+        // The raw-effect workers kept the path template, not the concrete path.
+        if(feature==="effects"?request.path!==path:!matchesPath(path,request.path,operationId,entity?.malformedId===true)) throw new Error("Invalid recorded request path");
         // A changed setting must hold in the snapshot the row was recorded under.
         if(setting!==undefined) {
             const values=data.snapshots?.[snapshot] && settingValues(data.snapshots[snapshot]);
@@ -102,7 +103,9 @@ export function measuredUnits(data) {
         return {case:name,operationId,method,path,status,request,response,role:caller,plan,tokenType,environment:"developer",
             ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{}),...(setting?{setting}:{}),...(probe?{probe}:{}),
             // An omissions write names the read field that shows its effect.
-            ...(typeof read==="string"?{read}:{})};
+            ...(typeof read==="string"?{read}:{}),
+            // An effects row may carry the answer of a read made after the write.
+            ...(feature==="effects" && readBack?{readBack}:{})};
     });
 }
 
@@ -197,7 +200,7 @@ export function checkPurpose(record,purpose) {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else if (pool==="measured") {
         // A refused omission is also an outcome of its own row.
-        if(!["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","reports","omissions"].includes(feature) ||
+        if(!["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","reports","omissions","effects"].includes(feature) ||
             (purpose!==feature && !(feature==="omissions" && purpose==="outcomes"))) throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");

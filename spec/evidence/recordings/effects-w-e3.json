@@ -1,0 +1,3882 @@
+{
+  "description": "Writes in the developer workspace with each role key; the write answer and, where the worker read it back, a later read. Raw rows from the R12 raw-effect workers; IDs and e-mail addresses masked; only claimed fields kept. The workers recorded the path template, not the concrete path.",
+  "environment": "developer",
+  "recordedAt": "2026-12-20",
+  "producer": "mission/runs/R12/raw-effect/w-e3",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey"
+  },
+  "rows": [
+    {
+      "case": "createTimeOffPolicy.0",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-p-e3-pol-team_manager",
+          "timeUnit": "DAYS"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.1",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-p-e3-pol-project_manager",
+          "timeUnit": "DAYS"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.2",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-p-e3-pol-member",
+          "timeUnit": "DAYS"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.3",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {
+          "name": "zz-p-e3-pol-admin",
+          "timeUnit": "DAYS"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.4",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.5",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.6",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.7",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createTimeOffPolicy.8",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteTimeOffRequest.9",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteTimeOffRequest.10",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteTimeOffRequest.11",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteTimeOffRequest.12",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.13",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000002",
+          "balance": 1,
+          "note": "zz-p-e3-bal-team_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.14",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000002",
+          "balance": 1,
+          "note": "zz-p-e3-bal-project_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.15",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000002",
+          "balance": 1,
+          "note": "zz-p-e3-bal-member"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.16",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {
+          "policyId": "000000000000000000000002",
+          "balance": 1,
+          "note": "zz-p-e3-bal-admin"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.17",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.18",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.19",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.20",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createBalanceAssignment.21",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateBalanceAssignment.22",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+        "body": {
+          "balanceChange": 2,
+          "note": "zz-p-e3-balupd-team_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateBalanceAssignment.23",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+        "body": {
+          "balanceChange": 2,
+          "note": "zz-p-e3-balupd-project_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateBalanceAssignment.24",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+        "body": {
+          "balanceChange": 2,
+          "note": "zz-p-e3-balupd-member"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateBalanceAssignment.25",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+        "body": {
+          "balanceChange": 2,
+          "note": "zz-p-e3-balupd-admin"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateBalanceAssignment.26",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+        "body": {
+          "balanceChange": 3
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.27",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-p-e3-pay-team_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.28",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-p-e3-pay-project_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.29",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-p-e3-pay-member"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.30",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 50,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-p-e3-pay-admin"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.31",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.32",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.33",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.34",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.35",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.36",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.37",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.38",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.39",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "filterInvoices.40",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/info",
+        "body": {
+          "page": 1,
+          "pageSize": 10,
+          "sortColumn": "ID",
+          "sortOrder": "DESCENDING"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "filterInvoices.41",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/info",
+        "body": {
+          "page": 1,
+          "pageSize": 10,
+          "sortColumn": "ID",
+          "sortOrder": "DESCENDING"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "filterInvoices.42",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/info",
+        "body": {
+          "page": 1,
+          "pageSize": 10,
+          "sortColumn": "ID",
+          "sortOrder": "DESCENDING"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "filterInvoices.43",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/info",
+        "body": {
+          "page": 1,
+          "pageSize": 10,
+          "sortColumn": "ID",
+          "sortOrder": "DESCENDING"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "filterInvoices.44",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/info",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.45",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.46",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.47",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.48",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.49",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.50",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.51",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "addUserToWorkspace.52",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "removeMember.53",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "removeMember.54",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "removeMember.55",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "removeMember.56",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.57",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {
+          "entityId": "000000000000000000000003",
+          "role": "PROJECT_MANAGER"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.58",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {
+          "entityId": "000000000000000000000003",
+          "role": "PROJECT_MANAGER"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.59",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {
+          "entityId": "000000000000000000000003",
+          "role": "PROJECT_MANAGER"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.60",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {
+          "entityId": "000000000000000000000003",
+          "role": "PROJECT_MANAGER"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.61",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.62",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.63",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.64",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "removeUserManagerRole.65",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.66",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {
+          "status": "ACTIVE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.67",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {
+          "status": "ACTIVE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.68",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {
+          "status": "ACTIVE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.69",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {
+          "status": "ACTIVE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.70",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.71",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.72",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.73",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.74",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.75",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.76",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.77",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.78",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateWorkspaceCostRate.79",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateWorkspaceCostRate.80",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateWorkspaceCostRate.81",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateWorkspaceCostRate.82",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateMemberProfile.83",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateMemberProfile.84",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateMemberProfile.85",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateMemberProfile.86",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.87",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {
+          "name": "zz-p-e3-wh-team_manager",
+          "url": "https://example.com/zz-p-e3-team_manager",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.88",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {
+          "name": "zz-p-e3-wh-project_manager",
+          "url": "https://example.com/zz-p-e3-project_manager",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.89",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {
+          "name": "zz-p-e3-wh-member",
+          "url": "https://example.com/zz-p-e3-member",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.90",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {
+          "name": "zz-p-e3-wh-admin",
+          "url": "https://example.com/zz-p-e3-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "name": "zz-p-e3-wh-admin",
+          "url": "https://example.com/zz-p-e3-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID"
+        }
+      }
+    },
+    {
+      "case": "createWebhook.91",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.92",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.93",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.94",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "createWebhook.95",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "getWebhookLogs.96",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+        "body": {
+          "status": "ALL",
+          "sortByNewest": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getWebhookLogs.97",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+        "body": {
+          "status": "ALL",
+          "sortByNewest": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getWebhookLogs.98",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+        "body": {
+          "status": "ALL",
+          "sortByNewest": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getWebhookLogs.99",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+        "body": {
+          "status": "ALL",
+          "sortByNewest": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.100",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.101",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.102",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.103",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.104",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.105",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.106",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.107",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.108",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "update.109",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 500,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-team_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "update.110",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 500,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-project_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "update.111",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 500,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-member"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "update.112",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 500,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-admin"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "update.113",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "update.114",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "update.115",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "update.116",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "update.117",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteExpense.118",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteExpense.119",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteExpense.120",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteExpense.121",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/{expenseId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.122",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {
+          "archived": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.123",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {
+          "archived": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.124",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {
+          "archived": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.125",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {
+          "archived": true
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "archived": true
+        }
+      }
+    },
+    {
+      "case": "archiveExpenseCategory.126",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.127",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.128",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.129",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "archiveExpenseCategory.130",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.131",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.132",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.133",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.134",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.135",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.136",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.137",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.138",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdClientsClientId.139",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/clients/{clientId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.140",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {
+          "hydrated": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.141",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {
+          "hydrated": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.142",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {
+          "hydrated": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.143",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {
+          "hydrated": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.144",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.145",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.146",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.147",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.148",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "getMultipleTimeEntries.149",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/batch",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.150",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "invoiced": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.151",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "invoiced": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.152",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "invoiced": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.153",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "invoiced": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.154",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "invoiced": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.155",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "invoiced": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.156",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {
+          "invoiced": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.157",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.158",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.159",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.160",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.161",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.162",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.163",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.164",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.165",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.166",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.167",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.168",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.169",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.170",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-p-e3-sr-admin",
+          "type": "DETAILED"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.171",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-p-e3-sr-team_manager",
+          "type": "DETAILED"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.172",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-p-e3-sr-project_manager",
+          "type": "DETAILED"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.173",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {
+          "name": "zz-p-e3-sr-member",
+          "type": "DETAILED"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.174",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.175",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.176",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.177",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "postWorkspacesWorkspaceIdSharedReports.178",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/shared-reports",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.179",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.180",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.181",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.182",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.183",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.184",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.185",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.186",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.187",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.188",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.189",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {
+          "name": "zz-p-e3-tag-team_manager",
+          "archived": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.190",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {
+          "name": "zz-p-e3-tag-project_manager",
+          "archived": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.191",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {
+          "name": "zz-p-e3-tag-member",
+          "archived": true
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.192",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {
+          "name": "zz-p-e3-tag-admin",
+          "archived": true
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "name": "zz-p-e3-tag-admin",
+          "archived": true
+        }
+      }
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.193",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {
+          "name": "zz-p-e3-tag-omit"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "name": "zz-p-e3-tag-omit"
+        }
+      }
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.194",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.195",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.196",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.197",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "putWorkspacesWorkspaceIdTagsTagId.198",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/tags/{tagId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.199",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-p-e3-group-team_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.200",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-p-e3-group-project_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.201",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-p-e3-group-member"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.202",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {
+          "name": "zz-p-e3-group-admin"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.203",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.204",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.205",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.206",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateGroup.207",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateProjectEstimate.208",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateProjectEstimate.209",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateProjectEstimate.210",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateProjectEstimate.211",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateProjectEstimate.212",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateProjectEstimate.213",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.214",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-03T00:00:00Z",
+          "end": "2031-03-07T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-p-e3-main-upd-team_manager",
+          "seriesUpdateOption": "ALL"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.215",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-03T00:00:00Z",
+          "end": "2031-03-07T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-p-e3-main-upd-project_manager",
+          "seriesUpdateOption": "ALL"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.216",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-03T00:00:00Z",
+          "end": "2031-03-07T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-p-e3-main-upd-member",
+          "seriesUpdateOption": "ALL"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.217",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-03T00:00:00Z",
+          "end": "2031-03-07T23:59:59Z",
+          "hoursPerDay": 4,
+          "billable": true,
+          "note": "zz-p-e3-main-upd-admin",
+          "seriesUpdateOption": "ALL"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.218",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {
+          "start": "2031-03-03T00:00:00Z",
+          "end": "2031-03-07T23:59:59Z"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.219",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.220",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.221",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.222",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateRecurringAssignment.223",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "changeRecurringPeriod.224",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+        "body": {
+          "repeat": true,
+          "weeks": 3
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "changeRecurringPeriod.225",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+        "body": {
+          "repeat": true,
+          "weeks": 3
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "changeRecurringPeriod.226",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+        "body": {
+          "repeat": true,
+          "weeks": 3
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "changeRecurringPeriod.227",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+        "body": {
+          "repeat": true,
+          "weeks": 3
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "changeRecurringPeriod.228",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.229",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000004",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.230",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000004",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.231",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000004",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.232",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000004",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.233",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.234",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.235",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.236",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.237",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.238",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {
+          "start": "2031-03-01T00:00:00Z",
+          "end": "2031-03-31T23:59:59Z",
+          "viewType": "PROJECTS",
+          "search": "zz-p-e3-proj"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.239",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {
+          "start": "2031-03-01T00:00:00Z",
+          "end": "2031-03-31T23:59:59Z",
+          "viewType": "PROJECTS",
+          "search": "zz-p-e3-proj"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.240",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {
+          "start": "2031-03-01T00:00:00Z",
+          "end": "2031-03-31T23:59:59Z",
+          "viewType": "PROJECTS",
+          "search": "zz-p-e3-proj"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.241",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {
+          "start": "2031-03-01T00:00:00Z",
+          "end": "2031-03-31T23:59:59Z",
+          "viewType": "PROJECTS",
+          "search": "zz-p-e3-proj"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.242",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.243",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.244",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.245",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "publishAssignments.246",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteRecurringAssignment.247",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteRecurringAssignment.248",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteRecurringAssignment.249",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteRecurringAssignment.250",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.251",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.252",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.253",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteHoliday.254",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/holidays/{holidayId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.255",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 30,
+          "paymentDate": "2026-12-21T00:00:00Z",
+          "note": "zz-p-e3-pay-a"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "addInvoicePayment.256",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+        "body": {
+          "amount": 20
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.257",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.258",
+      "role": "project_manager",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.259",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteInvoicePayment.260",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.261",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.262",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.263",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "createMany.264",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates"
+      },
+      "response": {}
+    },
+    {
+      "case": "update.265",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-team_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "update.266",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-project_manager"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "update.267",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-member"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "update.268",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-admin"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "name": "zz-p-e3-tpl-renamed-admin"
+        }
+      }
+    },
+    {
+      "case": "update.269",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-own-team_manager"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "name": "zz-p-e3-tpl-own-team_manager"
+        }
+      }
+    },
+    {
+      "case": "update.270",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-own-project_manager"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "name": "zz-p-e3-tpl-own-project_manager"
+        }
+      }
+    },
+    {
+      "case": "update.271",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/templates/{templateId}",
+        "body": {
+          "name": "zz-p-e3-tpl-own-member"
+        }
+      },
+      "response": {},
+      "readBack": {
+        "body": {
+          "name": "zz-p-e3-tpl-own-member"
+        }
+      }
+    },
+    {
+      "case": "updateWorkspaceCostRate.272",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateWorkspaceCostRate.273",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateWorkspaceCostRate.274",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateWorkspaceCostRate.275",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.276",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.277",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.278",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserCostRate.279",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+        "body": {}
+      },
+      "response": {}
+    },
+    {
+      "case": "updateUserStatus.280",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/{workspaceId}/users/{userId}",
+        "body": {
+          "status": "ACTIVE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.281",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.282",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.283",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.284",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.285",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 405,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.286",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000005",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.287",
+      "role": "project_manager",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000005",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.288",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000005",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.289",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000005",
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "copyScheduledAssignment.290",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+        "body": {
+          "userId": "000000000000000000000004"
+        }
+      },
+      "response": {}
+    },
+    {
+      "case": "deleteTimeOffRequest.291",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "status": 0,
+      "request": {
+        "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}"
+      },
+      "response": {}
+    },
+    {
+      "case": "searchAuditLogs.292",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "status": 502,
+      "request": {
+        "path": "/workspaces/{workspaceId}/audit-log",
+        "body": {
+          "start": "2026-12-20T00:00:00Z",
+          "end": "2026-12-22T00:00:00Z",
+          "page": 1,
+          "page-size": 10
+        }
+      },
+      "response": {}
+    }
+  ]
+}

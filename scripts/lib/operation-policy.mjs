@@ -70,10 +70,12 @@ export const privileged = {
 export const replacingUpdates = {
     putWorkspacesWorkspaceIdClientsClientId: "clientUpdate",
     updateWorkspaceCustomField: "customFieldUpdate",
+    updateExpense: "expenseUpdate",
     updateExpenseCategory: "expenseCategoryUpdate",
     updateHoliday: "holidayUpdate",
     updateInvoice: "invoiceUpdate",
     updateProject: "projectUpdate",
+    putWorkspacesWorkspaceIdSharedReportsSharedReportId: "sharedReportUpdate",
     putWorkspacesWorkspaceIdTagsTagId: "tagUpdate",
     updateTaskOnProject: "taskUpdate",
     putWorkspacesWorkspaceIdTimeEntriesTimeEntryId: "timeEntryUpdate",
