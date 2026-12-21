@@ -27,8 +27,16 @@ const dto = { id: randomUUID(), name: "hook", authToken: marker };
 const clean = { ...dto, authToken: "***redacted***" };
 let data: unknown;
 let media = "application/json";
+// Since b408d36f an exact webhook update's preview reads the current webhook to build the whole PUT body.
+const current = { ...dto, url: "https://example.com/events", webhookEvent: "NEW_PROJECT", triggerSourceType: "PROJECT_ID", triggerSource: [] };
+let previewing = false;
 const ctx = createContext({ apiKey: randomUUID(), workspaceId: randomUUID(),
-    fetch: async () => new Response(JSON.stringify(data), { headers: { "content-type": media } }) });
+    fetch: async (input: string | URL | Request, init?: RequestInit) => {
+        const request = new Request(input, init);
+        if (previewing && request.method === "GET" && /\/webhooks\/[^/]+$/.test(new URL(request.url).pathname))
+            return Response.json(current);
+        return new Response(JSON.stringify(data), { headers: { "content-type": media } });
+    } });
 const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full,group:api" } });
 const client = new Client({ name: "redaction", version: "1" });
 beforeAll(async () => {
@@ -54,7 +62,9 @@ it.each(ops)("MCP-35 protects both result projections of $operationId", async op
         for (media of ["application/json", "text/plain"]) {
             let controls = {};
             if (op.risk !== "read") {
-                const preview = await client.callTool({ name: op.name, arguments: { ...args, dry_run: true } });
+                previewing = true;
+                const preview = await client.callTool({ name: op.name, arguments: { ...args, dry_run: true } })
+                    .finally(() => { previewing = false; });
                 controls = { confirm_token: (preview.structuredContent as { data: { confirm_token: string } }).data.confirm_token };
             }
             const r = await client.callTool({ name: op.name, arguments: { ...args, ...controls } });
