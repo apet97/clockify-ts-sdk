@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { runtimeClaim } from "../../scripts/generate/stages/runtime.mjs";
 import { behavior, inContext, policy, weakestLabel, type Claim } from "../behavior.js";
 import { MODEL_SOURCES, OPERATIONS } from "../generated/behavior-data.js";
 import { OPERATION_NAMES } from "../operations-data.js";
@@ -9,12 +10,12 @@ import { OPERATION_NAMES } from "../operations-data.js";
 const bundle = JSON.parse(readFileSync(new URL("../../spec/model/behavior-model.json", import.meta.url), "utf8")) as {
     sources: { sha256: string }[];
     registry: { sha256: string };
-    operations: { operation: { action: string; operationId: string; claims: Record<string, { id: string; label: string }[]> } }[];
+    operations: { operation: { action: string; operationId: string; claims: Record<string, { id: string; label: string; subject?: string; context?: { role?: string } }[]> } }[];
     policies: { policies: { id: string; value: unknown }[] };
 };
 
 describe("behavior", () => {
-    it("has one generated view per SDK operation, naming each claim and label without evidence", () => {
+    it("has one generated view per SDK operation, naming each kept claim and label without evidence", () => {
         expect(Object.keys(OPERATIONS).sort()).toEqual([...OPERATION_NAMES].sort());
         for (const { operation } of bundle.operations) {
             const view = behavior(operation.action as never);
@@ -22,7 +23,7 @@ describe("behavior", () => {
             for (const [family, claims] of Object.entries(operation.claims)) {
                 const items = view[family as keyof typeof view] as readonly Claim[];
                 expect(items.map(({ id, label }) => [id, label])).toEqual(
-                    claims.map((c) => [c.id, (c as { conflict?: unknown }).conflict ? "unknown" : c.label]),
+                    claims.filter((c) => runtimeClaim(family, c)).map((c) => [c.id, (c as { conflict?: unknown }).conflict ? "unknown" : c.label]),
                 );
                 for (const item of items) expect(item).not.toHaveProperty("evidence");
             }

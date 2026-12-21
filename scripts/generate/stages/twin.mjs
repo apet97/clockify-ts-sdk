@@ -75,16 +75,25 @@ function twinModule(bundle) {
     planFields.sort((a,b)=>a.claim<b.claim?-1:1);
     const redelivery={windowMs:window.value.windowHours*3_600_000,afterWindow:window.value.afterWindow,
         frequency:window.value.frequency,claim:window.id,label:window.label};
+    // Each table is marked pure, so a module that imports one table (report-rows reads PAGING) does not bundle the others.
     return HEADER+"\nconst deep = (value) => {\n    if (value && typeof value === \"object\") for (const item of Object.values(Object.freeze(value))) deep(item);\n    return value;\n};\n\n"+
-        "export const PAGING = deep("+JSON.stringify(paging,null,4)+");\n\n"+
-        "export const ERRORS = deep("+JSON.stringify(errors,null,4)+");\n\n"+
-        "export const MATCHERS = deep("+JSON.stringify(matchers,null,4)+");\n\n"+
-        "export const RATES = deep("+JSON.stringify(rates,null,4)+");\n\n"+
-        "export const REDELIVERY = deep("+JSON.stringify(redelivery,null,4)+");\n\n"+
-        "export const PLAN_FIELDS = deep("+JSON.stringify(planFields,null,4)+");\n\n"+
+        "export const PAGING = /* @__PURE__ */ deep("+JSON.stringify(paging,null,4)+");\n\n"+
+        "/** PAGING.operations[\"reports.detailed\"].maxPageSize on its own, so report-rows does not bundle the PAGING table. */\n"+
+        "export const DETAILED_REPORT_MAX_PAGE_SIZE = "+JSON.stringify(detailedMax(paging))+";\n\n"+
+        "export const ERRORS = /* @__PURE__ */ deep("+JSON.stringify(errors,null,4)+");\n\n"+
+        "export const MATCHERS = /* @__PURE__ */ deep("+JSON.stringify(matchers,null,4)+");\n\n"+
+        "export const RATES = /* @__PURE__ */ deep("+JSON.stringify(rates,null,4)+");\n\n"+
+        "export const REDELIVERY = /* @__PURE__ */ deep("+JSON.stringify(redelivery,null,4)+");\n\n"+
+        "export const PLAN_FIELDS = /* @__PURE__ */ deep("+JSON.stringify(planFields,null,4)+");\n\n"+
         "// [role, plan, entity facts, status, code]\n"+
-        "export const OUTCOMES = deep({\n"+Object.keys(outcomes).sort().map(a=>"    "+JSON.stringify(a)+": [\n"+
+        "export const OUTCOMES = /* @__PURE__ */ deep({\n"+Object.keys(outcomes).sort().map(a=>"    "+JSON.stringify(a)+": [\n"+
             outcomes[a].map(r=>"        "+JSON.stringify(r)).join(",\n")+"\n    ]").join(",\n")+"\n});\n";
+}
+
+function detailedMax(paging) {
+    const size=paging.operations?.["reports.detailed"]?.maxPageSize;
+    if(!Number.isInteger(size))throw new Error("The twin has no measured maxPageSize for reports.detailed");
+    return size;
 }
 
 export function generate({inputs}) {
