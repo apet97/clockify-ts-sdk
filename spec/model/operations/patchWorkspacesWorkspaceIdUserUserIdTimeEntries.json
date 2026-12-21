@@ -26,6 +26,110 @@
             "quote": "Stop a currently running timer on a workspace for a user"
           }
         ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.effect.echo.end.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted end in timeInterval.end.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.end",
+          "to": "timeInterval.end"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.effect.echo.end.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted end in timeInterval.end.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.end",
+          "to": "timeInterval.end"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.effect.echo.end.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted end in timeInterval.end.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.end",
+          "to": "timeInterval.end"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.effect.echo.end.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted end in timeInterval.end.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.end",
+          "to": "timeInterval.end"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/15"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -36,6 +140,122 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.end.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting end was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "end"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/12",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/13",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/14"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeInterval.end",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.end.team_manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting end was refused.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "end"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/15",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/16",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/17"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeInterval.end",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.end.project_manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting end was refused.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "end"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/18",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/19",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/20"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeInterval.end",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.omit.end.member",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting end was refused.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "end"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/21",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/22",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/23"
+            ]
+          }
+        ],
+        "value": {
+          "field": "timeInterval.end",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

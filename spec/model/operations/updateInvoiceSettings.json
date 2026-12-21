@@ -26,6 +26,32 @@
             "quote": "Change invoice settings"
           }
         ]
+      },
+      {
+        "id": "updateInvoiceSettings.effect.identity.defaults.subject.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted defaults.subject.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.defaults.subject",
+          "to": "defaults.subject"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/94"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
@@ -36,6 +62,122 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateInvoiceSettings.omit.labels.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting labels was refused.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "labels"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/48",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/49",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/50"
+            ]
+          }
+        ],
+        "value": {
+          "field": "labels.amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoiceSettings.omit.labels.team_manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting labels was refused.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "labels"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/57",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/58",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/59"
+            ]
+          }
+        ],
+        "value": {
+          "field": "labels.amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoiceSettings.omit.labels.project_manager",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting labels was refused.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "labels"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/66",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/67",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/68"
+            ]
+          }
+        ],
+        "value": {
+          "field": "labels.amount",
+          "onOmit": "refused"
+        }
+      },
+      {
+        "id": "updateInvoiceSettings.omit.labels.member",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting labels was refused.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "labels"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/75",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/76",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/77"
+            ]
+          }
+        ],
+        "value": {
+          "field": "labels.amount",
+          "onOmit": "refused"
+        }
       }
     ],
     "lag": [

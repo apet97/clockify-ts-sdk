@@ -26,6 +26,32 @@
             "quote": "Get all scheduled assignments per project"
           }
         ]
+      },
+      {
+        "id": "getScheduledAssignmentsPerProject.effect.echo.search.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted search in 0.projectName.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.search",
+          "to": "0.projectName"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/52"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

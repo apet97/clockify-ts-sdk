@@ -26,6 +26,98 @@
             "quote": "Delete a time off request"
           }
         ]
+      },
+      {
+        "id": "deleteTimeOffRequest.effect.applied.admin",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/67"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.effect.applied.team_manager",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/71"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.effect.applied.project_manager",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/126"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.effect.applied.member",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/131"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

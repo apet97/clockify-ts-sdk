@@ -26,6 +26,110 @@
             "quote": "Get all time off requests on a workspace"
           }
         ]
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.effect.echo.users.0.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted users.0 in requests.0.userId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.users.0",
+          "to": "requests.0.userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/66"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.effect.echo.users.0.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted users.0 in requests.0.userId.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.users.0",
+          "to": "requests.0.userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/70"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.effect.echo.users.0.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted users.0 in requests.0.userId.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.users.0",
+          "to": "requests.0.userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/125"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getAllTimeOffRequestsOnWorkspace.effect.echo.users.0.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted users.0 in requests.0.userId.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.users.0",
+          "to": "requests.0.userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/130"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

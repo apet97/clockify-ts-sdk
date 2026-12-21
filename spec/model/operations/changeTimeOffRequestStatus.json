@@ -26,6 +26,32 @@
             "quote": "Change a time off request status"
           }
         ]
+      },
+      {
+        "id": "changeTimeOffRequestStatus.effect.echo.status.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted status in status.statusType.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.status",
+          "to": "status.statusType"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/118"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

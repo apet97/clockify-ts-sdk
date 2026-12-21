@@ -26,6 +26,110 @@
             "quote": "Get multiple time entries on a workspace"
           }
         ]
+      },
+      {
+        "id": "getMultipleTimeEntries.effect.echo.timeEntryIds.0.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEntryIds.0 in 0.id.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEntryIds.0",
+          "to": "0.id"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/0"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.effect.echo.timeEntryIds.0.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEntryIds.0 in 0.id.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEntryIds.0",
+          "to": "0.id"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.effect.echo.timeEntryIds.0.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEntryIds.0 in 0.id.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEntryIds.0",
+          "to": "0.id"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getMultipleTimeEntries.effect.echo.timeEntryIds.0.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted timeEntryIds.0 in 0.id.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.timeEntryIds.0",
+          "to": "0.id"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/9"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
