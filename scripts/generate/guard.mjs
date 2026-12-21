@@ -4,7 +4,8 @@
 // it never writes into the checkout and reads only its declared inputs.
 import fs from "node:fs";
 import childProcess from "node:child_process";
-import {registerHooks,syncBuiltinESMExports} from "node:module";
+import * as nodeModule from "node:module";
+import {isMainThread} from "node:worker_threads";
 import {fileURLToPath} from "node:url";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 
@@ -112,15 +113,18 @@ for(const api of [fs,fs.promises])for(const key of ["renameSync","rename","copyF
     const original=api[key];
     if(typeof original==="function")api[key]=function(from,to,...args) {checkWrite(to);return original.call(this,from,to,...args);};
 }
-syncBuiltinESMExports();
+nodeModule.syncBuiltinESMExports();
 
 // One hook serves import, import() and require, including JSON modules.
-registerHooks({
-    load(url,context,next) {
-        if(url.startsWith("file:"))checkRead(new URL(url),{module:true});
-        return next(url,context);
-    },
-});
+// registerHooks arrived in Node 22.15; on older supported releases the same
+// check runs as an off-thread loader hook, which this module also exports.
+// That loader thread loads this file again, so only the main thread registers.
+export function load(url,context,next) {
+    if(url.startsWith("file:"))checkRead(new URL(url),{module:true});
+    return next(url,context);
+}
+if(typeof nodeModule.registerHooks==="function")nodeModule.registerHooks({load});
+else if(isMainThread)nodeModule.register(import.meta.url);
 
 // A child inherits the same stage policy. Only Node itself may be started,
 // so no other program can read around the guard.
@@ -144,4 +148,4 @@ for(const key of ["spawn","spawnSync","execFile","execFileSync","fork"]) {
 for(const key of ["exec","execSync"])childProcess[key]=()=>{
     throw new LayerViolation("stage "+stage+": a shell command is refused under the generation guard.");
 };
-syncBuiltinESMExports();
+nodeModule.syncBuiltinESMExports();

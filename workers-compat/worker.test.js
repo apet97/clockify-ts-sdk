@@ -129,8 +129,12 @@ it("reviews a JSON plan in workerd and skips a journaled create", async () => {
   const client = createClockifyClient({
     apiKey: "workers-compat",
     fetch: (input, init) => {
-      const { method } = new Request(input, init);
-      if (method === "GET") return Promise.resolve(Response.json({ id, workspaceSettings: {} }));
+      const request = new Request(input, init);
+      if (request.method === "GET") {
+        // The plan reads back existing tags before it proposes a create: the list is empty here.
+        const isWorkspace = new URL(request.url).pathname.endsWith("/" + id);
+        return Promise.resolve(Response.json(isWorkspace ? { id, workspaceSettings: {} } : []));
+      }
       creates++;
       return Promise.resolve(Response.json({ workspaceId: id, id: "000000000000000000000002" }, { status: 201 }));
     },

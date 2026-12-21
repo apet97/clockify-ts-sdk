@@ -73,6 +73,17 @@ expect "JWT add-on token is reported" reported "${work}/addon.txt"
 printf 'const c = createClockifyClient({ apiKey: "drift-check" });\n' >"${work}/short.mjs"
 expect "short placeholder key stays quiet" quiet "${work}/short.mjs"
 
+mkdir -p "${work}/spec/model"
+inputs="\"inputs\":{\"spec/model/policies.json\":\"${hex}\",\"spec/model/operations/patchWebhookIdToken.json\":\"${hex}\"},"
+printf '{\n%s\n}\n' "${inputs}" >"${work}/spec/model/behavior-model.json"
+expect "behaviour model input digests under a Token file name are quiet" quiet "${work}/spec/model/behavior-model.json"
+
+printf '{\n%s\n"apiToken": "%s"\n}\n' "${inputs}" "${hex}" >"${work}/spec/model/beside.json"
+expect "token digest on the line after the input digests is reported" reported "${work}/spec/model/beside.json"
+
+printf '{\n%s\n}\n' "${inputs/\},/,\"spec/x\":\"${ghp}\"\},}" >"${work}/spec/model/mixed.json"
+expect "secret appended to the input-digest line is reported" reported "${work}/spec/model/mixed.json"
+
 if [[ "${failures}" -gt 0 ]]; then
     echo "gitleaks-config.test: ${failures} failure(s)" >&2
     exit 1

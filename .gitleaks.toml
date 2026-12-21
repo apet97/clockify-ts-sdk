@@ -40,6 +40,17 @@ paths = [
     '''scripts/mcpb-artifacts\.test\.mjs''',
 ]
 
+# The behaviour model's "inputs" line: a generated map from each spec/ input
+# path to its SHA-256 digest, written by scripts/generate. A digest under a
+# file name containing "Token" trips generic-api-key. The regex must match the
+# WHOLE line and admits only `"spec/<path>":"<64 hex>"` pairs, so a line that
+# carries anything else, a credential included, is still scanned. It is the
+# only allowlist regex here, so `regexTarget = "line"` scopes nothing else.
+regexTarget = "line"
+regexes = [
+    '''^\s*"inputs":\{"spec/[\w./-]+":"[0-9a-f]{64}"(?:,"spec/[\w./-]+":"[0-9a-f]{64}")*\},?\s*$''',
+]
+
 # Clockify credentials, which no upstream rule covers — and this repository
 # exists to talk to Clockify. Anchored on the header and env-var names the SDK
 # actually uses, then requiring 40+ characters of key material, so a short
