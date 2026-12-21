@@ -127,9 +127,10 @@ export interface GuardedWrite {
     readonly input?: OperationInput;
 }
 
-/** The guard for an SDK client call made with a request of the shape `{ workspaceId, body, ... }`. */
+/** The guard for an SDK client call made with a request of the shape `{ workspaceId, body, ...path ids }`. */
 export function sdkWrite(client: object, operation: string, request: { readonly workspaceId?: string; readonly body?: unknown }): GuardedWrite {
-    return { client, workspaceId: request.workspaceId, operation, input: { body: request.body } };
+    const { workspaceId, body, ...path } = request as Readonly<Record<string, unknown>>;
+    return { client, workspaceId: typeof workspaceId === "string" ? workspaceId : undefined, operation, input: { path, body } };
 }
 
 /** Runs the SDK's shared write guard before anything is sent; its typed refusal is thrown as it is. */
