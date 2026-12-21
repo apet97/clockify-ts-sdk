@@ -1,11 +1,13 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
+
+import { createClockifyClient } from "../create-client.js";
 import {
     PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, normalizePlan,
     planGuard, workspacePlanFacts,
 } from "../index.js";
 import { PLAN_FEATURE_FLAGS, PLAN_SETTINGS } from "../internal/capability-data.js";
-import { readFileSync } from "node:fs";
-import { createClockifyClient } from "../create-client.js";
 
 const json = (file: string) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
 const official = json("spec/official/clockify.official.2026-12-18.openapi.json");
@@ -33,7 +35,10 @@ const representative = [
 
 describe("plan matrix", () => {
     it("covers every official Feature flag and workspace setting", () => {
-        const schemas = official.components.schemas as Record<string, any>;
+        const schemas = official.components.schemas as {
+            Feature: { oneOf: [{ enum: string[] }] };
+            WorkspaceSettingsDtoV1: { properties: Record<string, unknown> };
+        };
         expect(Object.keys(PLAN_FEATURE_FLAGS).sort()).toEqual([...schemas.Feature.oneOf[0].enum].sort());
         expect(Object.keys(PLAN_SETTINGS).sort()).toEqual(Object.keys(schemas.WorkspaceSettingsDtoV1.properties).sort());
     });

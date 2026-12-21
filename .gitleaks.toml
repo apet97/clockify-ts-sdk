@@ -44,10 +44,14 @@ paths = [
 # path to its SHA-256 digest, written by scripts/generate. A digest under a
 # file name containing "Token" trips generic-api-key. The regex must match the
 # WHOLE line and admits only `"spec/<path>":"<64 hex>"` pairs, so a line that
-# carries anything else, a credential included, is still scanned. It is the
-# only allowlist regex here, so `regexTarget = "line"` scopes nothing else.
+# carries anything else, a credential included, is still scanned.
+# scripts/twin/baseline-inputs.json pins each twin input the same way, one
+# `"spec/<path>": "<64 hex>"` pair per line; the first regex matches only a
+# line that is exactly one such pair. Both regexes match whole lines, so
+# `regexTarget = "line"` widens neither.
 regexTarget = "line"
 regexes = [
+    '''^\s*"spec/[\w./-]+": "[0-9a-f]{64}",?\s*$''',
     '''^\s*"inputs":\{"spec/[\w./-]+":"[0-9a-f]{64}"(?:,"spec/[\w./-]+":"[0-9a-f]{64}")*\},?\s*$''',
 ]
 

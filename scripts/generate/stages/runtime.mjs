@@ -149,7 +149,7 @@ function dataModule(bundle) {
         "const C: readonly ClaimContext[] = "+table("C")+";\n"+
         "const N: readonly (readonly number[])[] = "+table("N")+";\n"+
         "const R: Record<OperationName, readonly [string, Row[], Row[], Row[], Row[], Row[], Row[], Row[]]> = {\n"+rows.join("\n")+"\n};\n\n"+
-        "const name = (operationId: string, i: number): string => (S[i]!.startsWith(\".\") ? operationId + S[i] : S[i]!);\n"+
+        "const name = (operationId: string, i: number): string => {\n    const part = S[i]!;\n    return part.startsWith(\".\") ? operationId + part : part;\n};\n"+
         "function claim(operationId: string, [id, label, value = -1, context = -1, seen = -1, subject = -1, field = -1, of = -1, conflict = 0]: Row): Claim {\n"+
         "    const item: { -readonly [K in keyof Claim]: Claim[K] } = { id: name(operationId, id!), label: L[label!]! };\n"+
         "    if (subject >= 0) item.subject = S[subject]!;\n"+

@@ -41,8 +41,12 @@ const slim: View = Object.fromEntries(bundle.operations.map(({ operation }) => [
 
 const applies = (claims: readonly Claim[], context: ClaimContext) =>
     claims.map((claim) => inContext(claim, context)).filter((claim): claim is Claim => claim !== undefined);
-const value = <T>(claim: Claim | undefined, key: string): T | undefined =>
-    claim?.value !== null && typeof claim?.value === "object" ? (claim.value as Record<string, T>)[key] : undefined;
+const value = (claim: Claim | undefined, key: string): unknown =>
+    claim?.value !== null && typeof claim?.value === "object" ? (claim.value as Record<string, unknown>)[key] : undefined;
+const text = (claim: Claim | undefined, key: string): string | undefined => {
+    const found = value(claim, key);
+    return typeof found === "string" ? found : undefined;
+};
 
 /**
  * Every decision a reader of ./behavior takes for one operation, asked as `role` (or as no role).
@@ -63,8 +67,8 @@ function decisions(view: View, operation: string, role: string | undefined) {
     const answered = role === undefined ? [] : applies(op.errors, context).filter(({ id }) => id.endsWith(`.answered.${role}`));
     const clears = [...new Set(op.clears
         .filter((claim) => claim.label === "observed")
-        .filter((claim) => ["reset", "cleared"].includes(value<string>(claim, "onOmit") ?? ""))
-        .map((claim) => `${value<string>(claim, "field")}:${value<string>(claim, "onOmit")}`))].sort();
+        .filter((claim) => ["reset", "cleared"].includes(text(claim, "onOmit") ?? ""))
+        .map((claim) => `${text(claim, "field")}:${text(claim, "onOmit")}`))].sort();
     const labels = [effectHere?.label ?? "unknown", ...repeatHere.map(({ label }) => label), ...answered.map(({ label }) => label)];
     const out: Record<string, unknown> = {
         operationId: op.operationId,
@@ -108,13 +112,11 @@ function mismatches(left: View, right: View): string[] {
 // A slim view with one field dropped everywhere, as if it left RUNTIME_CLAIM_FIELDS or RUNTIME_CONTEXT_FIELDS.
 function without(view: View, drop: { claim?: string; context?: string }): View {
     const context = (c: ClaimContext) => {
-        const copy: Record<string, unknown> = { ...c };
-        if (drop.context) delete copy[drop.context];
+        const copy = Object.fromEntries(Object.entries(c).filter(([key]) => key !== drop.context));
         return copy as ClaimContext;
     };
     const claim = (c: Claim) => {
-        const copy: Record<string, unknown> = { ...c };
-        if (drop.claim) delete copy[drop.claim];
+        const copy: Record<string, unknown> = Object.fromEntries(Object.entries(c).filter(([key]) => key !== drop.claim));
         if (copy.context) copy.context = context(copy.context as ClaimContext);
         if (copy.seen) copy.seen = (copy.seen as ClaimContext[]).map(context);
         return copy as unknown as Claim;

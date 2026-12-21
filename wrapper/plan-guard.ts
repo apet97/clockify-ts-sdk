@@ -9,8 +9,8 @@ import {
 import { includesPlan } from "./internal/capability-result.js";
 import { iterAll, readCompleteRecord } from "./iter.js";
 import { callOperation, type OperationCall, type OperationInput, type OperationName } from "./operations.js";
-import { ClockifyApiError, type ClockifyApiClient } from "./src/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
+import { ClockifyApiError, type ClockifyApiClient } from "./src/index.js";
 
 const planName = new RegExp(PLAN_NAME_PATTERN);
 
@@ -93,7 +93,7 @@ export class PlanUnavailableError extends Error {
         readonly source: string,
         readonly setting?: string,
     ) {
-        super((action ? action : "Setting " + setting) + " needs " + features.join(", ") + " (" + requiredPlan +
+        super((action ? action : "Setting " + String(setting)) + " needs " + features.join(", ") + " (" + requiredPlan +
             "); the workspace plan is " + (plan ?? "unknown") + ".");
         this.name = "PlanUnavailableError";
     }
@@ -147,7 +147,8 @@ export function planEntity(action: Action, input: OperationInput = {}): Capabili
 
 /** Throw PlanUnavailableError when the workspace plan lacks a feature this call needs. */
 export function checkPlan(action: Action, facts: WorkspacePlanFacts, input: OperationInput = {}, entity?: CapabilityEntity): void {
-    const rule = PLAN_REQUIREMENTS[action];
+    // An action name from untyped callers may have no entry.
+    const rule = PLAN_REQUIREMENTS[action] as (typeof PLAN_REQUIREMENTS)[Action] | undefined;
     if (!rule) return;
     const state = { ...planEntity(action, input), ...entity };
     const needs: { feature: string; plan: CapabilityPlan }[] = rule.features.map((feature) => ({ feature, plan: rule.plan }));
@@ -218,7 +219,8 @@ export function checkSettings(
     action: Action, settings: Readonly<Record<string, unknown>>, input: OperationInput = {},
     customFields: readonly RequiredFieldFacts[] = [],
 ): void {
-    const rule = PLAN_REQUIREMENTS[action];
+    // An action name from untyped callers may have no entry.
+    const rule = PLAN_REQUIREMENTS[action] as (typeof PLAN_REQUIREMENTS)[Action] | undefined;
     for (const feature of rule?.features ?? []) {
         const setting = moduleSwitches[feature];
         if (setting && settings[setting] === false) {
@@ -339,7 +341,7 @@ export function settingsForPlan(plan: CapabilityPlan, settings: Readonly<Record<
         let next: unknown = value;
         for (const { path, notIn } of rule.on) {
             if (path === undefined) next = notIn[0];
-            else if (next !== null && typeof next === "object") next = { ...next as object, [path]: notIn[0] };
+            else if (next !== null && typeof next === "object") next = { ...next, [path]: notIn[0] };
         }
         out[key] = next;
     }

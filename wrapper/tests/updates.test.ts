@@ -1304,7 +1304,7 @@ describe("bulk time-entry PUT keeps each entry's description", () => {
             const body: unknown = request.method === "GET" ? undefined : await request.json();
             requests.push({ method: request.method, path, body });
             if (request.method === "PUT") return Response.json(body);
-            return Response.json({ id: path.split("/").at(-1), description: "Stored " + path.split("/").at(-1) });
+            return Response.json({ id: path.split("/").at(-1), description: `Stored ${path.split("/").at(-1) ?? ""}` });
         };
         const client = createClockifyClient({ apiKey: "k", fetch });
         await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, [entry("e1"), entry("e2", { description: "Given" })]);

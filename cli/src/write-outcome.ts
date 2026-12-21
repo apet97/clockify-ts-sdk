@@ -75,7 +75,7 @@ function retryAfterMs(response: Response): number | undefined {
 const MAX_REFUSAL_BYTES = 64 * 1024;
 
 async function refusalBody(response: Response): Promise<unknown> {
-    const reader = response.clone().body?.getReader();
+    const reader: ReadableStreamDefaultReader<Uint8Array> | undefined = response.clone().body?.getReader();
     if (!reader) return undefined;
     const chunks: Uint8Array[] = [];
     let bytes = 0;

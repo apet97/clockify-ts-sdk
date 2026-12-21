@@ -165,10 +165,10 @@ function valuesAt(body: unknown, path: string): { at: string; value: unknown }[]
     let found: { at: string; value: unknown }[] = [{ at: "body", value: body }];
     for (const part of path.split(".")) {
         found = found.flatMap(({ at, value }) => {
-            if (part === "[]") return Array.isArray(value) ? value.map((item, i) => ({ at: `${at}[${i}]`, value: item })) : [];
+            if (part === "[]") return Array.isArray(value) ? value.map((item: unknown, i) => ({ at: `${at}[${i}]`, value: item })) : [];
             if (part.endsWith("[]")) {
                 const list = value !== null && typeof value === "object" ? (value as Record<string, unknown>)[part.slice(0, -2)] : undefined;
-                return Array.isArray(list) ? list.map((item, i) => ({ at: `${at}.${part.slice(0, -2)}[${i}]`, value: item })) : [];
+                return Array.isArray(list) ? list.map((item: unknown, i) => ({ at: `${at}.${part.slice(0, -2)}[${i}]`, value: item })) : [];
             }
             const next = value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>)[part] : undefined;
             return next === undefined || next === null ? [] : [{ at: `${at}.${part}`, value: next }];

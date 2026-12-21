@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { checkRole } from "../index.js";
 
 // The developer workspace's recorded role settings (spec/evidence/role-rows/settings-baseline.json).

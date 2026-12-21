@@ -2,13 +2,13 @@ import { classifyWriteOutcome, isClockifyRateLimitRefusal, promoteApiError, Rate
 import { deadlines, lag as lagPolicy, retry } from "../generated/behavior-policy.js";
 import { createClockifyLag, type ClockifyLag } from "../lag.js";
 import { callOperation } from "../operations.js";
-import { resendRefusedWrite } from "../write-outcome.js";
 import {
     MutationPlanError, type ApplyOptions, type ApplyResult, type PlanCounts, type PlannedChange, type PlanProgress,
     type WorkspaceChange, type WorkspacePlan,
 } from "../plan.js";
 import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
+import { resendRefusedWrite } from "../write-outcome.js";
 
 import { entryContext, type WorkspaceContext } from "./intent-guard.js";
 import { isRecord } from "./is-record.js";
@@ -157,7 +157,8 @@ const CANDIDATE_WAITS = "This create has a candidate record. Adopt it (applied) 
 
 const PENDING_RECOVERY_MS = deadlines.write + lagPolicy.uncertainCreate;
 
-const DEADLINE_PASSED = Symbol("deadline passed");
+// Thrown inside beforeResend and recognised by identity in dispatch.
+const DEADLINE_PASSED = new Error("deadline passed");
 
 /**
  * Reserve and send one change. `beforeSend` runs once this worker holds the reservation; if it
@@ -187,7 +188,7 @@ async function dispatch(
     }
     let response: unknown;
     // True while a resend is prepared: ending there, Clockify had refused every earlier send, so nothing was applied.
-    let unsent = false;
+    const resend = { unsent: false };
     try {
         // Clockify's own rate-limit refusal is sent again within the write deadline, after beforeSend again.
         response = await resendRefusedWrite<unknown>(() => callOperation(client, change.action, { ...request, workspaceId }, {
@@ -196,14 +197,14 @@ async function dispatch(
         }), {
             deadline,
             beforeResend: async () => {
-                unsent = true;
+                resend.unsent = true;
                 await beforeSend?.();
                 if (Date.now() >= deadline) throw DEADLINE_PASSED;
-                unsent = false;
+                resend.unsent = false;
             },
         });
     } catch (error) {
-        if (unsent) {
+        if (resend.unsent) {
             const record = await finishMutation(journal, journalKey, reservation.record, "failed");
             if (error !== DEADLINE_PASSED) throw error;
             return { status: "failed", record, reason: "The write deadline passed before the write was sent again. Apply again." };
