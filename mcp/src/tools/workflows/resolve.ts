@@ -6,7 +6,7 @@ import { IntentResolutionError, readProjectTasks, resolveIntentRef, type IntentL
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { matchByName } from "@apet97/clockify115-sdk/resolve";
-import { clientUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
+import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, daysIntoWeek, type CalendarContext } from "../../calendar.js";
 import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
@@ -17,6 +17,7 @@ import {
     ROLE_SETTINGS,
     taskLookupRestricted,
     userLookupRestricted,
+    workspacePlan,
 } from "../../workspace-diagnostics.js";
 
 import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint } from "./types.js";
@@ -132,14 +133,16 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 kind: "done",
                 created: [r],
                 undo: async () => {
-                    await dispatchedWrite(() => ctx.client.projects.update({
+                    // A project PUT replaces the record, and on Free it must send isPublic: true
+                    // (updateProject.free-plan-public), so the builder carries the read and fills the plan rule.
+                    const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: pid });
+                    const request: ClockifyApi.UpdateProjectsRequest = {
                         workspaceId: ctx.workspaceId,
                         projectId: pid,
-                        name: projectName,
-                        ...(billable !== undefined ? { billable } : {}),
-                        ...(isPublic !== undefined ? { isPublic } : {}),
-                        archived: true,
-                    }));
+                        body: projectUpdate.body(current, { name: projectName, archived: true },
+                            { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
+                    };
+                    await dispatchedWrite(() => ctx.client.projects.update(request));
                     pushChanged(changed, "updated", { ...r, state: "archived" });
                     await dispatchedWrite(() => ctx.client.projects.delete({
                         workspaceId: ctx.workspaceId,
