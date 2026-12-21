@@ -1,4 +1,5 @@
 import { REDELIVERY } from "./emulator-behavior.generated.mjs";
+import { outside, unaccepted as unacceptedKey } from "./emulator-values.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 
 const retentionMs = 7 * 86_400_000;
@@ -21,6 +22,11 @@ export const REDELIVERY_WINDOW_MS = REDELIVERY.windowMs;
 const keysOnly = (value, keys) => Object.keys(value).every((key) => keys.includes(key));
 const integer = (value, low, high) => typeof value === "string" && /^\d+$/.test(value) &&
     Number(value) >= low && Number(value) <= high;
+const bodiless = "This request is recorded only without a body.";
+/** Gives the reason for no answer, like `outside`, in a check that answers false. */
+const no = (reason, parameter, closest) => outside(reason, parameter, closest) ?? false;
+/** The shared reason for a key outside `keys`, as the false that this module answers. */
+const unaccepted = (where, value, keys) => unacceptedKey(where, value, keys) ?? false;
 
 export function releaseDelivery(response) {
     if (response instanceof Response && !response.body?.locked) void response.body?.cancel().catch(() => {});
@@ -35,24 +41,53 @@ function exactUtcInstant(value) {
 export function modeledWebhookInput(verb, { query = {}, body }) {
     const logs = verb === "searchLogs";
     if (logs || verb === "getWebhookEventStatusesWithLatestLog") {
-        if (!keysOnly(query, logs ? ["page", "size"] : ["page", "size", "statuses"]) ||
-            (query.page !== undefined && !integer(query.page, 0, maxLogPage)) ||
-            (query.size !== undefined && !integer(query.size, 1, maxPageSize))) return false;
-        if (!logs) return body === undefined && (query.statuses === undefined ||
-            ["SUCCEEDED", "RETRYING", "FAILED"].includes(query.statuses));
-        return body !== undefined && keysOnly(body, ["from", "to", "status", "sortByNewest"]) &&
-            (body.status === undefined || ["ALL", "SUCCEEDED", "FAILED"].includes(body.status)) &&
-            (body.sortByNewest == null || typeof body.sortByNewest === "boolean") &&
-            (body.from === undefined || exactUtcInstant(body.from)) && (body.to === undefined || exactUtcInstant(body.to)) &&
-            (body.from === undefined || body.to === undefined || Date.parse(body.from) < Date.parse(body.to));
+        const keys = logs ? ["page", "size"] : ["page", "size", "statuses"];
+        if (!keysOnly(query, keys)) return unaccepted("query", query, keys);
+        if (query.page !== undefined && !integer(query.page, 0, maxLogPage)) {
+            return no("The page is recorded only as a whole number from 0.", "query.page");
+        }
+        if (query.size !== undefined && !integer(query.size, 1, maxPageSize)) {
+            return no("The size is recorded only as a whole number from 1 to " + maxPageSize + ".", "query.size");
+        }
+        if (!logs) {
+            if (body !== undefined) return no(bodiless, "body");
+            return query.statuses === undefined || ["SUCCEEDED", "RETRYING", "FAILED"].includes(query.statuses) ||
+                no("The statuses filter is recorded only as SUCCEEDED, RETRYING or FAILED.", "query.statuses");
+        }
+        if (body === undefined) return no("The log search is recorded only with a body.", "body");
+        const fields = ["from", "to", "status", "sortByNewest"];
+        if (!keysOnly(body, fields)) return unaccepted("body", body, fields);
+        if (body.status !== undefined && !["ALL", "SUCCEEDED", "FAILED"].includes(body.status)) {
+            return no("The status is recorded only as ALL, SUCCEEDED or FAILED.", "body.status");
+        }
+        if (body.sortByNewest != null && typeof body.sortByNewest !== "boolean") {
+            return no("The sortByNewest flag is recorded only as true or false.", "body.sortByNewest");
+        }
+        for (const key of ["from", "to"]) {
+            if (body[key] !== undefined && !exactUtcInstant(body[key])) {
+                return no("The " + key + " time is recorded only as a UTC date-time, to the second or the millisecond.", "body." + key);
+            }
+        }
+        return body.from === undefined || body.to === undefined || Date.parse(body.from) < Date.parse(body.to) ||
+            no("The log search is recorded only with from before to.", "body.to");
     }
-    if (Object.keys(query).length) return false;
-    if (verb !== "create" && verb !== "update") return body === undefined;
-    return body !== undefined && keysOnly(body, ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"]) &&
-        typeof body.name === "string" && body.name.trim().length >= minNameLength && body.name.length <= maxNameLength &&
-        body.webhookEvent === "NEW_TAG" && body.triggerSourceType === "WORKSPACE_ID" &&
-        (body.triggerSource === undefined || (Array.isArray(body.triggerSource) && !body.triggerSource.length)) &&
-        (body.url === undefined || (typeof body.url === "string" && URL.canParse(body.url) && new URL(body.url).protocol === "https:"));
+    if (Object.keys(query).length) return unaccepted("query", query, []);
+    if (verb !== "create" && verb !== "update") return body === undefined || no(bodiless, "body");
+    if (body === undefined) return no("A webhook write is recorded only with a body.", "body");
+    const fields = ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"];
+    if (!keysOnly(body, fields)) return unaccepted("body", body, fields);
+    if (typeof body.name !== "string" || body.name.trim().length < minNameLength || body.name.length > maxNameLength) {
+        return no("The name is recorded only as text of " + minNameLength + " to " + maxNameLength + " characters.", "body.name");
+    }
+    if (body.webhookEvent !== "NEW_TAG") return no("Only a webhook for the event NEW_TAG is recorded.", "body.webhookEvent");
+    if (body.triggerSourceType !== "WORKSPACE_ID") {
+        return no("Only the triggerSourceType WORKSPACE_ID is recorded.", "body.triggerSourceType");
+    }
+    if (body.triggerSource !== undefined && !(Array.isArray(body.triggerSource) && !body.triggerSource.length)) {
+        return no("The triggerSource is recorded only as absent or as an empty list.", "body.triggerSource");
+    }
+    return body.url === undefined || (typeof body.url === "string" && URL.canParse(body.url) && new URL(body.url).protocol === "https:") ||
+        no("The url is recorded only as absent or as an https URL.", "body.url");
 }
 
 /** A recorded rename preserves all three server-managed switches. */
@@ -173,7 +208,9 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             if (event.webhookId !== id || event.status === "CANCELLED") continue;
             const last = event.attempts.at(-1);
             if (!last || last.at <= cutoff || last.at <= from || last.at >= to) continue;
-            if (logs && status === "FAILED" && event.status === "RETRYING") return;
+            if (logs && status === "FAILED" && event.status === "RETRYING") {
+                return outside("No recording shows if a search for FAILED logs lists a delivery that is still in retry.", "body.status");
+            }
             if (status && status !== "ALL" && event.status !== status) continue;
             items.push({ event, last });
         }
@@ -192,7 +229,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         const hooks = state.webhooks;
         if (verb === "list") return { workspaceWebhookCount: hooks.length, webhooks: hooks };
         const index = hooks.findIndex((hook) => hook.id === webhookId);
-        if (verb !== "create" && index < 0) return;
+        if (verb !== "create" && index < 0) return outside("The twin holds no webhook that this request names.", "path.webhookId");
         const original = hooks[index];
         if (verb === "get") return original;
         if (verb === "delete") return () => {
@@ -206,7 +243,9 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         };
         if (verb === "create" || verb === "update") {
             // A recorded request may withhold the receiver URL; the reply never shows it either.
-            if (original && !enabledWebhook(original)) return;
+            if (original && !enabledWebhook(original)) {
+                return outside("An update is recorded only for a webhook with enabled, deliveryEnabled and planEnabled true.", "seed.webhooks");
+            }
             return () => {
                 const hook = {
                     ...original, id: original?.id ?? nextId(), userId: original?.userId ?? callerId, workspaceId, name: body.name,
@@ -226,6 +265,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         if (verb === "searchLogs" || verb === "getWebhookEventStatusesWithLatestLog") {
             return history(webhookId, verb === "searchLogs", body, query, page);
         }
+        return outside("The twin holds no response for this operation.");
     }
     return { newTag, committed, events, handle };
 }

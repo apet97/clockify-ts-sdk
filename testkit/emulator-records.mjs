@@ -17,6 +17,7 @@ import { prepareField } from "./emulator-fields.mjs";
 import { timeOff } from "./emulator-timeoff.mjs";
 import { directory } from "./emulator-directory.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
+import { outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -26,42 +27,60 @@ const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, 
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
 
-function matching(rows, field, needle, exact = false) {
+// Reasons for a request that the twin has no answer for. Each returns undefined, as `outside` does.
+const flag = "true or false";
+const filled = "text that is not empty";
+const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
+const wants = (field, form) => outside("The twin answers this request only when body." + field + " is " + form + ".", "body." + field);
+const unfiltered = (key, table, form) => outside("The twin filters on " + key + " only when each seeded record holds it as " + form + ".", "seed." + table);
+const inUse = (users, name) => outside("The twin deletes this record only when no seeded " + users + " refers to it.", "path." + name);
+const nameHeld = () => outside("The twin writes a name only when no other seeded record of this kind holds it.", "body.name");
+const noCurrency = () => outside("The workspace has no default currency.");
+const unbuilt = () => outside("The twin holds no response or state change for this operation.");
+const stateOnly = () => outside("The twin answers this operation from state only when decisions is \"model\".");
+const ratesUnseen = () => outside("The twin cannot show the rates of a seeded project to this role.", "seed.projects");
+const statusUnset = () => outside("A member's project and task replies need onlyAdminsSeeProjectStatus as true or false.",
+    "settings.onlyAdminsSeeProjectStatus");
+const badInstants = () => outside("The twin lists time entries only when each seeded entry holds its start and end as UTC instants.", "seed.entries");
+
+function matching(rows, field, needle, table, exact = false) {
     if (needle === undefined) return rows;
     const compare = (text, term) => exact ? text === term : text.includes(term);
     const matches = [];
     for (const row of rows) {
         const value = row[field];
         if (value === null && field === "description") continue;
-        if (typeof value !== "string" || value === "redacted") return;
+        if (typeof value !== "string" || value === "redacted") return unfiltered(field, table, "text that is not redacted");
         if (compare(value, needle)) matches.push(row);
-        else if (compare(value.toLowerCase(), needle.toLowerCase())) return;
+        else if (compare(value.toLowerCase(), needle.toLowerCase())) {
+            return outside("A seeded " + field + " matches this filter only in another letter case. The twin has no answer for that match.", "query." + field);
+        }
     }
     return matches;
 }
 
-function listed(rows, query) {
+function listed(rows, query, table) {
     for (const [key, value] of [["archived", query.archived], ["billable", query.billable],
         ["template", query["is-template"]], ["public", query.access]]) {
         if (value === undefined) continue;
-        if (rows.some(row => typeof row[key] !== "boolean")) return;
+        if (rows.some(row => typeof row[key] !== "boolean")) return unfiltered(key, table, flag);
         rows = rows.filter(row => row[key] === (value === "true" || value === "PUBLIC"));
     }
     if (query["is-active"] !== undefined) {
-        if (rows.some(row => !["ACTIVE", "DONE"].includes(row.status))) return;
+        if (rows.some(row => !["ACTIVE", "DONE"].includes(row.status))) return unfiltered("status", table, "ACTIVE or DONE");
         rows = rows.filter(row => row.status === (query["is-active"] === "true" ? "ACTIVE" : "DONE"));
     }
     if (query["excluded-ids"]) rows = rows.filter(row => row.id !== query["excluded-ids"]);
-    return matching(rows, "name", query.name, query["strict-name-search"] === "true");
+    return matching(rows, "name", query.name, table, query["strict-name-search"] === "true");
 }
 
 function listedUsers(rows, query, page, workspaceId, modeled) {
     const accounts = query["account-statuses"] ? [query["account-statuses"]] : defaultAccounts;
-    if (rows.some(row => !accountStates.includes(row.status))) return;
+    if (rows.some(row => !accountStates.includes(row.status))) return unfiltered("status", "users", "one of " + accountStates.join(", "));
     rows = rows.filter(row => accounts.includes(row.status));
-    rows = matching(rows, "name", query.name);
+    rows = matching(rows, "name", query.name, "users");
     if (!rows) return;
-    rows = matching(rows, "email", query.email);
+    rows = matching(rows, "email", query.email, "users");
     if (!rows) return;
     const selected = [];
     const filterMembership = query.status && query.status !== "ALL";
@@ -71,15 +90,16 @@ function listedUsers(rows, query, page, workspaceId, modeled) {
                 ? memberships.filter(item => item?.membershipType === "WORKSPACE" && item.targetId === workspaceId) : [];
             if (bindings.length !== 1 || (bindings[0].userId !== undefined && bindings[0].userId !== user.id) ||
                 !membershipStates.includes(bindings[0].membershipStatus)) {
-                return "users.list: the twin cannot answer `" + (filterMembership ? "status" : "memberships") + "` for the seeded users. " +
+                const filter = filterMembership ? "status" : "memberships";
+                return refused("The twin cannot answer `" + filter + "` for the seeded users. " +
                     "Each user in the seed needs memberships with exactly one entry of membershipType WORKSPACE for this workspace " +
-                    "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".";
+                    "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".", "query." + filter);
             }
             if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
             if (query.memberships === "WORKSPACE") user.memberships = bindings;
         }
         if (query["include-roles"] === "true") {
-            if (!Array.isArray(roles)) return;
+            if (!Array.isArray(roles)) return outside("The twin answers include-roles only when each seeded user holds roles as a list.", "seed.users");
             user.roles = roles;
         }
         // Recorded lists carry custom field values and an empty membership list unless memberships are asked for.
@@ -87,20 +107,27 @@ function listedUsers(rows, query, page, workspaceId, modeled) {
     }
     if (selected.every(user => typeof user.email === "string" && user.email !== "redacted")) {
         selected.sort((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
-    } else if (!modeled && selected.length > Number(query["page-size"] ?? defaultPageSize)) return;
+    } else if (!modeled && selected.length > Number(query["page-size"] ?? defaultPageSize)) {
+        return outside("The twin orders users by email. A seeded user has no readable email, and the users do not fit on one page.", "seed.users");
+    }
     return page(selected);
 }
 
 /** A new project from a template: its client, billability and members, plus the caller, with the name and visibility sent. */
 function projectFromTemplate(body, { state, view, workspace, workspaceId, userId, nextId }, present) {
-    if (!only(body, ["name", "isPublic", "templateProjectId"]) || typeof body.name !== "string" || !body.name.trim() ||
-        typeof body.isPublic !== "boolean") return;
+    const fields = ["name", "isPublic", "templateProjectId"];
+    if (!only(body, fields)) return unaccepted("body", body, fields);
+    if (typeof body.name !== "string" || !body.name.trim()) return wants("name", filled);
+    if (typeof body.isPublic !== "boolean") return wants("isPublic", flag);
     const template = find(state.projects, body.templateProjectId);
     if (template?.template !== true || template.workspaceId !== workspaceId || typeof template.billable !== "boolean" ||
-        !Array.isArray(template.memberships) || template.userGroups?.length ||
-        state.projects.some(row => row.name?.toLowerCase() === body.name.toLowerCase())) return;
+        !Array.isArray(template.memberships) || template.userGroups?.length) {
+        return outside("The twin copies only a seeded template project of this workspace. " +
+            "The template needs billable as true or false, a memberships list and no user groups.", "body.templateProjectId");
+    }
+    if (state.projects.some(row => row.name?.toLowerCase() === body.name.toLowerCase())) return nameHeld();
     const currency = workspace.currencies?.find(row => row.isDefault)?.code;
-    if (!currency) return;
+    if (!currency) return noCurrency();
     const blank = { hourlyRate: null, costRate: null };
     const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
     if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
@@ -138,29 +165,37 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             project.memberships?.some((m) => m.userId === userId && m.membershipStatus === "ACTIVE"));
         if (projects) {
             rows = rows.map((row) => present(withDuration(row)));
-            if (rows.some(row => !row)) return;
+            if (rows.some(row => !row)) return ratesUnseen();
         }
         if (tasks) rows = rows.filter((task) => task.projectId === params.projectId)
             .map((task) => task.duration === "PT0S" ? { ...task, duration: null } : task);
-        if ((missingStatus || (hidden && tasks)) && rows.length) return;
-        rows = listed(rows, query);
+        if (missingStatus && rows.length) return statusUnset();
+        if (hidden && tasks && rows.length) {
+            return outside("The twin lists tasks for a member only when onlyAdminsSeeProjectStatus is false or the list is empty.",
+                "settings.onlyAdminsSeeProjectStatus");
+        }
+        rows = listed(rows, query, table);
         if (!rows) return;
         return page(rows)?.map(coded);
     }
-    if (missingStatus) return;
+    if (missingStatus) return statusUnset();
     if (verb === "get") {
         const row = find(view.read(table), id);
-        return row ? coded(present(projects ? withDuration(row) : row)) : ctx.notVisible;
+        return row ? coded(present(projects ? withDuration(row) : row)) ?? ratesUnseen() : ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
-    if (projects && current && !present(current)) return;
+    if (projects && current && !present(current)) return ratesUnseen();
     if (verb === "delete" && current) {
         // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
         const cascade = projects && current.archived === true;
-        if (projects && !cascade && state.tasks.some(task => task.projectId === id)) return;
+        if (projects && !cascade && state.tasks.some(task => task.projectId === id)) {
+            return outside("The twin deletes a project that has seeded tasks only when the project is archived.", "path.projectId");
+        }
         if (projects || tasks) {
             const field = projects ? "projectId" : "taskId";
-            if ([state.entries, ...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) return;
+            if ([state.entries, ...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
+                return inUse("time entry, assignment or expense", field);
+            }
         }
         if (cascade) return () => {
             for (const table of ["tasks", "assignments"]) {
@@ -169,15 +204,17 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             view.write(table, id, null);
             return present(current);
         };
-        if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) return;
-        if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return;
+        if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) {
+            return inUse("project or invoice", "clientId");
+        }
+        if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return inUse("time entry", "tagId");
         return () => {
             view.write(table, id, null);
             return projects ? present(current) : current;
         };
     }
     if (projects && verb === "createFromTemplate") return projectFromTemplate(body, ctx, present);
-    if (verb !== "create" && verb !== "update") return;
+    if (verb !== "create" && verb !== "update") return verb === "delete" ? absent(table) : unbuilt();
     // Recorded cleanups archive a project with a PUT of {archived} alone: 200, and the DELETE that follows succeeds
     // (omissions-*.json, input-limits*.json rows cleanup.project-archive). The recorder kept only the reply's ID, so the
     // name stays as it was; the other fields follow the PUT rules below.
@@ -188,30 +225,36 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     // A new project's rates are an amount in the default currency, from a date; only the amount shows.
     const rate = (value) => value === undefined || (value !== null && typeof value === "object" && only(value, ["amount", "since"]) &&
         Number.isSafeInteger(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
-    if (projects && !current && !(rate(body.hourlyRate) && rate(body.costRate))) return;
+    if (projects && !current && !(rate(body.hourlyRate) && rate(body.costRate))) {
+        return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with a whole amount from 0 and an optional since date");
+    }
     // A project PUT replaces every writable field: billable, client, color and note change as sent. A client must
     // exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
     if (projects && current) {
         fields.push("billable", "clientId", "color", "note");
-        if ((body.billable !== undefined && typeof body.billable !== "boolean") ||
-            (body.color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(body.color)) ||
-            (body.note !== undefined && body.note !== null && typeof body.note !== "string")) return;
+        if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
+        if (body.color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(body.color)) return wants("color", "a #RRGGBB color");
+        if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return wants("note", "text or null");
     }
     if (projects && (modeled || current) && body.clientId != null && body.clientId !== "" &&
-        find(state.clients, body.clientId)?.archived !== false) return;
-    if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
-        (body.archived !== undefined && typeof body.archived !== "boolean") ||
-        (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
-        (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status))) return;
+        find(state.clients, body.clientId)?.archived !== false) return wants("clientId", "a seeded client that is not archived");
+    if (!only(body, fields)) return unaccepted("body", body, fields);
+    if (typeof body.name !== "string" || !body.name.trim()) return wants("name", filled);
+    if (body.archived !== undefined && typeof body.archived !== "boolean") return wants("archived", flag);
+    if (body.isPublic !== undefined && typeof body.isPublic !== "boolean") return wants("isPublic", flag);
+    if (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status)) return wants("status", "ACTIVE or DONE");
     // A create whose name an existing record holds in another case, or a project of another client holds, is accepted
     // (input-limits.json); an update's is unmeasured.
     if (state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
         (current || !projects || (row.clientId || "") === (body.clientId || "")) &&
-        (current ? row.name?.toLowerCase() === body.name.toLowerCase() : row.name === body.name))) return;
+        (current ? row.name?.toLowerCase() === body.name.toLowerCase() : row.name === body.name))) return nameHeld();
     let visibility = body.isPublic;
     if (projects && visibility === undefined) {
         visibility = current ? false : measuredProjectVisibility(source, ctx.workspace.workspaceSettings.isProjectPublicByDefault);
-        if (visibility === undefined) return;
+        if (visibility === undefined) {
+            return outside("Without isPublic, the twin needs a recording of the default visibility for this isProjectPublicByDefault value.",
+                "settings.isProjectPublicByDefault");
+        }
     }
     const record = { ...current, name: body.name };
     if (tasks) {
@@ -249,7 +292,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             record.billable = body.billable ?? (current ? false :
                 measuredProjectBillable(role, body.isPublic, setting, ctx.recordedSettings) ??
                 (modeled ? measuredProjectBillable(role, true, setting, ctx.recordedSettings) : undefined));
-            if (record.billable === undefined) return;
+            if (record.billable === undefined) {
+                return outside("Without billable, the twin needs a recording of the default for this role, visibility and defaultBillableProjects value.",
+                    "settings.defaultBillableProjects");
+            }
             const writes = modeled || current;
             if (writes && body.clientId !== undefined) record.clientId = body.clientId ?? "";
             if (writes && typeof body.color === "string") record.color = body.color;
@@ -283,7 +329,8 @@ function rateWrite(action, params, body, ctx) {
     const { state, view } = ctx;
     const project = find(state.projects, params.projectId);
     const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
-    if (!project || !currency) return;
+    if (!project) return absent("projects");
+    if (!currency) return noCurrency();
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
     if (action === "projects.updateEstimate") {
         return () => {
@@ -293,11 +340,11 @@ function rateWrite(action, params, body, ctx) {
             return projectRateView(updated, ctx) ?? updated;
         };
     }
-    if (typeof body.amount !== "number" || !Number.isFinite(body.amount)) return;
+    if (typeof body.amount !== "number" || !Number.isFinite(body.amount)) return wants("amount", "a number");
     const rate = { amount: body.amount, currency };
     if (action.startsWith("tasks.")) {
         const task = find(state.tasks, params.taskId);
-        if (!task || task.projectId !== project.id) return;
+        if (!task || task.projectId !== project.id) return outside("The seed holds no task with this ID in this project.", "seed.tasks");
         return () => {
             const updated = { ...task, [key]: rate };
             view.write("tasks", task.id, updated);
@@ -305,7 +352,7 @@ function rateWrite(action, params, body, ctx) {
         };
     }
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
-    if (!memberships.some(row => row.userId === params.userId)) return;
+    if (!memberships.some(row => row.userId === params.userId)) return outside("The seeded project has no member with this user ID.", "path.userId");
     return () => {
         const updated = { ...project, memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) };
         view.write("projects", project.id, updated);
@@ -316,7 +363,9 @@ function rateWrite(action, params, body, ctx) {
 function sharedReport({ verb, params, body, page }, { state, userId, workspaceId, nextId }) {
     const reports = state.sharedReports;
     if (verb === "list") {
-        if (!reports.every(privateSummary)) return;
+        if (!reports.every(privateSummary)) {
+            return outside("The twin lists shared reports only when each seeded one is a private SUMMARY report that names no viewers.", "seed.sharedReports");
+        }
         const own = reports.filter((row) => row.userId === userId);
         const items = page(own.map(({ id, name, type, isPublic }) => ({
             id, name, type, isPublic, visibleToUsers: [], visibleToUserGroups: [],
@@ -329,12 +378,14 @@ function sharedReport({ verb, params, body, page }, { state, userId, workspaceId
         reports.splice(index, 1);
         return null;
     };
-    if (reports.some((row) => row.name === body.name)) return;
+    if (reports.some((row) => row.name === body.name)) {
+        return outside("The twin writes a shared report only under a name that no seeded shared report holds.", "body.name");
+    }
     if (verb === "update" && index >= 0) return () => {
         reports[index] = { ...reports[index], name: body.name, visibleToUsers: null, visibleToUserGroups: null };
         return reports[index];
     };
-    if (verb !== "create") return;
+    if (verb !== "create") return verb === "update" || verb === "delete" ? absent("sharedReports") : unbuilt();
     return () => {
         const result = { id: nextId(), workspaceId, userId, name: body.name, type: "SUMMARY",
             isPublic: false, visibleToUsers: null, visibleToUserGroups: null };
@@ -371,29 +422,31 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
-            (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return;
+            (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return badInstants();
         const timers = visible.filter(row => row.timeInterval.end === null);
-        if (query["page-size"] === undefined && timers.length > timerSchemaDefault) return;
+        if (query["page-size"] === undefined && timers.length > timerSchemaDefault) {
+            return outside("The twin lists more than " + timerSchemaDefault + " running timers only with a page-size in the request.", "query.page-size");
+        }
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
         let rows = visible.filter((r) => r.userId === params.userId);
-        if (rows.some(row => !listInstant(row.timeInterval?.start))) return;
+        if (rows.some(row => !listInstant(row.timeInterval?.start))) return badInstants();
         for (const key of ["project", "task"]) {
             if (query[key] === undefined && query[key + "-required"] !== "true") continue;
             const field = key + "Id";
-            if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return;
+            if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return unfiltered(field, "entries", "text or null");
             rows = rows.filter(row => query[key] ? row[field] === query[key] : Boolean(row[field]));
         }
         if (query.tags) {
-            if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return;
+            if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
             rows = rows.filter(row => row.tagIds?.includes(query.tags));
         }
         if (query["in-progress"] === "true") {
-            if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return;
+            if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
             rows = rows.filter(row => row.timeInterval.end === null);
         }
-        rows = matching(rows, "description", query.description);
+        rows = matching(rows, "description", query.description, "entries");
         if (!rows) return;
         if (query.start || query.end) {
             // lists-readonly-20261218021147869 and time-entry-list-caller-zone-2026-12-21: Clockify read each bound,
@@ -406,11 +459,15 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
             const read = (value) => known ? utcDigitsIn(Date.parse(value), zone) : Date.parse(value);
             const lower = query.start ? read(query.start) : -Infinity;
             const upper = query.end ? read(query.end) : Infinity;
-            if (lower === undefined || upper === undefined) return;
+            if (lower === undefined || upper === undefined) {
+                return utcDigitsIn(0, zone) === undefined ?
+                    outside("The twin cannot read a time bound in the time zone " + zone + " of the seeded caller.", "seed.users") :
+                    outside("The twin reads a time bound only when it is an instant.", "query." + (lower === undefined ? "start" : "end"));
+            }
             if (!known && rows.some(row => {
                 const start = Date.parse(row.timeInterval.start);
                 return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= maxZoneOffsetMs;
-            })) return;
+            })) return outside("An entry starts within 14 hours of a time bound. The twin then needs the time zone of the seeded caller.", "seed.users");
             rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) < upper);
         }
         rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
@@ -426,7 +483,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     }
     const current = find(state.entries, id);
     if (verb === "delete") {
-        if (!current) return;
+        if (!current) return absent("entries");
         return () => {
             const own = ctx.role === "owner" && current.userId === ctx.userId;
             view.write("entries", id, null, ctx.role, own ? "delete" : undefined);
@@ -435,14 +492,14 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     }
     if (verb === "deleteMany") {
         const rows = query["time-entry-ids"].map((key) => find(state.entries, key));
-        if (rows.some((r) => !r)) return;
+        if (rows.some((r) => !r)) return outside("The seed holds no time entry for one of these IDs.", "query.time-entry-ids");
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
             return rows;
         };
     }
     if (verb === "duplicate") {
-        if (!current) return;
+        if (!current) return absent("entries");
         return () => {
             const copy = { ...structuredClone(current), id: nextId() };
             view.write("entries", copy.id, copy, ctx.role);
@@ -451,7 +508,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     }
     if (verb === "updateForUser") {
         const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
-        if (!timer) return;
+        if (!timer) return outside("The seeded user has no running timer.", "path.userId");
         const { start } = timer.timeInterval;
         const end = stamp(body.end);
         const zone = timer.timeInterval.timeZone;
@@ -463,14 +520,15 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
             return entryReply(updated);
         };
     }
-    if (!["create", "createForUser", "update"].includes(verb)) return;
-    if (!only(body, ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"]) ||
-        (body.description !== undefined && typeof body.description !== "string") ||
-        (body.billable !== undefined && typeof body.billable !== "boolean") ||
-        (body.tagIds != null && (!Array.isArray(body.tagIds) ||
-            body.tagIds.some((key) => find(state.tags, key)?.archived !== false)))) return;
-    if (body.taskId && find(state.tasks, body.taskId)?.projectId !== body.projectId) return;
-    if (verb === "createForUser" && !find(state.users, params.userId)) return;
+    if (!["create", "createForUser", "update"].includes(verb)) return unbuilt();
+    const fields = ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"];
+    if (!only(body, fields)) return unaccepted("body", body, fields);
+    if (body.description !== undefined && typeof body.description !== "string") return wants("description", "text");
+    if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
+    if (body.tagIds != null && (!Array.isArray(body.tagIds) ||
+        body.tagIds.some((key) => find(state.tags, key)?.archived !== false))) return wants("tagIds", "a list of seeded tags that are not archived");
+    if (body.taskId && find(state.tasks, body.taskId)?.projectId !== body.projectId) return wants("taskId", "a seeded task of the project in projectId");
+    if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
     const start = stamp(body.start);
     const end = body.end ? stamp(body.end) : null;
     // Recorded entry writes carry the caller's own zone, not the target user's.
@@ -506,13 +564,14 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const { body = {}, query = {} } = request;
     const { state, hooks, workspace } = ctx;
     if (verb === "get" && ["projects", "tasks", "timeEntries", "clients", "tags"].includes(table) &&
-        Object.keys(query).length) return;
+        Object.keys(query).length) return outside("The twin reads one record only without query parameters.", "query." + Object.keys(query)[0]);
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
         const offset = Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
-        if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
+        if (!Number.isSafeInteger(offset) || offset < 0) return outside("The page number is not a whole number that the twin can page to.", "query.page");
+        if (!Number.isSafeInteger(size) || size < 1) return outside("The page size is not a whole number from 1.", "query.page-size");
         if (pageFault === "skip-page") return [];
         const start = (pageFault === "repeat-page" ? offset - 1 : offset) * size;
         if (pageFault?.kind === "partial-page") {
@@ -527,12 +586,15 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const modeled = ctx.environment?.decisions === "model";
     // With model decisions, families the recorded controls leave open are answered from state.
     const fromState = () => modeled ? directory(action, { ...request, params }, ctx) : undefined;
-    if (table === "templateDeprecated") return action === "templateDeprecated.getTemplates" ?
-        projectControl(action, params, request, ctx) ?? fromState() : fromState();
+    if (table === "templateDeprecated") {
+        const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
+        const stated = control ?? (modeled ? fromState() : stateOnly());
+        return stated === undefined ? unbuilt() : stated;
+    }
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) return projectControl(action, params, request, ctx);
     if (["timeOff", "balances", "balanceAssignment", "timeOffPolicies"].includes(table) && verb !== "list" || action === "timeOff.list") {
         const control = calendarAction(action) ? calendarRequest(action, params, request, ctx) : undefined;
-        return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : undefined);
+        return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : stateOnly());
     }
     const stated = fromState();
     if (stated !== undefined) return stated;
@@ -554,7 +616,10 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (action === "webhooks.listForAddon") {
         // Measured live: an add-on with no registrations, or an unknown add-on ID, lists none and counts none.
         // Webhooks created through the API belong to no add-on. An installed test add-on's own list is unmeasured.
-        if (ctx.addonInstalled || !/^[0-9a-f]{24}$/.test(params.addonId ?? "")) return;
+        if (ctx.addonInstalled) return outside("The twin lists the webhooks of an add-on only while no add-on is installed in it.");
+        if (!/^[0-9a-f]{24}$/.test(params.addonId ?? "")) {
+            return outside("The twin lists the webhooks of an add-on only for an addonId of 24 hexadecimal characters.", "path.addonId");
+        }
         const rows = state.webhooks.filter(hook => hook.addonId === params.addonId);
         return { workspaceWebhookCount: rows.length, webhooks: rows };
     }
@@ -574,11 +639,13 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             // An administrator sets the workspace or one member's rate; the reply is the whole workspace.
             const field = /HourlyRate$|BillableRate$/.test(action) ? "hourlyRate" : "costRate";
             const currency = workspace.hourlyRate?.currency ?? workspace.costRate?.currency;
-            if (!administers(ctx.role) || !Number.isSafeInteger(body?.amount) || body.amount < 0 || !currency ||
-                (body.currency !== undefined && body.currency !== currency)) return;
+            if (!administers(ctx.role)) return outside("The twin sets a workspace rate only for the owner or an admin.", "role");
+            if (!Number.isSafeInteger(body?.amount) || body.amount < 0) return wants("amount", "a whole number from 0");
+            if (!currency) return outside("The workspace holds no rate with a currency.");
+            if (body.currency !== undefined && body.currency !== currency) return wants("currency", "absent or " + currency);
             const member = params.userId === undefined ? undefined :
                 workspace.memberships?.find(row => row.userId === params.userId);
-            if (params.userId !== undefined && !member) return;
+            if (params.userId !== undefined && !member) return outside("The workspace has no member with this user ID.", "path.userId");
             return () => {
                 const rate = { amount: body.amount, currency };
                 if (member) member[field] = rate;
@@ -590,13 +657,14 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId, modeled);
         case "holidays.list": return page(state.holidays);
         case "timeOffPolicies.list": {
-            let rows = matching(state.policies, "name", query.name);
+            let rows = matching(state.policies, "name", query.name, "policies");
             if (!rows) return;
             if (query.status && query.status !== "ALL") {
-                if (rows.some(row => typeof row.archived !== "boolean")) return;
+                if (rows.some(row => typeof row.archived !== "boolean")) return unfiltered("archived", "policies", flag);
                 rows = rows.filter(row => row.archived === (query.status === "ARCHIVED"));
             }
             return page(rows);
         }
     }
+    return unbuilt();
 }

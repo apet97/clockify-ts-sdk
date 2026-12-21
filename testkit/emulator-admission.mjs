@@ -16,7 +16,7 @@ import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { plain } from "./emulator-values.mjs";
+import { explained, outside, plain, unaccepted } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -102,8 +102,16 @@ export function emulatorSettings({ recordedSettings } = {}) {
     return emulatorProfile({ recordedSettings }).settings;
 }
 
-function unknown(reason, action) {
-    return { ...(action && { action }), status: "unknown", evidence: "none", http: null, code: null, reason };
+function unknown(reason, action, parameter, closest) {
+    return { ...(action && { action }), status: "unknown", evidence: "none", http: null, code: null, reason,
+        ...(parameter !== undefined && { parameter }), ...(closest && { closest }) };
+}
+
+/** The unknown answer for a request that gave no entity facts, with the reason that the decision recorded (`outside`). */
+function unexplained(action, why) {
+    // The last resort, for a part of the twin that gave up without a reason of its own.
+    return unknown(why?.reason ?? "No recorded case matches this request: its body fields, its query parameters, the seed records that it " +
+        "names, or the caller's role and settings differ from each recording of this operation.", action, why?.parameter, why?.closest);
 }
 
 const validActor = ({ role, roles }) => roles === undefined && emulatorRoles.includes(role);
@@ -177,7 +185,12 @@ export function matchRoute(request) {
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
 const only = (value, keys) => plain(value) && Object.keys(value).every((key) => keys.includes(key));
-const missing = "The request or seed lacks a verified target or falls outside a recorded control.";
+// Reasons for a request outside the recordings (emulator-values.mjs, `outside`).
+const absent = (table, parameter = "seed." + table) => outside("The seed holds no single record in " + table + " with this ID.", parameter);
+const unstated = (key) => outside("The answer depends on a permission that the roster does not show. State it in scope." + key + ".", "scope." + key);
+const noKiosk = () => outside("This case is recorded only with scope.kiosk false.", "scope.kiosk");
+const noIdentity = (parameter) => outside("The caller and the target user each need an ID, and the two IDs must not differ only in letter case.", parameter);
+const linked = "An entry with a task or tag is recorded only ";
 function byId(seed, table, id) {
     if (!nonempty(id)) return;
     const candidates = seed[table]?.filter((row) => row.id === id);
@@ -190,7 +203,10 @@ function subject(actor, target) {
 }
 
 function projectFacts(project, { userId, role, seed }, management = true) {
-    if (typeof project?.public !== "boolean" || typeof project.archived !== "boolean") return;
+    if (!project) return absent("projects");
+    if (typeof project.public !== "boolean" || typeof project.archived !== "boolean") {
+        return outside("The seeded project must hold public and archived as true or false.", "seed.projects");
+    }
     const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
     if (management) {
         if (administers(role)) facts.managed = true;
@@ -199,13 +215,17 @@ function projectFacts(project, { userId, role, seed }, management = true) {
             const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
             if (!Array.isArray(manager?.entities) || !manager.entities.every(item => nonempty(item?.id) &&
                 (item.type === undefined || item.type === "PROJECT") &&
-                (item.entityType === undefined || item.entityType === "PROJECT"))) return;
+                (item.entityType === undefined || item.entityType === "PROJECT"))) {
+                return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
+            }
             facts.managed = manager.entities.some(item => item.id === project.id);
         } else facts.managed = false;
     }
     if (!project.public) {
         if (!userId || !Array.isArray(project.memberships) || project.userGroups?.length ||
-            !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) return;
+            !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) {
+            return outside("A private project is recorded only with a memberships list of ACTIVE users and no user groups.", "seed.projects");
+        }
         facts.projectMember = project.memberships.some(item => item.userId === userId);
     }
     return facts;
@@ -237,11 +257,15 @@ function managerFacts(facts, ctx, writeTarget) {
     if (facts.subject !== "other" || !managesWork(ctx.role)) return facts;
     if (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined) {
         // Model decisions may answer without the manager's unrecorded permission when the observed outcomes agree.
-        if (!ctx.scope.managerEntryVisibility) return ctx.decisions === "model" && ctx.scope.managerEntryVisibility === undefined ? facts : undefined;
+        if (!ctx.scope.managerEntryVisibility) {
+            return ctx.decisions === "model" && ctx.scope.managerEntryVisibility === undefined ? facts : unstated("managerEntryVisibility");
+        }
         facts.managerEntryVisibility = ctx.scope.managerEntryVisibility;
     }
     if (writeTarget !== undefined && holdsRole(ctx.role, "team_manager") && ctx.scope.managedUser !== undefined) {
-        if (!confirmedRelationship(ctx, writeTarget)) return;
+        if (!confirmedRelationship(ctx, writeTarget)) {
+            return outside("scope.userId must be the user that the write is for, and scope.managedUser must agree with the caller's TEAM_MANAGER entities in the seed.", "scope.managedUser");
+        }
         facts.managedUser = ctx.scope.managedUser;
     }
     return facts;
@@ -250,39 +274,55 @@ function managerFacts(facts, ctx, writeTarget) {
 function customFieldFacts(field, action, entry, ctx) {
     if (field.entityType !== "TIMEENTRY" || field.status !== "VISIBLE" || typeof field.required !== "boolean" ||
         field.onlyAdminCanEdit || field.workspaceDefaultValue != null || field.defaultValue != null ||
-        ctx.scope.kiosk !== false || entry.taskId || entry.tagIds?.length || !nonempty(entry.description) ||
-        !["TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX"].includes(field.type)) return;
+        !["TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX"].includes(field.type)) {
+        return outside("An entry is recorded only with a time-entry custom field that is visible, has no default and is not admin-only, of type TXT, NUMBER, LINK, DROPDOWN or CHECKBOX.", "seed.customFields");
+    }
+    if (ctx.scope.kiosk !== false) return noKiosk();
+    if (entry.taskId || entry.tagIds?.length || !nonempty(entry.description)) {
+        return outside("With a time-entry custom field in the workspace, an entry is recorded only with a description and without a task or tag.", "seed.customFields");
+    }
     const facts = { requiredCustomField: field.required, kiosk: false, task: false };
     if (field.type !== "TXT" || action === "timeEntries.createForUser") {
         facts.fieldType = field.type;
         facts.fieldTarget = field.entityType;
     }
     if (field.type === "CHECKBOX") {
-        if (field.workspaceDefaultValue !== null) return;
+        if (field.workspaceDefaultValue !== null) return outside("A checkbox field is recorded only with workspaceDefaultValue null.", "seed.customFields");
         facts.checkboxDefault = null;
     }
     const supplied = entry.customFields;
-    if (action !== "timeEntries.createForUser") return supplied === undefined ? facts : undefined;
+    if (action !== "timeEntries.createForUser") {
+        return supplied === undefined ? facts : outside("Only timeEntries.createForUser is recorded with customFields in the body.", "body.customFields");
+    }
     if (supplied === undefined) return { ...facts, customFieldSupplied: false };
     if (!Array.isArray(supplied) || supplied.length !== 1 || supplied[0]?.customFieldId !== field.id ||
-        supplied[0].sourceType !== "WORKSPACE") return;
+        supplied[0].sourceType !== "WORKSPACE") {
+        return outside("customFields is recorded as one value for the one field of the workspace, with sourceType WORKSPACE.", "body.customFields");
+    }
     const { value } = supplied[0];
-    if (!fixtureFieldValue(field, value)) return;
+    if (!fixtureFieldValue(field, value)) return outside("No recording shows this value for a custom field of this type.", "body.customFields");
     if (field.type === "CHECKBOX") facts.customFieldChecked = value;
     return { ...facts, customFieldSupplied: true };
 }
 
-function attachments(entry, seed, missingProjectControl = false) {
+/** `at` names where the entry comes from: `body.` for the request, `seed.entries.` for a stored entry. */
+function attachments(entry, seed, at, missingProjectControl = false) {
     if (entry.tagIds != null && (!Array.isArray(entry.tagIds) || entry.tagIds.length > 1 ||
-        entry.tagIds.some((id) => byId(seed, "tags", id)?.archived !== false))) return;
+        entry.tagIds.some((id) => byId(seed, "tags", id)?.archived !== false))) {
+        return outside("An entry is recorded with at most one tag, and the seed must hold that tag as not archived.", at + "tagIds");
+    }
     const facts = { task: Boolean(entry.taskId), tag: Boolean(entry.tagIds?.length) };
     if (entry.taskId) {
         const task = byId(seed, "tasks", entry.taskId);
-        if (!task?.status) return;
+        if (!task?.status) return outside("The seed holds no single task with a status for the entry's taskId.", at + "taskId");
         if (!entry.projectId && missingProjectControl) {
             const parent = byId(seed, "projects", task.projectId);
-            if (task.status !== "ACTIVE" || !parent?.public || parent.archived !== false) return;
-        } else if (!entry.projectId || task.projectId !== entry.projectId) return;
+            if (task.status !== "ACTIVE" || !parent?.public || parent.archived !== false) {
+                return outside("An entry with a task and no project is recorded only for an active task of a public project that is not archived.", at + "taskId");
+            }
+        } else if (!entry.projectId || task.projectId !== entry.projectId) {
+            return outside("An entry with a task is recorded only with the project that the task belongs to.", at + "projectId");
+        }
         facts.taskStatus = task.status;
     }
     return facts;
@@ -295,36 +335,40 @@ function controlledEntry(action, entry, body, ctx, base, links) {
     const target = update ? body : entry;
     const description = nonempty(target.description);
     const project = Boolean(target.projectId);
-    if (entry.billable || target.billable || target.customFields || base.locked) return;
+    if (entry.billable || target.billable) return outside(linked + "as not billable.", target.billable ? "body.billable" : "seed.entries");
+    if (target.customFields) return outside(linked + "without customFields.", "body.customFields");
+    if (base.locked) return outside(linked + "outside the locked period.", "settings.lockTimeEntries");
     if (update) {
         if (!links.task || !links.tag || links.taskStatus !== "ACTIVE" || !nonempty(entry.description) ||
             (target.projectId && target.projectId !== entry.projectId) || (target.taskId && target.taskId !== entry.taskId) ||
-            (target.tagIds?.length && target.tagIds[0] !== entry.tagIds[0])) return;
+            (target.tagIds?.length && target.tagIds[0] !== entry.tagIds[0])) {
+            return outside("An update of an entry with a task or tag is recorded only when the entry has a description, an active task and a tag, and the update keeps its project, task and tag.", "seed.entries");
+        }
         const original = byId(seed, "projects", entry.projectId);
-        if (!original?.public || original.archived !== false) return;
+        if (!original?.public || original.archived !== false) return outside(linked + "on a public project that is not archived.", "seed.projects");
     }
-    const submitted = update ? attachments(target, seed) : links;
+    const submitted = update ? attachments(target, seed, "body.") : links;
     if (!submitted) return;
     const facts = { ...base, project, ...submitted };
     if (project) {
         const project = projectFacts(byId(seed, "projects", target.projectId), ctx, false);
-        if (project?.visibility !== "public" || project.archived) return;
+        if (project?.visibility !== "public" || project.archived) return outside(linked + "on a public project that is not archived.", "seed.projects");
         Object.assign(facts, project);
     }
     const complete = submitted.tag && submitted.task && description;
     if (base.mode === "manual" && (settings.timeTrackingMode === "STOPWATCH_ONLY" ||
         (scope.kiosk === undefined && settings.kioskEnabled === undefined))) {
         if (complete && project && submitted.taskStatus === "ACTIVE" && completeManualPost(body)) return facts;
-        return;
+        return outside("In timer-only mode, or with neither scope.kiosk nor kioskEnabled stated, a manual entry with a task or tag is recorded only with a description, a project, an active task and a tag.", "scope.kiosk");
     }
     if (action === "timeEntries.delete" || action === "timeEntries.deleteMany" ||
         action === "timeEntries.markInvoiced" || duplicate) {
         if (!complete && duplicate) facts.description = description;
     } else if (base.subject === "other" || (complete && (facts.running || facts.mode === "timer"))) {
-        if (!complete) return;
+        if (!complete) return outside("For another user, an entry with a task or tag is recorded only with a description, a task and a tag.", "seed.entries");
         if (settings.forceDescription) facts.description = true;
     } else {
-        if (scope.kiosk !== false) return;
+        if (scope.kiosk !== false) return noKiosk();
         Object.assign(facts, { description, kiosk: false });
     }
     return managerFacts(facts, ctx, entry.userId);
@@ -347,7 +391,9 @@ function entryFacts(action, entry, body, ctx) {
     const { seed, settings, userId, scope, role } = ctx;
     if (seed.customFields?.some(field => field.entityType === "TIMEENTRY" &&
         (field.status !== "VISIBLE" || (field.projectDefaultValues != null &&
-            (!Array.isArray(field.projectDefaultValues) || field.projectDefaultValues.length))))) return;
+            (!Array.isArray(field.projectDefaultValues) || field.projectDefaultValues.length))))) {
+        return outside("Entries are recorded only when each time-entry custom field of the workspace is VISIBLE and has no project default.", "seed.customFields");
+    }
     const create = action === "timeEntries.create";
     const forUser = action === "timeEntries.createForUser";
     const stop = action === "timeEntries.updateForUser";
@@ -355,18 +401,27 @@ function entryFacts(action, entry, body, ctx) {
     const bulk = action === "timeEntries.startTimer";
     const read = action === "timeEntries.get" || action === "timeEntries.getMultipleTimeEntries";
     const interval = create || forUser ? entry : entry?.timeInterval;
+    const at = create || forUser ? "body." : "seed.entries.";
     // Clockify accepted a new entry whose end equals its start, with duration PT0S (spec/evidence/recordings/input-limits.json,
     // duration-zero); other collapsed intervals stay unmeasured.
     if (!entrySecond(interval?.start) || (interval.end != null && (!entrySecond(interval.end) ||
-        Date.parse(interval.end) < Date.parse(interval.start) || (!create && Date.parse(interval.end) === Date.parse(interval.start))))) return;
+        Date.parse(interval.end) < Date.parse(interval.start) || (!create && Date.parse(interval.end) === Date.parse(interval.start))))) {
+        return outside("An entry is recorded with start and end as UTC instants in whole seconds, and an end after its start.", at + "start");
+    }
     if (stop && (interval.end || !utcInstant(body.end) ||
-        Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) return;
+        Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) {
+        return outside("A stop is recorded for a running entry, with end as a UTC instant after the entry's start.", "body.end");
+    }
     if ((update || bulk) && (!entrySecond(body.start) || !entrySecond(body.end) ||
-        Date.parse(body.end) <= Date.parse(body.start))) return;
-    if (!create && !stop && !interval.end) return;
-    if ((entry.type && entry.type !== "REGULAR") || (body.type !== undefined && body.type !== "REGULAR")) return;
+        Date.parse(body.end) <= Date.parse(body.start))) {
+        return outside("An update is recorded with start and end as UTC instants in whole seconds, and an end after its start.", "body.start");
+    }
+    if (!create && !stop && !interval.end) return outside("Only a stop is recorded for a running entry.", "seed.entries");
+    if ((entry.type && entry.type !== "REGULAR") || (body.type !== undefined && body.type !== "REGULAR")) {
+        return outside("Only entries of type REGULAR are recorded.", body.type !== undefined && body.type !== "REGULAR" ? "body.type" : at + "type");
+    }
     const owner = create ? "self" : subject(userId, entry.userId);
-    if (!owner) return;
+    if (!owner) return noIdentity(at + "userId");
     const locked = entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries);
     const facts = { subject: owner, approved: isApproved(entry, seed), locked, project: Boolean(entry.projectId) };
     if (facts.approved) {
@@ -376,7 +431,7 @@ function entryFacts(action, entry, body, ctx) {
                 Date.parse(body.start) === Date.parse(interval.start) && Date.parse(body.end) === Date.parse(interval.end) &&
                 JSON.stringify(body.tagIds ?? []) === JSON.stringify(entry.tagIds ?? []) &&
                 (body.type ?? "REGULAR") === (entry.type ?? "REGULAR") && !body.customFields;
-            if (!same) return;
+            if (!same) return outside("An approved entry is recorded only with an update that changes nothing.", "seed.approvals");
             facts.unchanged = true;
         }
         return { ...facts, task: Boolean(entry.taskId), billable: entry.billable };
@@ -385,15 +440,19 @@ function entryFacts(action, entry, body, ctx) {
     if (stop) facts.running = true;
     if (update || bulk) {
         if ((Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
-            isApproved({ ...body, userId: entry.userId }, seed)) return;
+            isApproved({ ...body, userId: entry.userId }, seed)) {
+            return outside("No recording moves an entry across the lock date, or into an approved period.", "body.start");
+        }
     }
     const missingProject = create && !entry.projectId && Boolean(entry.taskId) &&
         settings.forceProjects === true && settings.forceTasks === true;
-    const links = attachments(entry, seed, missingProject);
+    const links = attachments(entry, seed, at, missingProject);
     if (!links) return;
     const fields = seed.customFields?.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE") ?? [];
     const fieldControl = fields.length && (create || stop || forUser);
-    if (fields.length && (update || bulk || action === "timeEntries.duplicate")) return;
+    if (fields.length && (update || bulk || action === "timeEntries.duplicate")) {
+        return outside("With a time-entry custom field in the workspace, only a create and a stop are recorded.", "seed.customFields");
+    }
     if (model().entryControls && !fields.length && !missingProject && (
         ((forUser || update || bulk || action === "timeEntries.delete" || action === "timeEntries.deleteMany" ||
             action === "timeEntries.markInvoiced") && (links.task || links.tag)) ||
@@ -409,17 +468,19 @@ function entryFacts(action, entry, body, ctx) {
         if (managed) delete facts.project;
     }
     if (fieldControl) {
-        if (fields.length !== 1) return;
+        if (fields.length !== 1) return outside("Entries are recorded with at most one time-entry custom field in the workspace.", "seed.customFields");
         const field = customFieldFacts(fields[0], action, entry, ctx);
         return field && { ...facts, ...field };
     }
-    if (entry.customFields || ((create || forUser) && entry.customFieldValues)) return;
+    if (entry.customFields || ((create || forUser) && entry.customFieldValues)) {
+        return outside("No recording holds custom field values on an entry when the workspace has no time-entry custom field.", at + "customFields");
+    }
     if (update && !entry.projectId && owner === "self" && settings.timeTrackingMode === "STOPWATCH_ONLY") {
         if (!links.task && !links.tag && entry.billable === false && body.billable === false &&
             nonempty(entry.description) && nonempty(body.description) && entry.description !== body.description &&
             Date.parse(body.start) === Date.parse(interval.start) && Date.parse(body.end) === Date.parse(interval.end) &&
             only(body, ["start", "end", "description", "billable"])) return facts;
-        return;
+        return outside("In timer-only mode, an update of the caller's own entry without a project is recorded only when it changes just the description.", "settings.timeTrackingMode");
     }
     if (create || stop) {
         if (links.task || settings.forceTasks) facts.task = links.task;
@@ -427,27 +488,34 @@ function entryFacts(action, entry, body, ctx) {
         if (links.tag || settings.forceTags) facts.tag = links.tag;
         if (create && (settings.forceDescription || !nonempty(entry.description))) facts.description = nonempty(entry.description);
         if (settings.forceTags || settings.forceDescription) {
-            if (scope.kiosk !== false) return;
+            if (scope.kiosk !== false) return noKiosk();
             facts.kiosk = false;
         }
         if (entry.billable === true) {
             facts.billable = true;
             if (settings.onlyAdminsCanChangeBillableStatus && managesWork(role)) {
-                if (typeof scope.managerBillableEdit !== "boolean") return;
+                if (typeof scope.managerBillableEdit !== "boolean") return unstated("managerBillableEdit");
                 facts.managerBillableEdit = scope.managerBillableEdit;
             }
         }
     } else if (update && !entry.projectId && owner === "self" && typeof body.billable === "boolean") {
-        if (typeof entry.billable !== "boolean") return;
+        if (typeof entry.billable !== "boolean") return outside("The seeded entry must hold billable as true or false.", "seed.entries.billable");
         facts.billable = entry.billable;
         facts.changesBillable = body.billable !== entry.billable;
         if (settings.onlyAdminsCanChangeBillableStatus && managesWork(role)) {
-            if (typeof scope.managerBillableEdit !== "boolean") return;
+            if (typeof scope.managerBillableEdit !== "boolean") return unstated("managerBillableEdit");
             facts.managerBillableEdit = scope.managerBillableEdit;
         }
-    } else if ((!read && (links.task || links.tag)) || (forUser && entry.billable === true)) return;
+    } else if (!read && (links.task || links.tag)) {
+        return outside("This write is recorded only for an entry without a task and without a tag.", at + (links.task ? "taskId" : "tagIds"));
+    } else if (forUser && entry.billable === true) {
+        return outside("An entry for another user is recorded only as not billable.", "body.billable");
+    }
     if ((update || bulk) && ((entry.projectId ?? null) !== (body.projectId ?? null) ||
-        body.taskId || body.tagIds?.length || body.customFields?.length)) return;
+        body.taskId || body.tagIds?.length || body.customFields?.length)) {
+        return outside("An update is recorded only when it keeps the entry's project and sends no task, tag or custom field value.",
+            "body." + (body.taskId ? "taskId" : body.tagIds?.length ? "tagIds" : body.customFields?.length ? "customFields" : "projectId"));
+    }
     return managerFacts(facts, ctx, read ? undefined : entry.userId);
 }
 
@@ -461,6 +529,7 @@ function timerFacts(body, facts, ctx) {
         return { ...facts, timerStart };
     }
     if (mode !== "STOPWATCH_ONLY") return facts;
+    return outside("In timer-only mode, a timer start is recorded only with the full workspace settings, a description, a public project, an active task and one tag, and a start at the current second or 65 seconds before it.", "settings.timeTrackingMode");
 }
 
 function timeFacts(action, params, query, body, ctx) {
@@ -468,18 +537,24 @@ function timeFacts(action, params, query, body, ctx) {
     if (action === "timeEntries.listInProgress") {
         if (managesWork(ctx.role) &&
             (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined)) {
-            if (!ctx.scope.managerEntryVisibility) return ctx.decisions === "model" && ctx.scope.managerEntryVisibility === undefined ? {} : undefined;
+            if (!ctx.scope.managerEntryVisibility) {
+                return ctx.decisions === "model" && ctx.scope.managerEntryVisibility === undefined ? {} : unstated("managerEntryVisibility");
+            }
             return { managerEntryVisibility: ctx.scope.managerEntryVisibility };
         }
         return {};
     }
     if (action === "timeEntries.listForUser") {
         const target = subject(userId, params.userId);
-        if (!target) return;
-        if (query.task && seed.tasks?.some(task => task.id === query.task && assignedTask(task))) return;
+        if (!target) return noIdentity("path.userId");
+        if (query.task && seed.tasks?.some(task => task.id === query.task && assignedTask(task))) {
+            return outside("No recording filters the list on a task that has assignees or user groups.", "query.task");
+        }
         const entity = { subject: target };
         if (query.project) {
-            const project = projectFacts(byId(seed, "projects", query.project), ctx, false);
+            const record = byId(seed, "projects", query.project);
+            if (!record) return absent("projects", "query.project");
+            const project = projectFacts(record, ctx, false);
             if (!project) return;
             Object.assign(entity, project, { project: true });
         }
@@ -487,39 +562,62 @@ function timeFacts(action, params, query, body, ctx) {
     }
     if (action === "timeEntries.create" || action === "timeEntries.createForUser") {
         if (action === "timeEntries.createForUser" && params.userId !== userId &&
-            !rosterAssignment(seed.users ?? [], params.userId, params.workspaceId)) return;
-        if (Object.keys(body).some((key) => !["start", "end", "description", "type", "billable", "projectId",
-            "taskId", "tagIds", "customFields"].includes(key))) return;
-        if ((body.billable !== undefined && typeof body.billable !== "boolean") ||
-            (body.description !== undefined && typeof body.description !== "string") ||
-            (body.projectId != null && !nonempty(body.projectId)) || (body.taskId != null && !nonempty(body.taskId))) return;
-        if (!body.end && seed.entries?.some((r) => r.userId === userId && r.timeInterval?.end == null)) return;
+            !rosterAssignment(seed.users ?? [], params.userId, params.workspaceId)) {
+            return outside("The seed's users must hold the user in the path once, as an active user with one clear workspace role.", "path.userId");
+        }
+        const fields = ["start", "end", "description", "type", "billable", "projectId", "taskId", "tagIds", "customFields"];
+        if (Object.keys(body).some(key => !fields.includes(key))) return unaccepted("body", body, fields);
+        const mistyped = body.billable !== undefined && typeof body.billable !== "boolean" ? "billable" :
+            body.description !== undefined && typeof body.description !== "string" ? "description" :
+                body.projectId != null && !nonempty(body.projectId) ? "projectId" : body.taskId != null && !nonempty(body.taskId) ? "taskId" : undefined;
+        if (mistyped) {
+            return outside("A new entry is recorded with billable as true or false, description as text, and projectId and taskId as nonempty text.", "body." + mistyped);
+        }
+        if (!body.end && seed.entries?.some((r) => r.userId === userId && r.timeInterval?.end == null)) {
+            return outside("No recording starts a timer while the caller has a running entry.", "seed.entries");
+        }
         const facts = entryFacts(action, { ...body, userId: params.userId ?? userId }, body, ctx);
         return action === "timeEntries.create" && body.end == null ? timerFacts(body, facts, ctx) : facts;
     }
     if (action === "timeEntries.updateForUser") {
         const timers = seed.entries?.filter((e) => e.userId === params.userId && e.timeInterval?.end === null);
-        if (timers?.length !== 1 || Object.keys(body).some((k) => k !== "end")) return;
+        if (timers?.length !== 1) return outside("A stop is recorded when the seed holds exactly one running entry of the user in the path.", "seed.entries");
+        if (Object.keys(body).some(key => key !== "end")) return unaccepted("body", body, ["end"]);
         return entryFacts(action, timers[0], body, ctx);
     }
     const bulk = action === "timeEntries.startTimer";
     const pair = action === "timeEntries.deleteMany" || action === "timeEntries.markInvoiced";
     if (bulk && (!Array.isArray(body) || body.length !== 1 || !plain(body[0]) || body[0].billable !== false ||
-        Object.keys(body[0]).some((key) => !["id", "start", "end", "description", "billable", "projectId", "taskId"].includes(key)))) return;
+        Object.keys(body[0]).some((key) => !["id", "start", "end", "description", "billable", "projectId", "taskId"].includes(key)))) {
+        return outside("This bulk edit is recorded for a list of one entry with billable false and only id, start, end, description, billable, projectId and taskId.", "body");
+    }
+    const idsAt = action === "timeEntries.deleteMany" ? "query.time-entry-ids" : bulk ? "body.id" :
+        params.timeEntryId ? "path.timeEntryId" : "body.timeEntryIds";
     const ids = action === "timeEntries.deleteMany" ? query["time-entry-ids"] : bulk ? [body[0].id] :
         params.timeEntryId ? [params.timeEntryId] : body.timeEntryIds;
-    if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length) return;
+    if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length) {
+        return outside("The request must name a list of entry IDs, each one time. A single time-entry-ids value is not a list.", idsAt);
+    }
     const targets = ids.map((id) => byId(seed, "entries", id));
-    if (targets.some((r) => !r || (params.userId && params.userId !== r.userId))) return;
-    if (bulk && targets[0].billable !== false) return;
+    if (targets.some((r) => !r)) return absent("entries", idsAt);
+    if (targets.some((r) => params.userId && params.userId !== r.userId)) {
+        return outside("Each entry must belong to the user in the path.", "path.userId");
+    }
+    if (bulk && targets[0].billable !== false) return outside("This bulk edit is recorded only for an entry that is not billable.", "seed.entries");
     if (pair && (targets.length !== 2 || targets.some((r) => r.userId !== targets[0].userId ||
         r.projectId !== targets[0].projectId || r.taskId !== targets[0].taskId ||
         JSON.stringify(r.tagIds ?? []) !== JSON.stringify(targets[0].tagIds ?? []) || !nonempty(r.description) ||
-        r.invoiceId || r.invoiced || r.billable !== false))) return;
+        r.invoiceId || r.invoiced || r.billable !== false))) {
+        return outside("This operation is recorded for two entries of one user with the same project, task and tags, each with a description, not billable and not invoiced.", idsAt);
+    }
     if (action === "timeEntries.markInvoiced" && (typeof body.invoiced !== "boolean" ||
-        Object.keys(body).some((key) => !["timeEntryIds", "invoiced"].includes(key)))) return;
+        Object.keys(body).some((key) => !["timeEntryIds", "invoiced"].includes(key)))) {
+        return outside("The body is recorded with only timeEntryIds and invoiced, and invoiced as true or false.", "body.invoiced");
+    }
     const facts = targets.map((r) => entryFacts(action, r, bulk ? body[0] : withoutEmptyFields(action, r, body, ctx.seed), ctx));
-    if (!facts[0] || facts.some((r) => JSON.stringify(r) !== JSON.stringify(facts[0]))) return;
+    if (!facts[0] || facts.some((r) => JSON.stringify(r) !== JSON.stringify(facts[0]))) {
+        return outside("The entries of one request must agree in each fact that decides the answer.", idsAt);
+    }
     if (action === "timeEntries.markInvoiced") return { ...facts[0], invoiced: body.invoiced };
     return facts[0];
 }
@@ -536,16 +634,25 @@ function groupFacts(verb, params, query, body, seed) {
         const targets = seed.groups?.filter((group) => group.name === query.name) ?? [];
         if (!targets.length) return {};
         if (targets.length === 1 && emptyGroup(targets[0])) return { empty: true };
-        return;
+        return outside("A group list by name is recorded only when the name matches no group, or one group without members.", "query.name");
     }
-    if (!["create", "update", "delete"].includes(verb)) return;
-    if (verb !== "delete" && (!only(body, ["name"]) || !nonempty(body.name) ||
-        seed.groups?.some((group) => group.name === body.name))) return;
+    if (!["create", "update", "delete"].includes(verb)) return outside("Of the user group writes, only create, update and delete are recorded.");
+    if (verb !== "delete") {
+        if (!only(body, ["name"])) return unaccepted("body", body, ["name"]);
+        if (!nonempty(body.name) || seed.groups?.some((group) => group.name === body.name)) {
+            return outside("A user group write is recorded only with a nonempty name that no group of the seed has.", "body.name");
+        }
+    }
     if (verb === "create") return {};
     if (seed.projects?.some(project => Array.isArray(project.memberships) &&
-        project.memberships.some(item => item?.userId === params.groupId))) return;
-    if ([...seed.policies ?? [], ...seed.holidays ?? []].some(item => item.userGroupIds?.includes?.(params.groupId))) return;
+        project.memberships.some(item => item?.userId === params.groupId))) {
+        return outside("No recording changes a group that a project lists as a member.", "seed.projects");
+    }
+    if ([...seed.policies ?? [], ...seed.holidays ?? []].some(item => item.userGroupIds?.includes?.(params.groupId))) {
+        return outside("No recording changes a group that a time-off policy or a holiday names.", "seed.policies");
+    }
     if (emptyGroup(byId(seed, "groups", params.groupId))) return { empty: true };
+    return outside("An update or delete is recorded only for a group of the seed without members and without team managers.", "path.groupId");
 }
 
 export function privateSummary(report) {
@@ -622,7 +729,8 @@ function policyScope(policy, seed) {
 function policyFacts(action, params, { body = {} }, { seed }) {
     if (!action.startsWith("timeOffPolicies.") && action !== "balances.listForPolicy") return;
     const policy = action === "timeOffPolicies.create" ? body : byId(seed, "policies", params.policyId);
-    if (!plain(policy) || (action === "timeOffPolicies.create" && !nonempty(body.name))) return;
+    if (!plain(policy)) return absent("policies", "path.policyId");
+    if (action === "timeOffPolicies.create" && !nonempty(body.name)) return outside("A new policy needs a nonempty name.", "body.name");
     const scope = policyScope(policy, seed);
     return { policyScope: scope, archived: policy.archived === true };
 }
@@ -633,30 +741,37 @@ const timeOffActions = new Set(["timeOff.submit", "timeOff.submitForUser", "time
 
 function timeOffFacts(action, params, request, ctx) {
     const { seed, userId } = ctx;
-    if (action.startsWith("timeOff.") && !byId(seed, "policies", params.policyId)) return;
+    if (action.startsWith("timeOff.") && !byId(seed, "policies", params.policyId)) return absent("policies", "path.policyId");
     if (action === "timeOff.withdraw" || action === "timeOff.changeTimeOffRequestStatus") {
         const row = byId(seed, "timeOffRequests", params.requestId);
-        const actor = row && subject(userId, row.userId);
-        return actor ? { subject: actor, approvalState: row.status?.statusType } : undefined;
+        if (!row) return absent("timeOffRequests", "path.requestId");
+        const actor = subject(userId, row.userId);
+        return actor ? { subject: actor, approvalState: row.status?.statusType } : noIdentity("seed.timeOffRequests");
     }
     if (action === "timeOff.submitForUser") {
         const actor = subject(userId, params.userId);
-        return actor ? { subject: actor } : undefined;
+        return actor ? { subject: actor } : noIdentity("path.userId");
     }
     return {};
 }
 
 function templateFacts(verb, params, { body, query = {} }, { seed }) {
-    if (verb === "getTemplates") return Object.keys(query).every(key => ["name", "page", "page-size"].includes(key)) ? {} : undefined;
+    if (verb === "getTemplates") {
+        const accepted = ["name", "page", "page-size"], extra = Object.keys(query).find(key => !accepted.includes(key));
+        return extra === undefined ? {} : outside("The twin does not answer the template list with the query parameter " + extra + ".",
+            "query." + extra, accepted.map(key => "query." + key));
+    }
     if (verb === "createMany") {
         if (!Array.isArray(body) || !body.length) return { empty: true };
         const project = byId(seed, "projects", body[0]?.projectsAndTasks?.[0]?.projectId);
-        if (!project || !nonempty(body[0].name)) return;
+        if (!project || !nonempty(body[0].name)) {
+            return outside("A new template needs a name and, as its first project, a project of the seed.", project ? "body.name" : "body.projectsAndTasks");
+        }
         return { empty: false, project: true, visibility: project.public ? "public" : "private", archived: project.archived === true };
     }
     const row = byId(seed, "templates", params.templateId);
     const project = row && byId(seed, "projects", row.projectsAndTasks?.[0]?.projectId);
-    if (!row) return;
+    if (!row) return absent("templates", "path.templateId");
     return { empty: false, project: Boolean(project), ...(project && { visibility: project.public ? "public" : "private",
         archived: project.archived === true }) };
 }
@@ -664,11 +779,26 @@ function templateFacts(verb, params, { body, query = {} }, { seed }) {
 function requestFacts({ action, params }, request, ctx) {
     const { seed, settings, scope, userId } = ctx;
     const { query = {}, body = {} } = request;
-    if (!plain(query) || (!plain(body) && !(["timeEntries.startTimer", "templateDeprecated.createMany"].includes(action) && Array.isArray(body)))) return;
-    if (outsideTaskControls(action, params, request, seed)) return;
+    if (!plain(query) || (!plain(body) && !(["timeEntries.startTimer", "templateDeprecated.createMany"].includes(action) && Array.isArray(body)))) {
+        return outside("The twin reads the body of this operation as a JSON object.", "body");
+    }
+    if (outsideTaskControls(action, params, request, seed)) {
+        return action.startsWith("projects.") ? outside("No recording writes a project with tasks in the body.", "body.tasks") :
+            outside("No recording covers a task that has assignees or user groups, or an entry on such a task.", "seed.tasks");
+    }
     const filters = listQueries[action];
-    if (filters && (!Object.entries(query).every(([key, value]) => Object.hasOwn(filters, key) && filters[key](value)) ||
-        (query.start && query.end && Date.parse(query.start) > Date.parse(query.end)))) return;
+    if (filters) {
+        for (const [key, value] of Object.entries(query)) {
+            if (!Object.hasOwn(filters, key)) {
+                return outside("The twin does not answer this list with the query parameter " + key + ".", "query." + key,
+                    Object.keys(filters).map(name => "query." + name));
+            }
+            if (!filters[key](value)) return outside("No recording shows this list with " + key + "=" + value + ".", "query." + key);
+        }
+        if (query.start && query.end && Date.parse(query.start) > Date.parse(query.end)) {
+            return outside("No recording shows a list whose start is after its end.", "query.start");
+        }
+    }
     if (simpleReads.has(action)) return {};
     if (action === "templateDeprecated.getTemplates") {
         return projectControlFacts(action, params, request, ctx) ??
@@ -688,15 +818,22 @@ function requestFacts({ action, params }, request, ctx) {
     if (ctx.decisions === "model" && resource === "templateDeprecated") return templateFacts(verb, params, request, ctx);
     if (resource === "userGroups") return groupFacts(verb, params, query, body, seed);
     if (resource === "sharedReports") {
-        if (verb !== "delete" && !summaryInput(body)) return;
+        if (verb !== "delete" && !summaryInput(body)) {
+            return outside("A shared report is recorded only as a private SUMMARY report with a name, grouped by USER, over 7 days, with exportType JSON_V1.", "body");
+        }
         if (verb === "create") return { visibility: "private" };
         const target = byId(seed, "sharedReports", params.sharedReportId);
-        if (!privateSummary(target)) return;
+        if (!target) return absent("sharedReports", "path.sharedReportId");
+        if (!privateSummary(target)) {
+            return outside("The seeded shared report must be a private SUMMARY report with a user and no audience.", "seed.sharedReports");
+        }
         const actor = subject(userId, target.userId);
         if (actor) return managerFacts({ visibility: "private", subject: actor }, ctx);
-        return;
+        return noIdentity("seed.sharedReports");
     }
-    if (resource === "entityChangesExperimental") return query.type ? { changes: query.type } : undefined;
+    if (resource === "entityChangesExperimental") {
+        return query.type ? { changes: query.type } : outside("The list of changes is recorded only with the query parameter type.", "query.type");
+    }
     if (action === "users.removeRole" || action === "workspaces.updateUserStatus") return adminTarget(action, params, query, body, ctx);
     if (action === "approvals.list") return { approvalState: query.status };
     if (resource === "memberProfiles" || action === "users.updateUserCustomFieldValue") {
@@ -706,19 +843,22 @@ function requestFacts({ action, params }, request, ctx) {
     if (["users.findUserTeamManagers", "balances.getForUser", "scheduling.getUserCapacity",
         "holidays.listInPeriod"].includes(action)) {
         const target = subject(userId, params.userId ?? query["assigned-to"] ?? userId);
-        return target ? managerFacts({ subject: target }, ctx) : undefined;
+        return target ? managerFacts({ subject: target }, ctx) : noIdentity(params.userId ? "path.userId" : "query.assigned-to");
     }
     if (["tags.create", "clients.create", "projects.create"].includes(action)) {
-        if (!nonempty(body.name) || body.hourlyRate || body.costRate || body.memberships || body.userGroups ||
-            body.currencyId || body.tasks) return;
+        if (!nonempty(body.name)) return outside("A create is recorded only with a nonempty name.", "body.name");
+        const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key]);
+        if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
         const grant = creationGrant(action, settings, scope);
         if (action !== "projects.create") return grant;
         if (body.billable !== undefined && (!administers(ctx.role) || body.isPublic !== true ||
-            typeof body.billable !== "boolean")) return;
+            typeof body.billable !== "boolean")) {
+            return outside("billable is recorded only as true or false in an owner's or admin's create of a project with isPublic true.", "body.billable");
+        }
         if (body.isPublic === undefined) return { ...grant, usesProjectDefault: true };
         if (body.isPublic === false) return { ...grant, visibility: "private" };
         if (body.isPublic === true) return grant;
-        return;
+        return outside("A project is recorded with isPublic as true or false, or without it.", "body.isPublic");
     }
     if (resource === "scheduling" && ["createRecurring", "updateRecurring", "copy", "deleteRecurring", "changeRecurringPeriod"].includes(verb)) {
         return assignmentFacts(verb, params, query, body, ctx, projectFacts);
@@ -727,72 +867,98 @@ function requestFacts({ action, params }, request, ctx) {
     if (["clients", "tags"].includes(resource)) {
         const id = params.tagId ?? params.clientId;
         const record = byId(seed, resource, id);
-        if (verb === "update" && !nonempty(body.name)) return;
-        return typeof record?.archived === "boolean" ? { archived: record.archived } : undefined;
+        if (verb === "update" && !nonempty(body.name)) return outside("An update is recorded only with a nonempty name.", "body.name");
+        if (!record) return absent(resource, params.tagId ? "path.tagId" : "path.clientId");
+        return typeof record.archived === "boolean" ? { archived: record.archived } :
+            outside("The seeded record must hold archived as true or false.", "seed." + resource);
     }
     if (params.projectId && ["projects", "tasks", "scheduling"].includes(resource)) {
         const project = byId(seed, "projects", params.projectId);
+        if (!project) return absent("projects", "path.projectId");
         const facts = projectFacts(project, ctx);
         if (!facts) return;
         if (resource === "tasks") {
             if (verb === "create") {
                 const grant = creationGrant(action, settings, scope);
-                if (!nonempty(body.name) || !grant) return;
+                if (!nonempty(body.name) || !grant) return outside("A task is recorded only with a nonempty name.", "body.name");
                 return { ...facts, ...grant };
             }
             if (verb === "list") return facts;
             const task = byId(seed, "tasks", params.taskId);
-            if (!task?.status || task.projectId !== project.id) return;
+            if (!task?.status || task.projectId !== project.id) {
+                return outside("The seed holds no single task with this ID and a status in the project of the path.", "path.taskId");
+            }
             return { ...facts, taskStatus: task.status };
         }
         if (resource === "projects") {
-            if (verb === "update" && (!nonempty(body.name) || body.hourlyRate || body.costRate ||
-                body.memberships || (body.isPublic != null && body.isPublic !== project.public))) return;
+            if (verb === "update") {
+                if (!nonempty(body.name)) return outside("An update is recorded only with a nonempty name.", "body.name");
+                const unrecorded = ["hourlyRate", "costRate", "memberships"].find(key => body[key]) ??
+                    (body.isPublic != null && body.isPublic !== project.public ? "isPublic" : undefined);
+                if (unrecorded) {
+                    return outside("No recording updates a project with rates or memberships in the body, or with a changed isPublic.", "body." + unrecorded);
+                }
+            }
             if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
                 return projectControlFacts(action, params, request, ctx, facts);
             }
             if (params.userId) return { ...facts, subject: subject(userId, params.userId) };
-            if (!["get", "update", "delete", "updateEstimate"].includes(verb)) return;
+            if (!["get", "update", "delete", "updateEstimate"].includes(verb)) {
+                return outside("Of the project operations, the twin holds recorded cases of get, update, delete, updateEstimate, updateTemplate, setMembers and updateMemberships.");
+            }
         }
         return facts;
     }
     if (resource === "reports") {
         if (verb === "weekly" && (!finiteInstant(body.dateRangeStart) || !finiteInstant(body.dateRangeEnd) ||
-            Date.parse(body.dateRangeEnd) - Date.parse(body.dateRangeStart) !== 7 * 86400000 - 1)) return;
+            Date.parse(body.dateRangeEnd) - Date.parse(body.dateRangeStart) !== 7 * 86400000 - 1)) {
+            return outside("A weekly report is recorded for a range of exactly 7 days less 1 millisecond.", "body.dateRangeStart");
+        }
         const general = ["detailed", "summary"].includes(verb) && body.description === undefined;
         const ids = body.users?.ids ?? (general ? [] : undefined);
         if (!Array.isArray(ids) || (!general && ids.length !== 1) || (body.users && !ids.length) ||
-            (body.users?.contains && body.users.contains !== "CONTAINS")) return;
+            (body.users?.contains && body.users.contains !== "CONTAINS")) {
+            return outside(general ? "A users filter is recorded with a nonempty list of ids and contains CONTAINS." :
+                "This report is recorded for one user: users.ids with one ID, and contains CONTAINS.", "body.users");
+        }
         const targets = ids.map((id) => subject(userId, id));
+        if (targets.includes(undefined)) return noIdentity("body.users");
         const measure = body.amountShown ?? (general ? "EARNED" : undefined);
-        if (targets.includes(undefined) || !measure) return;
+        if (!measure) return outside("This report is recorded only with amountShown in the body.", "body.amountShown");
         const facts = { subject: targets.length === 1 ? targets[0] : "other", measure };
         if (body.projects && !(general && administers(ctx.role))) {
-            if (body.projects?.ids?.length !== 1 || body.projects.contains !== "CONTAINS") return;
+            if (body.projects?.ids?.length !== 1 || body.projects.contains !== "CONTAINS") {
+                return outside("For this caller, a projects filter is recorded with one ID and contains CONTAINS.", "body.projects");
+            }
             const project = projectFacts(byId(seed, "projects", body.projects.ids[0]), ctx, false);
             if (!project) return;
             if (body.description) Object.assign(facts, project, { project: true });
             else if (project.visibility === "public" && !project.archived) facts.visibility = "public";
-            else return;
+            else return outside("Without a description filter, a projects filter is recorded only for a public project that is not archived.", "body.projects");
         }
         return managerFacts(facts, ctx);
     }
     if (resource === "webhooks") {
-        if (!modeledWebhookInput(verb, request)) return;
+        if (!modeledWebhookInput(verb, request)) return outside("No recording covers a webhook request with this body and query.", "body");
         if (verb === "list") return {};
         if (verb === "create") return { webhookEvent: body.webhookEvent };
         const hook = byId(seed, "webhooks", params.webhookId);
-        if (!hook?.webhookEvent || !subject(userId, hook.userId) || (verb === "update" && !enabledWebhook(hook))) return;
+        if (!hook) return absent("webhooks", "path.webhookId");
+        if (!hook.webhookEvent || !subject(userId, hook.userId) || (verb === "update" && !enabledWebhook(hook))) {
+            return outside("The seeded webhook needs a webhookEvent and a user, and an update is recorded only for an enabled webhook.", "seed.webhooks");
+        }
         return { webhookEvent: hook.webhookEvent, subject: subject(userId, hook.userId) };
     }
     if (resource === "expenses") {
         const control = expenseFacts(verb, params, request, ctx);
         if (!control || verb === "list") return control?.facts;
         const actor = subject(userId, control.userId);
-        if (!actor) return;
+        if (!actor) return noIdentity("seed.expenses");
         const writeTarget = ["create", "update", "delete"].includes(verb) ? control.userId : undefined;
         return managerFacts({ ...control.facts, subject: actor }, ctx, writeTarget);
     }
+    return outside("The twin holds no recorded case of this operation." + (timeOffActions.has(action) || resource === "templateDeprecated" ?
+        " It answers this operation from its state with configure({ decisions: \"model\" })." : ""));
 }
 
 function recordedReply(role, source, recordedBy = "owner") {
@@ -801,11 +967,15 @@ function recordedReply(role, source, recordedBy = "owner") {
 }
 
 function adminTarget(action, params, query, body, { role, seed, workspaceId }) {
-    if (role !== "admin" || Object.keys(query).length) return;
+    if (role !== "admin") return outside("This operation is recorded only for an admin who acts on another admin or on the owner.", "role");
+    if (Object.keys(query).length) return outside("This operation is recorded without query parameters.", "query." + Object.keys(query)[0]);
     const target = rosterAssignment(seed.users ?? [], params.userId, workspaceId)?.role;
     if (action === "users.removeRole") {
         if (target === "admin" && only(body, ["role"]) && body.role === "WORKSPACE_ADMIN") return { targetRole: target };
-    } else if (administers(target) && only(body, ["status"]) && body.status === "INACTIVE") return { targetRole: target };
+        return outside("An admin's role removal is recorded only for another admin of the seed, with only role WORKSPACE_ADMIN in the body.", "path.userId");
+    }
+    if (administers(target) && only(body, ["status"]) && body.status === "INACTIVE") return { targetRole: target };
+    return outside("An admin's status change is recorded only for an admin or the owner of the seed, with only status INACTIVE in the body.", "path.userId");
 }
 
 /** Derive entity facts from an HTTP-shaped request and already-known local records. */
@@ -824,16 +994,16 @@ export function predictClockifyRequest(request, options) {
             "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups", "memberProfiles", "holidays", "policies", "templates", "timeOffRequests"].includes(key)) continue;
         if (!Array.isArray(rows) || rows.some((row) => !plain(row) ||
             (row.workspaceId != null && row.workspaceId !== workspaceId))) {
-            return unknown("A seed record is invalid or belongs to another workspace.", action);
+            return unknown("A seed record is invalid or belongs to another workspace.", action, "seed." + key);
         }
     }
     if (conflictingCaller(seed.users, userId, role, workspaceId)) {
-        return unknown("The caller conflicts with the local roster.", action);
+        return unknown("The caller conflicts with the local roster.", action, "seed.users");
     }
     const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
     if (running?.timeInterval?.end === null) {
         if (!administers(role) || plan !== "TRIAL" || tokenType !== "apiKey") {
-            return unknown("Only the owner's read of a running entry is recorded.", action);
+            return unknown("Only the owner's read of a running entry is recorded.", action, administers(role) ? undefined : "role");
         }
         const entity = { subject: subject(userId, running.userId), running: true };
         return { action, entity, ...recordedReply(role, model().runningRead), status: "supported", http: 200, code: null };
@@ -842,10 +1012,10 @@ export function predictClockifyRequest(request, options) {
         const gate = predictClockifyResponse(action, { plan });
         if (gate.evidence === "documented" && gate.status === "restricted") return gate;
         const project = params.projectId && projectFacts(byId(seed, "projects", params.projectId), { userId, role, seed });
-        const control = fieldRequest(action.split(".")[1], params, request, seed, project);
-        if (!control) return unknown(missing, action);
+        const [control, why] = explained(() => fieldRequest(action.split(".")[1], params, request, seed, project));
+        if (!control) return unexplained(action, why);
         if (action === "customFields.listForWorkspace" && !administers(role) && seed.customFields?.length) {
-            return unknown("This roster role has no recorded workspace list with a field present.", action);
+            return unknown("This roster role has no recorded workspace list with a field present.", action, "role");
         }
         const { shape, entity } = control;
         if (!shape) {
@@ -865,11 +1035,11 @@ export function predictClockifyRequest(request, options) {
         }
         return unknown("No matching owner control for this field, operation and workspace.", action);
     }
-    const entity = requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope, now: options.now,
-        decisions: options.decisions });
+    const [entity, why] = explained(() => requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope,
+        now: options.now, decisions: options.decisions }));
     if (!entity) {
         const gate = predictClockifyResponse(action, { plan });
-        return gate.evidence === "documented" && gate.status === "restricted" ? gate : unknown(missing, action);
+        return gate.evidence === "documented" && gate.status === "restricted" ? gate : unexplained(action, why);
     }
     const linked = { "tasks.update": "onlyAdminsCreateTask", "clients.get": "onlyAdminsCreateProject",
         "projects.updateTemplate": "onlyAdminsCreateProject" }[action];

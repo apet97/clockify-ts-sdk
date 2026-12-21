@@ -3,3 +3,42 @@ export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 export const find = (rows, id) => rows?.find(row => row.id === id);
+
+let noted;
+/**
+ * Says why the twin has no answer for the request in hand, and returns undefined, so that a decision that gives up
+ * writes `return outside("No recording shows a page past the first.", "query.page")`. `parameter` names what decided:
+ * `query.<name>`, `body.<field>`, `path.<name>`, `header.<name>`, `settings.<key>`, `scope.<key>`, `seed.<table>`, `role` or `plan`. `closest`
+ * lists what the twin answers instead, only when a table of the twin says so. The first reason of a request stands.
+ */
+export function outside(reason, parameter, closest) {
+    noted ??= { reason, ...(parameter !== undefined && { parameter }), ...(closest !== undefined && { closest }) };
+}
+
+/**
+ * The reason for a query or body that is no object, or that holds a key outside `keys`. It names that key, and gives the
+ * keys that the twin answers as `closest`. `where` is `query` or `body`.
+ */
+export function unaccepted(where, value, keys, reason) {
+    const key = plain(value) ? Object.keys(value).find(name => !keys.includes(name)) : undefined;
+    return outside(key === undefined ? "This request is recorded only with a " + where + " object." :
+        reason ?? "No recording of this request has the " + where + " key " + key + ".",
+    key === undefined ? where : where + "." + key, keys.length ? keys.map(name => where + "." + name) : undefined);
+}
+
+/** Runs one decision. Returns its result and the reason it gave through `outside`, if it gave one. */
+export function explained(decide) {
+    const before = noted;
+    noted = undefined;
+    try {
+        return [decide(), noted];
+    } finally {
+        noted = before;
+    }
+}
+
+/** For a decision that answers with its reason as text: records the reason like `outside`, and returns the sentence. */
+export function refused(reason, parameter, closest) {
+    outside(reason, parameter, closest);
+    return reason;
+}

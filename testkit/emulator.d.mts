@@ -46,6 +46,10 @@ export interface EmulatorPrediction {
     /** Earlier read or update that confirmed the training target for an owner DELETE. */
     readonly entryReceiptSource?: string;
     readonly reason?: string;
+    /** With status `unknown`: what decided it, when one thing did. See `EmulatorRefusal.parameter`. */
+    readonly parameter?: string;
+    /** With status `unknown`: what the emulator answers instead. See `EmulatorRefusal.closest`. */
+    readonly closest?: readonly string[];
     readonly recovery?: string;
     readonly requiredPlan?: string;
     readonly requiredFeatures?: readonly string[];
@@ -299,6 +303,30 @@ export interface EmulatorEvent {
     readonly dueAt?: number;
 }
 
+/**
+ * Why the emulator has no measured answer for a request. Each HTTP 501 body holds these fields next to
+ * `code: "emulator_unknown"` and `message`, and the request log holds them as `refusal`.
+ */
+export interface EmulatorRefusal {
+    /** The operation, such as `timeEntries.listForUser`, also in the `X-Clockify-Emulator-Operation` header. Null when the request matches none. */
+    readonly operation: string | null;
+    /**
+     * What decided the refusal, when one thing did: `query.<name>`, `body.<field>`, `path.<name>`, `header.<name>`,
+     * `settings.<key>`, `scope.<key>`, `seed.<table>` (a seed record that lacks something), `role` or `plan`.
+     */
+    readonly parameter: string | null;
+    /** One or more sentences that say what the emulator has a recording for and what in this request is outside it. */
+    readonly reason: string;
+    /** What the emulator answers instead, in the vocabulary of `parameter`. Present only when a table of the emulator gives it. */
+    readonly closest?: readonly string[];
+}
+
+/** The body of the emulator's HTTP 501. `message` names the operation and the parameter, then gives the reason. */
+export interface EmulatorRefusalBody extends EmulatorRefusal {
+    readonly code: "emulator_unknown";
+    readonly message: string;
+}
+
 export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role" | "requests"> {
     readonly role: EmulatorRole;
     readonly settings: EmulatorRow;
@@ -316,6 +344,8 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly requests: Array<MockRequest & {
         action: string; at: number; role: EmulatorRole; userId: UserId; kind: "observed" | "unknown" | "synthetic"; source?: string;
         httpSource?: string; entryReceiptSource?: string;
+        /** Present on each refusal (`kind: "unknown"`). */
+        refusal?: EmulatorRefusal;
     }>;
     readonly events: readonly EmulatorEvent[];
     readonly rateLimit: EmulatorRateLimit | false;

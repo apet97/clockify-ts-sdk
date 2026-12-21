@@ -1,6 +1,6 @@
 import {
     createClockifyEmulator, emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse,
-    type ClockifyEmulator, type EmulatorPrediction,
+    type ClockifyEmulator, type EmulatorPrediction, type EmulatorRefusal, type EmulatorRefusalBody,
 } from "../index.mjs";
 import { parseReadAfterWrite, parseTotalVisibility, type ReadAfterWriteSample, type TotalVisibilitySample } from "../emulator.mjs";
 
@@ -93,3 +93,11 @@ void [anotherTransport, actorId];
 emulator.asUser("another", {});
 // @ts-expect-error The role comes from the seeded roster.
 emulator.asUser("another", { settings: {}, role: "owner" });
+
+// A refusal in the request log names its operation, parameter and reason.
+const refusal: EmulatorRefusal | undefined = emulator.requests[0]?.refusal;
+const refusedOperation: string | null | undefined = refusal?.operation;
+const refusedBody: EmulatorRefusalBody = { code: "emulator_unknown", message: "", operation: null, parameter: "query.page", reason: "" };
+// @ts-expect-error The parameter is null, not absent, when nothing single decided.
+const incomplete: EmulatorRefusal = { operation: null, reason: "" };
+void [refusedOperation, refusedBody, incomplete, refusal?.closest?.[0], confirmed.parameter, confirmed.closest];

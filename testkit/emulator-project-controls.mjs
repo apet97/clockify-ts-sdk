@@ -1,4 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { explained, outside, unaccepted } from "./emulator-values.mjs";
 
 const set = "projects.setMembers";
 const replace = "projects.updateMemberships";
@@ -10,7 +11,8 @@ const text = value => typeof value === "string" && Boolean(value.trim()) && valu
 const only = (record, keys) => record !== null && typeof record === "object" && !Array.isArray(record) &&
     Object.keys(record).every(key => keys.includes(key));
 const zeroRate = rate => only(rate, ["amount", "currency"]) && rate.amount === 0 && rate.currency === "USD";
-
+const table = "seed.projects";
+const emptyList = field => outside("The request is recorded only with an empty " + field + " list.", "body." + field);
 function one(rows, id) {
     if (!Array.isArray(rows) || !text(id)) return;
     const matches = rows.filter(row => row?.id === id);
@@ -39,94 +41,139 @@ export function projectRateView(row, ctx) {
 
 function freshProject(seed, { workspaceId, projectId }) {
     const project = one(seed.projects, projectId);
+    if (!project) return outside("The seed does not hold one project with the ID of the path.", "path.projectId");
     if (!only(project, ["id", "workspaceId", "name", "archived", "public", "billable", "clientId", "duration",
         "template", "memberships", "hourlyRate", "costRate", "color"]) ||
         project.workspaceId !== workspaceId || !text(project.name) || project.public !== true || project.archived !== false ||
         typeof project.template !== "boolean" || typeof project.billable !== "boolean" || project.duration !== "PT0S" ||
         ![undefined, ""].includes(project.clientId) || (project.color !== undefined && !text(project.color)) ||
         project.costRate != null || (project.hourlyRate !== undefined && !zeroRate(project.hourlyRate)) ||
-        !Array.isArray(project.memberships) || project.memberships.length !== 1) return;
+        !Array.isArray(project.memberships) || project.memberships.length !== 1) {
+        return outside("The recorded project is public and active. It has no client, no cost rate, a zero or absent hourly rate, " +
+            "duration PT0S and one membership.", table);
+    }
     const [owner] = project.memberships;
     if (!only(owner, ["userId", "targetId", "membershipStatus", "membershipType", "hourlyRate", "costRate"]) ||
         owner.membershipStatus !== "ACTIVE" || owner.costRate != null || owner.hourlyRate != null ||
         (owner.membershipType !== undefined && owner.membershipType !== "PROJECT") ||
         (owner.targetId !== undefined && owner.targetId !== projectId) ||
-        !administers(rosterAssignment(seed.users, owner.userId, workspaceId)?.role)) return;
-    for (const rows of [seed.tasks, seed.entries, seed.expenses ?? [], seed.assignments ?? []]) {
-        if (!Array.isArray(rows) || rows.some(item => item?.projectId === projectId || item?.project?.id === projectId)) return;
+        !administers(rosterAssignment(seed.users, owner.userId, workspaceId)?.role)) {
+        return outside("The one member of the recorded project is an active administrator of the seed roster with no rates.", table);
+    }
+    const uses = { tasks: seed.tasks, entries: seed.entries, expenses: seed.expenses ?? [], assignments: seed.assignments ?? [] };
+    for (const [name, rows] of Object.entries(uses)) {
+        if (!Array.isArray(rows) || rows.some(item => item?.projectId === projectId || item?.project?.id === projectId)) {
+            return outside("The recorded project is not in use. The seed table " + name + " is absent or has a row for this project.",
+                "seed." + name);
+        }
     }
     return project;
 }
 
 function emptyGroup(action, body, seed, workspaceId) {
+    const keys = action === set ? ["remove", "userIds", "userGroups"] : ["memberships", "userGroups"];
+    if (!only(body, keys)) return unaccepted("body", body, keys);
     if (action === set) {
-        if (!only(body, ["remove", "userIds", "userGroups"]) || body.remove !== false || !empty(body.userIds)) return;
-    } else if (!only(body, ["memberships", "userGroups"]) || !empty(body.memberships)) return;
+        if (body.remove !== false) return outside("The request is recorded only with remove false.", "body.remove");
+        if (!empty(body.userIds)) return emptyList("userIds");
+    } else if (!empty(body.memberships)) return emptyList("memberships");
     const target = body.userGroups;
     if (!only(target, ["contains", "status", "ids"]) || target.contains !== "CONTAINS" ||
-        target.status !== "ACTIVE" || !Array.isArray(target.ids) || target.ids.length !== 1) return;
+        target.status !== "ACTIVE" || !Array.isArray(target.ids) || target.ids.length !== 1) {
+        return outside("The request is recorded only with userGroups that CONTAINS one ID and has the status ACTIVE.", "body.userGroups");
+    }
     const [id] = target.ids;
     const group = one(seed.groups, id);
     if (group?.workspaceId !== workspaceId || !text(group.name) || !empty(group.userIds) || !empty(group.teamManagers) ||
         seed.users.some(user => user?.id === id) || seed.projects.some(project => project?.id === id ||
-            (Array.isArray(project?.memberships) && project.memberships.some(member => member?.userId === id)))) return;
+            (Array.isArray(project?.memberships) && project.memberships.some(member => member?.userId === id)))) {
+        return outside("The recorded group is a named seed group with no members and no team managers. No user or project member " +
+            "has its ID.", "seed.groups");
+    }
     return group;
 }
 
 function control(action, params, request, { workspaceId, userId, role, seed }) {
     const { method, path, query = {}, body } = request;
     const { workspaceId: workspace, projectId } = params;
-    if (!Object.hasOwn(methods, action) || method !== methods[action] || !text(workspace) || !text(userId) ||
-        (workspaceId !== undefined && workspace !== workspaceId) || !Array.isArray(seed?.users) ||
-        !role || rosterAssignment(seed.users, userId, workspace)?.role !== role) return;
+    if (!Object.hasOwn(methods, action) || method !== methods[action]) return outside("The request method differs from the recorded method.");
+    if (!text(workspace) || !text(userId) || (workspaceId !== undefined && workspace !== workspaceId)) {
+        return outside("The request is recorded only with a caller ID, and with the ID of this workspace in the path.", "path.workspaceId");
+    }
+    if (!Array.isArray(seed?.users) || !role || rosterAssignment(seed.users, userId, workspace)?.role !== role) {
+        return outside("The seed roster does not give the caller this role.", "seed.users");
+    }
     const expected = "/workspaces/" + workspace + (action === list ? "/templates" :
         "/projects/" + projectId + (action === toggle ? "/template" : "/memberships"));
-    if (path !== expected && path !== "/api/v1" + expected) return;
+    if (path !== expected && path !== "/api/v1" + expected) return outside("The request path differs from the recorded path.");
     if (action === list) {
-        if (body !== undefined || (seed.templates !== undefined && !empty(seed.templates)) || !(only(query, []) ||
-            (only(query, ["name", "page-size"]) && text(query.name) && query["page-size"] === "1"))) return;
+        if (body !== undefined) return outside("This request is recorded only without a body.", "body");
+        if (seed.templates !== undefined && !empty(seed.templates)) {
+            return outside("The template list is recorded only in a workspace with no templates.", "seed.templates");
+        }
+        if (!(only(query, []) || (only(query, ["name", "page-size"]) && text(query.name) && query["page-size"] === "1"))) {
+            return outside("The template list is recorded with no query parameter, or with a name and page-size 1.", undefined,
+                ["query.name", "query.page-size"]);
+        }
         return { templates: seed.templates };
     }
-    if (!only(query, [])) return;
+    if (!only(query, [])) return unaccepted("query", query, []);
+    // The two helpers give their own reasons.
     const project = freshProject(seed, params);
     if (!project) return;
     if (action === toggle) {
         if (only(body, ["isTemplate"]) && body.isTemplate === !project.template) return { project };
-        return;
+        return outside("The template mark is recorded only as a change to the opposite of the mark of the seed project.", "body.isTemplate");
     }
-    if (project.template) return;
+    if (project.template) return outside("No recording changes the members of a template project.", table);
     const group = emptyGroup(action, body, seed, workspace);
     if (group) return { project, group };
 }
 
+// With model decisions the caller asks the directory for the template list when this module gives no answer, so no reason
+// from here stands for that list.
+const recorded = (probe, decide) => probe ? explained(decide)[0] : decide();
+
 export function projectControlFacts(action, params, request, ctx, facts) {
-    const result = control(action, params, request, ctx);
+    const result = recorded(action === list && ctx.decisions === "model", () => control(action, params, request, ctx));
     if (!result) return;
     if (action === list) return {};
-    if (facts?.visibility !== "public" || facts.archived !== false || facts.managed !== administers(ctx.role)) return;
+    if (facts?.visibility !== "public" || facts.archived !== false || facts.managed !== administers(ctx.role)) {
+        return outside("The recorded caller is an administrator who manages the public, active project, or another role who does not.", "role");
+    }
     return action === toggle ? { ...facts, template: result.project.template } : { ...facts, empty: true };
 }
 
 export function projectControl(action, params, request, ctx) {
+    return recorded(action === list && ctx.environment?.decisions === "model", () => prepare(action, params, request, ctx));
+}
+
+function prepare(action, params, request, ctx) {
     const result = control(action, params, request, { ...ctx, seed: ctx.state });
     if (!result) return;
-    if (action === list) return empty(result.templates) ? [] : undefined;
+    if (action === list) {
+        return empty(result.templates) ? [] :
+            outside("The twin answers the template list only when its seed gives an empty templates list.", "seed.templates");
+    }
     const { project, group } = result;
     const updated = { ...project };
     if (action === toggle) {
         updated.template = request.body.isTemplate;
     } else {
-        if (!administers(ctx.role)) return;
+        if (!administers(ctx.role)) return outside("The twin holds a response for this operation only for an administrator.", "role");
         const [owner] = project.memberships;
         const link = { userId: group.id, membershipStatus: "ACTIVE",
             ...(owner.costRate === null && { costRate: null }), ...(owner.hourlyRate === null && { hourlyRate: null }) };
         updated.memberships = action === set ? [owner, link] : [link];
     }
     let response = projectRateView(updated, ctx);
-    if (!response) return;
+    if (!response) return outside("No recording shows the rates of this project in a reply to a caller who is not an administrator.", "role");
     if (ctx.role === "member") {
         const hidden = ctx.workspace?.workspaceSettings?.onlyAdminsSeeProjectStatus;
-        if (typeof hidden !== "boolean") return;
+        if (typeof hidden !== "boolean") {
+            return outside("The reply to a member is recorded only when onlyAdminsSeeProjectStatus is true or false.",
+                "settings.onlyAdminsSeeProjectStatus");
+        }
         if (hidden) response = { ...response, duration: null };
     }
     return () => {

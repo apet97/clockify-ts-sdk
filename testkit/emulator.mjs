@@ -10,6 +10,7 @@ import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
+import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
@@ -28,6 +29,7 @@ const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
 const faultMarker = "X-Clockify-Emulator-Fault";
 const decisionMarker = "X-Clockify-Emulator-Decision";
+const operationMarker = "X-Clockify-Emulator-Operation";
 // A refusal that is not 401, 403 or 404 names what the model matched, so a test author can see why.
 const modelMessage = (status, action, role, facts) => status === 404 ? "Not found" : status === 401 ? "Unauthorized" :
     status === 403 ? "Forbidden" : `The behaviour model refuses ${action} for the ${role} role with HTTP ${status}` +
@@ -260,8 +262,40 @@ function json(status, data, headers, kind) {
     return response;
 }
 
-function unknown(reason) {
-    return json(501, { code: "emulator_unknown", message: reason ?? "No measured response for this request." }, {}, "unknown");
+/** The structured part of each refusal, by reply, for the request log. */
+const refusals = new WeakMap();
+/**
+ * The twin's one refusal: HTTP 501 for a request that it has no measured answer for. `operation` is the action ID, or null
+ * when the request matched no operation. `parameter` names what decided the refusal, when one thing did, and `closest`
+ * what the twin answers instead (emulator-values.mjs, `outside`). The message repeats all of them for a caller that
+ * prints only the message.
+ */
+function unknown(operation, { reason, parameter = null, closest }) {
+    const refusal = { operation, parameter, reason, ...(closest && { closest }) };
+    const message = (operation ? operation + (parameter ? " (" + parameter + ")" : "") + ": " : "") + reason +
+        (closest ? " The twin answers: " + closest.join(", ") + "." : "");
+    const reply = json(501, { code: "emulator_unknown", message, ...refusal }, operation ? { [operationMarker]: operation } : {}, "unknown");
+    refusals.set(reply, refusal);
+    return reply;
+}
+
+/** Why a prediction without an HTTP status is one: the reason of the admission or of the capability model, with what it names. */
+function unmeasured({ status, reason, parameter, closest, match, entity, requiredPlan }, role) {
+    if (requiredPlan) {
+        return { reason: "The plan matrix says that this operation needs the " + requiredPlan +
+            " plan. With planGates abstain, the twin gives no answer for a plan gate.", parameter: "plan" };
+    }
+    if (status !== "unknown") {
+        return { reason: "The behaviour model says that this request is " + status + " for role " + role + (reason ? " (" + reason + ")" : "") +
+            ". No recording shows the HTTP status of Clockify's answer, and the twin does not invent one." };
+    }
+    if (parameter !== undefined || closest || !entity) return { reason, parameter, closest };
+    const blocked = match?.blockedSettings ?? [];
+    if (blocked.length) {
+        return { reason: reason + " No recording of this operation has these workspace settings: " + blocked.join(", ") + ".",
+            parameter: "settings." + blocked[0] };
+    }
+    return { reason: reason + " The caller is " + role + ". The request facts are " + JSON.stringify(entity) + "." };
 }
 
 function withoutRates(rows) {
@@ -277,7 +311,7 @@ function queryObject(params) {
     }));
 }
 
-function listener(dispatch, held) {
+function listener(dispatch, held, failed) {
     return async (req, res) => {
         let response;
         try {
@@ -291,8 +325,8 @@ function listener(dispatch, held) {
                 }
                 chunks.push(chunk);
             }
-            response = size > maxBodyBytes ? unknown("Body too large.") :
-                await dispatch(req.method, new URL(req.url, origin), Buffer.concat(chunks), new Headers(req.headers));
+            response = await dispatch(req.method, new URL(req.url, origin), size > maxBodyBytes ? null : Buffer.concat(chunks),
+                new Headers(req.headers));
         } catch (error) {
             if (error instanceof ConnectionClosed) return res.destroy();
             if (error instanceof CommittedTimeout) {
@@ -301,7 +335,7 @@ function listener(dispatch, held) {
                 res.once("close", () => held.delete(res));
                 return;
             }
-            response = unknown("The request could not be processed.");
+            response = failed(req.method, new URL(req.url, origin));
         }
         res.writeHead(response.status, Object.fromEntries(response.headers));
         res.end(Buffer.from(await response.arrayBuffer()));
@@ -410,7 +444,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const mock = seedWorkspace({
         role: role === "admin" ? "owner" : combined ? "team_manager" : role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
         scenarios, lockSchedule, customFieldType, timeZone,
-    }, listener(dispatch, held));
+    }, listener(dispatch, held, failed));
     const { workspaceId, userId, workspace, requests } = mock;
     const caller = mock.state.users.find(user => user.id === userId);
     if (role === "admin") caller.roles = [{ role: "WORKSPACE_ADMIN" }];
@@ -526,6 +560,25 @@ export function createClockifyEmulator(options = {}, addon) {
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
     }
 
+    /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there. */
+    function logged(reply, { method, path, role, userId, action }, evidence) {
+        const refusal = refusals.get(reply);
+        if (requests.length >= maxRequests) requests.shift();
+        requests.push({ method, role, userId, path, status: reply.status, action: action ?? "unknown",
+            at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
+            ...(evidence?.httpSource && { httpSource: evidence.httpSource }),
+            ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }), ...(refusal && { refusal }) });
+        return reply;
+    }
+
+    /** The refusal for a request that made the twin throw. The HTTP listener has no caller of its own, so the log names the primary one. */
+    function failed(method, url) {
+        const path = addon ? addon.operationPath(url) : url.pathname;
+        const action = matchRoute({ method, path })?.action;
+        return logged(unknown(action ?? null, { reason: "The twin raised an error while it answered " + method + " " + path +
+            ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }), { method, path, action, ...identity });
+    }
+
     async function dispatch(method, url, bytes, incoming, actor = primary, signal) {
         const path = addon ? addon.operationPath(url) : url.pathname;
         const discovery = method === "GET" && addon?.discovery(path);
@@ -534,14 +587,9 @@ export function createClockifyEmulator(options = {}, addon) {
         const route = matchRoute(request);
         const { identity, local, budget, entryReceipts } = actor;
         const { role, userId, settings } = identity;
-        function finish(reply, evidence) {
-            if (requests.length >= maxRequests) requests.shift();
-            requests.push({ method, role, userId, path, status: reply.status, action: route?.action ?? "unknown",
-                at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
-                ...(evidence?.httpSource && { httpSource: evidence.httpSource }),
-                ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
-            return reply;
-        }
+        const finish = (reply, evidence) => logged(reply, { method, path, role, userId, action: route?.action }, evidence);
+        const refuse = (reason, parameter, closest) => unknown(route?.action ?? null, { reason, parameter, closest });
+        if (!bytes) return finish(refuse("The request body is larger than " + maxBodyBytes + " bytes, the most that the twin reads.", "body"));
         // A refusal that a measured rule of the twin decides, not a recorded decision: it cites the first recording row
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
@@ -557,22 +605,36 @@ export function createClockifyEmulator(options = {}, addon) {
         const self = route?.action === "users.getCurrentUser" && method === "GET" &&
             !bytes.length && Object.keys(request.query).every(key => key === "include-memberships" &&
                 ["true", "false"].includes(request.query[key]));
-        if (!route || (!self && route.params.workspaceId !== workspaceId)) return unknown("Unknown operation or workspace.");
+        if (!route) return finish(refuse("No operation of the Clockify API matches " + method + " " + path + "."));
+        if (!self && route.params.workspaceId === undefined) {
+            return finish(route.action === "users.getCurrentUser" ?
+                refuse("The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
+                    "query." + (Object.keys(request.query).find(key => key !== "include-memberships") ?? "include-memberships")) :
+                refuse("The twin answers only the operations that name its workspace in the path."));
+        }
+        if (!self && route.params.workspaceId !== workspaceId) {
+            return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
+        }
         const contentType = incoming.get("Content-Type");
         try {
             if (route.action === "expenses.create" || route.action === "expenses.update") {
                 request.body = await expenseForm(bytes, contentType);
-                if (!request.body) return unknown("Expected a measured multipart expense form.");
+                if (!request.body) {
+                    return finish(refuse("An expense write is recorded only as a multipart form with the measured text fields.", "body"));
+                }
             } else if (bytes.length) {
-                if (/^multipart\//i.test(contentType)) return unknown("Multipart input is unavailable here.");
+                if (/^multipart\//i.test(contentType)) {
+                    return finish(refuse("Only the two expense writes take a multipart body. Send JSON here.", "header.Content-Type"));
+                }
                 request.body = JSON.parse(new TextDecoder().decode(bytes));
             }
         } catch {
-            return unknown("The request body could not be decoded.");
+            return finish(refuse("The request body could not be decoded" +
+                (/^multipart\//i.test(contentType) ? " as a multipart form." : " as JSON."), "body"));
         }
         signal?.throwIfAborted();
         if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
-            return unknown("The local actor or role changed. Bind the caller again.");
+            return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
         }
         const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
             ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
@@ -600,7 +662,8 @@ export function createClockifyEmulator(options = {}, addon) {
         if (entryFieldWrites.has(route.action) && (prediction.http === null || prediction.http < 400) &&
             Array.isArray(request.body?.customFields) && request.body.customFields.some(item =>
                 !state.customFields.some(field => field.id === item?.customFieldId && field.entityType === "TIMEENTRY"))) {
-            return finish(unknown("No recording shows a time-entry value for a custom field the workspace does not have."), prediction);
+            return finish(refuse("No recording shows a time-entry value for a custom field the workspace does not have.",
+                "body.customFields"), prediction);
         }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
@@ -667,9 +730,8 @@ export function createClockifyEmulator(options = {}, addon) {
         // reads this only fills in where no recorded decision answers.
         const absent = held.length > 0 && (addon?.installation(token) || (role === "owner" && http === null)) &&
             (missing.length === held.length || (route.action === "tasks.get" && missing.join() === "taskId"));
-        if (absent && held.some(key => removedIds.has(route.params[key]))) {
-            return finish(unknown("No recording shows a read of a deleted record."), prediction);
-        }
+        const deleted = absent && held.find(key => removedIds.has(route.params[key]));
+        if (deleted) return finish(refuse("No recording shows a read of a deleted record.", "path." + deleted), prediction);
         const gated = http === null && status === "restricted" && prediction.requiredPlan;
         const stated = environment.planGates === "refuse" && ownerStatedRefusal(route.action, identity.plan, request.body);
         if ((gated || stated) && environment.planGates === "refuse") {
@@ -696,23 +758,28 @@ export function createClockifyEmulator(options = {}, addon) {
             const reply = json(refused, { code: refusedCode, message }, {}, "observed");
             return finish(reply, cited(reply));
         }
-        if (http === null && !absent) return finish(unknown(reason), prediction);
+        if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = {};
         let prepared;
         if (self) {
             const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
             prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
         } else if (status === "supported") {
+            let why;
             try {
-                prepared = rate?.commit ?? prepareRequest(route, request, prediction,
-                    modeled && modelUpdate ? { ...local, environment: { ...environment, decisions: "model" } } : local, headers);
+                [prepared, why] = rate?.commit ? [rate.commit] : explained(() => prepareRequest(route, request, prediction,
+                    modeled && modelUpdate ? { ...local, environment: { ...environment, decisions: "model" } } : local, headers));
             } catch (error) {
                 // A model decision can admit input the strict admission never let through.
                 if (!modeled) throw error;
-                prepared = undefined;
+                why = { reason: "A model decision admits this request, and the twin holds no response or state change for its input." };
             }
-            if (prepared === undefined) return finish(unknown("No modeled response body or state transition for this request."), prediction);
-            if (typeof prepared === "string") return finish(unknown(prepared), prediction);
+            if (typeof prepared === "string") return finish(unknown(route.action, why?.reason === prepared ? why : { reason: prepared }), prediction);
+            // The last resort, for a part of the twin that gave up without a reason of its own.
+            if (prepared === undefined) {
+                return finish(unknown(route.action, why ?? { reason: "A recording admits this request (" + (prediction.source ?? "a model decision") +
+                    "), and the twin cannot build the answer: the request or a seed record differs from that recording in a field that the answer needs." }), prediction);
+            }
         }
         if (!budget.allow()) return finish(quota(), prediction);
         if (absent) {
@@ -756,7 +823,7 @@ export function createClockifyEmulator(options = {}, addon) {
             response = write ? prepared() : prepared;
         } catch (error) {
             if (!modeled) throw error;
-            return finish(unknown("The model admitted a request whose state transition is not modeled."), prediction);
+            return finish(refuse("A model decision admits this request, and the twin holds no state change for its input."), prediction);
         }
         if (response === notVisible) return finish(invisible());
         if (method !== "GET" && route.action.startsWith("timeEntries.")) {
@@ -795,8 +862,7 @@ export function createClockifyEmulator(options = {}, addon) {
         request.signal.throwIfAborted();
         const bytes = Buffer.from(await request.arrayBuffer());
         request.signal.throwIfAborted();
-        if (bytes.length > maxBodyBytes) return unknown("Body too large.");
-        return dispatch(request.method, new URL(request.url), bytes, request.headers, actor, request.signal);
+        return dispatch(request.method, new URL(request.url), bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
     }
 
     /** Bind a local roster member that holds one role, adding one when the roster has none. */

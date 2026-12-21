@@ -1,10 +1,17 @@
 // Time-off policies, requests, balances and balance assignments, answered from local state.
 // Admission and the behaviour model decide the status; these handlers only compute the body.
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { text } from "./emulator-values.mjs";
+import { outside, text } from "./emulator-values.mjs";
 
 const ids = filter => Array.isArray(filter?.ids) ? filter.ids.filter(text) : [];
 const defaultBalance = 0;
+
+// Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
+const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
+const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
+const whole = "a whole number from 1";
+const filled = "text that is not empty";
+const noRequest = () => outside("The seed holds no time-off request with this ID for this policy.", "seed.timeOffRequests");
 
 /** A policy as the recorded replies show it. Input keys outside the record are dropped. */
 function policyRecord(body, current, { workspaceId, nextId }) {
@@ -68,30 +75,36 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
     const policy = state.policies.find(row => row.id === params.policyId);
     const sized = (rows, page = query?.page ?? body.page, size = query?.["page-size"] ?? body.pageSize) => {
         const number = Number(page ?? 1), limit = Number(size ?? 50);
-        if (!Number.isSafeInteger(number) || number < 1 || !Number.isSafeInteger(limit) || limit < 1) return;
+        if (!Number.isSafeInteger(number) || number < 1) return wants(query?.page != null ? "query.page" : "body.page", whole);
+        if (!Number.isSafeInteger(limit) || limit < 1) return wants(query?.["page-size"] != null ? "query.page-size" : "body.pageSize", whole);
         return rows.slice((number - 1) * limit, number * limit);
     };
     switch (action) {
         case "timeOffPolicies.create": {
-            if (!text(body.name) || state.policies.some(row => row.name === body.name)) return;
+            if (!text(body.name)) return wants("body.name", filled);
+            if (state.policies.some(row => row.name === body.name)) {
+                return outside("The twin creates a policy only under a name that no seeded policy holds.", "body.name");
+            }
             const record = policyRecord(body, undefined, ctx);
             return () => {
                 state.policies.push(record);
                 return record;
             };
         }
-        case "timeOffPolicies.get": return policy && policyRecord({}, policy, ctx);
+        case "timeOffPolicies.get": return policy ? policyRecord({}, policy, ctx) : absent("policies");
         case "timeOffPolicies.update": {
-            if (!policy || !text(body.name)) return;
+            if (!policy) return absent("policies");
+            if (!text(body.name)) return wants("body.name", filled);
             const record = policyRecord(body, policy, ctx);
             return () => Object.assign(policy, record);
         }
         case "timeOffPolicies.updateStatus": {
-            if (!policy || !["ACTIVE", "ARCHIVED"].includes(body.status)) return;
+            if (!policy) return absent("policies");
+            if (!["ACTIVE", "ARCHIVED"].includes(body.status)) return wants("body.status", "ACTIVE or ARCHIVED");
             return () => Object.assign(policy, policyRecord({ archived: body.status === "ARCHIVED" }, policy, ctx));
         }
         case "timeOffPolicies.delete": {
-            if (!policy) return;
+            if (!policy) return absent("policies");
             return () => {
                 state.policies.splice(state.policies.indexOf(policy), 1);
                 return policyRecord({}, policy, ctx);
@@ -100,7 +113,9 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
         case "timeOff.submit":
         case "timeOff.submitForUser": {
             const target = params.userId ?? userId;
-            if (!policy || policy.archived || !state.users.some(user => user.id === target)) return;
+            if (!policy) return absent("policies");
+            if (policy.archived) return outside("The twin takes a time-off request only for a policy that is not archived.", "seed.policies");
+            if (!state.users.some(user => user.id === target)) return absent("users");
             const record = request(policy, target, body, ctx);
             return () => {
                 state.timeOffRequests.push(record);
@@ -109,7 +124,7 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
         }
         case "timeOff.withdraw": {
             const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
-            if (!record) return;
+            if (!record) return noRequest();
             return () => {
                 state.timeOffRequests.splice(state.timeOffRequests.indexOf(record), 1);
                 return { ...withoutUnit(record), status: { ...record.status, statusType: "WITHDRAWN" } };
@@ -117,7 +132,8 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
         }
         case "timeOff.changeTimeOffRequestStatus": {
             const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
-            if (!record || !text(body.status)) return;
+            if (!record) return noRequest();
+            if (!text(body.status)) return wants("body.status", filled);
             return () => {
                 record.status = { ...record.status, statusType: body.status, changedByUserId: userId, note: body.note ?? null };
                 return withoutUnit(record);
@@ -140,16 +156,17 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
             return page && { count: rows.length, balances: page };
         }
         case "balances.listForPolicy": {
-            if (!policy) return;
+            if (!policy) return absent("policies");
             const rows = members(policy, state).map(id => balanceRow(policy, id, state, workspaceId));
             const page = sized(rows);
             return page && { count: rows.length, balances: page };
         }
-        case "balances.update": return policy ? () => null : undefined;
+        case "balances.update": return policy ? () => null : absent("policies");
         case "balanceAssignment.getBalanceAssignmentsForUserAndPolicy":
             return state.balanceAssignments.filter(row => row.userId === params.userId && row.policyId === params.policyId);
         case "balanceAssignment.createBalanceAssignment": {
-            if (!state.policies.some(row => row.id === body.policyId) || !Array.isArray(body.userIds)) return;
+            if (!state.policies.some(row => row.id === body.policyId)) return wants("body.policyId", "the ID of a seeded policy");
+            if (!Array.isArray(body.userIds)) return wants("body.userIds", "a list");
             return () => {
                 const rows = body.userIds.map(target => ({ id: ctx.nextId(), workspaceId, userId: target, policyId: body.policyId,
                     balance: body.balance, note: body.note ?? "" }));
@@ -160,7 +177,7 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
         case "balanceAssignment.updateBalanceAssignment":
         case "balanceAssignment.deleteBalanceAssignment": {
             const record = state.balanceAssignments.find(row => row.id === params.balanceAssignmentId);
-            if (!record) return;
+            if (!record) return absent("balanceAssignments");
             return () => {
                 if (action.startsWith("balanceAssignment.delete")) state.balanceAssignments.splice(state.balanceAssignments.indexOf(record), 1);
                 else record.balance = Number(record.balance) + Number(body.balanceChange ?? 0);
@@ -168,4 +185,5 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
             };
         }
     }
+    return outside("The twin holds no response or state change for this time-off operation.");
 }

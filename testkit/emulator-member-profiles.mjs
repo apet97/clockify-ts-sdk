@@ -1,5 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
+import { explained, outside, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
 const patch = "memberProfiles.update";
@@ -9,15 +10,20 @@ const text = value => typeof value === "string" && value.trim() === value && val
     !/[\r\n]/.test(value);
 const only = (object, keys) => object !== null && typeof object === "object" && !Array.isArray(object) &&
     Object.keys(object).every(key => keys.includes(key));
-
 function change(action, params, body, field) {
     if (action === put) {
-        if (params.customFieldId === field.id && only(body, ["value"]) && text(body.value)) return body.value;
-        return;
+        if (params.customFieldId !== field.id) return outside("The one custom field of the seed has another ID.", "path.customFieldId");
+        if (!only(body, ["value"])) return unaccepted("body", body, ["value"]);
+        if (!text(body.value)) return outside("The value is recorded only as one line of text with no space at either end.", "body.value");
+        return body.value;
     }
-    if (!only(body, ["userCustomFields"]) || !Array.isArray(body.userCustomFields) || body.userCustomFields.length !== 1) return;
+    if (!only(body, ["userCustomFields"])) return unaccepted("body", body, ["userCustomFields"]);
+    if (!Array.isArray(body.userCustomFields) || body.userCustomFields.length !== 1) {
+        return outside("The write is recorded only with one item in userCustomFields.", "body.userCustomFields");
+    }
     const [item] = body.userCustomFields;
     if (only(item, ["customFieldId", "value"]) && item.customFieldId === field.id && text(item.value)) return item.value;
+    return outside("The recorded item has the customFieldId of the seed field, and a value that is one line of text.", "body.userCustomFields");
 }
 
 function savedValues(profiles, field, users, workspaceId) {
@@ -37,40 +43,72 @@ function control(action, params, request, { role, userId, workspaceId, seed }) {
     const { workspaceId: workspace, userId: target } = params;
     const { users, customFields, memberProfiles = [] } = seed ?? {};
     const { method, path, query = {}, body } = request;
-    if (!Object.hasOwn(methods, action) || method !== methods[action] || !only(query, []) ||
-        ![workspace, userId, target].every(text) || (workspaceId !== undefined && workspace !== workspaceId) ||
-        workspace === userId || workspace === target ||
-        !Array.isArray(users) || !Array.isArray(customFields) || customFields.length > 1) return;
+    if (!Object.hasOwn(methods, action) || method !== methods[action]) return outside("The request method differs from the recorded method.");
+    if (!only(query, [])) return unaccepted("query", query, []);
+    if (![workspace, userId, target].every(text) || (workspaceId !== undefined && workspace !== workspaceId) ||
+        workspace === userId || workspace === target) {
+        return outside("The recorded request has a caller ID and a path user ID that differ from the ID of this workspace.", "path.userId");
+    }
+    if (!Array.isArray(users) || !Array.isArray(customFields) || customFields.length > 1) {
+        return outside("A profile is recorded only when the seed lists its users and at most one custom field.", "seed.customFields");
+    }
     const expected = "/workspaces/" + workspace + (action === put ?
         "/users/" + target + "/custom-field/" + params.customFieldId + "/value" : "/member-profile/" + target);
-    if (path !== expected && path !== "/api/v1" + expected) return;
+    if (path !== expected && path !== "/api/v1" + expected) return outside("The request path differs from the recorded path.");
     const self = userId === target;
-    if (!self && userId.toLowerCase() === target.toLowerCase()) return;
+    if (!self && userId.toLowerCase() === target.toLowerCase()) {
+        return outside("The caller ID and the path user ID differ only in letter case.", "path.userId");
+    }
     const actor = rosterAssignment(users, userId, workspace);
-    if (!actor || actor.role !== role) return;
+    if (!actor || actor.role !== role) return outside("The seed roster does not give the caller this role.", "seed.users");
     const assignment = rosterAssignment(users, target, workspace);
-    if (!assignment?.named) return;
+    if (!assignment?.named) return outside("The seed roster has no active, named member with the user ID of the path.", "path.userId");
     const user = users.find(row => row.id === target);
     if (user.userCustomFieldValues !== undefined ||
-        (user.customFields != null && (!Array.isArray(user.customFields) || user.customFields.length))) return;
+        (user.customFields != null && (!Array.isArray(user.customFields) || user.customFields.length))) {
+        return outside("The recorded seed user has no custom field values of its own.", "seed.users");
+    }
     const [field] = customFields;
+    // The field list is a question to another module: its reason for no answer is not the reason here.
     if (customFields.length && (!field || field.entityType !== "USER" || !text(field.id) ||
         field.id === workspace || users.some(row => row?.id === field.id) ||
-        fieldRequest("listForWorkspace", { workspaceId: workspace }, { query: { "entity-type": "USER" } }, seed)
-            ?.list?.length !== 1)) return;
+        explained(() => fieldRequest("listForWorkspace", { workspaceId: workspace }, { query: { "entity-type": "USER" } }, seed))[0]
+            ?.list?.length !== 1)) {
+        return outside("The one custom field of the seed is recorded only as a visible USER text field with an ID of its own.", "seed.customFields");
+    }
     const saved = savedValues(memberProfiles, field, users, workspace);
-    if (!saved) return;
+    if (!saved) {
+        return outside("The saved profile values are recorded only as one line of text for each roster member, for the custom field " +
+            "of the seed.", "seed.memberProfiles");
+    }
     const facts = { subject: self ? "self" : "other" };
     if (action === get) {
-        if (body !== undefined || (!administers(role) && (field || (!self && assignment.role !== "owner")))) return;
+        if (body !== undefined) return outside("This request is recorded only without a body.", "body");
+        if (!administers(role)) {
+            if (field) return outside("Only an administrator has a recorded read when the seed has a custom field.", "role");
+            if (!self && assignment.role !== "owner") {
+                return outside("Roles other than an administrator have a recorded read only of their own profile or the owner's.", "path.userId");
+            }
+        }
         const name = self || !administers(role) || assignment.role === "member" ? user.name : undefined;
         return { facts, name, field, value: saved.get(target) };
     }
-    if (!field || (!self && assignment.role !== (role === "member" ? "owner" : "member"))) return;
+    if (!field) return outside("A profile write is recorded only with one custom field in the seed.", "seed.customFields");
+    if (!self && assignment.role !== (role === "member" ? "owner" : "member")) {
+        return outside("A write to the profile of another user is recorded only by a member on the owner's, and by other roles on a member's.",
+            "path.userId");
+    }
+    // The helper gives its own reason.
     const value = change(action, params, body, field);
-    if (value === undefined || value === saved.get(target)) return;
+    if (value === undefined) return;
+    if (value === saved.get(target)) {
+        return outside("No recording writes the value that the profile has.", action === put ? "body.value" : "body.userCustomFields");
+    }
     const populated = administers(role) ? action === patch : role === "member" || !self;
-    if (saved.has(target) !== populated) return;
+    if (saved.has(target) !== populated) {
+        return outside("For this role and operation, the recorded profile " + (populated ? "has a saved value." : "has no saved value."),
+            "seed.memberProfiles");
+    }
     return { field, value, facts: { ...facts, fieldTarget: "USER", fieldType: "TXT",
         requiredCustomField: false, onlyAdminCanEdit: field.onlyAdminCanEdit } };
 }
@@ -88,11 +126,11 @@ export function memberProfile(action, params, request, ctx) {
     const item = field && { customFieldId: field.id, userId, ...(value !== undefined && { value }) };
     if (action === get) {
         if (role === "project_manager") return { name };
-        if (!administers(role)) return;
+        if (!administers(role)) return outside("The twin holds this read only for an administrator or a project manager.", "role");
         if (field) return { userCustomFieldValues: [item] };
         return { ...(name !== undefined && { name }), userCustomFieldValues: [] };
     }
-    if (!administers(role)) return;
+    if (!administers(role)) return outside("The twin holds this write only for an administrator.", "role");
     return () => {
         const profiles = state.memberProfiles ??= [];
         const saved = profiles.find(row => row.id === userId);

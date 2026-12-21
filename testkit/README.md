@@ -30,6 +30,22 @@ assert.equal((await local.fetch(item, { method: "DELETE" })).status, 403);
 
 Pass `local.fetch` to the SDK or call `await local.listen()` for a loopback base URL. The 250 ms delay above is a test choice. Each emulator has its own state, clock, quota and queue of local webhook deliveries. Requests with insufficient evidence or unsupported state transitions receive a synthetic HTTP 501 with `X-Clockify-Emulator: unknown`. They do not change local records.
 
+Each 501 says what the emulator could not answer. The body holds `code: "emulator_unknown"`, a `message` and four structured fields:
+
+| Field | Content |
+|---|---|
+| `operation` | The operation, such as `timeEntries.listForUser`. It is `null` when the request matches no operation. The `X-Clockify-Emulator-Operation` header repeats it. |
+| `parameter` | What decided the refusal, when one thing did: `query.<name>`, `body.<field>`, `path.<name>`, `header.<name>`, `settings.<key>`, `scope.<key>`, `seed.<table>`, `role` or `plan`. Otherwise `null`. |
+| `reason` | What the emulator has a recording for, and what in this request is outside it. |
+| `closest` | What the emulator answers instead, for example the query parameters that a list accepts. Present only when a table of the emulator gives it. |
+
+The `message` names the operation and the parameter, then gives the reason and the closest answer. `local.requests` holds each refusal with `kind: "unknown"` and the structured fields as `refusal`, so a test can list them:
+
+```js
+const refused = local.requests.filter((request) => request.kind === "unknown").map((request) => request.refusal);
+// [{ operation: "timeEntries.listForUser", parameter: "query.get-week-before", reason: "The twin does not answer ...", closest: ["query.page", ...] }]
+```
+
 Use `GET /user` to identify the bound caller. The ID, name, email and display settings come from the local roster. Add `?include-memberships=true` to include memberships.
 This synthetic reply has no permission evidence. A workspace role still needs a separate check.
 
