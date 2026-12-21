@@ -31,6 +31,17 @@ async function bundle(module) {
                         }
                     `,
                 }));
+                // The twin loads the SDK's plan guard through tsx from source; a bundle carries it instead.
+                builder.onLoad({ filter: /emulator-plans\.mjs$/ }, ({ path }) => {
+                    const source = readFileSync(path, "utf8");
+                    const loader = /let guard;\nfunction matrix\(\) \{[\s\S]*?\n\}\n/;
+                    if (!loader.test(source)) throw new Error("emulator-plans.mjs no longer loads the plan guard as the build expects");
+                    const catalog = 'catalog ??= createRequire(import.meta.url)("tsx/cjs/api").require("../wrapper/operations.ts", import.meta.url);';
+                    if (!source.includes(catalog)) throw new Error("emulator-plans.mjs no longer loads the operation catalog as the build expects");
+                    return { resolveDir: directory, loader: "js", contents: source.replace(loader,
+                        'import * as planGuard from "../wrapper/plan-guard.ts";\nimport * as operationCatalog from "../wrapper/operations.ts";\n' +
+                        'function matrix() { return planGuard; }\n').replace(catalog, "catalog ??= operationCatalog;") };
+                });
                 builder.onLoad({ filter: /addon-scopes\.json$/ }, ({ path }) => {
                     const { operations } = JSON.parse(readFileSync(path, "utf8"));
                     return { loader: "json", contents: JSON.stringify({
