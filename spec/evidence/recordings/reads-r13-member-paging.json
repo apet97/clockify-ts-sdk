@@ -1,0 +1,930 @@
+{
+ "description": "Answers recorded by a r13-reads worker on developer.clockify.me with one member API key, imported by scripts/live/reads-import.mjs. Text other than identifiers, enums, instants and amounts is masked as redacted; nulls and missing keys are as answered. Path identifiers the worker logged as named placeholders are stand-ins. context.workspaceSettings is the owner-key settings read taken at the start of the batch; the read after the batch matched it. Each answer is kept as its page summary: the row count and the first ID.",
+ "environment": "developer",
+ "recordedAt": "2026-12-21T02:33:36.490Z",
+ "producer": "scripts/live/reads-import.mjs",
+ "context": {
+  "role": "member",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "workspaceSettings": {
+    "timeRoundingInReports": false,
+    "onlyAdminsSeeBillableRates": true,
+    "activeBillableHours": true,
+    "onlyAdminsCanChangeBillableStatus": false,
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsSeeDashboard": false,
+    "defaultBillableProjects": true,
+    "lockTimeEntries": null,
+    "lockTimeZone": "Europe/Belgrade",
+    "round": {
+     "round": "Round to nearest",
+     "minutes": "15"
+    },
+    "projectFavorites": true,
+    "canSeeTimeSheet": true,
+    "canSeeTracker": true,
+    "projectPickerSpecialFilter": false,
+    "forceProjects": true,
+    "forceTasks": false,
+    "forceTags": false,
+    "forceDescription": false,
+    "onlyAdminsSeeAllTimeEntries": false,
+    "onlyAdminsSeePublicProjectsEntries": false,
+    "onlyAdminsSeeProjectStatus": false,
+    "trackTimeDownToSecond": true,
+    "projectGroupingLabel": "CLIENT",
+    "adminOnlyPages": [],
+    "automaticLock": null,
+    "onlyAdminsCreateTag": false,
+    "timeApprovalEnabled": true,
+    "approvalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "screenshotsEnabled": false,
+    "highResolutionScreenshots": false,
+    "locationsEnabled": true,
+    "onlyAdminsCreateTask": false,
+    "timeTrackingMode": "DEFAULT",
+    "taskBillableEnabled": false,
+    "taskRateEnabled": false,
+    "invoicingEnabled": true,
+    "expensesEnabled": true,
+    "schedulingEnabled": true,
+    "companyAddress": "",
+    "canManagerEditUsersTime": false,
+    "timeOff": {
+     "active": true,
+     "regularUserCanSeeOtherUsersTimeOff": false,
+     "showDefaultPoliciesMessageToUsers": []
+    },
+    "auditLogSettings": {
+     "timeEntryStartedRecording": null,
+     "projectStartedRecording": null,
+     "clientStartedRecording": null,
+     "tagStartedRecording": null,
+     "expensesStartedRecording": null,
+     "auditEnabled": false,
+     "timeEntryAuditing": false,
+     "projectAuditing": false,
+     "clientAuditing": false,
+     "tagAuditing": false,
+     "expensesAuditing": false
+    },
+    "schedulingSettings": {
+     "enabled": true,
+     "everyoneCanSeeAllAssignments": false,
+     "whoCanCreateAssignments": "ADMINS",
+     "canSeeBillableAndCostAmount": false
+    },
+    "kioskEnabled": false,
+    "kioskAuthType": null,
+    "kioskProjectsAndTasksEnabled": false,
+    "kioskAutologinEnabled": false,
+    "canManagerLaunchKiosk": false,
+    "kioskPhotoCaptureEnabled": false,
+    "multiFactorEnabled": false,
+    "numberFormat": "PERIOD_COMMA",
+    "currencyFormat": "VALUE_SPACE_CURRENCY",
+    "favoriteEntriesEnabled": false,
+    "breakSettings": {
+     "breaksEnabled": true,
+     "defaultBreakEntities": {
+      "projectId": null,
+      "taskId": null
+     }
+    },
+    "weekStart": "MONDAY",
+    "timeViewMode": "TIME_SENSITIVE_VIEW",
+    "whitelistedForAggregateView": false,
+    "workCapacity": "PT8H",
+    "overtimeCalculationPeriod": "DAILY",
+    "decimalFormat": false,
+    "durationFormat": "FULL",
+    "entityCreationPermissions": {
+     "whoCanCreateTasks": "EVERYONE",
+     "whoCanCreateProjectsAndClients": "ADMINS",
+     "whoCanCreateTags": "EVERYONE"
+    },
+    "projectLabel": "project",
+    "taskLabel": "task",
+    "customLabels": {
+     "projectGroupingLabel": "project",
+     "projectLabel": "project",
+     "taskLabel": "task"
+    },
+    "workingDays": [
+     "TUESDAY",
+     "THURSDAY",
+     "FRIDAY",
+     "WEDNESDAY",
+     "MONDAY"
+    ],
+    "isCostRateActive": true,
+    "expenseApprovalSettings": {
+     "approvalEnabled": true,
+     "approvalPeriod": "WEEKLY",
+     "approvalRoles": [
+      "ADMIN",
+      "TEAM_MANAGER"
+     ]
+    },
+    "isProjectPublicByDefault": true
+   },
+   "hourlyRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "currencies": [
+    {
+     "id": "000000000000000000000009",
+     "code": "USD",
+     "isDefault": true
+    }
+   ],
+   "featureSubscriptionType": "ENTERPRISE_YEAR_2021"
+  }
+ },
+ "refusals": [],
+ "rows": [
+  {
+   "case": "imported.generateDetailedReportV1.first",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.default",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.default",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 50,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.second",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "page": 2,
+     "pageSize": 1
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.first",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "page": "1",
+     "pageSize": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.second",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "page": "2",
+     "pageSize": "1"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 1,
+    "firstId": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.largest",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 5000
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.above",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 5001
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.above",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "5001"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 927,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.largest",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "5000"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 927,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.small",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 200
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.aboveSmall",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 201
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.past",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "page": 1000,
+     "pageSize": 50
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "imported.generateDetailedReportV1.maxInt",
+   "operationId": "generateDetailedReportV1",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/reports/expenses/detailed",
+    "body": {
+     "dateRangeStart": "2019-01-01T00:00:00.000Z",
+     "dateRangeEnd": "2026-12-31T23:59:59.999Z",
+     "pageSize": 2147483647
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 54,
+    "firstId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "imported.getInvoicePayments.default",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments"
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getInvoicePayments.first",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.small",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "200"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 200,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.past",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "page": "1000",
+     "pageSize": "50"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 0,
+    "firstId": null
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.aboveSmall",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "201"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 201,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getSharedReportsSharedReportId.maxInt",
+   "operationId": "getSharedReportsSharedReportId",
+   "method": "GET",
+   "path": "/shared-reports/{sharedReportId}",
+   "status": 200,
+   "request": {
+    "path": "/shared-reports/000000000000000000000003",
+    "query": {
+     "exportType": "JSON",
+     "pageSize": "2147483647"
+    }
+   },
+   "headers": {},
+   "response": {
+    "count": 927,
+    "firstId": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "imported.getInvoicePayments.second",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getInvoicePayments.largest",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page-size": "5000"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getInvoicePayments.above",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page-size": "5001"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getInvoicePayments.small",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page-size": "200"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getInvoicePayments.aboveSmall",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page-size": "201"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getInvoicePayments.maxInt",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page-size": "2147483647"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getInvoicePayments.past",
+   "operationId": "getInvoicePayments",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000007/payments",
+    "query": {
+     "page": "1000",
+     "page-size": "50"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.default",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses"
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.default",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.first",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "page": "1",
+     "size": "1"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.first",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "page": "1",
+     "size": "1"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.second",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "page": "2",
+     "size": "1"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.second",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "page": "2",
+     "size": "1"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.largest",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "size": "5000"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.largest",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "size": "5000"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.above",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "size": "5001"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.above",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "size": "5001"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.small",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "size": "200"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.small",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "size": "200"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.aboveSmall",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "size": "201"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.aboveSmall",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "size": "201"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.maxInt",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "size": "2147483647"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.maxInt",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "size": "2147483647"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookEventStatusesWithLatestLog.past",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+    "query": {
+     "page": "1000",
+     "size": "50"
+    }
+   },
+   "headers": {},
+   "response": null
+  },
+  {
+   "case": "imported.getWebhookLogs.past",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+    "query": {
+     "page": "1000",
+     "size": "50"
+    },
+    "body": {}
+   },
+   "headers": {},
+   "response": null
+  }
+ ]
+}

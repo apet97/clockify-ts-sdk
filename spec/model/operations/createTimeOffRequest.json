@@ -1076,16 +1076,225 @@
             ]
           }
         ]
+      },
+      {
+        "id": "createTimeOffRequest.measured-null.timeOffPeriod.halfDayHours",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeOffPeriod.halfDayHours",
+        "statement": "response.timeOffPeriod.halfDayHours was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeOffPeriod.halfDayHours",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-owner.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffRequest.measured-null.status.changedByUserId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.changedByUserId",
+        "statement": "response.status.changedByUserId was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.changedByUserId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-owner.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffRequest.measured-null.status.changedAt",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.changedAt",
+        "statement": "response.status.changedAt was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.changedAt",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-owner.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffRequest.measured-null.status.changedAtTimeZone",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.changedAtTimeZone",
+        "statement": "response.status.changedAtTimeZone was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.changedAtTimeZone",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-owner.json#rows/1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createTimeOffRequest.measured-null.status.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.note",
+        "statement": "response.status.note was null in the measured answer.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-owner.json#rows/1"
+            ]
+          }
+        ]
       }
     ],
     "repeatSafe": [
       {
-        "id": "createTimeOffRequest.repeatSafe",
+        "id": "createTimeOffRequest.repeatSafe.team_manager",
         "family": "repeatSafe",
-        "statement": "There is no basis for an automatic repeat.",
-        "context": {},
-        "label": "unknown",
-        "evidence": []
+        "statement": "Sent twice, the second request changed the state again and answered 200.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/32",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/33",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/34",
+              "spec/evidence/recordings/repeats-team-manager-r13.json#rows/35"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "createTimeOffRequest.repeatSafe.project_manager",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request changed the state again and answered 200.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/47",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/48",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/49",
+              "spec/evidence/recordings/repeats-project-manager-r13.json#rows/50"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "createTimeOffRequest.repeatSafe.member",
+        "family": "repeatSafe",
+        "statement": "Sent twice, the second request changed the state again and answered 200.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/repeats-member-r13.json#rows/32",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/33",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/34",
+              "spec/evidence/recordings/repeats-member-r13.json#rows/35"
+            ]
+          }
+        ],
+        "value": {
+          "repeat": "unsafe",
+          "answer": {
+            "status": 200
+          }
+        }
       }
     ]
   }

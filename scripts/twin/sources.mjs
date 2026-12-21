@@ -35,6 +35,9 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     // scripts/live/reads-import.mjs: the raw-reads worker's GET answers and the raw-effect workers' write answers, one recording per role.
     // The raw-uncalled worker's answers for the eight operations no other worker called, and its report paging (--paging).
     "spec/evidence/recordings/reads-uncalled-paging-admin.json",
+    // The r13-reads batch: lower-role paging of the shared report view and the expense report, and nulls and role answers.
+    ...["team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-r13-${role}-paging.json`),
+    ...["owner", "admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-r13-${role}.json`),
     ...["worker-r1", "effect-e1", "effect-e2", "effect-e3", "uncalled"].flatMap(batch => ["admin", "team-manager", "project-manager", "member"]
         .map(role => `spec/evidence/recordings/reads-${batch}-${role}.json`)),
     ...["approvals", "calendar", "config", "expenses", "expenses-roles", "invoices", "people", "timeoff"].map((area) => `spec/evidence/recordings/write-errors-${area}.json`),
