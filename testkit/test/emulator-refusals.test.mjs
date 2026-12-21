@@ -57,6 +57,10 @@ test("a refusal from each part of the twin names its operation and the parameter
     t.after(() => manager.close());
     manager.configure({ settings: { timeTrackingMode: "STOPWATCH_ONLY" } });
     const own = ws + "/user/" + local.userId + "/time-entries";
+    // The default users are members of the workspace. A seeded user without a membership leaves a status filter unanswered.
+    const roster = createClockifyEmulator({ rateLimit: false,
+        seed: { users: [{ id: "guest", name: "Guest", email: "guest@dept.example", status: "ACTIVE", roles: [] }] } });
+    t.after(() => roster.close());
     const report = { dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-02T00:00:00Z", timeZone: "UTC",
         detailedFilter: { page: 1, pageSize: 50 } };
     const cases = [
@@ -81,7 +85,7 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["capabilities", manager, "/workspaces/" + manager.workspaceId + "/time-entries", json({ ...entry, description: "x", projectId: manager.fixtures.projects.public.id }),
             "timeEntries.create", "settings.timeTrackingMode", /settings prevent a match.*timeTrackingMode/],
         // The stored records: the seed cannot answer the filter; a read of one record takes no query.
-        ["records", local, ws + "/users?status=ACTIVE", undefined, "users.list", "query.status", /`status`.*seed.*memberships.*WORKSPACE/s],
+        ["records", roster, ws + "/users?status=ACTIVE", undefined, "users.list", "query.status", /`status`.*seed.*memberships.*WORKSPACE/s],
         ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "?hydrated=true", undefined, "projects.get",
             "query.hydrated", /without query parameters/],
         // The recorded controls of one family: a page and a body field that no recording has.
@@ -98,7 +102,7 @@ test("a refusal from each part of the twin names its operation and the parameter
     const sources = new Set();
     for (const [source, caller, path, init, operation, parameter, reason] of cases) {
         const label = source + " " + (init?.method ?? "GET") + " " + path;
-        const body = await refusal(caller === manager ? manager : local, await caller.fetch(path, init), label);
+        const body = await refusal(caller === member ? local : caller, await caller.fetch(path, init), label);
         assert.equal(body.operation, operation, label);
         assert.equal(body.parameter, parameter, label + ": " + body.message);
         assert.match(body.reason, reason, label);
