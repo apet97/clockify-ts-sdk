@@ -1811,24 +1811,6 @@
    "response": null
   },
   {
-   "case": "imported.updateUserStatus.same-value ACTIVE on the owner",
-   "operationId": "updateUserStatus",
-   "method": "PUT",
-   "path": "/workspaces/{workspaceId}/users/{userId}",
-   "status": 403,
-   "request": {
-    "path": "/workspaces/000000000000000000000001/users/000000000000000000000012",
-    "body": {
-     "status": "ACTIVE"
-    }
-   },
-   "headers": {},
-   "response": {
-    "message": "redacted",
-    "code": 501
-   }
-  },
-  {
    "case": "imported.getInvoiceSettings",
    "operationId": "getInvoiceSettings",
    "method": "GET",

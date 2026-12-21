@@ -13967,7 +13967,7 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.updateWorkspaceCostRate.same value",
-     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/36"
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/35"
     }
    ]
   },
@@ -36035,7 +36035,7 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.updateWorkspaceBillableRate.same value",
-     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/37"
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/36"
     },
     {
      "status": 200,
@@ -41290,7 +41290,7 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.getInvoiceSettings",
-     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/34"
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/33"
     },
     {
      "status": 200,
@@ -41663,7 +41663,7 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.updateInvoiceSettings.same value",
-     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/35"
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/34"
     },
     {
      "status": 200,
@@ -159718,26 +159718,8 @@
    "operation": "updateUserStatus",
    "action": "workspaces.updateUserStatus",
    "role": "admin",
-   "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false,
-    "onlyAdminsSeeBillableRates": true,
-    "timeTrackingMode": "DEFAULT",
-    "lockTimeEntries": null
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "redacted",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "imported.updateUserStatus.same-value ACTIVE on the owner",
-     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/33"
-    }
-   ]
+   "when": {},
+   "answer": "unknown"
   },
   {
    "operation": "updateUserStatus",
@@ -160628,7 +160610,7 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.updateUserHourlyRate.same value, own",
-     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/38"
+     "source": "spec/evidence/recordings/reads-r13-admin.json#/rows/37"
     }
    ]
   },

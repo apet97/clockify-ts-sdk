@@ -474,136 +474,6 @@
         "evidence": []
       },
       {
-        "id": "deleteTimeOffRequest.measured-null-admin.timeOffPeriod.halfDayHours",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response.timeOffPeriod.halfDayHours",
-        "statement": "response.timeOffPeriod.halfDayHours was null in the measured answer.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response.timeOffPeriod.halfDayHours",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteTimeOffRequest.measured-null-admin.status.changedByUserId",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response.status.changedByUserId",
-        "statement": "response.status.changedByUserId was null in the measured answer.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response.status.changedByUserId",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteTimeOffRequest.measured-null-admin.status.changedAt",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response.status.changedAt",
-        "statement": "response.status.changedAt was null in the measured answer.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response.status.changedAt",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteTimeOffRequest.measured-null-admin.status.changedAtTimeZone",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response.status.changedAtTimeZone",
-        "statement": "response.status.changedAtTimeZone was null in the measured answer.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response.status.changedAtTimeZone",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "deleteTimeOffRequest.measured-null-admin.status.note",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response.status.note",
-        "statement": "response.status.note was null in the measured answer.",
-        "context": {
-          "role": "admin",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response.status.note",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
-            ]
-          }
-        ]
-      },
-      {
         "id": "deleteTimeOffRequest.measured-null-member.timeOffPeriod.halfDayHours",
         "family": "nullability",
         "subject": "nullable",
@@ -859,6 +729,136 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/reads-r13-owner.json#rows/2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.measured-null-admin.timeOffPeriod.halfDayHours",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.timeOffPeriod.halfDayHours",
+        "statement": "response.timeOffPeriod.halfDayHours was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.timeOffPeriod.halfDayHours",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.measured-null-admin.status.changedByUserId",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.changedByUserId",
+        "statement": "response.status.changedByUserId was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.changedByUserId",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.measured-null-admin.status.changedAt",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.changedAt",
+        "statement": "response.status.changedAt was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.changedAt",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.measured-null-admin.status.changedAtTimeZone",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.changedAtTimeZone",
+        "statement": "response.status.changedAtTimeZone was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.changedAtTimeZone",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteTimeOffRequest.measured-null-admin.status.note",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.status.note",
+        "statement": "response.status.note was null in the measured answer.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "field": "response.status.note",
+          "nullable": "yes"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/reads-r13-admin.json#rows/31"
             ]
           }
         ]
