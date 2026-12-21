@@ -1,6 +1,6 @@
-import { findCustomField } from "@apet97/clockify115-sdk/lookup";
+import { findCustomField, findProjectCustomField } from "@apet97/clockify115-sdk/lookup";
 import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
-import { customFieldUpdate } from "@apet97/clockify115-sdk/updates";
+import { customFieldUpdate, projectCustomFieldUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -222,15 +222,12 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                     "Project custom field update is a no-op; provide a changed field.",
                 );
             }
-            const body: ClockifyRequestBody<ClockifyApi.UpdateForProjectCustomFieldsRequest> = {};
-            if (args.status !== undefined) body.status = args.status;
-            if (args.defaultValue !== undefined) body.defaultValue = args.defaultValue;
-            const updated = await dispatchedWrite(() => ctx.client.customFields.updateForProject({
-                workspaceId: ctx.workspaceId,
-                projectId: args.projectId,
-                customFieldId: args.customFieldId,
-                body,
-            }));
+            const ref = { workspaceId: ctx.workspaceId, projectId: args.projectId, customFieldId: args.customFieldId };
+            // Leaving out defaultValue clears the project's default (updateProjectCustomField.omit.defaultValue), so the
+            // builder carries it from the field's entry for the project.
+            const current = (await findProjectCustomField(ctx.client, ref)) ?? { projectId: args.projectId };
+            const body = projectCustomFieldUpdate.body(current, { status: args.status, defaultValue: args.defaultValue });
+            const updated = await dispatchedWrite(() => ctx.client.customFields.updateForProject({ ...ref, body }));
             return successResult(
                 "clockify_project_custom_fields_update",
                 updated,

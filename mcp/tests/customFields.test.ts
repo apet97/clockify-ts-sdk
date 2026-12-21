@@ -38,6 +38,10 @@ function customFieldsContext(
                     required: true,
                     status: "VISIBLE",
                     workspaceDefaultValue: "",
+                    projectDefaultValues: [
+                        { projectId: "000000000000000000000499", value: "Other", status: "VISIBLE" },
+                        { projectId: PROJECT_ID, value: "Manila", status: "VISIBLE" },
+                    ],
                 },
             ];
         },
@@ -578,6 +582,23 @@ describe("clockify_project_custom_fields_update", () => {
         });
         const changed = json.changed as { updated: Array<{ type: string; id: string }> };
         expect(changed.updated).toEqual([{ type: "project_custom_field", id: FIELD_ID }]);
+    });
+
+    it("keeps the project's default value when only the status changes (updateProjectCustomField.omit.defaultValue)", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(customFieldsContext(captured));
+        const res = await client.callTool({
+            name: "clockify_project_custom_fields_update",
+            arguments: { projectId: PROJECT_ID, customFieldId: FIELD_ID, status: "INVISIBLE" },
+        });
+
+        expect(res.isError).toBeFalsy();
+        expect(captured.updateForProject).toEqual({
+            workspaceId: "ws-1",
+            projectId: PROJECT_ID,
+            customFieldId: FIELD_ID,
+            body: { status: "INVISIBLE", defaultValue: "Manila" },
+        });
     });
 
     it("rejects allowedValues before the project PATCH (not part of CustomFieldProjectDefaultValuesRequest)", async () => {

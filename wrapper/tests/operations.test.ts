@@ -126,8 +126,9 @@ describe("the operation catalog", () => {
     });
 
     it("names an update helper for exactly the PUTs that have one", () => {
-        // recurringAssignmentUpdate builds a PATCH body (m-clears2); replacedBy names PUT helpers only.
-        const helpers = Object.keys(updates).filter((name) => name.endsWith("Update") && name !== "recurringAssignmentUpdate");
+        // recurringAssignmentUpdate (m-clears2) and projectCustomFieldUpdate build PATCH bodies; replacedBy names PUT helpers only.
+        const patchHelpers = new Set(["recurringAssignmentUpdate", "projectCustomFieldUpdate"]);
+        const helpers = Object.keys(updates).filter((name) => name.endsWith("Update") && !patchHelpers.has(name));
         const named = all.flatMap(({ replacedBy }) => (replacedBy === undefined ? [] : [replacedBy]));
         expect(named.sort()).toEqual(helpers.sort());
     });

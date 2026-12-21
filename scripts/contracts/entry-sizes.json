@@ -100,8 +100,8 @@
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 12 (2026-12-20): the measured 400 refusals for PUTs missing a required field (tag/client/task name, entry start), the not-found mapping and their error codes."
         },
         "./lookup": {
-          "acceptedBytes": 653,
-          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): findSharedReport and findAssignment, the list searches the new shared-report and recurring-assignment update builders use (+341 bytes), bringing the entry to 5885 bytes."
+          "acceptedBytes": 848,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): findSharedReport and findAssignment, the list searches the new shared-report and recurring-assignment update builders use (+341 bytes), bringing the entry to 5885 bytes. Round 13 safe-writes (2026-12-21): findProjectCustomField, the read the projectCustomFieldUpdate builder carries the project's default value from (+195 bytes), bringing the entry to 6080 bytes."
         },
         "./timer": {
           "acceptedBytes": 4597,
@@ -160,8 +160,8 @@
           "cause": "Owner's project currency and task validators (projectCurrency, projectTasks)."
         },
         "./updates": {
-          "acceptedBytes": 3281,
-          "cause": "Round 12 m-clears (2026-12-20): projectEstimateBody and projectMembershipsBody carry the estimate settings and member rates that Clockify clears when a PATCH leaves them out (recorded in clears-owner.json), bringing the entry to 21700 bytes. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the expense, recurring-assignment and shared-report update builders that carry the fields Clockify resets on omit (+1917 bytes) and the lookup finders they call (+338), bringing the entry to 24121 bytes. Round 13 gap3 (2026-12-21): the timeEntriesBulkUpdate builder (bulk time-entry PUT keeps each entry's description), bringing the entry to 24604 bytes."
+          "acceptedBytes": 3789,
+          "cause": "Round 12 m-clears (2026-12-20): projectEstimateBody and projectMembershipsBody carry the estimate settings and member rates that Clockify clears when a PATCH leaves them out (recorded in clears-owner.json), bringing the entry to 21700 bytes. Round 13 (2026-12-21, measured against 3be69cf9's bundle by module): the expense, recurring-assignment and shared-report update builders that carry the fields Clockify resets on omit (+1917 bytes) and the lookup finders they call (+338), bringing the entry to 24121 bytes. Round 13 gap3 (2026-12-21): the timeEntriesBulkUpdate builder (bulk time-entry PUT keeps each entry's description), bringing the entry to 24604 bytes. Round 13 safe-writes (2026-12-21): the projectCustomFieldUpdate builder, which carries a project's custom-field default that a PATCH without defaultValue clears (+508 bytes), bringing the entry to 25112 bytes."
         },
         "./webhook-codecs": {
           "acceptedBytes": 873,

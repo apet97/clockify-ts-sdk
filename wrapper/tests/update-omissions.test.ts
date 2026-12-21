@@ -7,6 +7,7 @@ import {
     expenseUpdate,
     holidayUpdate,
     invoiceUpdate,
+    projectCustomFieldUpdate,
     recurringAssignmentUpdate,
     sharedReportUpdate,
     timeOffPolicyUpdate,
@@ -149,5 +150,30 @@ describe("builders for expenses, recurring assignments and shared reports", () =
             { visibleToUserGroups: ["g2"] },
         );
         expect(body).toEqual({ name: "Report", isPublic: false, fixedDate: false, visibleToUsers: ["u1"], visibleToUserGroups: ["g2"] });
+    });
+
+    it("a project custom-field update carries the project's default value when only the status changes", () => {
+        // Measured (updateProjectCustomField.omit.defaultValue): omitting defaultValue clears it.
+        expect(behavior("customFields.updateForProject").clears.some((claim) =>
+            claim.label === "observed" && (claim.value as { onOmit?: string } | undefined)?.onOmit === "cleared")).toBe(true);
+        const record = { projectId: "p1", value: "Manila", status: "VISIBLE" };
+        expect(projectCustomFieldUpdate.body(record, { status: "INVISIBLE" })).toEqual({ defaultValue: "Manila", status: "INVISIBLE" });
+        expect(projectCustomFieldUpdate.body({ projectId: "p1", value: null }, { status: "VISIBLE" })).toEqual({ status: "VISIBLE" });
+        expect(projectCustomFieldUpdate.changed(record, { status: "VISIBLE" })).toEqual([]);
+    });
+
+    it("a project custom-field update reads the field's entry for the project and writes a PATCH", async () => {
+        const writes: unknown[] = [];
+        const field = { id: "f1", name: "City", projectDefaultValues: [{ projectId: "p0", value: "Oslo" }, { projectId: "p1", value: "Manila", status: "VISIBLE" }] };
+        const client = {
+            customFields: {
+                listForWorkspace: async () => [field],
+                updateForProject: async (request: unknown) => { writes.push(request); return { id: "f1" }; },
+            },
+        };
+        const ref = { workspaceId: "w1", projectId: "p1", customFieldId: "f1" };
+        const result = await projectCustomFieldUpdate.apply(client as never, ref, { status: "INVISIBLE" });
+        expect(result.changed).toEqual(["status"]);
+        expect(writes).toEqual([{ ...ref, body: { defaultValue: "Manila", status: "INVISIBLE" } }]);
     });
 });

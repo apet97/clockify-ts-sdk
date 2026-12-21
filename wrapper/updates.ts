@@ -2,7 +2,7 @@ import { PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
-import { findAssignment, findCustomField, findExpenseCategory, findHoliday, findSharedReport } from "./lookup.js";
+import { findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport } from "./lookup.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi, ClockifyRequestBody } from "./requests.js";
 import { brandErrorClass } from "./src/errors/brand.js";
@@ -452,6 +452,32 @@ export const customFieldUpdate = entityUpdate<
         read: (client, ref, options) => findCustomField(client, ref, options),
         write: (client, ref, body, options) =>
             client.customFields.updateForWorkspace({ ...ref, body }, options),
+    },
+);
+
+export type ProjectCustomFieldUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateForProjectCustomFieldsRequest>;
+/**
+ * A custom field's default value and status on a project (a PATCH). Measured (spec/evidence/recordings/clears-owner.json,
+ * updateProjectCustomField.omit.defaultValue): leaving out defaultValue clears the project's default, so it is carried
+ * from the field's `projectDefaultValues` entry for the project; leaving out status keeps it. With no entry for the
+ * project there is no default to carry.
+ */
+export const projectCustomFieldUpdate = entityUpdate<
+    InWorkspace & { projectId: string; customFieldId: string },
+    ProjectCustomFieldUpdateBody,
+    ClockifyApi.CustomFieldDefaultValue
+>(
+    "project custom field",
+    {
+        defaultValue: { from: "value", is: isJson, optional: true },
+        status: kept({ is: oneOf("INACTIVE", "VISIBLE", "INVISIBLE") }),
+    },
+    {
+        read: async (client, ref, options) => (await findProjectCustomField(client, ref, options)) ?? { projectId: ref.projectId },
+        write: async (client, ref, body, options) => {
+            await client.customFields.updateForProject({ ...ref, body }, options);
+            return (await findProjectCustomField(client, ref, options)) ?? { projectId: ref.projectId };
+        },
     },
 );
 
