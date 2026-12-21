@@ -41,7 +41,7 @@ export function wallClockInstant(text, timeZone) {
  * bound. Where the zone skips that wall-clock time or has it twice, Clockify read it with the UTC offset in force
  * before the clock change (time-entry-list-bound-edges-2026-12-21). Undefined when the zone is unknown.
  */
-export function utcDigitsIn(instant, timeZone) {
+function utcDigitsIn(instant, timeZone) {
     if (!Number.isFinite(instant)) return;
     try {
         // No zone is more than 14 hours from UTC, so a day before the digits is before a clock change at them.
@@ -51,6 +51,35 @@ export function utcDigitsIn(instant, timeZone) {
     } catch {
         return;
     }
+}
+
+/** No time zone is more than 14 hours from UTC. */
+const maxZoneOffsetMs = 14 * 3_600_000;
+
+/**
+ * The rows that the time-entry list of one user returns for `start` and `end`, in the order given.
+ * lists-readonly-20261218021147869 and time-entry-list-caller-zone-2026-12-21: Clockify read each bound, sent with Z or
+ * any offset, as the wall-clock time of its UTC instant in the caller's time zone, for the caller's own list and for
+ * another user's. The listed user's zone had no effect. time-entry-list-bound-edges-2026-12-21: an entry that starts
+ * exactly on `start` is in the list, and one that starts exactly on `end` is not.
+ * Answers `{ rows }`, or `{ refused: [reason, parameter] }` when a bound has no reading, or when the caller's zone
+ * is not known and an entry starts near a bound.
+ */
+export function entriesInListWindow(rows, { start, end }, callerZone) {
+    const known = typeof callerZone === "string";
+    const read = (value) => known ? utcDigitsIn(Date.parse(value), callerZone) : Date.parse(value);
+    const lower = start ? read(start) : -Infinity;
+    const upper = end ? read(end) : Infinity;
+    if (lower === undefined || upper === undefined) {
+        return { refused: utcDigitsIn(0, callerZone) === undefined ?
+            ["The twin cannot read a time bound in the time zone " + callerZone + " of the seeded caller.", "seed.users"] :
+            ["The twin reads a time bound only when it is an instant.", "query." + (lower === undefined ? "start" : "end")] };
+    }
+    const startOf = (row) => Date.parse(row.timeInterval.start);
+    if (!known && rows.some(row => Math.min(Math.abs(startOf(row) - lower), Math.abs(startOf(row) - upper)) <= maxZoneOffsetMs)) {
+        return { refused: ["An entry starts within 14 hours of a time bound. The twin then needs the time zone of the seeded caller.", "seed.users"] };
+    }
+    return { rows: rows.filter(row => lower <= startOf(row) && startOf(row) < upper) };
 }
 
 function zoneOffsetMs(instant, timeZone) {

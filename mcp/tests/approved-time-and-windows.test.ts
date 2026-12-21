@@ -115,11 +115,9 @@ function seedDay(mock: MockClockifyServer, rows: ReadonlyArray<readonly [string,
 }
 
 describe("a day reviewed in the user's own time zone", () => {
-    it.each([
-        ["reads start and end as the user's wall-clock time (measured)", "user_wall_clock"],
-        ["honours the Z", "instant"],
-    ] as const)("holds exactly that day's entries when the list route %s", async (_label, entryListWindow) => {
-        const { call, mock } = await session("owner", { userTimeZone: "America/Los_Angeles", entryListWindow });
+    // The mock reads the list's start and end on the caller's wall clock, as Clockify was measured to on 2026-12-21.
+    it("holds exactly that day's entries", async () => {
+        const { call, mock } = await session("owner", { userTimeZone: "America/Los_Angeles" });
         seedDay(mock, LA_DAY);
 
         const result = await call("clockify_review_day", { date: "2023-10-11", include_entries: true, max_rows: 50 });
@@ -139,10 +137,10 @@ describe("a day reviewed in the user's own time zone", () => {
         ["Sunday 00:00", "2024-04-07T04:00:00Z"],
     ] as const;
 
-    it.each(["user_wall_clock", "instant"] as const)(
-        "counts each Santiago entry in the day and week of its local date across a skipped and a repeated hour (%s)",
-        async (entryListWindow) => {
-            const { call, mock } = await session("owner", { userTimeZone: "America/Santiago", entryListWindow });
+    it(
+        "counts each Santiago entry in the day and week of its local date across a skipped and a repeated hour",
+        async () => {
+            const { call, mock } = await session("owner", { userTimeZone: "America/Santiago" });
             seedDay(mock, SANTIAGO.map(([description, start]) => [description, start, true] as const));
             mock.workspace!.workspaceSettings.weekStart = "SUNDAY";
             const names = async (tool: string, args: Record<string, unknown>) => {
@@ -163,7 +161,7 @@ describe("a day reviewed in the user's own time zone", () => {
     );
 
     it("clockify_fix_entry finds the entry that starts between start_after and start_before, not one that starts hours later", async () => {
-        const { call, mock } = await session("owner", { userTimeZone: "America/Los_Angeles", entryListWindow: "user_wall_clock" });
+        const { call, mock } = await session("owner", { userTimeZone: "America/Los_Angeles" });
         seedDay(mock, [["Pick me", "2023-10-11T10:00:00Z", true], ["Pick me", "2023-10-11T17:00:00Z", false]]);
 
         const result = await call("clockify_fix_entry", {

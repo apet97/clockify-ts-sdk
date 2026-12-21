@@ -159,7 +159,7 @@ export function seedWorkspace({
     const mock = createMockClockifyServer({
         workspaceId, userId, roleProfile: { role, profile, now, matrix, lockSnapshot: snapshot, entryField, scenarioSettings },
         exactLastPage: true,
-        userTimeZone: timeZone ?? (dst ? "America/Los_Angeles" : "UTC"), entryListWindow: dst ? "user_wall_clock" : "instant",
+        userTimeZone: timeZone ?? (dst ? "America/Los_Angeles" : "UTC"),
     }, listener);
     const { state, workspace } = mock;
     state.scenarios = Object.freeze([...selected]);

@@ -764,34 +764,52 @@ test("a balance grant change adds to the grant, and only the owner changes or re
     }
 });
 
-test("entryListWindow user_wall_clock: the entry list reads start and end as wall-clock time in the user's zone", async () => {
-    const windows = [
-        ["2023-10-11T00:00:00Z", "2023-10-11T23:59:59Z", ["late"]],
-        ["2023-10-11T00:00:00Z", "2023-10-12T00:00:00Z", ["late"]],
-        ["2023-10-11T10:30:00Z", "2023-10-12T00:00:00Z", []],
-        ["2023-10-11T00:00:00Z", "2023-10-11T11:30:00Z", ["late"]],
-        ["2023-10-10T00:00:00Z", "2023-10-11T05:00:00Z", ["early", "late"]],
-    ];
-    const run = async (options, expected) => {
-        const mock = createMockClockifyServer({ roleProfile: { matrix, role: "owner", profile: "a" }, ...options });
-        const workspace = (await mock.listen(0)) + "/workspaces/" + mock.workspaceId;
-        try {
+// Three live lists from spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json and
+// time-entry-list-bound-edges-2026-12-21.json. Each one refutes a rule that this server followed before.
+for (const [rule, { callerZone, listedZone, other = false, starts, start, end, listed }] of Object.entries({
+    "in the caller's time zone, not the listed user's": {
+        callerZone: "Etc/UTC", listedZone: "Europe/Belgrade", other: true,
+        starts: ["2032-01-13T23:30:00Z", "2032-01-14T12:00:00Z", "2032-01-14T22:30:00Z", "2032-01-14T23:30:00Z"],
+        start: "2032-01-14T00:00:00Z", end: "2032-01-14T23:59:59Z",
+        listed: ["2032-01-14T12:00:00Z", "2032-01-14T22:30:00Z", "2032-01-14T23:30:00Z"],
+    },
+    "after it converts a bound with an offset to UTC": {
+        callerZone: "Europe/Belgrade", listedZone: "Europe/Belgrade",
+        starts: ["2032-01-13T22:30:00Z", "2032-01-13T23:30:00Z", "2032-01-14T12:00:00Z", "2032-01-14T22:30:00Z"],
+        start: "2032-01-13T19:00:00-05:00", end: "2032-01-14T18:59:59-05:00",
+        listed: ["2032-01-13T23:30:00Z", "2032-01-14T12:00:00Z", "2032-01-14T22:30:00Z"],
+    },
+    "with an end that leaves out an entry that starts exactly on it": {
+        callerZone: "Europe/Belgrade", listedZone: "Europe/Belgrade",
+        starts: ["2032-07-14T00:45:00Z", "2032-07-14T01:15:00Z"],
+        start: "2032-07-12T09:00:00Z", end: "2032-07-14T03:15:00Z",
+        listed: ["2032-07-14T00:45:00Z"],
+    },
+})) {
+    test("the entry list reads start and end as wall-clock time " + rule, async () => {
+        await withMock({ role: "owner", profile: "a" }, async ({ mock, workspace, call }) => {
+            const [caller, listedUser] = [mock.userId, other ? FX.otherUserId : mock.userId].map((id) => mock.state.users.find((user) => user.id === id));
+            caller.settings.timeZone = callerZone;
+            listedUser.settings.timeZone = listedZone;
             const own = mock.state.entries.find((item) => item.id === FX.entries.own.id);
-            mock.state.entries = [
-                { ...own, id: "000000000000000000001203", description: "late", timeInterval: { start: "2023-10-11T10:00:00Z", end: "2023-10-11T11:00:00Z", duration: "PT1H" } },
-                { ...own, id: "000000000000000000001204", description: "early", timeInterval: { start: "2023-10-11T03:00:00Z", end: "2023-10-11T04:00:00Z", duration: "PT1H" } },
-            ];
-            const user = await (await fetch(workspace.replace(/\/workspaces\/.*$/, "/user"))).json();
-            assert.equal(user.settings.timeZone, options.userTimeZone ?? "UTC");
-            for (const [index, [start, end]] of windows.entries()) {
-                const query = new URLSearchParams({ start, end });
-                const rows = await (await fetch(workspace + "/user/" + mock.userId + "/time-entries?" + query)).json();
-                assert.deepEqual(rows.map((row) => row.description).sort(), expected[index], start + " " + end);
-            }
-        } finally {
-            await mock.close();
-        }
-    };
-    await run({ userTimeZone: "America/Los_Angeles", entryListWindow: "user_wall_clock" }, windows.map(([, , listed]) => listed));
-    await run({ userTimeZone: "America/Los_Angeles" }, [["early", "late"], ["early", "late"], [], ["early", "late"], ["early"]]);
+            mock.state.entries = starts.map((at, index) => ({
+                ...structuredClone(own), id: "0000000000000000000012" + (10 + index), userId: listedUser.id,
+                timeInterval: { start: at, end: new Date(Date.parse(at) + 600_000).toISOString(), duration: "PT10M" },
+            }));
+            const rows = await call("GET", workspace + "/user/" + listedUser.id + "/time-entries?" + new URLSearchParams({ start, end }));
+            assert.equal(rows.status, 200);
+            assert.deepEqual(rows.body.map((row) => row.timeInterval.start).sort(), listed);
+        });
+    });
+}
+
+test("the entry list has no answer for a window when the caller has no time zone and an entry starts near a bound", async () => {
+    await withMock({ role: "owner", profile: "a" }, async ({ mock, workspace, call }) => {
+        const own = mock.state.entries.find((item) => item.id === FX.entries.own.id);
+        delete mock.state.users.find((user) => user.id === mock.userId).settings.timeZone;
+        const rows = await call("GET", workspace + "/user/" + mock.userId + "/time-entries?" + new URLSearchParams({ start: own.timeInterval.start }));
+        assert.equal(rows.status, 500);
+        assert.equal(rows.body.code, "mock_error");
+        assert.match(rows.body.message, /settings\.timeZone/);
+    });
 });

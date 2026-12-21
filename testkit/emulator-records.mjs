@@ -5,7 +5,7 @@ import {
 } from "./emulator-admission.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { report } from "./emulator-reports.mjs";
-import { utcDigitsIn } from "./report-rows.mjs";
+import { entriesInListWindow } from "./report-rows.mjs";
 import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
@@ -22,7 +22,6 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-const maxZoneOffsetMs = 14 * 3_600_000;
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -448,28 +447,10 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         }
         rows = matching(rows, "description", query.description, "entries");
         if (!rows) return;
-        if (query.start || query.end) {
-            // lists-readonly-20261218021147869 and time-entry-list-caller-zone-2026-12-21: Clockify read each bound,
-            // sent with Z or any offset, as the wall-clock time of its UTC instant in the caller's time zone, for the
-            // caller's own list and for another user's. The listed user's zone had no effect. A caller whose zone is
-            // not known answers only when no entry starts near a bound. time-entry-list-bound-edges-2026-12-21: an
-            // entry that starts exactly on `start` is in the list, and one that starts exactly on `end` is not.
-            const zone = find(state.users, userId)?.settings?.timeZone;
-            const known = typeof zone === "string";
-            const read = (value) => known ? utcDigitsIn(Date.parse(value), zone) : Date.parse(value);
-            const lower = query.start ? read(query.start) : -Infinity;
-            const upper = query.end ? read(query.end) : Infinity;
-            if (lower === undefined || upper === undefined) {
-                return utcDigitsIn(0, zone) === undefined ?
-                    outside("The twin cannot read a time bound in the time zone " + zone + " of the seeded caller.", "seed.users") :
-                    outside("The twin reads a time bound only when it is an instant.", "query." + (lower === undefined ? "start" : "end"));
-            }
-            if (!known && rows.some(row => {
-                const start = Date.parse(row.timeInterval.start);
-                return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= maxZoneOffsetMs;
-            })) return outside("An entry starts within 14 hours of a time bound. The twin then needs the time zone of the seeded caller.", "seed.users");
-            rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) < upper);
-        }
+        // The caller's zone reads the bounds, whoever is listed.
+        const listed = entriesInListWindow(rows, query, find(state.users, userId)?.settings?.timeZone);
+        if (listed.refused) return outside(...listed.refused);
+        rows = listed.rows;
         rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
         return page(rows)?.map(shown);
     }

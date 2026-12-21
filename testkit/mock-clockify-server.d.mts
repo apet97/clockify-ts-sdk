@@ -57,13 +57,13 @@ export function createMockClockifyServer(options?: {
     roleProfile?: { matrix: string | object; role: "owner" | "member" | "project_manager" | "team_manager"; profile?: string; now?: string };
     /** Role mode: Last-Page is false while more items follow, instead of true on every page. */
     exactLastPage?: boolean;
-    /** Role mode: the time zone in the current user's settings. Default UTC. */
-    userTimeZone?: string;
     /**
-     * Role mode: how the user's entry list reads `start` and `end`. "user_wall_clock" reads them as wall-clock time in the
-     * user's zone and ignores the Z, as measured on 2026-12-10; "instant" (default) honours the Z.
+     * Role mode: the time zone in the current user's settings. Default UTC. A time-entry list reads `start` and `end` in
+     * this zone, for the current user's entries and for another user's, as measured on 2026-12-21: each bound becomes a
+     * UTC instant, and the digits of that instant are wall-clock time in this zone. `start` is inclusive and `end` is
+     * exclusive.
      */
-    entryListWindow?: "instant" | "user_wall_clock";
+    userTimeZone?: string;
     /** A status to answer this request with (and skip its route), for a failure in the middle of a flow. */
     failRequest?: (request: { method: string | undefined; path: string }) => number | undefined;
 }): MockClockifyServer;

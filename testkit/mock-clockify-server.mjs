@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
 import {
     defaultReportPageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals,
-    roundingProfiles, wallClockInstant,
+    entriesInListWindow, roundingProfiles,
 } from "./report-rows.mjs";
 
 const maxLoggedRequests = 10_000;
@@ -21,7 +21,6 @@ export function createMockClockifyServer(options = {}, listener) {
               userId,
               exactLastPage: options.exactLastPage === true,
               userTimeZone: options.userTimeZone ?? "UTC",
-              entryListWindow: options.entryListWindow ?? "instant",
           })
         : null;
     const requests = [];
@@ -707,7 +706,7 @@ function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
     }] };
 }
 
-function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false, userTimeZone = "UTC", entryListWindow = "instant" }) {
+function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false, userTimeZone = "UTC" }) {
     const role = roleProfile.role;
     const profile = roleProfile.profile ?? "a";
     if (!MOCK_ROLES.includes(role)) throw new Error("mock role must be one of " + MOCK_ROLES.join(", "));
@@ -1473,12 +1472,11 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             const query = url.searchParams;
             let rows = state.entries.filter((item) => item.userId === ownerId);
             if (query.get("in-progress") === "true") rows = rows.filter((item) => !item.timeInterval.end);
-            const start = query.get("start");
-            const end = query.get("end");
-            const zone = state.users.find((user) => user.id === ownerId)?.settings?.timeZone ?? "UTC";
-            const bound = (value) => (entryListWindow === "user_wall_clock" ? wallClockInstant(value, zone) : Date.parse(value));
-            if (start) rows = rows.filter((item) => Date.parse(item.timeInterval.start) >= bound(start));
-            if (end) rows = rows.filter((item) => Date.parse(item.timeInterval.start) <= bound(end));
+            // This server has one caller, the user of its role, whoever is listed. The twin reads the bounds the same way.
+            const listed = entriesInListWindow(rows, { start: query.get("start"), end: query.get("end") },
+                state.users.find((user) => user.id === userId)?.settings?.timeZone);
+            if (listed.refused) throw new Error("The mock has no reading for this time-entry list window. " + listed.refused[0]);
+            rows = listed.rows;
             const description = query.get("description");
             if (description) rows = rows.filter((item) => item.description.toLowerCase().includes(description.toLowerCase()));
             const projectId = query.get("project");

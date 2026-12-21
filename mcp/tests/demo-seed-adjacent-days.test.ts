@@ -5,8 +5,8 @@ import type { MockClockifyServer } from "../../scripts/mock-clockify-server.mjs"
 import { stdioSessions } from "./stdio-session.js";
 
 const open = stdioSessions({ clientName: "demo-seed-days-test" });
-const session = (userTimeZone: string, entryListWindow: "instant" | "user_wall_clock") =>
-    open("owner", "a", { userTimeZone, entryListWindow });
+// The mock reads the list's start and end on the caller's wall clock, as Clockify was measured to on 2026-12-21.
+const session = (userTimeZone: string) => open("owner", "a", { userTimeZone });
 
 type MockEntry = { id: string; description: string; timeInterval: { start: string; end: string | null } };
 const entriesOf = (mock: MockClockifyServer) => mock.state.entries as unknown as MockEntry[];
@@ -20,12 +20,10 @@ const BOTH_DAYS = ["2026-12-10T09:00:00.000Z", "2026-12-11T09:00:00.000Z"];
 
 describe("clockify_demo_seed on two adjacent days with one prefix, in Europe/Berlin", () => {
     it.each([
-        ["user_wall_clock", "2026-12-10", "2026-12-11"],
-        ["user_wall_clock", "2026-12-11", "2026-12-10"],
-        ["instant", "2026-12-10", "2026-12-11"],
-        ["instant", "2026-12-11", "2026-12-10"],
-    ] as const)("list bounds read as %s: seeding %s and then %s creates the second day's entry", async (mode, first, second) => {
-        const { call, mock } = await session("Europe/Berlin", mode);
+        ["2026-12-10", "2026-12-11"],
+        ["2026-12-11", "2026-12-10"],
+    ] as const)("seeding %s and then %s creates the second day's entry", async (first, second) => {
+        const { call, mock } = await session("Europe/Berlin");
 
         for (const date of [first, second]) {
             const seeded = await call("clockify_demo_seed", { prefix: "DEMO-days", date });
@@ -38,12 +36,8 @@ describe("clockify_demo_seed on two adjacent days with one prefix, in Europe/Ber
 });
 
 describe("the cleanup that a demo seed conflict offers, followed as offered", () => {
-    it.each([
-        ["Europe/Berlin", "user_wall_clock"],
-        ["Europe/Berlin", "instant"],
-        ["Pacific/Honolulu", "user_wall_clock"],
-    ] as const)("in %s, list bounds read as %s: removes that day's conflicting entry only, and the seed then succeeds", async (zone, mode) => {
-        const { call, mock } = await session(zone, mode);
+    it.each(["Europe/Berlin", "Pacific/Honolulu"] as const)("in %s: removes that day's conflicting entry only, and the seed then succeeds", async (zone) => {
+        const { call, mock } = await session(zone);
         expect((await call("clockify_demo_seed", { prefix: "DEMO-days", date: "2026-12-10" })).error).toBeUndefined();
         const seededEntry = entriesOf(mock).find((entry) => entry.description === "DEMO-days-entry")!;
         mock.state.entries.push({

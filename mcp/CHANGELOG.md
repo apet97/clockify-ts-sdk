@@ -24,6 +24,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - Require SDK 0.15. List tools report an incomplete walk when an empty page claims that another page follows. Repeated page errors identify both page numbers.
 - Source comments that restated the code are removed; a few short comments keep a reason the code cannot show. The other reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. Tool input schemas and error messages are the same.
+- Tests only: the day, week, `clockify_fix_entry` and demo seed tests run against a mock server that reads the time-entry list's `start` and `end` as Clockify was measured to on 2026-12-21 (in the caller's time zone, with an exclusive `end`). Before, each ran against two readings, and neither was the measured one. The tools are the same.
 
 ### Fixed
 
