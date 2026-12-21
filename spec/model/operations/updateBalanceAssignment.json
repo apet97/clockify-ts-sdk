@@ -36,6 +36,35 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateBalanceAssignment.omit.balanceChange.admin",
+        "family": "clears",
+        "statement": "In the recorded update, omitting balanceChange left it unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "balanceChange"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/19",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/20",
+              "spec/evidence/recordings/omissions-gap2-admin.json#rows/21"
+            ]
+          }
+        ],
+        "value": {
+          "field": "balanceChange",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [

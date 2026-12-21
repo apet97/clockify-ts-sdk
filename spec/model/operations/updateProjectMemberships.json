@@ -26,6 +26,110 @@
             "quote": "Update project memberships"
           }
         ]
+      },
+      {
+        "id": "updateProjectMemberships.effect.echo.memberships.0.userId.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted memberships.0.userId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.memberships.0.userId",
+          "to": "memberships.0.userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectMemberships.effect.identity.memberships.0.userId.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted memberships.0.userId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.memberships.0.userId",
+          "to": "memberships.0.userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectMemberships.effect.echo.memberships.0.hourlyRate.amount.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted memberships.0.hourlyRate.amount.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.memberships.0.hourlyRate.amount",
+          "to": "memberships.0.hourlyRate.amount"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/118"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateProjectMemberships.effect.identity.memberships.0.hourlyRate.amount.admin",
+        "family": "effect",
+        "subject": "identity",
+        "statement": "A read after the recorded write showed the submitted memberships.0.hourlyRate.amount.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.memberships.0.hourlyRate.amount",
+          "to": "memberships.0.hourlyRate.amount"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-m-gap2.json#rows/118"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
