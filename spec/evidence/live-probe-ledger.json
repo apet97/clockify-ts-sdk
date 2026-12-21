@@ -10152,6 +10152,20 @@
       "feature": "omissions",
       "pool": "measured",
       "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/effects-r13-effect.json",
+      "sha256": "a5c65ba065e57e7fb51ed851f2f1d6be0a60d528c43d7eb11e0a7d2dea0dd7af",
+      "feature": "effects",
+      "pool": "measured",
+      "calls": 134
+    },
+    {
+      "cassette": "spec/evidence/recordings/clears-r13-effect.json",
+      "sha256": "ec39f4e2d0979aee1d30704fbc72a57d463822a4ffbe93d2badea4301505fc54",
+      "feature": "clears",
+      "pool": "measured",
+      "calls": 84
     }
   ]
 }

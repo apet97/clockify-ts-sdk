@@ -35,6 +35,110 @@
         "label": "unknown",
         "evidence": [],
         "wanted": "Read the type and items before and after resubmitting a rejected approval."
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.echo.periodStart.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/106"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.echo.periodStart.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/107"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.echo.periodStart.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/108"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "resubmitEntriesForApproval.effect.echo.periodStart.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/109"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

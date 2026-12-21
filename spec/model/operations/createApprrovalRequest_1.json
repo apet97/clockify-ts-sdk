@@ -26,6 +26,110 @@
             "quote": "Submit approval request with type"
           }
         ]
+      },
+      {
+        "id": "createApprrovalRequest_1.effect.echo.periodStart.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createApprrovalRequest_1.effect.echo.periodStart.team_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "team_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createApprrovalRequest_1.effect.echo.periodStart.project_manager",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "project_manager",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/24"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "createApprrovalRequest_1.effect.echo.periodStart.member",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted periodStart in dateRange.start.",
+        "context": {
+          "role": "member",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.periodStart",
+          "to": "dateRange.start"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/28"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

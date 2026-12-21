@@ -36,6 +36,35 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "publishAssignments.omit.search.admin",
+        "family": "clears",
+        "label": "observed",
+        "statement": "In the recorded update, omitting search left note unchanged.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "omitted": "search"
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/clears-r13-effect.json#rows/24",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/25",
+              "spec/evidence/recordings/clears-r13-effect.json#rows/26"
+            ]
+          }
+        ],
+        "value": {
+          "field": "note",
+          "onOmit": "kept"
+        }
       }
     ],
     "lag": [

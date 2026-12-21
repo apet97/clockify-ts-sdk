@@ -44,6 +44,23 @@
   ],
   "conflicts": [
    {
+    "operation": "deleteTimeOffRequest",
+    "when": {
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeBillableRates": true,
+     "timeTrackingMode": "DEFAULT",
+     "lockTimeEntries": null
+    },
+    "owner": "deny",
+    "admin": "varies",
+    "sources": [
+     "spec/evidence/recordings/write-errors-timeoff.json#/rows/30",
+     "spec/evidence/recordings/effects-r13-effect.json#/rows/67"
+    ]
+   },
+   {
     "operation": "createApprovalForOtherWithType",
     "when": {
      "onlyAdminsCreateProject": true,
@@ -57,7 +74,7 @@
     "admin": "varies",
     "sources": [
      "spec/evidence/recordings/repeats-approvals.json#/rows/18",
-     "spec/evidence/recordings/effects-w-e1.json#/rows/2"
+     "spec/evidence/recordings/effects-r13-effect.json#/rows/18"
     ]
    },
    {
@@ -1360,6 +1377,46 @@
     {
      "status": 200,
      "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.before.currency.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.after.currency.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.before.amount.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.after.amount.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "fields": {
       "hourlyRate": "visible",
       "costRate": "visible"
      },
@@ -1524,6 +1581,46 @@
      "plan": "ENTERPRISE",
      "case": "workspace.get",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.before.currency.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/69"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.after.currency.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.before.amount.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.after.amount.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/74"
     },
     {
      "status": 200,
@@ -1782,6 +1879,46 @@
      "plan": "ENTERPRISE",
      "case": "workspace.get",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.before.currency.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/60"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.after.currency.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.before.amount.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.after.amount.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/65"
     },
     {
      "status": 200,
@@ -2067,6 +2204,46 @@
      "plan": "ENTERPRISE",
      "case": "workspace.get",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.before.currency.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.after.currency.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/80"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.before.amount.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/81"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.after.amount.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/83"
     },
     {
      "status": 200,
@@ -4185,58 +4362,31 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "repeat.approval.resubmit.first",
-     "source": "spec/evidence/recordings/repeats-approvals3.json#/rows/4",
-     "evidence": "owner-stated",
-     "measuredAs": "owner"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "repeat.approval.resubmit.second",
-     "source": "spec/evidence/recordings/repeats-approvals3.json#/rows/6",
-     "evidence": "owner-stated",
-     "measuredAs": "owner"
+     "case": "resubmitApprovalRequest.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/106"
     }
    ]
   },
   {
    "operation": "resubmitApprovalRequest",
    "action": "approvals.resubmit",
-   "role": "admin",
+   "role": "project_manager",
    "when": {
-    "roleProfile": "a"
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null
    },
    "decision": "allow",
    "answers": [
     {
-     "status": 400,
-     "code": 501,
-     "gate": "not-reached",
-     "plan": "TRIAL",
-     "case": "approval.resubmit_own_without_type",
-     "source": "spec/evidence/role-access-matrix.json#/rows/114",
-     "evidence": "owner-stated",
-     "measuredAs": "owner"
-    },
-    {
      "status": 200,
      "gate": "passed",
-     "plan": "TRIAL",
-     "case": "approval.resubmit_own",
-     "source": "spec/evidence/role-access-matrix.json#/rows/115",
-     "evidence": "owner-stated",
-     "measuredAs": "owner"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "TRIAL",
-     "case": "approval.resubmit_own_expense",
-     "source": "spec/evidence/role-access-matrix.json#/rows/128",
-     "evidence": "owner-stated",
-     "measuredAs": "owner"
+     "plan": "ENTERPRISE",
+     "case": "resubmitApprovalRequest.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/108"
     }
    ]
   },
@@ -4278,6 +4428,29 @@
    "action": "approvals.resubmit",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "resubmitApprovalRequest.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/107"
+    }
+   ]
+  },
+  {
+   "operation": "resubmitApprovalRequest",
+   "action": "approvals.resubmit",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -4303,6 +4476,29 @@
      "plan": "TRIAL",
      "case": "approval.resubmit_own_expense",
      "source": "spec/evidence/role-access-matrix.json#/rows/660"
+    }
+   ]
+  },
+  {
+   "operation": "resubmitApprovalRequest",
+   "action": "approvals.resubmit",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "resubmitApprovalRequest.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/109"
     }
    ]
   },
@@ -5878,6 +6074,13 @@
    "decision": "varies",
    "answers": [
     {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "createApprovalForOtherWithType.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/18"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -5954,6 +6157,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "createApprovalForOtherWithType.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/26"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "createApprovalForOtherWithType.32",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/32"
     },
@@ -6016,6 +6228,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "createApprovalForOtherWithType.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/22"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "createApprovalForOtherWithType.21",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/21"
     },
@@ -6071,6 +6292,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "createApprovalForOtherWithType.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/30"
+    },
     {
      "status": 403,
      "code": 501,
@@ -6227,6 +6457,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateApprovalStatus.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "updateApprovalRequest.272",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/272"
     },
@@ -6309,6 +6546,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateApprovalStatus.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/25"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -6472,6 +6716,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateApprovalStatus.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "updateApprovalRequest.276",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/276"
     },
@@ -6624,6 +6875,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateApprovalStatus.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/29"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -6821,6 +7079,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "createApprrovalRequest_1.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/16"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "createApprrovalRequest_1.447",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/447"
     }
@@ -6840,6 +7105,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "createApprrovalRequest_1.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/24"
+    },
     {
      "status": 201,
      "gate": "passed",
@@ -6885,6 +7157,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "createApprrovalRequest_1.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "createApprrovalRequest_1.457",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/457"
     }
@@ -6922,6 +7201,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "createApprrovalRequest_1.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/28"
+    },
     {
      "status": 201,
      "gate": "passed",
@@ -13946,6 +14232,16 @@
    "answers": [
     {
      "status": 200,
+     "fields": {
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/96"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "updateWorkspaceCostRate.275",
@@ -13974,6 +14270,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/102"
+    },
     {
      "status": 403,
      "gate": "denied",
@@ -14027,6 +14332,15 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/99"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "updateWorkspaceCostRate.272",
@@ -14076,6 +14390,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceCostRate.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/105"
+    },
     {
      "status": 403,
      "gate": "denied",
@@ -35760,6 +36083,23 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.omit.currency.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/95"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "workspace.hourly.no-currency",
      "source": "spec/evidence/recordings/write-errors-admin.json#/rows/123"
     },
@@ -35786,6 +36126,24 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.omit.currency.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/70"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/101"
+    },
     {
      "status": 403,
      "code": 501,
@@ -35881,6 +36239,24 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.omit.currency.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/61"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/98"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "workspace.hourly.no-currency",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/603"
     },
@@ -35964,6 +36340,24 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.omit.currency.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/79"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "setWorkspaceHourlyRate.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/104"
+    },
     {
      "status": 403,
      "code": 501,
@@ -40036,6 +40430,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getInvoicesInfo.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "filterInvoices.40",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/40"
     },
@@ -40505,6 +40906,15 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "getInvoicesInfo.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/36"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "filterInvoices.43",
@@ -40655,6 +41065,15 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "getInvoicesInfo.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/34"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "filterInvoices.42",
@@ -40803,6 +41222,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "getInvoicesInfo.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/38"
+    },
     {
      "status": 403,
      "gate": "denied",
@@ -41008,6 +41436,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.before.labels.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.after.labels.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getInvoiceSettings",
      "source": "spec/evidence/recordings/reads-role-admin-nulls.json#/rows/14"
     },
@@ -41055,6 +41497,20 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.before.labels.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.after.labels.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/68"
+    },
     {
      "status": 403,
      "code": 501,
@@ -41151,6 +41607,20 @@
    "decision": "varies",
    "answers": [
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.before.labels.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.after.labels.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/59"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -41245,6 +41715,20 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.before.labels.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/75"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.after.labels.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/77"
+    },
     {
      "status": 403,
      "code": 501,
@@ -41374,6 +41858,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/94"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.invoice.settings-same.first",
      "source": "spec/evidence/recordings/repeats-admin-finance.json#/rows/74"
     },
@@ -41400,6 +41891,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/100"
+    },
     {
      "status": 403,
      "code": 501,
@@ -41440,6 +41940,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/97"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "repeat.invoice.settings-same.first",
      "source": "spec/evidence/recordings/repeats-team-manager-finance.json#/rows/17"
     },
@@ -41468,6 +41977,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoiceSettings.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/103"
+    },
     {
      "status": 403,
      "code": 501,
@@ -47510,6 +48028,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "importTimeEntriesAndExpenses.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "importInvoiceItems.378",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/378"
     },
@@ -47593,6 +48118,15 @@
      "plan": "ENTERPRISE",
      "case": "importInvoiceItems.8",
      "source": "spec/evidence/recordings/effects-m-gap3.json#/rows/8"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "importTimeEntriesAndExpenses.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/37"
     },
     {
      "status": 403,
@@ -47760,6 +48294,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "importTimeEntriesAndExpenses.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/35"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "importInvoiceItems.345",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/345"
     },
@@ -47913,6 +48456,15 @@
      "plan": "ENTERPRISE",
      "case": "importInvoiceItems.11",
      "source": "spec/evidence/recordings/effects-m-gap3.json#/rows/11"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "importTimeEntriesAndExpenses.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/39"
     },
     {
      "status": 403,
@@ -48194,6 +48746,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "removeInvoiceItem.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/110"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "deleteInvoiceItem.339",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/339"
     },
@@ -48318,6 +48877,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "removeInvoiceItem.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/112"
+    },
     {
      "status": 403,
      "code": 501,
@@ -48484,6 +49052,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "removeInvoiceItem.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/111"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "deleteInvoiceItem.265",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/265"
     },
@@ -48638,6 +49215,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "removeInvoiceItem.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/113"
+    },
     {
      "status": 403,
      "code": 501,
@@ -67272,6 +67858,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "removeDefaultValueOfProject.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "removeProjectCustomField.216",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/216"
     },
@@ -67397,6 +67990,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "removeDefaultValueOfProject.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/45"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "removeProjectCustomField.185",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/185"
     },
@@ -67485,6 +68087,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "removeDefaultValueOfProject.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/43"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "removeProjectCustomField.184",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/184"
     },
@@ -67566,6 +68177,15 @@
      "plan": "ENTERPRISE",
      "case": "removeProjectCustomField.16",
      "source": "spec/evidence/recordings/effects-m-gap2b.json#/rows/13"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "removeDefaultValueOfProject.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/47"
     },
     {
      "status": 403,
@@ -67855,6 +68475,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "editProjectCustomFieldDefaultValue.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "updateProjectCustomField.215",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/215"
     },
@@ -68038,6 +68665,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "editProjectCustomFieldDefaultValue.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/44"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "updateProjectCustomField.91",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/91"
     },
@@ -68187,6 +68823,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "editProjectCustomFieldDefaultValue.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/42"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "updateProjectCustomField.20",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/20"
     },
@@ -68329,6 +68974,15 @@
      "plan": "ENTERPRISE",
      "case": "updateProjectCustomField.9",
      "source": "spec/evidence/recordings/effects-m-gap2b.json#/rows/9"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "editProjectCustomFieldDefaultValue.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/46"
     },
     {
      "status": 403,
@@ -70942,6 +71596,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "addUsersToProject.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "assignOrRemoveProjectUsers.9",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/9"
     },
@@ -71111,6 +71772,15 @@
      "plan": "ENTERPRISE",
      "case": "assignOrRemoveProjectUsers.81",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/81"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "addUsersToProject.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/50"
     },
     {
      "status": 403,
@@ -71475,6 +72145,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "addUsersToProject.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/49"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "assignOrRemoveProjectUsers.111",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/111"
     },
@@ -71821,6 +72500,15 @@
      "plan": "ENTERPRISE",
      "case": "assignOrRemoveProjectUsers.75",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/75"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "addUsersToProject.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/51"
     },
     {
      "status": 403,
@@ -87960,6 +88648,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "publishAssignments.before.search.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.after.search.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "assignments.create#0/list@0",
      "source": "spec/evidence/recordings/lag-more-admin.json#/rows/823"
     },
@@ -88689,6 +89391,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "publishAssignments.before.search.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.after.search.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "before.note",
      "source": "spec/evidence/recordings/omissions-gap3-project_manager.json#/rows/9"
     },
@@ -89270,6 +89986,20 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.before.search.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.after.search.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/29"
     },
     {
      "status": 200,
@@ -89872,6 +90602,20 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.before.search.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.after.search.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/35"
     },
     {
      "status": 200,
@@ -90938,6 +91682,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getFilteredProjectTotals.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "getScheduledAssignmentsPerProject.99",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/99"
     },
@@ -91020,6 +91771,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "getFilteredProjectTotals.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/58"
+    },
     {
      "status": 403,
      "code": 501,
@@ -91150,6 +91910,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "getFilteredProjectTotals.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/55"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "getScheduledAssignmentsPerProject.114",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/114"
     },
@@ -91269,6 +92038,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "getFilteredProjectTotals.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/61"
+    },
     {
      "status": 403,
      "code": 501,
@@ -91839,6 +92617,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "publishAssignments.omit.search.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "publishAssignments.241",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/241"
     },
@@ -91879,6 +92671,24 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.omit.search.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/31"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/60"
+    },
     {
      "status": 403,
      "gate": "denied",
@@ -91949,6 +92759,24 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.omit.search.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/28"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/57"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "publishAssignments.238",
@@ -92016,6 +92844,24 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.omit.search.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/34"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "publishAssignments.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/63"
+    },
     {
      "status": 403,
      "gate": "denied",
@@ -95843,6 +96689,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getUserTotals.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "getUsersCapacityTotals.246",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/246"
     },
@@ -95925,6 +96778,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getUserTotals.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/59"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -96033,6 +96893,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getUserTotals.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "getUsersCapacityTotals.259",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/259"
     },
@@ -96133,6 +97000,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getUserTotals.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/62"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -110674,6 +111548,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getMultipleTimeEntries.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "getMultipleTimeEntries.143",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/143"
     },
@@ -110743,6 +111624,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getMultipleTimeEntries.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/6"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -110820,6 +111708,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getMultipleTimeEntries.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "getMultipleTimeEntries.140",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/140"
     },
@@ -110889,6 +111784,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getMultipleTimeEntries.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/9"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -111029,8 +111931,22 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.omit.invoiced.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.57",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/2"
     },
     {
      "status": 200,
@@ -111103,8 +112019,26 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.omit.invoiced.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/7"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.64",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/64"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/8"
     },
     {
      "status": 403,
@@ -111187,8 +112121,26 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.omit.invoiced.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/4"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.72",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/72"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/5"
     },
     {
      "status": 403,
@@ -111271,8 +112223,26 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.omit.invoiced.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/10"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.76",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/76"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/11"
     },
     {
      "status": 403,
@@ -114947,6 +115917,34 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.before.invoiced.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.after.invoiced.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.before.end.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.after.end.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.create#1/by-id@0",
      "source": "spec/evidence/recordings/lag-entries-admin.json#/rows/7"
     },
@@ -115443,6 +116441,34 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.before.invoiced.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.after.invoiced.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.before.end.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.after.end.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/20"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -115983,6 +117009,34 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.before.invoiced.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.after.invoiced.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.before.end.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.after.end.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/17"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -116537,6 +117591,34 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.before.invoiced.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateInvoicedStatus.after.invoiced.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.before.end.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.after.end.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/23"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -121930,6 +123012,24 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalanceAssignment.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/73"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalanceAssignment.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/124"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "updateBalanceAssignment.23",
@@ -122080,6 +123180,24 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalanceAssignment.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/69"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalanceAssignment.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/119"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "updateBalanceAssignment.22",
@@ -122228,6 +123346,24 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalanceAssignment.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/78"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalanceAssignment.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/129"
+    },
     {
      "status": 403,
      "gate": "denied",
@@ -122577,6 +123713,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateBalance.before.value.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.after.value.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "balances.update#1/list@0",
      "source": "spec/evidence/recordings/lag-more-admin.json#/rows/792"
     },
@@ -122754,6 +123904,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateBalance.before.value.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.after.value.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getBalancesForPolicy",
      "source": "spec/evidence/recordings/reads-role-project-manager-nulls.json#/rows/38"
     },
@@ -122875,6 +124039,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateBalance.before.value.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.after.value.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getBalancesForPolicy",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/38"
     },
@@ -122992,6 +124170,20 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.before.value.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.after.value.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/47"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -123305,6 +124497,13 @@
      "status": 204,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updateBalance.omit.value.admin",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/37"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "updateBalance.94",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/94"
     },
@@ -123314,6 +124513,13 @@
      "plan": "ENTERPRISE",
      "case": "updateBalance.15",
      "source": "spec/evidence/recordings/effects-m-gap2b.json#/rows/12"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/64"
     },
     {
      "status": 204,
@@ -123477,6 +124683,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updateBalance.omit.value.project_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/43"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "updateBalance.116",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/116"
     },
@@ -123488,6 +124703,15 @@
      "plan": "ENTERPRISE",
      "case": "updateBalance.24",
      "source": "spec/evidence/recordings/effects-m-gap2b.json#/rows/20"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/72"
     },
     {
      "status": 403,
@@ -123692,6 +124916,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updateBalance.omit.value.team_manager",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/40"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "updateBalance.109",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/109"
     },
@@ -123703,6 +124936,15 @@
      "plan": "ENTERPRISE",
      "case": "updateBalance.22",
      "source": "spec/evidence/recordings/effects-m-gap2b.json#/rows/18"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/68"
     },
     {
      "status": 403,
@@ -123907,6 +125149,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updateBalance.omit.value.member",
+     "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/46"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "updateBalance.123",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/123"
     },
@@ -123918,6 +125169,15 @@
      "plan": "ENTERPRISE",
      "case": "updateBalance.26",
      "source": "spec/evidence/recordings/effects-m-gap2b.json#/rows/22"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updateBalance.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/77"
     },
     {
      "status": 403,
@@ -131926,6 +133186,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "updatePolicyStatus.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "changeTimeOffPolicyStatus.8",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/8"
     },
@@ -132086,6 +133353,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updatePolicyStatus.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/84"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "changeTimeOffPolicyStatus.132",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/132"
     },
@@ -132193,6 +133469,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "updatePolicyStatus.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/83"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "changeTimeOffPolicyStatus.105",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/105"
     },
@@ -132293,6 +133578,15 @@
      "plan": "ENTERPRISE",
      "case": "changeTimeOffPolicyStatus.69",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/69"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "updatePolicyStatus.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/85"
     },
     {
      "status": 403,
@@ -134653,8 +135947,22 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "deleteTimeOffRequest.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "deleteTimeOffRequest.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/116"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134678,8 +135986,15 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "deleteTimeOffRequest.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/126"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134721,8 +136036,22 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "deleteTimeOffRequest.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "deleteTimeOffRequest.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/121"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134764,8 +136093,15 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "deleteTimeOffRequest.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/131"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134831,6 +136167,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "changeTimeOffRequestStatus.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/118"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "changeTimeOffRequestStatus.772",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/772"
     },
@@ -134857,6 +136200,24 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "changeTimeOffRequestStatus.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/75"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "changeTimeOffRequestStatus.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/128"
+    },
     {
      "status": 403,
      "code": 501,
@@ -134988,6 +136349,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "changeTimeOffRequestStatus.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/123"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "changeTimeOffRequestStatus.757",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/757"
     },
@@ -135106,6 +136476,24 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "changeTimeOffRequestStatus.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/80"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "changeTimeOffRequestStatus.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/133"
+    },
     {
      "status": 403,
      "code": 501,
@@ -136502,6 +137890,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/115"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "getAllTimeOffRequestsOnWorkspace.588",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/588"
     },
@@ -136626,6 +138028,20 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/125"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -136776,6 +138192,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/70"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/120"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "getAllTimeOffRequestsOnWorkspace.589",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/589"
     },
@@ -136918,6 +138348,20 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "getTimeOffRequest.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/130"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -142699,6 +144143,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "deleteUser.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/86"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.229",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/229"
     },
@@ -142824,6 +144275,15 @@
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.89",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/89"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "deleteUser.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/88"
     },
     {
      "status": 403,
@@ -142974,6 +144434,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "deleteUser.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/87"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.39",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/39"
     },
@@ -143110,6 +144579,15 @@
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.95",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/95"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "deleteUser.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/89"
     },
     {
      "status": 403,
@@ -150799,6 +152277,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.325",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/325"
     },
@@ -150988,6 +152473,13 @@
      "plan": "ENTERPRISE",
      "case": "timer.stop",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/123"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/14"
     },
     {
      "status": 403,
@@ -151413,6 +152905,13 @@
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/122"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/13"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
@@ -151780,6 +153279,13 @@
      "plan": "ENTERPRISE",
      "case": "timer.stop",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/121"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopRunningTimeEntry.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/15"
     },
     {
      "status": 403,
@@ -154075,6 +155581,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "replaceMany.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.275",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/275"
     },
@@ -154276,6 +155789,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "replaceMany.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/7"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -154583,6 +156103,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "replaceMany.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.285",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/285"
     },
@@ -154882,6 +156409,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "replaceMany.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/10"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -157162,6 +158696,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "filterUsersOfWorkspace.admin",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/90"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "filterWorkspaceUsers.3",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/3"
     },
@@ -157286,6 +158827,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "filterUsersOfWorkspace.project_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/92"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -157436,6 +158984,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "filterUsersOfWorkspace.team_manager",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/91"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "filterWorkspaceUsers.31",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/31"
     },
@@ -157578,6 +159133,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "filterUsersOfWorkspace.member",
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/93"
+    },
     {
      "status": 200,
      "gate": "passed",

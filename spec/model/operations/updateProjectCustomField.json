@@ -26,6 +26,32 @@
             "quote": "Update custom field on a project"
           }
         ]
+      },
+      {
+        "id": "updateProjectCustomField.effect.echo.defaultValue.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted defaultValue in projectDefaultValues.0.value.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.defaultValue",
+          "to": "projectDefaultValues.0.value"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/40"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

@@ -1,0 +1,1997 @@
+{
+  "description": "What a write does to a field its body leaves out, with the admin, team manager, project manager and member keys: an admin read, the write, an admin read, on developer.clockify.me. Timer stop without end (read: the running entry's end), invoiced flag without invoiced (no read shows the flag, so no claim), scheduling publish without search (read: the week's one assignment's note), time-off balance without value (read: the member's balance), invoice settings without labels, workspace hourly rate without currency and cost rate without amount (the workspace settings writes ran under the settings lock and were restored). Reads are projected to the field read. IDs masked as ordinals.",
+  "environment": "developer",
+  "recordedAt": "2026-12-21T02:21:27.518Z",
+  "producer": "mission/runs/R12/raw-r13-effect/probe.mjs",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "workspaceSettings": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "WEDNESDAY",
+        "MONDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    }
+  },
+  "snapshots": {
+    "before": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "WEDNESDAY",
+        "MONDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    },
+    "after": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "activeBillableHours": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsSeeDashboard": false,
+      "defaultBillableProjects": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "projectFavorites": true,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "projectPickerSpecialFilter": false,
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "trackTimeDownToSecond": true,
+      "projectGroupingLabel": "CLIENT",
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "screenshotsEnabled": false,
+      "highResolutionScreenshots": false,
+      "locationsEnabled": true,
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "companyAddress": "",
+      "canManagerEditUsersTime": false,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "auditLogSettings": {
+        "timeEntryStartedRecording": null,
+        "projectStartedRecording": null,
+        "clientStartedRecording": null,
+        "tagStartedRecording": null,
+        "expensesStartedRecording": null,
+        "auditEnabled": false,
+        "timeEntryAuditing": false,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS",
+        "canSeeBillableAndCostAmount": false
+      },
+      "kioskEnabled": false,
+      "kioskAuthType": null,
+      "kioskProjectsAndTasksEnabled": false,
+      "kioskAutologinEnabled": false,
+      "canManagerLaunchKiosk": false,
+      "kioskPhotoCaptureEnabled": false,
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "favoriteEntriesEnabled": false,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "weekStart": "MONDAY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "overtimeCalculationPeriod": "DAILY",
+      "decimalFormat": false,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "projectLabel": "project",
+      "taskLabel": "task",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "workingDays": [
+        "TUESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "WEDNESDAY",
+        "MONDAY"
+      ],
+      "isCostRateActive": true,
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "case": "updateInvoicedStatus.before.invoiced.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000002"
+      },
+      "response": {
+        "id": "000000000000000000000002"
+      }
+    },
+    {
+      "case": "updateInvoicedStatus.omit.invoiced.admin",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000002"
+          ]
+        }
+      },
+      "response": null,
+      "entity": {
+        "omitted": "invoiced"
+      },
+      "readAs": "isInvoiced"
+    },
+    {
+      "case": "updateInvoicedStatus.after.invoiced.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000002"
+      },
+      "response": {
+        "id": "000000000000000000000002"
+      }
+    },
+    {
+      "case": "updateInvoicedStatus.before.invoiced.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000003"
+      },
+      "response": {
+        "id": "000000000000000000000003"
+      }
+    },
+    {
+      "case": "updateInvoicedStatus.omit.invoiced.team_manager",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000003"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "invoiced"
+      },
+      "readAs": "isInvoiced"
+    },
+    {
+      "case": "updateInvoicedStatus.after.invoiced.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000003"
+      },
+      "response": {
+        "id": "000000000000000000000003"
+      }
+    },
+    {
+      "case": "updateInvoicedStatus.before.invoiced.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000004"
+      },
+      "response": {
+        "id": "000000000000000000000004"
+      }
+    },
+    {
+      "case": "updateInvoicedStatus.omit.invoiced.project_manager",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000004"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "invoiced"
+      },
+      "readAs": "isInvoiced"
+    },
+    {
+      "case": "updateInvoicedStatus.after.invoiced.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000004"
+      },
+      "response": {
+        "id": "000000000000000000000004"
+      }
+    },
+    {
+      "case": "updateInvoicedStatus.before.invoiced.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000005"
+      },
+      "response": {
+        "id": "000000000000000000000005"
+      }
+    },
+    {
+      "case": "updateInvoicedStatus.omit.invoiced.member",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "body": {
+          "timeEntryIds": [
+            "000000000000000000000005"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "invoiced"
+      },
+      "readAs": "isInvoiced"
+    },
+    {
+      "case": "updateInvoicedStatus.after.invoiced.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000005"
+      },
+      "response": {
+        "id": "000000000000000000000005"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.before.end.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000006"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.omit.end.admin",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+      },
+      "entity": {
+        "omitted": "end"
+      },
+      "readAs": "timeInterval.end"
+    },
+    {
+      "case": "stopRunningTimeEntry.after.end.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000006"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.before.end.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000008"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000008"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.omit.end.team_manager",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+      },
+      "entity": {
+        "omitted": "end"
+      },
+      "readAs": "timeInterval.end"
+    },
+    {
+      "case": "stopRunningTimeEntry.after.end.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000008"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000008"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.before.end.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000010"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000010"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.omit.end.project_manager",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000011/time-entries",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+      },
+      "entity": {
+        "omitted": "end"
+      },
+      "readAs": "timeInterval.end"
+    },
+    {
+      "case": "stopRunningTimeEntry.after.end.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000010"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000010"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.before.end.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000012"
+      }
+    },
+    {
+      "case": "stopRunningTimeEntry.omit.end.member",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000013/time-entries",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+      },
+      "entity": {
+        "omitted": "end"
+      },
+      "readAs": "timeInterval.end"
+    },
+    {
+      "case": "stopRunningTimeEntry.after.end.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012"
+      },
+      "response": {
+        "timeInterval": {
+          "end": null
+        },
+        "id": "000000000000000000000012"
+      }
+    },
+    {
+      "case": "publishAssignments.before.search.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-03-11T00:00:00Z",
+          "end": "2032-03-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000014",
+          "note": "zz-r13-effect-pubc-a"
+        }
+      ]
+    },
+    {
+      "case": "publishAssignments.omit.search.admin",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+        "body": {
+          "start": "2032-03-11T00:00:00Z",
+          "end": "2032-03-17T23:59:59Z",
+          "notifyUsers": false,
+          "viewType": "PROJECTS"
+        }
+      },
+      "response": null,
+      "entity": {
+        "omitted": "search"
+      },
+      "readAs": "note"
+    },
+    {
+      "case": "publishAssignments.after.search.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-03-11T00:00:00Z",
+          "end": "2032-03-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000014",
+          "note": "zz-r13-effect-pubc-a"
+        }
+      ]
+    },
+    {
+      "case": "publishAssignments.before.search.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-04-11T00:00:00Z",
+          "end": "2032-04-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000015",
+          "note": "zz-r13-effect-pubc-tm"
+        }
+      ]
+    },
+    {
+      "case": "publishAssignments.omit.search.team_manager",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+        "body": {
+          "start": "2032-04-11T00:00:00Z",
+          "end": "2032-04-17T23:59:59Z",
+          "notifyUsers": false,
+          "viewType": "PROJECTS"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "search"
+      },
+      "readAs": "note"
+    },
+    {
+      "case": "publishAssignments.after.search.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-04-11T00:00:00Z",
+          "end": "2032-04-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000015",
+          "note": "zz-r13-effect-pubc-tm"
+        }
+      ]
+    },
+    {
+      "case": "publishAssignments.before.search.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-05-11T00:00:00Z",
+          "end": "2032-05-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "note": "zz-r13-effect-pubc-pm"
+        }
+      ]
+    },
+    {
+      "case": "publishAssignments.omit.search.project_manager",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+        "body": {
+          "start": "2032-05-11T00:00:00Z",
+          "end": "2032-05-17T23:59:59Z",
+          "notifyUsers": false,
+          "viewType": "PROJECTS"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "search"
+      },
+      "readAs": "note"
+    },
+    {
+      "case": "publishAssignments.after.search.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-05-11T00:00:00Z",
+          "end": "2032-05-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "note": "zz-r13-effect-pubc-pm"
+        }
+      ]
+    },
+    {
+      "case": "publishAssignments.before.search.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-06-11T00:00:00Z",
+          "end": "2032-06-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000017",
+          "note": "zz-r13-effect-pubc-m"
+        }
+      ]
+    },
+    {
+      "case": "publishAssignments.omit.search.member",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/publish",
+        "body": {
+          "start": "2032-06-11T00:00:00Z",
+          "end": "2032-06-17T23:59:59Z",
+          "notifyUsers": false,
+          "viewType": "PROJECTS"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "search"
+      },
+      "readAs": "note"
+    },
+    {
+      "case": "publishAssignments.after.search.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2032-06-11T00:00:00Z",
+          "end": "2032-06-17T23:59:59Z",
+          "page-size": "50"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000017",
+          "note": "zz-r13-effect-pubc-m"
+        }
+      ]
+    },
+    {
+      "case": "updateBalance.before.value.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 7
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateBalance.omit.value.admin",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 204,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "body": {
+          "userIds": [
+            "000000000000000000000013"
+          ],
+          "note": "zz-r13-effect-balc-a"
+        }
+      },
+      "response": null,
+      "entity": {
+        "omitted": "value"
+      },
+      "readAs": "balances.0.balance"
+    },
+    {
+      "case": "updateBalance.after.value.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 7
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateBalance.before.value.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 8
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateBalance.omit.value.team_manager",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "body": {
+          "userIds": [
+            "000000000000000000000013"
+          ],
+          "note": "zz-r13-effect-balc-tm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "value"
+      },
+      "readAs": "balances.0.balance"
+    },
+    {
+      "case": "updateBalance.after.value.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 8
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateBalance.before.value.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 9
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateBalance.omit.value.project_manager",
+      "role": "project_manager",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "body": {
+          "userIds": [
+            "000000000000000000000013"
+          ],
+          "note": "zz-r13-effect-balc-pm"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "value"
+      },
+      "readAs": "balances.0.balance"
+    },
+    {
+      "case": "updateBalance.after.value.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 9
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateBalance.before.value.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 9
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateBalance.omit.value.member",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "body": {
+          "userIds": [
+            "000000000000000000000013"
+          ],
+          "note": "zz-r13-effect-balc-m"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "value"
+      },
+      "readAs": "balances.0.balance"
+    },
+    {
+      "case": "updateBalance.after.value.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000018",
+        "query": {
+          "page-size": "50"
+        }
+      },
+      "response": {
+        "balances": [
+          {
+            "balance": 9
+          }
+        ]
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.before.labels.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.omit.labels.admin",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings",
+        "body": {
+          "defaults": {
+            "companyId": "000000000000000000000019",
+            "dueDays": 10,
+            "itemTypeId": "000000000000000000000020",
+            "notes": "",
+            "subject": "zz-r13-effect-subjc-a",
+            "tax2Percent": 0,
+            "taxPercent": 0,
+            "taxType": "SIMPLE"
+          },
+          "exportFields": {
+            "quantity": true,
+            "unitPrice": true,
+            "itemType": true,
+            "tax": true,
+            "tax2": true,
+            "rtl": false
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "must not be null"
+      },
+      "entity": {
+        "omitted": "labels"
+      },
+      "readAs": "labels.amount"
+    },
+    {
+      "case": "updateInvoiceSettings.after.labels.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.before.currency.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.omit.currency.admin",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/hourly-rate",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/hourly-rate",
+        "body": {
+          "amount": 0
+        }
+      },
+      "response": null,
+      "entity": {
+        "omitted": "currency"
+      },
+      "readAs": "hourlyRate.currency"
+    },
+    {
+      "case": "setWorkspaceHourlyRate.after.currency.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.before.amount.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.omit.amount.admin",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/cost-rate",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "Amount is required"
+      },
+      "entity": {
+        "omitted": "amount"
+      },
+      "readAs": "costRate.amount"
+    },
+    {
+      "case": "setWorkspaceCostRate.after.amount.admin",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.before.labels.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.omit.labels.team_manager",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings",
+        "body": {
+          "defaults": {
+            "companyId": "000000000000000000000019",
+            "dueDays": 10,
+            "itemTypeId": "000000000000000000000020",
+            "notes": "",
+            "subject": "zz-r13-effect-subjc-tm",
+            "tax2Percent": 0,
+            "taxPercent": 0,
+            "taxType": "SIMPLE"
+          },
+          "exportFields": {
+            "quantity": true,
+            "unitPrice": true,
+            "itemType": true,
+            "tax": true,
+            "tax2": true,
+            "rtl": false
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "must not be null"
+      },
+      "entity": {
+        "omitted": "labels"
+      },
+      "readAs": "labels.amount"
+    },
+    {
+      "case": "updateInvoiceSettings.after.labels.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.before.currency.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.omit.currency.team_manager",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/hourly-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/hourly-rate",
+        "body": {
+          "amount": 0
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "currency"
+      },
+      "readAs": "hourlyRate.currency"
+    },
+    {
+      "case": "setWorkspaceHourlyRate.after.currency.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.before.amount.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.omit.amount.team_manager",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/cost-rate",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "Amount is required"
+      },
+      "entity": {
+        "omitted": "amount"
+      },
+      "readAs": "costRate.amount"
+    },
+    {
+      "case": "setWorkspaceCostRate.after.amount.team_manager",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.before.labels.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.omit.labels.project_manager",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings",
+        "body": {
+          "defaults": {
+            "companyId": "000000000000000000000019",
+            "dueDays": 10,
+            "itemTypeId": "000000000000000000000020",
+            "notes": "",
+            "subject": "zz-r13-effect-subjc-pm",
+            "tax2Percent": 0,
+            "taxPercent": 0,
+            "taxType": "SIMPLE"
+          },
+          "exportFields": {
+            "quantity": true,
+            "unitPrice": true,
+            "itemType": true,
+            "tax": true,
+            "tax2": true,
+            "rtl": false
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "must not be null"
+      },
+      "entity": {
+        "omitted": "labels"
+      },
+      "readAs": "labels.amount"
+    },
+    {
+      "case": "updateInvoiceSettings.after.labels.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.before.currency.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.omit.currency.project_manager",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/hourly-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/hourly-rate",
+        "body": {
+          "amount": 0
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "currency"
+      },
+      "readAs": "hourlyRate.currency"
+    },
+    {
+      "case": "setWorkspaceHourlyRate.after.currency.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.before.amount.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.omit.amount.project_manager",
+      "role": "project_manager",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/cost-rate",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "Amount is required"
+      },
+      "entity": {
+        "omitted": "amount"
+      },
+      "readAs": "costRate.amount"
+    },
+    {
+      "case": "setWorkspaceCostRate.after.amount.project_manager",
+      "role": "project_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.before.labels.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "updateInvoiceSettings.omit.labels.member",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings",
+        "body": {
+          "defaults": {
+            "companyId": "000000000000000000000019",
+            "dueDays": 10,
+            "itemTypeId": "000000000000000000000020",
+            "notes": "",
+            "subject": "zz-r13-effect-subjc-m",
+            "tax2Percent": 0,
+            "taxPercent": 0,
+            "taxType": "SIMPLE"
+          },
+          "exportFields": {
+            "quantity": true,
+            "unitPrice": true,
+            "itemType": true,
+            "tax": true,
+            "tax2": true,
+            "rtl": false
+          }
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "must not be null"
+      },
+      "entity": {
+        "omitted": "labels"
+      },
+      "readAs": "labels.amount"
+    },
+    {
+      "case": "updateInvoiceSettings.after.labels.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/settings"
+      },
+      "response": {
+        "labels": {
+          "amount": "AMOUNT"
+        }
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.before.currency.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceHourlyRate.omit.currency.member",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/hourly-rate",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/hourly-rate",
+        "body": {
+          "amount": 0
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "entity": {
+        "omitted": "currency"
+      },
+      "readAs": "hourlyRate.currency"
+    },
+    {
+      "case": "setWorkspaceHourlyRate.after.currency.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "hourlyRate": {
+          "currency": "USD"
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.before.amount.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    },
+    {
+      "case": "setWorkspaceCostRate.omit.amount.member",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/cost-rate",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "Amount is required"
+      },
+      "entity": {
+        "omitted": "amount"
+      },
+      "readAs": "costRate.amount"
+    },
+    {
+      "case": "setWorkspaceCostRate.after.amount.member",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001"
+      },
+      "response": {
+        "costRate": {
+          "amount": 0
+        },
+        "id": "000000000000000000000001"
+      }
+    }
+  ]
+}

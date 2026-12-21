@@ -26,6 +26,29 @@
             "quote": "Remove a user from a group"
           }
         ]
+      },
+      {
+        "id": "removeUserFromGroup.effect.applied.admin",
+        "family": "effect",
+        "statement": "After the recorded delete, a read no longer found the record.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "kind": "delete"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/86"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

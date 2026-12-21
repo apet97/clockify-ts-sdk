@@ -26,6 +26,32 @@
             "quote": "Assign/remove users to/from the project"
           }
         ]
+      },
+      {
+        "id": "assignOrRemoveProjectUsers.effect.echo.userIds.0.admin",
+        "family": "effect",
+        "subject": "echo",
+        "statement": "The recorded write's answer showed the submitted userIds.0 in memberships.1.userId.",
+        "context": {
+          "role": "admin",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "value": {
+          "rule": "echo",
+          "from": "body.userIds.0",
+          "to": "memberships.1.userId"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/effects-r13-effect.json#rows/48"
+            ]
+          }
+        ]
       }
     ],
     "clears": [
