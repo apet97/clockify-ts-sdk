@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clockify:traps:1",
+  "type": "object",
+  "properties": {
+    "purpose": {"type":"string","minLength":1},
+    "traps": {"type":"array","items":{"$ref":"#/$defs/trap"},"minItems":1}
+  },
+  "required": ["purpose","traps"],
+  "additionalProperties": false,
+  "$defs": {
+    "path": {"type":"string","pattern":"^[A-Za-z0-9_@-][A-Za-z0-9_.@-]*(?:/[A-Za-z0-9_@-][A-Za-z0-9_.@-]*)*$"},
+    "place": {
+      "type": "object",
+      "properties": {
+        "repository": {"description":"Absent for this repository.","const":"addon-ts-sdk"},
+        "path": {"$ref":"#/$defs/path"},
+        "symbol": {"description":"An identifier, error code, reason code or heading that the file contains as a whole token.","type":"string","pattern":"\\S"}
+      },
+      "required": ["path","symbol"],
+      "additionalProperties": false
+    },
+    "trap": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","pattern":"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"},
+        "trap": {"description":"One sentence: the behaviour and what goes wrong.","type":"string","pattern":"\\S"},
+        "claims": {"type":"array","items":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]*$"},"uniqueItems":true},
+        "evidence": {"type":"array","items":{"$ref":"#/$defs/path"},"uniqueItems":true},
+        "enforcement": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "layer": {"enum":["type","sdk-runtime","creator-check","twin","formal","creator-stub","docs"]},
+              "where": {"$ref":"#/$defs/place"}
+            },
+            "required": ["layer","where"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "accepted": {
+          "description": "Only for a trap that nothing enforces: when and why that is accepted.",
+          "type": "object",
+          "properties": {
+            "date": {"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+            "reason": {"type":"string","pattern":"\\S"}
+          },
+          "required": ["date","reason"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["id","trap","claims","evidence","enforcement"],
+      "additionalProperties": false
+    }
+  }
+}

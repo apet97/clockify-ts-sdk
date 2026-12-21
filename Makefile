@@ -26,7 +26,7 @@ help:
 	@printf '%s\n' \
 	'Aggregates:' \
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
-	'  make model-gates      Behaviour model links, generated-output drift and spec corrections (part of contract-gates).' \
+	'  make model-gates      Behaviour model links, generated-output drift, spec corrections and the trap registry (part of contract-gates).' \
 	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff, live-evidence currentness.' \
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
@@ -62,14 +62,16 @@ contract-gates: \
 	npm run proofs:check
 
 # The behaviour model: its links and hand-kept list, a rebuild compared with
-# every generated file (a hand edit to docs/api-behavior.md fails here), and
-# the spec corrections handover.
+# every generated file (a hand edit to docs/api-behavior.md fails here),
+# the spec corrections handover, and the trap registry (each trap backed by
+# claims and enforced beyond documentation; scripts/model/traps.test.mjs).
 model-gates:
 	npm run model:check
 	npm run model:roles:check
 	npm run model:refusals:check
 	npm run model:drift
 	npm run spec:corrections
+	npm run model:traps
 
 release-proof: breaking-typecheck operation-coverage-run published-surface-diff
 formal-verify:

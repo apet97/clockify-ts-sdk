@@ -138,6 +138,14 @@ claims. The second verifies witnesses and compares a fresh audit with
 deliberately invalid evidence. To update the audit after reviewing changed
 inputs, run `npm run model:evidence`, inspect the diff and repeat the check.
 
+[The trap registry](../spec/model/traps.json) lists the behaviours that make
+a wrong add-on look right, such as a time window sent as UTC instants. Each
+trap names the claims and recordings that back it and the places that enforce
+the correct path: a type, an SDK guard, a creator check, the emulator.
+`npm run model:traps` fails when a trap has no enforcement beyond
+documentation and no dated accepted reason, when a cited file or symbol of
+this repository is gone, or when a cited claim is not in the model.
+
 The model and specification commands exit with 0 on success, 1 when a
 rule fails and 2 when arguments are invalid or an input is unavailable.
 Check the command line before retrying. An unrecognized option stops the

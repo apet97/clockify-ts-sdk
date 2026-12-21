@@ -1,0 +1,118 @@
+{
+  "purpose": "Clockify behaviours that make a wrong add-on look right, each with the model claims and evidence that back it and the places that enforce the correct path. A layer is type (the wrong call does not compile), sdk-runtime (a helper or guard of an SDK), creator-check (a check of create-clockify-addon, or the data it reads), twin (the offline emulator answers as Clockify does, so a test of the wrong call fails), formal (a TLA+ model), creator-stub (generated handler code that uses the helper) or docs. creator-stub and docs guide; they do not enforce. A place without repository is in this repository and `npm run model:traps` resolves its path and symbol; a place in addon-ts-sdk is cited and not resolved here.",
+  "traps": [
+    {
+      "id": "caller-zone-window",
+      "trap": "The time-entry list reads start and end as wall-clock time in the caller's time zone (for an add-on token, the installing user's), so a window sent as UTC instants misses or adds entries at its edges.",
+      "claims": [
+        "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.start",
+        "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.end"
+      ],
+      "evidence": [
+        "spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json",
+        "spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json"
+      ],
+      "enforcement": [
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/dates.ts", "symbol": "entryListBounds"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/dates.ts", "symbol": "entryStartsIn"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/dates.ts", "symbol": "entriesInPeriod"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-records.mjs", "symbol": "utcDigitsIn"}},
+        {"layer": "creator-check", "where": {"path": "wrapper/helper-operations.json", "symbol": "wallClockWindows"}},
+        {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/scopes.mjs", "symbol": "E_RAW_TIME_WINDOW"}},
+        {"layer": "sdk-runtime", "where": {"repository": "addon-ts-sdk", "path": "addon-sdk/src/define/reports.ts", "symbol": "timeEntriesIn"}},
+        {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "## Dates and time zones"}}
+      ]
+    },
+    {
+      "id": "required-entry-fields",
+      "trap": "Where the workspace requires a project, task, tag or description, an entry without it is refused, and a timer started without it runs but cannot be stopped.",
+      "claims": [
+        "postWorkspacesWorkspaceIdTimeEntries.setting-forceTasks-true.owner.outcome",
+        "postWorkspacesWorkspaceIdTimeEntries.setting-forceDescription-true.owner.outcome",
+        "postWorkspacesWorkspaceIdTimeEntries.setting-forceTags-true-timer.member.outcome",
+        "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.setting-forceTags-true.member.outcome"
+      ],
+      "evidence": [
+        "spec/evidence/recordings/settings-variation.json"
+      ],
+      "enforcement": [
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/plan-guard.ts", "symbol": "SettingsConflictError"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/plan-guard.ts", "symbol": "required-project"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/timer.ts", "symbol": "requiredEntryFields"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-outcomes.mjs", "symbol": "entryDecision"}},
+        {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "## Time entries and the timer"}}
+      ]
+    },
+    {
+      "id": "put-resets-omitted-field",
+      "trap": "A PUT replaces the record, so a field that the body leaves out is reset or cleared: a project PUT without billable sets billable to false.",
+      "claims": [
+        "updateProject.omit.billable",
+        "updateProject.omit.billable.owner.developer"
+      ],
+      "evidence": [],
+      "enforcement": [
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/updates.ts", "symbol": "projectUpdate"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/updates.ts", "symbol": "UnsafeUpdateError"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-records.mjs", "symbol": "namedRecord"}},
+        {"layer": "creator-stub", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/compile.mjs", "symbol": "replacedBy"}},
+        {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "## Updates that replace the record"}}
+      ]
+    },
+    {
+      "id": "free-plan-private-project",
+      "trap": "The Free plan has no private projects, so a project PUT on Free must send isPublic true; a body that works on a paid plan is refused there.",
+      "claims": [
+        "updateProject.free-plan-public"
+      ],
+      "evidence": [],
+      "enforcement": [
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/updates.ts", "symbol": "FreePlanProjectError"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-plans.mjs", "symbol": "ownerStatedRefusal"}},
+        {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "updateProject.free-plan-public"}}
+      ]
+    },
+    {
+      "id": "write-repeat",
+      "trap": "A write whose answer was lost may have been applied, so sending it again can create a second record; only a read is safe to send again.",
+      "claims": [
+        "postWorkspacesWorkspaceIdTimeEntries.repeatSafe"
+      ],
+      "evidence": [
+        "spec/evidence/recordings/repeats-entries.json"
+      ],
+      "enforcement": [
+        {"layer": "type", "where": {"path": "wrapper/write-outcome.ts", "symbol": "WriteOutcome"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/write-outcome.ts", "symbol": "runWrite"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/composed-fetch.ts", "symbol": "readMethods"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-faults.mjs", "symbol": "disconnect-after-write"}},
+        {"layer": "formal", "where": {"path": "formal/sdk/AmbiguousWrite.tla", "symbol": "AmbiguousWrite"}},
+        {"layer": "sdk-runtime", "where": {"repository": "addon-ts-sdk", "path": "addon-sdk/src/client/index.ts", "symbol": "repeatsAfterFailure"}},
+        {"layer": "sdk-runtime", "where": {"repository": "addon-ts-sdk", "path": "addon-sdk/src/define/writes.ts", "symbol": "writeOnce"}},
+        {"layer": "type", "where": {"repository": "addon-ts-sdk", "path": "addon-sdk/src/define/writes.ts", "symbol": "WriteOnceResult"}},
+        {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "## Write outcomes"}}
+      ]
+    },
+    {
+      "id": "plan-and-role-answers",
+      "trap": "The same call is answered for one role or plan and refused for another, so an add-on tested as the owner on a paid plan can fail for a member or on Free.",
+      "claims": [
+        "updateProject.answered.member"
+      ],
+      "evidence": [
+        "spec/model/roles.json",
+        "spec/model/plans.json"
+      ],
+      "enforcement": [
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/write-guard.ts", "symbol": "guardWrite"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/role-guard.ts", "symbol": "checkRole"}},
+        {"layer": "sdk-runtime", "where": {"path": "wrapper/capabilities.ts", "symbol": "canPerform"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-roles.generated.mjs", "symbol": "ROLE_DATA"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-plans.mjs", "symbol": "planAnswer"}},
+        {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/ready.mjs", "symbol": "canPerform"}},
+        {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/compile.mjs", "symbol": "E_OPERATION_UNREACHABLE"}},
+        {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "## People and roles"}}
+      ]
+    }
+  ]
+}
