@@ -19,6 +19,8 @@ async function session() {
     const sent: Array<{ url: string; body: unknown }> = [];
     const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
         const request = new Request(input, init);
+        // The write guard's reads before a preview: not found, so it lets the write through.
+        if (request.method === "GET") return new Response(null, { status: 404 });
         const text = await request.text();
         sent.push({ url: request.url, body: text === "" ? undefined : JSON.parse(text) });
         return Response.json({ id: "ar-1" });

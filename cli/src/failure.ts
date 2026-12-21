@@ -9,7 +9,7 @@ import {
     type OutputOptions,
 } from "./output.js";
 import { followUpCommand, followUpText, rememberedFollowUp } from "./receipt.js";
-import { failureStatus, writeFailure } from "./write-outcome.js";
+import { failureStatus, guardRefusal, writeFailure } from "./write-outcome.js";
 
 export { UsageError } from "./output.js";
 
@@ -139,7 +139,7 @@ export async function reportFailure(
                 recovery: followUpText(lookupRecovery(err), followUp),
                 retryable: false,
             }
-          : classifyClockifyError(err);
+          : guardRefusal(err) ?? classifyClockifyError(err);
     const statusCode = failureStatus(err);
     const writeRecovery = guided && write?.recovery !== undefined ? { recovery: `${guided.recovery} ${GUIDED_AFTER_WRITE}` } : {};
     const details = { ...write, ...writeRecovery, ...(err instanceof LookupError && { lookupState: err.lookupState }) };

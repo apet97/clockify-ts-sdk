@@ -13,6 +13,10 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `batch --on-error continue` no longer continues past a write answered with an error: a write answered 429 or another 4xx has outcome `unknown` and stops the batch (AM-4), and no batch write is sent again after a 429, whatever its message. Before, a 429 with Clockify's message was waited out and resent, and a 4xx was `rejected`. Only reads wait out a 429 (1, 2, 4 s or a `Retry-After` up to 60 s, three times). `rejected` now means the write was never sent. Raw `api` and `operations call` writes answered with 4xx or 429 report `stage: "dispatched_unknown"`, `replaySafe: false`. `scheduling create --publish` reports `published: "unknown"` after a publish error reply. Migration: read the record back before sending the row again.
 - `rejected` changed meaning in `batch` output: it now means the write was never sent. A 4xx answer, which was `rejected` before, is now `unknown`. Scripts that counted `rejected` rows as safe to resend, or `--on-error continue` runs that expected to finish past a 4xx, must read the record back before sending the row again.
 
+### Added
+
+- `operations call`, `start`, `projects create`/`update`, `invoices create` and `timeoff submit` run the SDK's `guardWrite` before sending: a write the plan lacks (`feature_unavailable`, naming the required plan), the settings would refuse or strand (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before dispatch. An unknown role cell prints a warning on stderr.
+
 ### Changed
 
 - Paging defaults and caps, `api` body limits and deadline, and `batch` waits, concurrency and row limits are read from the SDK's generated behaviour policy (`@apet97/clockify115-sdk/behavior`). The values are the same.

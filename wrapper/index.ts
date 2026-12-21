@@ -49,6 +49,7 @@ export {
 } from "./create-client.js";
 export { Workspace, wrapResource } from "./scoped-client.js";
 export { checkRole, roleSettings, type MeasuredRole, type RoleCheck } from "./role-guard.js";
+export { guardWrite, RoleDeniedError, type WriteGuardResult } from "./write-guard.js";
 export {
     PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, featureFlags,
     normalizePlan, planEntity, planFeatureFlags, planGuard, settingUsesFeature, settingsForPlan, unavailableAnswer, workspacePlanFacts,

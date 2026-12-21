@@ -5,7 +5,7 @@ import type { Command } from "commander";
 
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { dispatchedWrite, sdkWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -100,7 +100,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 name?: string;
                 clientId?: string;
                 color?: string;
-            } = await dispatchedWrite(this, () => client.projects.create(req));
+            } = await dispatchedWrite(this, () => client.projects.create(req), sdkWrite(client, "projects.create", req));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",
@@ -173,7 +173,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 archived: opts.archived,
             }, { plan });
             const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.projects.update(req));
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.projects.update(req), sdkWrite(client, "projects.update", req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printWrote(output, {
                 action: "projects.update",

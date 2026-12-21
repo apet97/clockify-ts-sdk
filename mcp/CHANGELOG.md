@@ -13,6 +13,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
+- The dry-run preview of every exact write tool (`clockify_api_*`) runs the SDK's `guardWrite`: a write the plan lacks (`feature_unavailable`, with `Required plan: …` in the recovery hint), the settings would refuse or strand (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before a confirm token is issued. Unknown role cells come back in the preview's `warnings`.
 - `clockify_doctor` lists combined grants in `AccessStatement.combinedRoles`. Derived denials include `rule` and up to three recorded refusals in `derivedFrom`. Mixed decisions keep the proof for each role in `combinedEvidence`. Each truncated list includes its total in `derivedFromCount`.
 
 ### Changed

@@ -47,6 +47,19 @@ function argvOf(command: string): string[] {
     return [...command.matchAll(/'((?:[^']|'"'"')*)'|(\S+)/g)].map((match) => (match[1] !== undefined ? match[1].replaceAll("'\"'\"'", "'") : match[2]!));
 }
 
+/**
+ * Under profile f (tag and description required) `start` without them is refused before it is sent, so the stranded
+ * timer these tests stop is started with the raw `api` command, as another client could have started it.
+ */
+async function strandedTimer() {
+    const refused = await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name);
+    expect(refused.code).toBe(1);
+    expect(JSON.parse(refused.err.split("\n").at(-1)!)).toMatchObject({ code: "invalid_request", stage: "before_dispatch" });
+    expect(mock!.requests.filter((request) => request.method === "POST")).toEqual([]);
+    const body = JSON.stringify({ start: new Date().toISOString(), projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id });
+    expect((await clk("--json", "api", "POST", "/workspaces/{workspaceId}/time-entries", "--body", body)).code).toBe(0);
+}
+
 const served = () => mock!.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`);
 
 describe("a report for a role that may not see amounts", () => {
@@ -66,7 +79,7 @@ describe("a report for a role that may not see amounts", () => {
 describe("a timer that lacks the fields the workspace requires", () => {
     it("is refused with the exact command that sets them and stops it, and that command works", async () => {
         await asRole("member", "f");
-        expect((await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name)).code).toBe(0);
+        await strandedTimer();
 
         const refused = await clk("--json", "stop");
         expect(refused.code).toBe(1);
@@ -137,7 +150,7 @@ describe("a timer repaired while it stops", () => {
 
     it("names only the fields still missing after the repair, with Clockify's status and code", async () => {
         await asRole("member", "f");
-        expect((await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name)).code).toBe(0);
+        await strandedTimer();
 
         const refused = await clk("--json", "stop", "--description", "Fixed");
 

@@ -13,6 +13,9 @@ const id = () => randomBytes(12).toString("hex");
 const workspaceId = id();
 const wire = (fetch: typeof globalThis.fetch) => createContext({ apiKey: randomUUID(), workspaceId, fetch });
 const closing: Array<() => Promise<void>> = [];
+/** Calls other than reads: an exact write's preview also reads the workspace, caller and roles for the write guard. */
+const writesSent = (fetch: { mock: { calls: Parameters<typeof globalThis.fetch>[] } }) =>
+    fetch.mock.calls.filter(([input, init]) => (init?.method ?? (input instanceof Request ? input.method : "GET")) !== "GET").length;
 afterEach(async () => {
     for (const close of closing.splice(0)) await close();
     vi.unstubAllGlobals();
@@ -38,7 +41,7 @@ async function session(ctx: Context, surface = "full,group:api") {
 it("MCP-18 distinguishes owner failures while concealing all unavailable cases", async () => {
     let now = 0;
     const store = new ConfirmationTokenStore({ now: () => now, ttlMs: 50, maxEntries: 2 });
-    const fetch = vi.fn(async () => Response.json({}));
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({}));
     const connect = (binding: string) => session({ ...wire(fetch), confirmationTokens: store.forBinding(binding) });
     const owner = await connect("owner");
     const foreign = await connect("foreign");
@@ -72,7 +75,7 @@ it("MCP-18 distinguishes owner failures while concealing all unavailable cases",
     await issue();
     await issue(foreign);
     expect(await use(oldest)).toEqual(missing);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(writesSent(fetch)).toBe(1);
 });
 
 it("MCP-19 exposes true and false only for parseable Last-Page", async () => {
@@ -194,7 +197,7 @@ it.each(["api-key", "oauth"] as const)("MCP-32 uses the %s HTTP credential sourc
 });
 
 it.each(["decode", "read"])("MCP-34 preserves acknowledgement on %s failure only after a write", async kind => {
-    const fetch = vi.fn(async () => new Response(kind === "decode" ? "{" : new ReadableStream({
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(kind === "decode" ? "{" : new ReadableStream({
         start(controller) { controller.error(new Error("response stream broke")); },
     }), { status: 201, headers: { "content-type": "application/json" } }));
     const call = await session(wire(fetch));
@@ -204,6 +207,6 @@ it.each(["decode", "read"])("MCP-34 preserves acknowledgement on %s failure only
     const r = await call(tool, { ...args, confirm_token: preview.data.confirm_token });
     expect(r).toMatchObject({ ok: false, error: { code: "error", status: 201, stage: "applied_render_failed" },
         recovery: { retryable: false, hint: expect.stringMatching(/acknowledged.*read back/i) } });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(writesSent(fetch)).toBe(1);
     expect((await call("clockify_api_tags_list")).error).not.toHaveProperty("stage");
 });

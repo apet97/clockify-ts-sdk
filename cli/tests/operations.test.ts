@@ -36,6 +36,8 @@ afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
 });
 
+const GUARD_READS = /^\/api\/v1\/(?:user|workspaces\/w(?:\/users|\/custom-fields)?)$/;
+
 const services: Services = {
     loadConfig: () => ({ workspaceId: "w" }),
     buildClient: () =>
@@ -44,6 +46,8 @@ const services: Services = {
             maxRetries: 0,
             fetch: async (input, init) => {
                 const request = new Request(input, init);
+                // The write guard's reads (tests/write-guard.test.ts covers them): not found, so it lets the write through.
+                if (request.method === "GET" && GUARD_READS.test(new URL(request.url).pathname)) return new Response(null, { status: 404 });
                 const multipart = request.headers.get("content-type")?.startsWith("multipart/") === true;
                 const text = multipart ? "" : await request.text();
                 const record = {
