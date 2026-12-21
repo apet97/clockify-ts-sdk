@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# The model checker that formal/verify.mjs pins as JAR_VERSION and JAR_SHA256.
+# scripts/release-workflow-rules.test.mjs fails when the two differ.
+env:
+  TLA2TOOLS_VERSION: v1.7.4
+  TLA2TOOLS_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+
 jobs:
   packages:
     name: ${{ matrix.target.package }} / Node ${{ matrix.node }}
@@ -130,6 +136,42 @@ jobs:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
       - run: node --test scripts/check-npm-audit.test.mjs && node scripts/check-npm-audit.mjs
+
+  # The TLA+ models, their planted bug and the reviewed-source pins. The job fails when a source that
+  # formal/reviewed-source.pins lists changed without a review (exit 4) or when a model no longer holds (exit 1).
+  formal:
+    name: Formal models / Node 22.13.0
+    runs-on: ubuntu-latest
+    # make formal-verify used 20 CPU minutes on 2026-12-21 (5 minutes 44 seconds on a loaded 8-core machine).
+    # The time on a 4-core runner is not measured yet: lower this limit after the first runs.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.13.0"
+          cache: npm
+      - run: npm ci
+      # The runner reads the generated wrapper/src/core/request.ts. It needs no package build.
+      - run: make sdk-codegen
+      - name: Cache the pinned TLC
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/tla2tools
+          key: tla2tools-${{ env.TLA2TOOLS_VERSION }}
+      - name: Install the pinned TLC
+        run: |
+          jar="$HOME/.cache/tla2tools/$TLA2TOOLS_VERSION/tla2tools.jar"
+          if [ ! -f "$jar" ]; then
+            mkdir -p "$(dirname "$jar")"
+            curl -fsSL -o "$jar" "https://github.com/tlaplus/tlaplus/releases/download/$TLA2TOOLS_VERSION/tla2tools.jar"
+          fi
+          echo "$TLA2TOOLS_SHA256  $jar" | sha256sum -c -
+          java -version
+      - name: TLA+ models and reviewed-source pins
+        run: make formal-verify
 
   supply-chain:
     name: Supply chain and secrets

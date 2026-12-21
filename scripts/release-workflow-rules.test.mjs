@@ -69,3 +69,24 @@ test("one macOS job runs the real-keychain credentials test and the packed insta
     assert.ok(job.steps.some((s) => runs(s, /npm test -w @apet97\/clockify115-cli -- tests\/credentials\.test\.ts/)), `ci.yml: ${name} runs the credentials test`);
     assert.ok(job.steps.some((s) => runs(s, /scripts\/pack-consumer-smoke\.mjs/)), `ci.yml: ${name} runs the packed-install smoke`);
 });
+
+test("one CI job runs make formal-verify on every push and pull request, with the TLC that formal/verify.mjs pins", () => {
+    const workflow = load("ci.yml");
+    assert.ok("push" in workflow.on && "pull_request" in workflow.on, "ci.yml runs on push and pull_request");
+    const jobs = Object.entries(workflow.jobs).filter(([, job]) => job.steps.some((s) => runs(s, /^make formal-verify\s*$/m)));
+    assert.equal(jobs.length, 1, "ci.yml: one job runs make formal-verify");
+    const [name, job] = jobs[0];
+    assert.equal(job.needs ?? job.if, undefined, `ci.yml: ${name} waits for no other job and has no condition`);
+    const check = job.steps.findIndex((s) => runs(s, /^\s*echo "\$TLA2TOOLS_SHA256 {2}\$jar" \| sha256sum -c -$/m));
+    const models = job.steps.findIndex((s) => runs(s, /^make formal-verify\s*$/m));
+    assert.ok(check !== -1 && check < models, `ci.yml: ${name} checks the jar's SHA-256 before it runs the models`);
+
+    const runner = readFileSync(new URL("../formal/verify.mjs", import.meta.url), "utf8");
+    const text = readFileSync(new URL("ci.yml", dir), "utf8");
+    for (const [constant, variable] of [["JAR_VERSION", "TLA2TOOLS_VERSION"], ["JAR_SHA256", "TLA2TOOLS_SHA256"]]) {
+        const pinned = new RegExp(`^const ${constant} = "([^"]+)";$`, "m").exec(runner)?.[1];
+        assert.ok(pinned, `formal/verify.mjs declares ${constant}`);
+        assert.equal(workflow.env?.[variable], pinned, `ci.yml: env.${variable} is formal/verify.mjs ${constant}`);
+        assert.equal(text.split(pinned).length - 1, 1, `ci.yml: ${pinned} is written once, in env.${variable}`);
+    }
+});

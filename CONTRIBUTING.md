@@ -36,7 +36,10 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make contract-gates   # the offline
    `make formal-verify` as concurrent lanes, with one line per lane and each log in
    `node_modules/.cache/verify-full/`. Inside it, a package build or `model:drift` whose inputs
    did not change since its last clean run here is skipped (`VERIFY_BUILD_CACHE=1`); every test
-   still runs. `npm test` and `make contract-gates` keep working on their own.
+   still runs. `npm test` and `make contract-gates` keep working on their own. After a change to
+   a source that `formal/reviewed-source.pins` lists, review the change against the TLA+ model
+   that `node formal/verify.mjs --pins` names, then run `node formal/verify.mjs --pin`; CI fails
+   on drift.
 3. **The push:** `scripts/ship.sh`. It pushes `HEAD` to `main` only when `origin/main` is an
    ancestor, never with force, then waits for every CI run of that commit and prints the jobs and
    steps that failed. It names three failures that do not come from the commit: a job that got
