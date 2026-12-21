@@ -1,3 +1,4 @@
+import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -17,6 +18,9 @@ import { guardSdkWrite } from "../write-guard.js";
 
 import { pageWithMeta } from "./paging.js";
 
+/** A date and time with Z or a numeric offset. */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T.*(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+
 export function registerEntriesTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -24,12 +28,12 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "List time entries (current user)",
             description:
-                "List the current user's time entries: what they worked on today or between any start and end, optionally filtered by description.",
+                "List the current user's time entries: what they worked on today or between any start and end, optionally filtered by description. With start or end, a page holds only the entries that start in that window, so it can hold fewer than pageSize; follow meta.hasMore.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
-                start: z.string().optional().describe("ISO 8601 lower bound (inclusive)."),
-                end: z.string().optional().describe("ISO 8601 upper bound (exclusive)."),
+                start: z.string().optional().describe("Lower bound (inclusive): entries that start at or after this instant, e.g. 2026-06-01T00:00:00Z."),
+                end: z.string().optional().describe("Upper bound (exclusive): entries that start before this instant, e.g. 2026-06-02T00:00:00Z."),
                 description: z.string().optional(),
                 timeViewMode: zTimeViewMode.optional(),
             },
@@ -53,8 +57,21 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 page,
                 "page-size": pageSize,
             };
-            if (args.start) req.start = args.start;
-            if (args.end) req.end = args.end;
+            // Clockify reads start and end as wall-clock time in the caller's time zone, up to 14 hours from the
+            // instant sent. Ask for the wider window and keep the entries that start in the one given.
+            const window: { start?: string; end?: string } = {};
+            for (const bound of ["start", "end"] as const) {
+                const value = args[bound];
+                if (!value) continue;
+                if (!INSTANT.test(value) || Number.isNaN(Date.parse(value))) {
+                    return errorResult(
+                        "clockify_entries_list",
+                        new Error(`invalid ${bound} ${JSON.stringify(value)}: give an instant with Z or an offset, such as 2026-06-01T00:00:00Z`),
+                    );
+                }
+                window[bound] = value;
+                req[bound] = entryListBounds({ start: value, end: value })[bound];
+            }
             if (args.description) req.description = args.description;
             if (args.timeViewMode) req.timeViewMode = args.timeViewMode;
             const { items: entries, meta } = await pageWithMeta(
@@ -65,8 +82,10 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                     pageSize,
                 },
             );
-            return successResult("clockify_entries_list", entries, {
+            const inWindow = window.start || window.end ? entries.filter((entry) => entryStartsIn(entry, window)) : entries;
+            return successResult("clockify_entries_list", inWindow, {
                 ...meta,
+                count: inWindow.length,
                 userId,
             });
         },

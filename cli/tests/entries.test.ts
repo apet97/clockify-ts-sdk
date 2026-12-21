@@ -103,14 +103,11 @@ describe("entries list", () => {
             "node", "clk115", "--json", "entries", "list", "--page", "3", "--from", "2026-06-01T00:00:00Z", "--to",
             "2026-06-30T23:59:59Z", "--description", "standup",
         ]);
-        expect(listCalls[0]).toMatchObject({
-            page: 3,
-            start: "2026-06-01T00:00:00Z",
-            end: "2026-06-30T23:59:59Z",
-            description: "standup",
-        });
+        expect(listCalls[0]).toMatchObject({ page: 3, description: "standup" });
     });
 
+    // Clockify reads the bounds as wall-clock time in the caller's time zone, so a bare date sent as midnight is the
+    // caller's own calendar day.
     it("includes the final second of a bare --to date by sending exclusive next midnight", async () => {
         const { client, listCalls } = makeListClient([]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
@@ -122,16 +119,44 @@ describe("entries list", () => {
         });
     });
 
-    it("passes a full RFC3339 --from/--to through unchanged", async () => {
-        const { client, listCalls } = makeListClient([]);
+    // An RFC3339 bound is an instant. Clockify would read its digits as wall-clock time in the caller's time zone, up to
+    // 14 hours away, so the command asks for a wider window and keeps the entries that start in the one given. The
+    // mock answers as Clockify does for a caller in America/Los_Angeles (UTC-7 in June).
+    it("lists the entries that start between RFC3339 --from and --to, whatever the caller's time zone", async () => {
+        const stored = ["2026-05-31T23:30:00Z", "2026-06-01T08:30:00Z", "2026-06-01T17:30:00Z", "2026-06-01T17:45:00Z"]
+            .map((start) => ({ id: start, timeInterval: { start } }));
+        const listCalls: Record<string, unknown>[] = [];
+        const asLocal = (bound: unknown) => Date.parse(String(bound)) + 7 * 3_600_000;
+        const client = {
+            users: { getCurrentUser: async () => ({ id: "u-1" }) },
+            timeEntries: {
+                listForUser: async (req: Record<string, unknown>) => {
+                    listCalls.push(req);
+                    return stored.filter(({ timeInterval }) => {
+                        const at = Date.parse(timeInterval.start);
+                        return at >= asLocal(req.start) && at < asLocal(req.end);
+                    });
+                },
+            },
+        } as unknown as ClockifyClient;
         await makeProgram(registerEntriesCommand, client).parseAsync([
             "node", "clk115", "--json", "entries", "list", "--from", "2026-06-01T08:30:00Z", "--to",
-            "2026-06-30T17:45:00Z",
+            "2026-06-01T17:45:00Z",
         ]);
-        expect(listCalls[0]).toMatchObject({
-            start: "2026-06-01T08:30:00Z",
-            end: "2026-06-30T17:45:00Z",
-        });
+        expect((lastJson() as Array<{ id: string }>).map((row) => row.id)).toEqual(["2026-06-01T08:30:00Z", "2026-06-01T17:30:00Z"]);
+        expect(listCalls).toHaveLength(1);
+    });
+
+    it("keeps a bare date as the caller's own day beside an RFC3339 bound", async () => {
+        const { client, listCalls } = makeListClient([
+            { id: "in", timeInterval: { start: "2026-06-01T02:00:00Z" } },
+            { id: "late", timeInterval: { start: "2026-06-01T12:00:00Z" } },
+        ]);
+        await makeProgram(registerEntriesCommand, client).parseAsync([
+            "node", "clk115", "--json", "entries", "list", "--from", "2026-06-01", "--to", "2026-06-01T12:00:00Z",
+        ]);
+        expect(listCalls[0]).toMatchObject({ start: "2026-06-01T00:00:00Z", end: "2026-06-02T02:00:00.000Z" });
+        expect((lastJson() as Array<{ id: string }>).map((row) => row.id)).toEqual(["in"]);
     });
 
     it("rejects an unparseable --from before listing", async () => {

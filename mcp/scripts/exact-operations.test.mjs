@@ -750,8 +750,10 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
         lean: "a4de947841a20937ff72a86974ac2a8f0fe5723b5e360c82d303d7b21b623b92",
-        // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201. Nothing else differs.
-        full: "297ad313e72dd1f5eb00dd5eeea66c40c82774da10aa9626d170535d6199a4a2",
+        // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
+        // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
+        // fewer rows than pageSize. Nothing else differs.
+        full: "a0a841946ebca4b9e8015ab8fd156c6d3dfaf75d99f821f4361cc1851167d13a",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

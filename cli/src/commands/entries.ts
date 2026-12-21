@@ -1,4 +1,5 @@
 import type { ClockifyApi } from "@apet97/clockify115-sdk";
+import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -34,8 +35,8 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         )
         .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number (default 1).", parseIntArg, 1)
-        .option("--from <date>", "Inclusive start bound (YYYY-MM-DD or RFC3339).")
-        .option("--to <date>", "Include this calendar date (YYYY-MM-DD), or exclude the RFC3339 instant itself.")
+        .option("--from <date>", "Inclusive start bound: a calendar date (YYYY-MM-DD) in your Clockify time zone, or an RFC3339 instant.")
+        .option("--to <date>", "Include this calendar date (YYYY-MM-DD) in your Clockify time zone, or exclude the RFC3339 instant itself.")
         .option("--description <text>", "Filter by description substring.")
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
@@ -57,11 +58,18 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 page: opts.page,
                 "page-size": clampPageSize(opts.limit),
             };
-            if (start !== undefined) req.start = start;
-            if (end !== undefined) req.end = end;
+            // Clockify reads start and end as wall-clock time in the caller's time zone. A bare date sent as midnight is
+            // therefore the caller's own day. An RFC3339 bound is an instant that Clockify would read up to 14 hours
+            // away: ask for the wider window and keep the entries that start in the one given.
+            const instants: { start?: string; end?: string } = {};
+            if (start !== undefined && start === opts.from) instants.start = start;
+            if (end !== undefined && end === opts.to) instants.end = end;
+            if (start !== undefined) req.start = instants.start ? entryListBounds({ start, end: start }).start : start;
+            if (end !== undefined) req.end = instants.end ? entryListBounds({ start: end, end }).end : end;
             if (opts.description) req.description = opts.description;
             if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
-            const items = await client.timeEntries.listForUser(req);
+            const listed = await client.timeEntries.listForUser(req);
+            const items = instants.start || instants.end ? listed.filter((entry) => entryStartsIn(entry, instants)) : listed;
             const rows = items.map(({ id, description, projectId, taskId, billable, timeInterval }: Partial<ClockifyApi.TimeEntry>) => ({
                 id: id ?? "",
                 description: description ?? "",

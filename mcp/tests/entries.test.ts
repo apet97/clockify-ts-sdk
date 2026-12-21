@@ -46,11 +46,60 @@ describe("clockify_entries_list", () => {
             userId: "user-1",
             "page-size": 3,
             description: "standup",
-            start: "2026-06-01T00:00:00Z",
         });
         const meta = envelope(res).meta as { hasMore?: boolean; lastPageHeader?: boolean };
         expect(meta.hasMore).toBe(true);
         expect(meta.lastPageHeader).toBe(false);
+    });
+
+    // Clockify reads the list's start and end as wall-clock time in the caller's time zone, so a bound sent as given
+    // lands up to 14 hours from its instant. The tool asks for a wider window and keeps the entries that start in the
+    // window it was given. The mock answers as Clockify does for a caller in America/Los_Angeles (UTC-7 in June).
+    it("returns the entries that start between the two instants, whatever the caller's time zone", async () => {
+        const startsAt = (id: string, start: string) => ({ id, timeInterval: { start } });
+        const stored = [
+            startsAt("before", "2026-05-31T23:30:00Z"),
+            startsAt("first", "2026-06-01T00:30:00Z"),
+            startsAt("last", "2026-06-01T23:30:00Z"),
+            startsAt("after", "2026-06-02T00:30:00Z"),
+        ];
+        const listForUser = vi.fn((request: Record<string, unknown>) => {
+            const asLocal = (bound: unknown) => Date.parse(String(bound)) + 7 * 3_600_000;
+            return responseAware(
+                stored.filter(({ timeInterval }) => {
+                    const at = Date.parse(timeInterval.start);
+                    return at >= asLocal(request.start) && at < asLocal(request.end);
+                }),
+                { "Last-Page": "true" },
+            );
+        });
+        const client = await connect({
+            workspaceId: "ws-1",
+            client: { users: { getCurrentUser: async () => ME }, timeEntries: { listForUser } } as never,
+        });
+
+        const res = await client.callTool({
+            name: "clockify_entries_list",
+            arguments: { start: "2026-06-01T00:00:00Z", end: "2026-06-02T00:00:00Z" },
+        });
+
+        const { data, meta } = envelope(res) as { data: Array<{ id: string }>; meta: { count: number; hasMore: boolean } };
+        expect(data.map((entry) => entry.id)).toEqual(["first", "last"]);
+        expect(meta).toMatchObject({ count: 2, hasMore: false });
+    });
+
+    it("refuses a bound that is not an instant with Z or an offset, and never lists", async () => {
+        const listForUser = vi.fn();
+        const client = await connect({
+            workspaceId: "ws-1",
+            client: { users: { getCurrentUser: async () => ME }, timeEntries: { listForUser } } as never,
+        });
+        for (const start of ["2026-06-01", "2026-06-01T00:00:00", "yesterday"]) {
+            const res = (await client.callTool({ name: "clockify_entries_list", arguments: { start } })) as { isError?: boolean };
+            expect(res.isError, start).toBe(true);
+            expect(JSON.stringify(res)).toContain("2026-06-01T00:00:00Z");
+        }
+        expect(listForUser).not.toHaveBeenCalled();
     });
 
     it("forwards an optional timeViewMode and omits it by default", async () => {

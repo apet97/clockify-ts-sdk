@@ -27,6 +27,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_entries_list` returns the entries that start between the `start` and `end` instants it is given. Clockify reads these two bounds as wall-clock time in the caller's time zone ([72 live lists](../spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json)), so outside UTC the tool returned a window shifted by the user's UTC offset. It now asks for a window 14 hours wider on each side and keeps the entries that start in the one given; a page with `start` or `end` can hold fewer rows than `pageSize`, and `meta.hasMore` still says whether to read the next page. A bound without `Z` or an offset is refused before the list is read.
 - The exact shared-report update tool accepts `filter` and `type` again. Its schema requires both, but since the tool carries the fields a `PUT` leaves out, it refused them with "The shared report update has no field filter", so no call could pass. They are now sent as given.
 - An exact write tool refuses a webhook target on a private network, and a body over the size limit, before the write guard reads anything. Before, each such refusal cost up to four `GET` requests.
 - Access examples recognize workspace admins and use the caller’s complete set of measured roles. A manager grant no longer narrows an admin’s example project scope.

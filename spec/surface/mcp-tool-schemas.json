@@ -1009,11 +1009,11 @@
             "maximum": 200
           },
           "start": {
-            "description": "ISO 8601 lower bound (inclusive).",
+            "description": "Lower bound (inclusive): entries that start at or after this instant, e.g. 2026-06-01T00:00:00Z.",
             "type": "string"
           },
           "end": {
-            "description": "ISO 8601 upper bound (exclusive).",
+            "description": "Upper bound (exclusive): entries that start before this instant, e.g. 2026-06-02T00:00:00Z.",
             "type": "string"
           },
           "description": {
