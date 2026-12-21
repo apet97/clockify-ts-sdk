@@ -565,6 +565,11 @@
     ],
     "./behavior-model.schema.json": [
       "default"
+    ],
+    "./input-limits": [
+      "INPUT_LIMIT_OPERATIONS",
+      "inputLimitRefusal",
+      "inputLimitProblems"
     ]
   },
   "typeExports": {
@@ -765,6 +770,9 @@
     ".": [
       "DetailedField",
       "DetailedAmount"
+    ],
+    "./input-limits": [
+      "InputLimitRefusal"
     ]
   }
 }
