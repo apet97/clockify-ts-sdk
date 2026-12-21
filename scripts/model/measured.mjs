@@ -537,11 +537,11 @@ export function verifyMeasuredOmission(corpus,op,c) {
 // answer showed that value in the same field; "identity" that a read after the write did (the row's
 // readBack holds that read's projected record).
 // A field may be a dotted path (a list index is a number segment), and the answer may show it under
-// another name ("to"). "applied" claims a delete (a later read no longer found the record: 404, a 400
+// another name ("to"). A claim with no subject and value {kind} states a delete (a later read no longer found the record: 404, a 400
 // naming the record as not in the workspace, or a list without it) or a create without a body to echo
 // (the answer carried a new id that a later read found).
 export function effectStatement(subject,field,to=field) {
-    if(subject==="applied")return field==="delete"?"After the recorded delete, a read no longer found the record.":
+    if(subject===undefined)return field==="delete"?"After the recorded delete, a read no longer found the record.":
         "The recorded write answered with a new record that a later read found.";
     const where=to===field?"":" in "+to;
     return subject==="identity"?"A read after the recorded write showed the submitted "+field+where+".":
@@ -570,13 +570,14 @@ export function verifyMeasuredEffect(corpus,op,c) {
         return scanned(c,rows);
     }
     if(row.status<200 || row.status>=300)fail("the write was not accepted");
-    if(c.subject==="applied") {
-        const kind=c.value?.kind;
+    // A delete or a body-less create is claimed as the operation's kind, with no subject.
+    if(c.subject===undefined && c.value?.kind!==undefined) {
+        const kind=c.value.kind;
         if(!equal(c.value,{kind}) || !["delete","create"].includes(kind))fail("unsupported effect value");
         const shown=kind==="delete"?row.method==="DELETE" && gone(row.readBack):
             row.method==="POST" && row.request.body===undefined && typeof row.response?.id==="string" && row.readBack?.status===200;
         if(!shown)fail("disagrees with the cited row");
-        if(c.statement!==effectStatement("applied",kind))fail("inconsistent statement");
+        if(c.statement!==effectStatement(undefined,kind))fail("inconsistent statement");
         return scanned(c,rows);
     }
     const {rule,from,to}=c.value ?? {};

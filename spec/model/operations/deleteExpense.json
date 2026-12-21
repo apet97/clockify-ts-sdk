@@ -28,9 +28,8 @@
         ]
       },
       {
-        "id": "deleteExpense.effect.applied.admin",
+        "id": "deleteExpense.effect.delete.admin",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "admin",
@@ -52,9 +51,8 @@
         ]
       },
       {
-        "id": "deleteExpense.effect.applied.member",
+        "id": "deleteExpense.effect.delete.member",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "member",
@@ -76,9 +74,8 @@
         ]
       },
       {
-        "id": "deleteExpense.effect.applied.project_manager",
+        "id": "deleteExpense.effect.delete.project_manager",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "project_manager",
@@ -100,9 +97,8 @@
         ]
       },
       {
-        "id": "deleteExpense.effect.applied.team_manager",
+        "id": "deleteExpense.effect.delete.team_manager",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "team_manager",

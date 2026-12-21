@@ -28,9 +28,8 @@
         ]
       },
       {
-        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.applied.admin",
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.admin",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "admin",
@@ -52,9 +51,8 @@
         ]
       },
       {
-        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.applied.project_manager",
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.project_manager",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "project_manager",
@@ -76,9 +74,8 @@
         ]
       },
       {
-        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.applied.member",
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.member",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "member",
@@ -100,9 +97,8 @@
         ]
       },
       {
-        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.applied.team_manager",
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.effect.delete.team_manager",
         "family": "effect",
-        "subject": "applied",
         "statement": "After the recorded delete, a read no longer found the record.",
         "context": {
           "role": "team_manager",

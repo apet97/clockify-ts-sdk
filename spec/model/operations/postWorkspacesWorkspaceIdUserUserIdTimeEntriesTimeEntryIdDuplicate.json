@@ -28,9 +28,8 @@
         ]
       },
       {
-        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.applied.admin",
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.admin",
         "family": "effect",
-        "subject": "applied",
         "statement": "The recorded write answered with a new record that a later read found.",
         "context": {
           "role": "admin",
@@ -52,9 +51,8 @@
         ]
       },
       {
-        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.applied.project_manager",
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.project_manager",
         "family": "effect",
-        "subject": "applied",
         "statement": "The recorded write answered with a new record that a later read found.",
         "context": {
           "role": "project_manager",
@@ -76,9 +74,8 @@
         ]
       },
       {
-        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.applied.member",
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.member",
         "family": "effect",
-        "subject": "applied",
         "statement": "The recorded write answered with a new record that a later read found.",
         "context": {
           "role": "member",
@@ -100,9 +97,8 @@
         ]
       },
       {
-        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.applied.team_manager",
+        "id": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.effect.create.team_manager",
         "family": "effect",
-        "subject": "applied",
         "statement": "The recorded write answered with a new record that a later read found.",
         "context": {
           "role": "team_manager",

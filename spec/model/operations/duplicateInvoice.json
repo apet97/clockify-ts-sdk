@@ -28,9 +28,8 @@
         ]
       },
       {
-        "id": "duplicateInvoice.effect.applied.admin",
+        "id": "duplicateInvoice.effect.create.admin",
         "family": "effect",
-        "subject": "applied",
         "statement": "The recorded write answered with a new record that a later read found.",
         "context": {
           "role": "admin",
