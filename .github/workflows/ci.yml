@@ -102,12 +102,16 @@ jobs:
           CLOCKIFY_API_KEY: ""
           CLOCKIFY_WORKSPACE_ID: ""
 
-  contracts:
-    name: Contracts / Node 22.13.0
+  # Four jobs run what one Contracts job ran in a median of 15.8 minutes (10 green runs to 2026-12-21), 12.9 of them
+  # in `make contract-gates`. Three jobs each take one slow gate out of it, and `contracts` runs every other gate, so
+  # a gate that is added to the Makefile runs there with no change here. All four use the same checkout, Node version
+  # and build. scripts/release-workflow-rules.test.mjs fails when a job stops running a gate and no other job runs it.
+  # Time limits: the longest of the four takes about 6.5 minutes. A runner about 1.6 to 2 times slower at every step
+  # (runs 50821810128 and 50837618302 on 2026-12-21) takes 13 minutes for it.
+  contracts-model:
+    name: Contracts, behaviour model / Node 22.13.0
     runs-on: ubuntu-latest
-    # The job takes about 16 minutes. Twice on 2026-12-21 a runner about 1.6 to 2 times slower at every step hit
-    # the earlier limit of 25 minutes (runs 50821810128 and 50837618302).
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,8 +125,81 @@ jobs:
       - run: make sdk-codegen
       - run: npm run build
       - run: npm run model:test
+      - name: Behaviour model gates
+        run: make model-gates
+        env:
+          CLOCKIFY_API_KEY: ""
+          CLOCKIFY_WORKSPACE_ID: ""
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+
+  contracts-testkit:
+    name: Contracts, testkit and twin / Node 22.13.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.13.0"
+          cache: npm
+      - run: npm ci
+      - run: make sdk-codegen
+      - run: npm run build
+      - name: Testkit, twin baseline and emulator agreement
+        run: make testkit-check
+        env:
+          CLOCKIFY_API_KEY: ""
+          CLOCKIFY_WORKSPACE_ID: ""
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+
+  contracts-cassettes:
+    name: Contracts, cassettes and capabilities / Node 22.13.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.13.0"
+          cache: npm
+      - run: npm ci
+      - run: make sdk-codegen
+      - run: npm run build
+      - name: Cassettes, elevation evidence and capability coverage
+        run: make cassettes-run
+        env:
+          CLOCKIFY_API_KEY: ""
+          CLOCKIFY_WORKSPACE_ID: ""
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+
+  contracts:
+    name: Contracts / Node 22.13.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.13.0"
+          cache: npm
+      - run: npm ci
+      - run: make sdk-codegen
+      - run: npm run build
+      # -o (assume old) makes make skip a target and its recipe: the three jobs above run these three.
       - name: Doc and contract drift suite
-        run: make contract-gates
+        run: make contract-gates -o model-gates -o testkit-check -o cassettes-run
         env:
           CLOCKIFY_API_KEY: ""
           CLOCKIFY_WORKSPACE_ID: ""
