@@ -317,7 +317,28 @@ test("the rows after a list of managers know whom the team manager manages, and 
     assert.deepEqual([...shown.values()], [[0, 1], [0, 1]]);
 });
 
-test("the rows after a policy know the order of its people, and those after the holidays of a person know the order of the IDs", async () => {
+test("the callers have IDs with the places of the real ones, so the people of a policy and of a holiday stand in the recorded order", async () => {
+    for (const [name, least] of [["live-rare-days", 4], ["live-balances", 4], ["live-holiday-days", 1]]) {
+        const file = "spec/evidence/recordings/" + name + ".json", orders = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response, status }, { body, recordedIds }) => {
+            if (status < 300 && response?.userIds?.length > 1) orders.push([index, body.userIds.map(id => recordedIds.get(id)), response.userIds]);
+        });
+        assert.ok(orders.length >= least, name + " has " + orders.length);
+        for (const [index, twin, recorded] of orders) assert.deepEqual(twin, recorded, name + " " + index);
+    }
+});
+
+test("a text for an empty body is right when Clockify gave it for the same repeated request", async () => {
+    // Clockify names any one of the missing fields. samples/write-refusals-repeat-calendar.json has the first two texts for one request; the third
+    // is for a holiday that has its fields and nobody.
+    const file = "spec/evidence/recordings/live-holidays.json", run = JSON.parse(readFileSync(new URL(file, root), "utf8")), row = run.rows[30], right = [];
+    const texts = ["must not be null", "must not be blank", "At least one user or user group must be assigned"];
+    assert.deepEqual([row.request.body, texts.includes(row.response.message)], [{}, true]);
+    await replaySession(file, { ...run, rows: texts.map(message => ({ ...row, response: { ...row.response, message } })) }, new Map(), ({ same }) => right.push(same.message));
+    assert.deepEqual(right, [true, true, false]);
+});
+
+test("lists by a value that several people share have the recorded order, and the rows after the holidays of a person know the order of the IDs", async () => {
     const differing = async (file, operations, valuesOf) => {
         const rows = [];
         await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index, operationId }, { request, response, status }, { body }) => {

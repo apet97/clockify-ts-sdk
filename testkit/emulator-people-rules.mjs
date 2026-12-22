@@ -170,4 +170,27 @@ export function assigned(filter, rows, where, { active = false, drop = false } =
     return found.filter(row => !active || filter.status !== "ACTIVE" || row.status !== "INACTIVE").map(row => row.id);
 }
 
+/**
+ * The people of a policy or a holiday as Clockify gives them back. It keeps them in a Java HashSet: the text of an ID decides its place, and IDs
+ * with the same place stand as they came in (live-rare-days.json rows 10 to 14, with the places in context.idBuckets). A set has 16 places for up
+ * to twelve people. Java doubles them when more than three quarters are taken; no recording shows so many people.
+ */
+export function inSetOrder(ids) {
+    const people = [...new Set(ids)];
+    let places = 16;
+    while (people.length > places * 3 / 4) places *= 2;
+    const place = id => {
+        let hash = 0;
+        for (const letter of id) hash = Math.imul(31, hash) + letter.charCodeAt(0) | 0;
+        return (hash ^ (hash >>> 16)) & (places - 1);
+    };
+    return people.toSorted((a, b) => place(a) - place(b));
+}
+
+/**
+ * The same for people whom Clockify reads from its list of people first: those of a holiday (live-rare-days.json rows 13 and 14) and those of a
+ * policy for everyone (live-policy-readers.json row 0). They come in by their address.
+ */
+export const listedInSetOrder = users => inSetOrder(users.toSorted((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0).map(({ id }) => id));
+
 export { nameTaken } from "./emulator-values.mjs";

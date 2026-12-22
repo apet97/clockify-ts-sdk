@@ -1,0 +1,232 @@
+{
+ "description": "The attendance report of the member over a yearly holiday in the year after its date, two holidays on one day, and a whole day off beside two hours off of another policy. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T09:43:57.680Z",
+ "producer": "scripts/live/whole-reply-probe.mjs rare-days",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "idBuckets": {
+   "000000000000000000000006": 2,
+   "000000000000000000000003": 4,
+   "000000000000000000000007": 4,
+   "000000000000000000000008": 15,
+   "000000000000000000000005": 0,
+   "000000000000000000000004": 0,
+   "000000000000000000000009": 0,
+   "000000000000000000000010": 6,
+   "000000000000000000000002": 8,
+   "000000000000000000000011": 2
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1,"receivedMs":170},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":171,"receivedMs":342},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":343,"receivedMs":514},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":518,"receivedMs":690},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-1","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":690,"receivedMs":868},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000006/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-2","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":868,"receivedMs":1050},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000007/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-3","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1051,"receivedMs":1237},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000008/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-4","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1238,"receivedMs":1412},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000009/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-5","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1412,"receivedMs":1582},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000010/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-6","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1582,"receivedMs":1754},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000011/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"policy.days","role":"owner","operationId":"createTimeOffPolicy","method":"POST","path":"/workspaces/{workspaceId}/time-off/policies","status":201,"observed":{"sentMs":2133,"receivedMs":2370},"request":{"path":"/workspaces/000000000000000000000001/time-off/policies","body":{"name":"zz-live-mxyio5ww-days","timeUnit":"DAYS","allowHalfDay":false,"allowNegativeBalance":true,"approve":{"requiresApproval":false,"specificMembers":false,"teamManagers":false,"userIds":[]},"everyoneIncludingNew":false,"users":{"ids":["000000000000000000000002","000000000000000000000003","000000000000000000000004","000000000000000000000005"],"contains":"CONTAINS","status":"ALL"}}},"response":{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyio5ww-days","allowNegativeBalance":true,"negativeBalance":null,"allowHalfDay":false,"archived":false,"timeUnit":"DAYS","color":null,"icon":null,"userIds":["000000000000000000000004","000000000000000000000005","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"everyoneIncludingNew":false,"approve":{"requiresApproval":false,"teamManagers":false,"specificMembers":false,"userIds":[]},"automaticAccrual":null,"projectId":null,"automaticTimeEntryCreation":null}},
+  {"case":"policy.hours","role":"owner","operationId":"createTimeOffPolicy","method":"POST","path":"/workspaces/{workspaceId}/time-off/policies","status":201,"observed":{"sentMs":2373,"receivedMs":2567},"request":{"path":"/workspaces/000000000000000000000001/time-off/policies","body":{"name":"zz-live-mxyio5ww-hours","timeUnit":"HOURS","allowHalfDay":false,"allowNegativeBalance":true,"approve":{"requiresApproval":false,"specificMembers":false,"teamManagers":false,"userIds":[]},"everyoneIncludingNew":false,"users":{"ids":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"contains":"CONTAINS","status":"ALL"}}},"response":{"id":"000000000000000000000013","workspaceId":"000000000000000000000001","name":"zz-live-mxyio5ww-hours","allowNegativeBalance":true,"negativeBalance":null,"allowHalfDay":false,"archived":false,"timeUnit":"HOURS","color":null,"icon":null,"userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"everyoneIncludingNew":false,"approve":{"requiresApproval":false,"teamManagers":false,"specificMembers":false,"userIds":[]},"automaticAccrual":null,"projectId":null,"automaticTimeEntryCreation":null}},
+  {"case":"holiday.yearly","role":"owner","operationId":"createHoliday","method":"POST","path":"/workspaces/{workspaceId}/holidays","status":200,"observed":{"sentMs":2568,"receivedMs":2750},"request":{"path":"/workspaces/000000000000000000000001/holidays","body":{"name":"zz-live-mxyio5ww-yearly","datePeriod":{"startDate":"2018-09-10","endDate":"2018-09-10"},"occursAnnually":true,"everyoneIncludingNew":false,"users":{"ids":["000000000000000000000005"],"contains":"CONTAINS","status":"ALL"}}},"response":{"id":"000000000000000000000014","workspaceId":"000000000000000000000001","name":"zz-live-mxyio5ww-yearly","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2026-09-10","endDate":"2026-09-10"},"occursAnnually":true,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}},
+  {"case":"holiday.first","role":"owner","operationId":"createHoliday","method":"POST","path":"/workspaces/{workspaceId}/holidays","status":200,"observed":{"sentMs":2751,"receivedMs":2931},"request":{"path":"/workspaces/000000000000000000000001/holidays","body":{"name":"zz-live-mxyio5ww-first","datePeriod":{"startDate":"2019-09-12","endDate":"2019-09-12"},"occursAnnually":false,"everyoneIncludingNew":false,"users":{"ids":["000000000000000000000002","000000000000000000000003","000000000000000000000004","000000000000000000000005"],"contains":"CONTAINS","status":"ALL"}}},"response":{"id":"000000000000000000000015","workspaceId":"000000000000000000000001","name":"zz-live-mxyio5ww-first","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2019-09-12","endDate":"2019-09-12"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}},
+  {"case":"holiday.second","role":"owner","operationId":"createHoliday","method":"POST","path":"/workspaces/{workspaceId}/holidays","status":200,"observed":{"sentMs":2932,"receivedMs":3110},"request":{"path":"/workspaces/000000000000000000000001/holidays","body":{"name":"zz-live-mxyio5ww-second","datePeriod":{"startDate":"2019-09-12","endDate":"2019-09-12"},"occursAnnually":false,"everyoneIncludingNew":false,"users":{"ids":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"contains":"CONTAINS","status":"ALL"}}},"response":{"id":"000000000000000000000016","workspaceId":"000000000000000000000001","name":"zz-live-mxyio5ww-second","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2019-09-12","endDate":"2019-09-12"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}},
+  {"case":"whole-day","role":"member","operationId":"createTimeOffRequest","method":"POST","path":"/workspaces/{workspaceId}/time-off/policies/{policyId}/requests","status":200,"observed":{"sentMs":3111,"receivedMs":3350},"request":{"path":"/workspaces/000000000000000000000001/time-off/policies/000000000000000000000012/requests","body":{"note":"zz-live-mxyio5ww-whole-day","timeOffPeriod":{"period":{"start":"2019-09-17","end":"2019-09-17","days":1}}}},"response":{"id":"000000000000000000000017","workspaceId":"000000000000000000000001","policyId":"000000000000000000000012","policyName":"zz-live-mxyio5ww-days","timeUnit":"DAYS","userId":"000000000000000000000005","userName":"Person 01","userEmail":"person-01@example.invalid","userTimeZone":"Etc/UTC","timeOffPeriod":{"period":{"start":"2019-09-17T00:00:00Z","end":"2019-09-17T23:59:59Z"},"halfDay":false,"halfDayPeriod":"NOT_DEFINED","halfDayHours":null},"note":"zz-live-mxyio5ww-whole-day","status":{"statusType":"APPROVED","changedByUserId":null,"changedByUserName":"Person 01","changedForUserName":"Person 01","changedAt":null,"changedAtTimeZone":null,"note":null},"balanceDiff":1,"createdAt":"2026-12-22T09:44:01.042265138Z","balance":-1,"requesterUserId":"000000000000000000000005","requesterUserName":"Person 01"}},
+  {"case":"two-hours","role":"member","operationId":"createTimeOffRequest","method":"POST","path":"/workspaces/{workspaceId}/time-off/policies/{policyId}/requests","status":200,"observed":{"sentMs":3350,"receivedMs":3592},"request":{"path":"/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013/requests","body":{"note":"zz-live-mxyio5ww-two-hours","timeOffPeriod":{"period":{"start":"2019-09-17T09:00:00Z","end":"2019-09-17T11:00:00Z"}}}},"response":{"id":"000000000000000000000018","workspaceId":"000000000000000000000001","policyId":"000000000000000000000013","policyName":"zz-live-mxyio5ww-hours","timeUnit":"HOURS","userId":"000000000000000000000005","userName":"Person 01","userEmail":"person-01@example.invalid","userTimeZone":"Etc/UTC","timeOffPeriod":{"period":{"start":"2019-09-17T09:00:00Z","end":"2019-09-17T11:00:00Z"},"halfDay":false,"halfDayPeriod":"NOT_DEFINED","halfDayHours":null},"note":"zz-live-mxyio5ww-two-hours","status":{"statusType":"APPROVED","changedByUserId":null,"changedByUserName":"Person 01","changedForUserName":"Person 01","changedAt":null,"changedAtTimeZone":null,"note":null},"balanceDiff":2,"createdAt":"2026-12-22T09:44:01.284425798Z","balance":-2,"requesterUserId":"000000000000000000000005","requesterUserName":"Person 01"}},
+  {"case":"attendance.two-weeks","role":"owner","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":3594,"receivedMs":3790},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-09-09T00:00:00.000Z","dateRangeEnd":"2019-09-22T23:59:59.999Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000005"],"contains":"CONTAINS","status":"ALL"},"attendanceFilter":{"page":1,"pageSize":50}}},"response":{"totals":{"capacity":169200,"totalDuration":0,"break":0,"timeOff":82800,"overtime":7200,"toil":0,"remainingCapacity":176400,"balance":-169200,"entriesCount":14,"period":{"start":"2019-09-09","end":"2019-09-22"}},"entities":[{"name":"Person 01","toil":0,"date":"2019-09-22T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-21T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-20T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":25200,"balance":-25200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-19T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":25200,"balance":-25200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-18T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":25200,"balance":-25200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-17T00:00:00.000Z","capacity":-7200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":32400,"overtime":7200,"remainingCapacity":0,"balance":7200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-16T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":25200,"balance":-25200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-15T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-14T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-13T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":25200,"balance":-25200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-12T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":25200,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-11T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":25200,"balance":-25200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-10T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":25200,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-09T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":0,"overtime":0,"remainingCapacity":25200,"balance":-25200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null}]}},
+  {"case":"attendance.by-date","role":"owner","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":3791,"receivedMs":3987},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-09-09T00:00:00.000Z","dateRangeEnd":"2019-09-22T23:59:59.999Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000005"],"contains":"CONTAINS","status":"ALL"},"attendanceFilter":{"page":1,"pageSize":50,"groups":["DATE"]}}},"response":{"totals":{"capacity":169200,"totalDuration":0,"break":0,"timeOff":82800,"overtime":7200,"toil":0,"remainingCapacity":176400,"balance":-169200,"entriesCount":14},"groupOne":[{"_id":"2019-09-22T00:00:00.000Z","date":"2019-09-22T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-22T00:00:00.000Z"},{"_id":"2019-09-21T00:00:00.000Z","date":"2019-09-21T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-21T00:00:00.000Z"},{"_id":"2019-09-20T00:00:00.000Z","date":"2019-09-20T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-20T00:00:00.000Z"},{"_id":"2019-09-19T00:00:00.000Z","date":"2019-09-19T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-19T00:00:00.000Z"},{"_id":"2019-09-18T00:00:00.000Z","date":"2019-09-18T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-18T00:00:00.000Z"},{"_id":"2019-09-17T00:00:00.000Z","date":"2019-09-17T00:00:00.000Z","capacity":-7200,"totalDuration":0,"break":0,"timeOff":32400,"toil":0,"match":true,"overtime":7200,"remainingCapacity":0,"balance":7200,"name":"2019-09-17T00:00:00.000Z"},{"_id":"2019-09-16T00:00:00.000Z","date":"2019-09-16T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-16T00:00:00.000Z"},{"_id":"2019-09-15T00:00:00.000Z","date":"2019-09-15T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-15T00:00:00.000Z"},{"_id":"2019-09-14T00:00:00.000Z","date":"2019-09-14T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-14T00:00:00.000Z"},{"_id":"2019-09-13T00:00:00.000Z","date":"2019-09-13T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-13T00:00:00.000Z"},{"_id":"2019-09-12T00:00:00.000Z","date":"2019-09-12T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":25200,"toil":0,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-12T00:00:00.000Z"},{"_id":"2019-09-11T00:00:00.000Z","date":"2019-09-11T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-11T00:00:00.000Z"},{"_id":"2019-09-10T00:00:00.000Z","date":"2019-09-10T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":25200,"toil":0,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-10T00:00:00.000Z"},{"_id":"2019-09-09T00:00:00.000Z","date":"2019-09-09T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-09T00:00:00.000Z"}]}},
+  {"case":"attendance.has-time-off","role":"owner","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":3988,"receivedMs":4182},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-09-09T00:00:00.000Z","dateRangeEnd":"2019-09-22T23:59:59.999Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000005"],"contains":"CONTAINS","status":"ALL"},"attendanceFilter":{"page":1,"pageSize":50,"hasTimeOff":true}}},"response":{"totals":{"capacity":-7200,"totalDuration":0,"break":0,"timeOff":82800,"overtime":7200,"toil":0,"remainingCapacity":0,"balance":7200,"entriesCount":3,"period":{"start":"2019-09-09","end":"2019-09-22"}},"entities":[{"name":"Person 01","toil":0,"date":"2019-09-17T00:00:00.000Z","capacity":-7200,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":32400,"overtime":7200,"remainingCapacity":0,"balance":7200,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-12T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":25200,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null},{"name":"Person 01","toil":0,"date":"2019-09-10T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"hasRunningEntry":false,"timeOff":25200,"overtime":0,"remainingCapacity":0,"balance":0,"userId":"000000000000000000000005","userName":"Person 01","zonedStart":null,"zonedEnd":null}]}},
+  {"case":"attendance.two-weeks","role":"member","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":4184,"receivedMs":4398},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-09-09T00:00:00.000Z","dateRangeEnd":"2019-09-22T23:59:59.999Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000005"],"contains":"CONTAINS","status":"ALL"},"attendanceFilter":{"page":1,"pageSize":50}}},"response":{"totals":{"capacity":169200,"totalDuration":0,"break":0,"timeOff":82800,"overtime":7200,"toil":0,"remainingCapacity":176400,"balance":-169200,"entriesCount":14},"groupOne":[{"_id":"000000000000000000000005","name":"Person 01","capacity":169200,"totalDuration":0,"break":0,"timeOff":82800,"toil":0,"hasRunningEntry":false,"overtime":7200,"remainingCapacity":176400,"balance":-169200,"userName":"Person 01","children":[{"_id":"2019-09-22T00:00:00.000Z","date":"2019-09-22T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-22T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-21T00:00:00.000Z","date":"2019-09-21T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-21T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-20T00:00:00.000Z","date":"2019-09-20T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-20T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-19T00:00:00.000Z","date":"2019-09-19T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-19T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-18T00:00:00.000Z","date":"2019-09-18T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-18T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-17T00:00:00.000Z","date":"2019-09-17T00:00:00.000Z","capacity":-7200,"totalDuration":0,"break":0,"timeOff":32400,"toil":0,"hasRunningEntry":false,"match":true,"overtime":7200,"remainingCapacity":0,"balance":7200,"name":"2019-09-17T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-16T00:00:00.000Z","date":"2019-09-16T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-16T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-15T00:00:00.000Z","date":"2019-09-15T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-15T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-14T00:00:00.000Z","date":"2019-09-14T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-14T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-13T00:00:00.000Z","date":"2019-09-13T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-13T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-12T00:00:00.000Z","date":"2019-09-12T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":25200,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-12T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-11T00:00:00.000Z","date":"2019-09-11T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-11T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-10T00:00:00.000Z","date":"2019-09-10T00:00:00.000Z","capacity":0,"totalDuration":0,"break":0,"timeOff":25200,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":0,"balance":0,"name":"2019-09-10T00:00:00.000Z","zonedStart":null,"zonedEnd":null},{"_id":"2019-09-09T00:00:00.000Z","date":"2019-09-09T00:00:00.000Z","capacity":25200,"totalDuration":0,"break":0,"timeOff":0,"toil":0,"hasRunningEntry":false,"match":true,"overtime":0,"remainingCapacity":25200,"balance":-25200,"name":"2019-09-09T00:00:00.000Z","zonedStart":null,"zonedEnd":null}]}]}}
+ ]
+}

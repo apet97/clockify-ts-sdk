@@ -28,6 +28,7 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { twinOfCallers } from "./callers.mjs";
 import { grants } from "./replay.mjs";
 import { sentBody, sentForm } from "./sent-body.mjs";
 
@@ -103,6 +104,27 @@ const keyOf = (file, row, context) => [operationOf(row), row.case ?? "", roleOf(
 // The recorder replaced some messages with "redacted"; those rows compare status and code only.
 const messageOf = body => body && typeof body === "object" && !Array.isArray(body) && typeof body.message === "string" &&
     body.message !== "redacted" ? body.message : null;
+/** The texts of each request with an empty body in the repeats. */
+let repeated;
+/**
+ * Clockify checks an empty body in no fixed order, and its text names any one of the missing fields. The repeats sent each such request several
+ * times. This gives all texts of the requests that got `message` too, whoever sent them. It reads no held-out repeat.
+ */
+function textsBeside(row, message) {
+    const empty = ({ request }) => JSON.stringify(request?.body) === "{}";
+    if (!empty(row)) return [];
+    if (!repeated) {
+        repeated = new Map();
+        for (const file of measuredFiles().filter(name => name.includes("/samples/") && splitOf(name) !== "held-out")) {
+            const run = read(file);
+            for (const sample of run.rows.filter(item => empty(item) && messageOf(item.response) !== null)) {
+                const key = keyOf(file, { ...sample, case: sample.case.replace(/\.sample\d+$/, "") }, run.context);
+                repeated.set(key, (repeated.get(key) ?? new Set()).add(messageOf(sample.response)));
+            }
+        }
+    }
+    return [...repeated].filter(([key, texts]) => key.startsWith(operationOf(row) + "|") && key.endsWith("|" + row.status) && texts.has(message)).flatMap(([, texts]) => [...texts]);
+}
 const codeOf = body => body && typeof body === "object" && !Array.isArray(body) && Number.isInteger(body.code) ? body.code : null;
 
 function translate(value, known, key = "") {
@@ -229,7 +251,7 @@ export async function replaySession(file, run, messages, accept) {
     const options = { role: "owner", plan: planName, workspaceId, rateLimit: false, decisions: "model",
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
-    const twin = createClockifyEmulator(options);
+    const twin = run.environment === "developer" && context.callers ? twinOfCallers(createClockifyEmulator, options) : createClockifyEmulator(options);
     // The twin starts with records of its own: a tag, three projects, a policy and more. No recorded workspace has them, and each list and
     // each total would show them. Its people stay, because the callers of the recording take their places.
     for (const table of new Set(Object.values(paramTables))) if (table !== "users" && twin.state[table]) twin.state[table].length = 0;
@@ -338,10 +360,7 @@ export async function replaySession(file, run, messages, accept) {
                 known.set(customField.id, fresh("5eed"));
                 twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
             }
-            // Clockify gives the people of a policy an order of its own, and the balances of the policy follow it. The holidays of a person stand by
-            // ID, and IDs of one second do not follow the order of creation. The rows after the first reply that shows such an order know it.
-            const policy = twin.state.policies.find(({ id }) => id === known.get(row.response?.id)), people = row.response?.userIds?.map?.(id => known.get(id));
-            if (policy?.userIds && people?.length === policy.userIds.length && policy.userIds.every(id => people.includes(id))) policy.userIds = people;
+            // The holidays of a person stand by ID, and IDs of one second do not follow the order of creation. The rows after the first list know it.
             if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
                 const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
                 let last;
@@ -361,7 +380,7 @@ export async function replaySession(file, run, messages, accept) {
             const same = { status: status === row.status,
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
-                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
+                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage], ...textsBeside(row, recordedMessage)].some(message => comparable(message) === twinMessage) };
             accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
