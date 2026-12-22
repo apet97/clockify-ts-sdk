@@ -72,9 +72,11 @@ jobs:
 
   # One macOS job: the CLI's credentials test runs its real, temporary-keychain case only on Darwin, and the packed
   # packages are installed and run there once. Not a second OS matrix.
+  # On Intel: on 2026-12-22 GitHub gave this job no ARM machine for 15 minutes and cancelled it, and an Intel one came in
+  # 80 seconds. What the job proves does not depend on the processor.
   macos-keychain:
     name: macOS keychain and packaged install / Node 22.13.0
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
