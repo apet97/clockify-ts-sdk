@@ -75,7 +75,7 @@ const READS = [/^\/audit-log$/, /^\/reports\//, /^\/invoices\/info$/, /^\/users\
 const PARTS = ["/projects/{projectId}/tasks", "/invoices/{invoiceId}/items", "/invoices/{invoiceId}/items/import", "/invoices/{invoiceId}/payments"];
 /** The POST routes that change a record and make none. */
 const CHANGES = ["/projects/{projectId}/memberships", "/user-groups/{groupId}/users"];
-const writes = ({ method, path }) => method !== "GET" && !(method === "POST" && READS.some((rule) => rule.test(path)));
+export const writes = ({ method, path }) => method !== "GET" && !(method === "POST" && READS.some((rule) => rule.test(path)));
 
 /** Writes that the live rules forbid: they invite or change a person, change the workspace, touch an approval, or publish every draft assignment. */
 const FORBIDDEN = [/^\/users(\/(?!info$).*)?$/, /^\/limited-users$/, /^\/member-profile\//, /^\/(cost|hourly)-rate$/, /^\/invoices\/settings$/,
@@ -281,7 +281,8 @@ export async function runQuestions({ questions, send, users, prefix, onRow = () 
             if (removal && !created.length) lose(true);
         }
         if (step.bind) {
-            if (!ok(status) || data === null) throw new Error("the step that binds " + step.bind + " answered " + status);
+            // Only the twin answers with 501, and its message names what it holds no recording of.
+            if (!ok(status) || data === null) throw new Error("the step that binds " + step.bind + " answered " + status + (status === 501 ? ": " + data?.message : ""));
             known.bound.set(step.bind, data);
         }
     }

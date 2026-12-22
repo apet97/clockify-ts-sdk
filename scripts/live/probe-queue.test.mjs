@@ -199,6 +199,24 @@ test("a row keeps the question and hides free text, people and the text of other
     assert.deepEqual(refused.response, { code: 501, message: "User 'redacted' has no access" });
 });
 
+test("a later answer that differs after a write that the twin refused counts as unasked, and a message is compared without its run's prefix", () => {
+    const questions = parseQuestions(lines({ id: "first", operation: "tags.list" }, { id: "write", operation: "tags.create", body: { name: { name: "tag" } } },
+        { id: "second", operation: "tags.list" }, { id: "taken", operation: "tags.create", body: { name: { name: "tag" } } }));
+    const steps = Object.fromEntries(questions.map((question) => [question.id, question]));
+    const answered = (statuses, prefix) => ({ failed: [], rows: questions.map((question) => {
+        const status = statuses[question.id], { method, path } = steps[question.id];
+        const data = status === 501 ? { message: "not recorded" } : status === 400 ? { code: 501, message: prefix + "tag already exists." } : [];
+        return { question: question.id, part: "ask", step: steps[question.id], query: {}, path, method, answer: { status, headers: new Headers(), data } };
+    }) });
+    const recorded = answered({ first: 200, write: 201, second: 200, taken: 400 }, "zz-probe-abc12-").rows.map((row) => recordedRow(row, []));
+    const twin = (statuses) => compared(questions, recorded, answered({ first: 200, write: 201, second: 200, taken: 400, ...statuses }, "zz-probe-twin-"));
+    assert.deepEqual(twin({}).map((result) => result.differs), [[], [], [], []]);
+    assert.deepEqual(twin({ first: 403, second: 403 }).map((result) => result.differs.length), [1, 0, 1, 0]);
+    const apart = twin({ first: 403, write: 501, second: 403 });
+    assert.deepEqual(apart.map((result) => result.differs.length), [1, 1, 0, 0]);
+    assert.deepEqual([apart[1].refused, apart[2].unasked], ["not recorded", "the twin refused a write before it, in the question write"]);
+});
+
 test("the twin answers the same file, and a different answer is named", async () => {
     const questions = parseQuestions(lines({ id: "mine", operation: "timeEntries.listForUser", needs: { early: "entry", late: { kind: "entry",
         body: { start: "2024-03-04T10:00:00Z", end: "2024-03-04T11:00:00Z" } } }, params: { userId: { user: "owner" } },
