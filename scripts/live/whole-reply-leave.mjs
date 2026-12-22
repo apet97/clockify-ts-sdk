@@ -645,7 +645,7 @@ async function holidayParts({ call, claim, name, users }) {
 }
 
 /** Sends requests for time off. Each one is deleted before the next one comes, unless it `stays`, so none stands in the way of another. */
-function asker({ call, quiet, undo, name }) {
+export function asker({ call, quiet, undo, name }) {
     const open = new Set();
     undo.push(async () => { for (const path of open) await quiet("owner", "DELETE", path); });
     return async (role, label, policyId, timeOffPeriod, stays = false) => {
@@ -882,6 +882,30 @@ async function approvalTypes(run) {
     for (const status of ["APPROVED", "WITHDRAWN_APPROVAL"]) for (const label of ["no-types", "all", "EXPENSE"]) await call("owner", status.toLowerCase() + "." + label, "GET", "/approval-requests", { query: { ...PAGE, status, ...(choices[label] && { types: choices[label] }) }, all: true, keep: counted, more: { existing: true } });
 }
 
+/** What `value` does to a balance: above and below zero, for a person without and with an assignment, in a policy that allows a negative balance and in one that does not. */
+async function balanceChanges(run) {
+    const { call, name, users, roster } = run, policy = policyMaker(run), grants = "/time-off/balance/assignment", person = users.member;
+    noNotices(roster);
+    for (const [kind, more] of [["allowed", { allowNegativeBalance: true }], ["not-allowed", { allowNegativeBalance: false }], ["with-a-limit", { negativeBalance: { amount: 5, period: "YEAR", shouldReset: false, timeUnit: "DAYS" } }]]) {
+        const { id } = await policy(kind, more), assignments = grants + "/user/" + person + "/policy/" + id;
+        const read = async (label) => {
+            await call("owner", kind + "." + label + ".balances", "GET", "/time-off/balance/policy/" + id, { query: PAGE });
+            await call("owner", kind + "." + label + ".assignments", "GET", assignments);
+        };
+        const steps = async (part, values) => {
+            for (const [index, value] of values.entries()) {
+                const label = part + "." + (index + 1) + "-value-" + value;
+                await call("owner", kind + "." + label, "PATCH", "/time-off/balance/policy/" + id, { body: { note: name("set"), userIds: [person], value } });
+                await read(label);
+            }
+        };
+        await steps("alone", [-2, 5, -2, -10, 3, 2.5, -0.5, 0]);
+        await call("owner", kind + ".assign", "POST", grants, { body: { note: name("assign"), userIds: [person], policyId: id, balance: 5 } });
+        await read("assign");
+        await steps("assigned", [-2, 4, -20, 0]);
+    }
+}
+
 /** Submitted weeks whose entries and expenses change, submissions by another person, and the forms of the first day of a period. */
 async function pendingChanges(run) {
     const { call, make, claim, quiet, name, users, roster } = run, { post, update, list } = submissions(run), [first, second, third, fourth, fifth] = ["2017-04-03", "2017-04-10", "2017-04-17", "2017-04-24", "2017-05-01"], body = (from) => ({ periodStart: from + "T00:00:00Z", period: "WEEKLY" });
@@ -993,6 +1017,7 @@ export const topics = {
     policies: { description: "Time-off policies: lists, reads, changes, the archive and the deletion by each role, with what is refused.", run: policies },
     "holiday-parts": { description: "Holidays whose part for automatic time entries is left out, empty, or without its project, always switched off.", run: holidayParts },
     "time-off": { description: "Time-off requests: a submission by and for each role, decisions, withdrawals and the list, with what each role is refused.", run: timeOffRequests },
+    "balance-changes": { description: "What a new value does to a balance: above and below zero, for a person without and with an assignment, in a policy that allows a negative balance, in one that does not, and in one with a limit.", run: balanceChanges },
     balances: { description: "Balances of time-off policies: reads by policy and by person, a new value, and assignments of a balance, with what each role is refused.", run: balances },
     holidays: { description: "Holidays: a creation, an update and a deletion by each role, the lists and the list of a period, with what each role is refused.", run: holidays },
     "approval-again": { description: "A second submission of a week whose approval was withdrawn, and the lists after it.", run: approvalAgain },

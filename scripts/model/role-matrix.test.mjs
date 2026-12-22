@@ -116,15 +116,13 @@ test("owner-stated: owner and admin stand for each other where only one was meas
         // request and were each refused on one they do not own, so both answer "varies".
         // deleteSharedReportV1: an admin deletes his own report and gets 403 for the owner's (recordings/report-surface-attendance-expenses-shared.json rows 236 and 234).
         // createProjectFromTemplate: only the owner was measured on a project that is no template (probe-project-records row 27).
-        // downloadFile: only the owner asked for a file that the expense does not have (money-expenses.json), which is a 403 too.
-        // editRecurring and editRecurringPeriod: the owner was refused with 403 on an assignment that does not exist
-        // (admin-domain-scheduling rows 30 and 32). The admin was measured on existing assignments only.
+        // editRecurringPeriod: the owner was refused with 403 on an assignment that does not exist (admin-domain-scheduling
+        // row 32). The admin was measured on existing assignments only.
         // getHolidays and getHolidaysInPeriod: only the owner asked for a user who does not exist (live-holidays rows 43 and 67).
         // createTimeOffRequestForOther: only the owner asked for a person whom the policy does not name (live-time-off row 51).
         [["getHolidays","varies","allow"],["deleteSharedReportV1","allow","varies"],["getHolidaysInPeriod","varies","allow"],
-            ["editRecurring","varies","allow"],["createTimeOffRequestForOther","varies","allow"],
-            ["editRecurringPeriod","varies","allow"],["createUserRole","varies","allow"],["createProjectFromTemplate","varies","allow"],
-            ["downloadFile","varies","allow"]]);
+            ["createTimeOffRequestForOther","varies","allow"],
+            ["editRecurringPeriod","varies","allow"],["createUserRole","varies","allow"],["createProjectFromTemplate","varies","allow"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {
