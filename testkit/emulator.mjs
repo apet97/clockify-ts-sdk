@@ -20,7 +20,7 @@ import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
-import { explained } from "./emulator-values.mjs";
+import { explained, malformedId } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -161,9 +161,13 @@ const measuredFirst = Symbol("checked before the role");
 const storedRate = Symbol("stored although refused");
 const refused = message => json(400, { code: 501, message }, {}, "observed");
 const denied = () => json(403, { code: 501, message: deniedText[501] }, {}, "observed");
+/** The refusal of a malformed ID, `{ why }` when no recording shows one, or undefined for a well-formed ID. */
+const malformed = (id, parameter, text) => {
+    const bad = malformedId(id, parameter, text);
+    return bad?.message ? refused(bad.message) : bad;
+};
 // A role that may not write in every project is refused one that it names wrongly: 403 for an ID that names none, 400 for one that is no ID.
-const wellFormed = id => /^[0-9a-f]{24}$/.test(id);
-const foreignProject = id => wellFormed(id) ? denied() : /^z{24}$/.test(id) ? refused("invalid hexadecimal character: [z]") : undefined;
+const foreignProject = id => malformed(id, "path.projectId") ?? denied();
 const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +
     `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
 const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"];
@@ -195,17 +199,21 @@ const projectWrites = ["updateEstimate", "setMembers", "updateMemberships", "upd
 function projectRefusal(verb, input, { projects, users, groups }, id, elevated) {
     if (verb !== "createFromTemplate") {
         if (!projectWrites.includes(verb)) return undefined;
-        if (!projects.some(row => row.id === id)) return elevated ? refused("Project doesn't belong to Workspace") :
-            Object.assign(verb === "updateTemplate" ? denied() : foreignProject(id) ?? denied(), { [measuredFirst]: true });
+        if (!projects.some(row => row.id === id)) {
+            if (elevated) return refused("Project doesn't belong to Workspace");
+            const foreign = foreignProject(id);
+            return Object.assign(verb === "updateTemplate" && !foreign.why ? denied() : foreign, { [measuredFirst]: true });
+        }
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
             message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
         // write-errors-admin.json rows 40, 41 and 45.
-        const members = verb === "setMembers" ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
+        const set = verb === "setMembers";
+        const members = set ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
         const unknown = elevated && Array.isArray(members) && members.find(member => ![...users, ...groups ?? []].some(row => row.id === member));
         if (!unknown) return undefined;
-        if (verb === "updateMemberships") return refused("User or group not a member of workspace");
-        return wellFormed(unknown) ? refused("User doesn't belong to Workspace") : foreignProject(unknown);
+        return malformed(unknown, set ? "body.userIds" : "body.memberships", set ? undefined : null) ??
+            refused(set ? "User doesn't belong to Workspace" : "User or group not a member of workspace");
     }
     const required = input && (!named(input.templateProjectId) ? "Template project id is required." : !named(input.name) && "Project name is required");
     if (required) return Object.assign(refused(required), { [measuredFirst]: true });
@@ -257,7 +265,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         if (project && verb === "update" && !task) return json(404, null, {}, "observed");
         if (!project) return verb === "update" ? undefined : elevated ? refused("Project doesn't belong to Workspace") : foreignProject(params.projectId);
         const assigned = elevated && verb !== "delete" && input && assigneeRefusal(input, project, seed, verb === "create");
-        if (assigned) return refused(assigned);
+        if (assigned) return assigned.why ? assigned : refused(assigned.message);
         if (verb === "delete") {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
@@ -281,7 +289,8 @@ function missingReadRefusal({ action, params }, seed, role) {
             absentAnswer(["taskId"]);
     }
     if (project || !["projects.get", "tasks.list"].includes(action)) return undefined;
-    return role === "owner" || role === "admin" ? absentAnswer(["projectId"]) : action === "projects.get" && wellFormed(params.projectId) ? denied() : undefined;
+    return role === "owner" || role === "admin" ? absentAnswer(["projectId"]) :
+        action === "projects.get" && !malformedId(params.projectId, "path.projectId") ? denied() : undefined;
 }
 
 function emptyBodyRefusal(route, body, seed, role) {
@@ -871,6 +880,7 @@ export function createClockifyEmulator(options = {}, addon) {
             missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
         const refusedEntry = prediction.requiredPlan ? undefined : entryRefusal(route, request, entryRules);
+        if (refusedEntry?.why) return measured(refusedEntry);
         if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return rule(missingRead);
@@ -882,6 +892,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedReplace = (prediction.http === null || prediction.http < 400) ?
             (owner ? replaceRefusal(route, request.body, seed) : undefined) ?? measuredWrite :
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
+        if (refusedReplace?.why) return measured(refusedReplace);
         if (refusedReplace) {
             const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
             if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {

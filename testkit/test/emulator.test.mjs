@@ -50,8 +50,9 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     assert.equal(decision("/time-entries", linked).http, 201);
     const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
     const before = counts();
-    // An unknown group is refused as recorded: probe-project-writes.json row 5.
-    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501], [{ userGroupIds: ["group"] }, 400]]) {
+    // An unknown group is refused as recorded: probe-project-writes.json row 5. No recording has a group ID that is no ID.
+    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501],
+        [{ userGroupIds: ["f".repeat(24)] }, 400], [{ userGroupIds: ["group"] }, 501]]) {
         const body = { ...create, ...assignment };
         assert.equal(decision(tasks, body).http, null);
         assert.equal((await submit(e, tasks, body)).status, status);
