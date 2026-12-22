@@ -1,9 +1,9 @@
 import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs";
-import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, coversPerson, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
-import { find, outside, weekStartOf } from "./emulator-values.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, pageRefusal, refusal, required } from "./emulator-money.mjs";
+import { find, outside, stamp, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -210,9 +210,9 @@ function visible(project, state, userId) {
     return project.public === false && Array.isArray(project.memberships) && !project.userGroups?.length ? false : undefined;
 }
 
-/** Whether a team manager may manage the user: the role in the seed names the user, or does not say whom it covers. */
-const mayManage = (userId, target, users) =>
-    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || binding.entities.some(entity => entity.id === target)));
+/** Whether a team manager may manage the user: the role in the seed covers the user, or does not say whom it covers. */
+const mayManage = (userId, target, { users, groups }) =>
+    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || coversPerson(binding.entities, target, groups) !== false));
 
 /**
  * The refusal of an expense request. Undefined admits it, unless the check gave a reason through `outside`. Every role reads
@@ -224,7 +224,7 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     const inactive = id => find(state.users, id) && !rosterAssignment(state.users, id, workspaceId);
     const noRole = () => outside("The user of the expense has no active role in the twin.", "seed.users");
     // Only the recorded decisions say what a team manager may do for a user that they manage.
-    const refused = (holder, answer) => !holdsRole(role, "team_manager") || (scope?.managedUser === undefined && !mayManage(userId, holder, state.users)) ? answer :
+    const refused = (holder, answer) => !holdsRole(role, "team_manager") || (scope?.managedUser === undefined && !mayManage(userId, holder, state)) ? answer :
         outside("What a team manager may do for another user is known only for the recorded requests. Say in the seed whom the TEAM_MANAGER role covers, as entities.",
             "scope.managedUser");
     const unmeasured = () => role === "project_manager" &&
@@ -292,22 +292,15 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     // While only administrators change the billable flag, a team manager still does and a member does not (live-settings-billable.json rows 45 and 63).
     if (settings.onlyAdminsCanChangeBillableStatus !== true) return;
     if (named.includes("BILLABLE")) return unmeasured() || role !== "member" ? undefined : forbidden;
-    const flag = find(state.projects, moves ? body.projectId : current.projectId)?.billable === true;
-    if (verb === "create") {
-        // A member's new expense gets the flag of the project. For a project manager no recording shows which flag counts.
-        if ((body.billable === true) !== flag) unmeasured();
-        return;
-    }
-    if (role === "member" && (current.billable === true) !== flag) {
-        return outside("While only administrators change the billable flag, a member's change is recorded only for an expense that has the flag of its project. " +
-            "No recording shows whether another flag stays.", named.includes("PROJECT") ? "body.projectId" : table);
-    }
+    // A member's new expense gets the flag of the project. For a project manager no recording shows which flag counts.
+    if (verb === "create" && (body.billable === true) !== (find(state.projects, body.projectId)?.billable === true)) unmeasured();
 }
 
 /**
  * While only administrators change the billable flag, a member's new expense has the flag of its project, whatever the member sends, and no reply
- * about an expense shows the flag to the member. The expense report does (live-settings-billable-expense.json rows 13 to 26). A team manager and
- * the administrators set the flag and see it (live-settings-billable.json rows 62 to 100).
+ * about an expense shows the flag to the member. The expense report does (live-settings-billable-expense.json rows 13 to 26). A later change by the
+ * member keeps the flag of the expense, also when it moves to a project with the other one (live-settings-billable-changes.json rows 18 to 38).
+ * A team manager and the administrators set the flag and see it (live-settings-billable.json rows 62 to 100).
  */
 const flagFromProject = ({ role, workspace }) => role === "member" && workspace.workspaceSettings?.onlyAdminsCanChangeBillableStatus === true;
 const seenBy = ctx => flagFromProject(ctx) ? ({ billable: _hidden, ...row }) => row : row => row;
@@ -320,7 +313,7 @@ function priced({ categoryId, amount }, state) {
 
 /** What each value of changeFields takes from the body. An amount or a category sets both the quantity and the total. */
 const taken = {
-    USER: body => ({ userId: body.userId }), DATE: body => ({ date: stamp(moment(body.date)) }), PROJECT: body => ({ projectId: body.projectId }),
+    USER: body => ({ userId: body.userId }), DATE: body => ({ date: stamp(body.date) }), PROJECT: body => ({ projectId: body.projectId }),
     TASK: body => ({ taskId: body.taskId || null }), NOTES: body => ({ notes: body.notes ?? null }), BILLABLE: body => ({ billable: body.billable === true }),
     CATEGORY: (body, state) => ({ categoryId: body.categoryId, ...priced(body, state) }), AMOUNT: priced, FILE: () => ({}),
 };

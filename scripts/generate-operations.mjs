@@ -3,7 +3,7 @@ import { parse } from "yaml";
 import { buildModel } from "./sdk-codegen/model.mjs";
 import { addonScopes } from "./lib/addon-scopes.mjs";
 import { exactOperationName } from "./lib/exact-operation-name.mjs";
-import { postReads, privileged, replacingUpdates } from "./lib/operation-policy.mjs";
+import { actsOnCurrent, postReads, privileged, replacingUpdates } from "./lib/operation-policy.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -159,6 +159,7 @@ for (const [path, item] of Object.entries(document.paths))
             destructiveHint: twin?.destructiveHint || undefined,
             openWorldHint: twin?.annotations.openWorldHint || undefined,
             replacedBy: replacingUpdates[operationId],
+            actsOnCurrent: actsOnCurrent[operationId],
             mcp: { exact: exactOperationName(sdk), curated: curated ?? undefined },
             cli: cli ?? undefined,
             media,
@@ -172,6 +173,7 @@ for (const [policy, holds] of [
     [postReads, (op) => op.method === "POST"],
     [privileged, (op) => op.effect !== "read"],
     [replacingUpdates, (op) => op.method === "PUT"],
+    [actsOnCurrent, (op) => op.effect !== "read"],
 ])
     for (const id of Object.keys(policy))
         if (!operations.some((op) => op.operationId === id && holds(op))) throw Error("Stale policy: " + id);

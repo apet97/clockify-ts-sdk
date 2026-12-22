@@ -19,8 +19,9 @@ afterEach(() => {
 /**
  * Runs one command in a workspace that holds `records` by path. It refuses each write in `refused` (1 is the first) for its
  * rate limit, which applies nothing. `meanwhile` changes the records at each write; it gets the number of the write.
+ * `answers` holds other answers, the first one for the first write.
  */
-async function run(argv: string[], records: Records, { meanwhile = () => undefined, refused = [] }: { meanwhile?: (write: number) => void; refused?: number[] } = {}) {
+async function run(argv: string[], records: Records, { meanwhile = () => undefined, refused = [], answers = [] }: { meanwhile?: (write: number) => void; refused?: number[]; answers?: Response[] } = {}) {
     const sent: Array<{ method: string; path: string; body: Json }> = [];
     const errors: string[] = [];
     vi.spyOn(console, "log").mockImplementation(() => undefined);
@@ -37,6 +38,8 @@ async function run(argv: string[], records: Records, { meanwhile = () => undefin
         sent.push({ method: request.method, path, body: text === "" ? {} : JSON.parse(text) as Json });
         const write = sent.length;
         meanwhile(write);
+        const answer = answers[write - 1];
+        if (answer !== undefined) return answer.clone();
         return refused.includes(write)
             ? Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } })
             : Response.json({ id: path.split("/").at(-1), ...sent.at(-1)!.body });
@@ -158,5 +161,54 @@ describe("clk115 stop, when the timer changes while a rate limit holds a write b
         expect(methods(sent)).toEqual(["PUT"]);
         expect(reply).toMatchObject({ stage: "partially_applied", replaySafe: false, retryable: false });
         expect(reply?.recovery).toContain("The fields this command set before the refusal are already on the entry.");
+    });
+});
+
+describe("a general call that does not name the record that it changes, when a rate limit refuses it", () => {
+    const start = "2026-12-01T12:00:00Z", end = "2026-12-01T13:00:00Z";
+    const entries = "/workspaces/{workspaceId}/time-entries", ofUser = `/workspaces/{workspaceId}/user/${me}/time-entries`;
+    const operation = (name: string, ...options: string[]) => ["operations", "call", name, ...options];
+    const body = (fields: Json) => ["--body", JSON.stringify(fields)];
+
+    it.each([
+        ["operations call timeEntries.create", operation("timeEntries.create", ...body({ start })), "running timer"],
+        ["operations call timeEntries.createForUser", operation("timeEntries.createForUser", "-p", `userId=${me}`, ...body({ start })), "running timer"],
+        ["operations call timeEntries.updateForUser", operation("timeEntries.updateForUser", "-p", `userId=${me}`, ...body({ end })), "running timer"],
+        ["operations call invoiceItems.delete", operation("invoiceItems.delete", "-p", `invoiceId=${recordId}`, "-p", "order=2"), "invoice line"],
+        ["api POST of a start", ["api", "POST", entries, ...body({ start })], "running timer"],
+        ["api POST of a start with an empty end", ["api", "POST", entries, ...body({ start, end: null })], "running timer"],
+        ["api POST of a start for a person", ["api", "POST", ofUser, ...body({ start })], "running timer"],
+        ["api PATCH of a stop", ["api", "PATCH", ofUser, ...body({ end })], "running timer"],
+        ["api DELETE of an invoice line", ["api", "DELETE", `/workspaces/{workspaceId}/invoices/${recordId}/items/2?from=cli`], "invoice line"],
+    ])("%s is sent once, and the error says what to read again", async (_name, argv, record) => {
+        const { code, sent, reply } = await run(argv, {}, { refused: [1] });
+        expect(code).toBe(1);
+        expect(sent).toHaveLength(1);
+        expect(reply).toMatchObject({ code: "rate_limited_retry_after", status: 429, stage: "dispatched_rejected", replaySafe: true, retryable: false });
+        expect(reply?.recovery).toBe(`Nothing was applied. The ${record} can be another one now, so read it again before you repeat this write.`);
+    });
+
+    it("says the same beside the headers of the answer", async () => {
+        const log = vi.spyOn(console, "log");
+        await run(["api", "POST", entries, ...body({ start }), "--include-headers"], {}, { refused: [1] });
+        expect(JSON.parse(String(log.mock.calls.at(-1)?.[0]))).toMatchObject({ status: 429, retryable: false, recovery: expect.stringContaining("The running timer can be another one now") as string });
+    });
+
+    it.each([
+        ["operations call", operation("timeEntries.create", ...body({ start, end }))],
+        ["api", ["api", "POST", entries, ...body({ start, end })]],
+    ])("%s with an end is no timer, so it is sent again", async (_name, argv) => {
+        const { code, sent, reply } = await run(argv, {}, { refused: [1] });
+        expect(code, JSON.stringify(reply)).toBe(0);
+        expect(sent).toHaveLength(2);
+        expect(sent[1]).toEqual(sent[0]);
+    });
+
+    it("does not call an answer from something in front of Clockify a refusal", async () => {
+        const records: Records = {};
+        const { sent, reply } = await run(["api", "POST", entries, ...body({ start })], records, { answers: [Response.json({ message: "slow down" }, { status: 429 })] });
+        expect(sent).toHaveLength(1);
+        expect(reply).toMatchObject({ stage: "dispatched_unknown", replaySafe: false });
+        expect(reply?.recovery).not.toContain("Nothing was applied");
     });
 });

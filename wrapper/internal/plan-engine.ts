@@ -369,9 +369,9 @@ export async function applyPlan(
             if (item.kind === "unchanged") {
                 outcome = { status: "unchanged" };
             } else {
-                // The loop above has just read the record of an only change. A create is checked under its reservation.
+                // Other reads came after the first look at this record. A create is checked under its reservation.
                 const confirmed = item.kind !== "create";
-                if (confirmed && plan.items.length > 1) await confirm(item);
+                if (confirmed) await confirm(item);
                 outcome = await dispatch(client, ws.workspaceId, journal, item, () => confirm(item), confirmed);
             }
         }

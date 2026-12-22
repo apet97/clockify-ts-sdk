@@ -44,7 +44,7 @@
         "evidence": [
           {
             "kind": "report",
-            "source": "docs/roles-and-permissions.md#projects",
+            "source": "docs/api-behavior.md#updates-that-replace-the-record",
             "date": "2026-12-20",
             "detail": "The owner stated (owner, 2026-12-20) that on the FREE plan a project PUT, an archive included, must include \"isPublic\": true, because Free has no private projects."
           },

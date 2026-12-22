@@ -168,6 +168,16 @@ test("the ID of a balance assignment is the one that the twin made for the perso
         if (/^grants\.after-(?:more|less)$/.test(row.case)) found.push([body.length, body[0].balance, row.response[0].balance]);
     });
     assert.deepEqual(found, [[1, 8.5, 8.5], [1, 7.5, 7.5]]);
+    // When balances expire, a person has one assignment for each period. Row 49 shows two, and a deletion takes the one that it names.
+    const other = "spec/evidence/recordings/live-leave-answers.json", { rows, ...head } = JSON.parse(readFileSync(new URL(other, root), "utf8")), [list, left] = [rows[49], []];
+    for (const [gone, kept] of [list.response, list.response.toReversed()]) {
+        const path = list.request.path.replace("/assignment/", "/assignment/" + gone.id + "/"), removal = { ...list, case: "remove.one", operationId: "deleteBalanceAssignment",
+            method: "DELETE", path: list.path.replace("/assignment/", "/assignment/{balanceAssignmentId}/"), request: { path, body: { note: "zz" } }, response: null };
+        await replaySession(other, { ...head, rows: [...rows.slice(0, 50), removal, { ...list, case: "left", response: [kept] }] }, new Map(), (score, row, { body }) => {
+            if (row.case === "left") left.push([body.map(({ balance }) => balance), kept.balance]);
+        });
+    }
+    assert.deepEqual(left, [[[3.5], 3.5], [[4], 4]]);
 });
 
 // Rows 41 and 103 read such an entry by its ID, and rows 43 and 105 list the entries of the person afterwards.
@@ -201,6 +211,12 @@ test("a project that the recorder archived without a row can be deleted, and the
     assert.deepEqual(await unlike("live-project-writes", /^(?:gone\.delete|project\.gone)$/), [5]);
     assert.deepEqual(await unlike("live-project-details", /^entries-of-nobody\./), [8]);
     assert.deepEqual(await unlike("live-plan-lists", /^(?:people|refused)\..*unknown/), [8]);
+});
+
+test("the schedule takes each recorded form of a time, and its totals cover the caller's weeks or whole days, as recorded", async () => {
+    assert.deepEqual(await unlike("live-time-forms", /^(?:assignments?|capacity|publish)\./), [57]);
+    assert.deepEqual(await unlike("live-edges-of-a-period", /^(?!managers)/), [165]);
+    assert.deepEqual(await unlike("live-more-time-forms", /^(?:assignment|changes|deliveries)\b/), [65]);
 });
 
 test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
@@ -412,6 +428,12 @@ test("a text for an empty body is right when Clockify gave it for the same repea
     assert.deepEqual(right, [true, true, false]);
 });
 
+test("a user whom the probe calls unknown stays unknown, so a policy for that user is refused", async () => {
+    const file = "spec/evidence/recordings/live-leave-answers.json", { rows, ...head } = JSON.parse(readFileSync(new URL(file, root), "utf8")), found = [];
+    await replaySession(file, { ...head, rows: rows.slice(66) }, new Map(), (score, row, { body }) => found.push([body.code, body.message.replace(/=\w+/, "")]));
+    assert.deepEqual(found, Array(2).fill([501, "Invalid User IDs: [AbstractId[id]]"]));
+});
+
 test("the replay knows the names of the other people, who of them administers the workspace, and who has left it", async () => {
     const replies = new Map();
     for (const name of ["live-settings-entries", "live-group-shared-report"]) {
@@ -465,6 +487,18 @@ test("lists by a value that several people share have the recorded order, and th
     // Row 32 is the first list of a person.
     assert.deepEqual(await differing("spec/evidence/recordings/live-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
         (list, { query }) => query?.["assigned-to"] ? list.map(({ name, datePeriod }) => [name, datePeriod]) : []), [32]);
+    // idRanks tells the order of the IDs before the first list of a person, and row 10 the one holiday that the workspace had before.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-many-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
+        list => list.map(({ name, datePeriod }) => [name, datePeriod])), []);
+});
+
+test("the ranks of the IDs in another list than the holidays bring nothing into the twin", async () => {
+    for (const name of ["live-page-sizes", "live-assignments-order"]) {
+        const file = "spec/evidence/recordings/" + name + ".json", ranked = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, { idRanks }, { learned }) => idRanks && ranked.push(learned));
+        assert.ok(ranked.length > 10, name);
+        assert.ok(!ranked.includes(true), name);
+    }
 });
 
 test("a payment is known to the rows after the list that shows it", async () => {
@@ -555,12 +589,10 @@ test("the twin's missing-id table reads no held-out session", () => {
     assert.deepEqual(missingIdTable(files), MISSING_ID_REFUSALS);
 });
 
-test("the split is fixed by file name and reported apart", async () => {
-    assert.equal(splitOf("spec/evidence/recordings/write-errors-config.json"), "held-out");
-    assert.equal(splitOf("write-errors-config.json"), "held-out");
-    assert.equal(splitOf("spec/evidence/recordings/write-errors-people.json"), "tuning");
-    const results = [{ file: "a", split: "held-out", unbound: false, matched: true, same: { status: true }, binding: [] },
-        { file: "b", split: "tuning", unbound: true, matched: false, same: { status: false }, binding: [] }];
-    const { splits } = summarize(results);
-    assert.deepEqual([splits["held-out"].scored, splits["held-out"].matched, splits.tuning.unbound], [1, 1, 1]);
+test("the summary counts a held-out recording that a hand-written rule cites apart from the others", () => {
+    const row = (file, split, matched, unbound = false) => ({ file, split, unbound, matched, same: { status: matched }, binding: [] });
+    const results = [row("a", "tuning", false, true), row("b", "held-out", true), row("b", "held-out", true), row("c", "held-out", false), row("d", "held-out", true)];
+    const { splits } = summarize(results, 25, new Set(["a", "b"]));
+    assert.deepEqual(Object.entries(splits).map(([name, { recordings, unbound, scored, matched }]) => [name, recordings, unbound, scored, matched]),
+        [["tuning", 1, 1, 0, 0], ["held-out, cited", 1, 0, 2, 2], ["held-out, not cited", 2, 0, 2, 1]]);
 });

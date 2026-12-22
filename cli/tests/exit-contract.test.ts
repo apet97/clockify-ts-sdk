@@ -324,7 +324,7 @@ it.each([true, false, undefined])("reads back an ambiguous publish (%s)", async 
     expect(code).toBe(published === true ? 0 : 1);
     const receipt = JSON.parse(logged.join(""));
     expect(receipt.published).toBe(published ?? "unknown");
-    if (published === undefined) expect(receipt.next[0].command).toContain("api GET");
+    if (published === undefined) expect(receipt.next[0].command).toMatch(/ api GET .* -q sort-column=ID --all$/);
 });
 
 it.each(["clients", "projects"])("reports a completed archive for %s in both output modes", async (resource) => {

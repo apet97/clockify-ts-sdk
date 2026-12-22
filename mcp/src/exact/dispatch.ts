@@ -1,12 +1,15 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
+import { isClockifyRateLimitRefusal } from "@apet97/clockify115-sdk/errors";
+import { currentRecord } from "@apet97/clockify115-sdk/operations";
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { McpServer } from "@modelcontextprotocol/server";
 
 import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
 import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
-import { confirmLine, lineToDelete, type LineRef } from "../invoice-line.js";
+import { confirmLine, lineToDelete, type LineRef, type PreviewedLine } from "../invoice-line.js";
 import { isRecord } from "../is-record.js";
+import { refusedByBudget } from "../rate-limit-budget.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
 import { AcknowledgedWriteError, checkedWrite, defineGuardedTool, defineTool, dispatchedWrite, successResult, unchangedSincePreview } from "../result.js";
 import { redactWebhook } from "../tools/webhooks.js";
@@ -118,6 +121,8 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     };
 }
 
+type RequestPreview = Awaited<ReturnType<typeof requestPreview>>;
+
 function multipart(op: ExactOperation, body: unknown) {
     const form = new FormData();
     if (op.operationId === "uploadImage") {
@@ -158,7 +163,7 @@ async function boundedBytes(response: Response) {
     }
 }
 
-async function execute(ctx: Context, op: ExactOperation, preview: Awaited<ReturnType<typeof requestPreview>>) {
+async function execute(ctx: Context, op: ExactOperation, preview: RequestPreview) {
     const { client, baseUrl } = transport(ctx, op);
     const url = new URL(baseUrl);
     if (preview.host !== url.host || !preview.path.startsWith(url.pathname.replace(/\/$/, "") + "/")) {
@@ -214,7 +219,7 @@ function decodeWebhookResponse(bytes: Buffer): unknown {
     }
 }
 
-async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<typeof requestPreview>>, response: Response, url: URL) {
+async function responseResult(op: ExactOperation, preview: RequestPreview, response: Response, url: URL) {
     let bytes: Buffer;
     try {
         bytes = await boundedBytes(response);
@@ -269,6 +274,31 @@ async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<ty
     return result;
 }
 
+/**
+ * Sends a write that changes `record` without naming it. After a pause that can be another record, and only the caller knows
+ * which one was meant, so Clockify's refusal for the rate limit ends the call.
+ */
+async function sentOnce<T>(record: string, send: () => Promise<T>): Promise<T> {
+    let refusal: unknown;
+    const result = await dispatchedWrite(async () => {
+        try {
+            return await send();
+        } catch (err) {
+            // The call's own budget holds a request back before it is sent, and has its own advice.
+            if (refusedByBudget(err) || !isClockifyRateLimitRefusal(err)) throw err;
+            refusal = err;
+            return undefined;
+        }
+    });
+    if (refusal === undefined) return result as T;
+    throw new GuidedError(
+        "rate_limited",
+        `Clockify refused the call for its rate limit, so nothing was applied. The ${record} can be another one now.`,
+        { hint: `Read the ${record} again. Then run the same call again with dry_run:true, and confirm with the new token.`, retryable: false },
+        { cause: refusal },
+    );
+}
+
 export function registerExactOperation(server: McpServer, ctx: Context, op: ExactOperation): void {
     const { name, operationId, method, path, server: origin, tags, summary, description, deprecated, risk, curatedTool } = op;
     const config = {
@@ -295,13 +325,15 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
                 validateRequest(ctx, op, args);
                 await validateBody(op, fields(args).body);
             },
-            preview: async (args) => ({
-                ...(operationId === "deleteInvoiceItem" && { line: await lineToDelete(ctx, lineRef(args)) }),
+            preview: async (args): Promise<RequestPreview | (RequestPreview & PreviewedLine)> => ({
+                ...(operationId === "deleteInvoiceItem" && (await lineToDelete(ctx, lineRef(args)))),
                 ...(await requestPreview(ctx, op, args)),
             }),
             execute: (stored, _extra, args) => {
                 const send = () => execute(ctx, op, stored);
-                if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored.line), send);
+                if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored), send);
+                const record = currentRecord(op, stored);
+                if (record !== undefined) return sentOnce(record, send);
                 // The fields carried from the record must still hold: the body is built again before each send.
                 return op.replacedBy === undefined ? dispatchedWrite(send) : checkedWrite(
                     () => unchangedSincePreview("record", stored.path, stored.body, async () => (await requestBody(ctx, op, args)).body),

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { replaySession } from "../../scripts/twin/measured.mjs";
 import { replay } from "../../scripts/twin/replay.mjs";
@@ -170,6 +171,30 @@ test("where only administrators change the billable flag, a member's entry has t
     const flags = (reply) => [reply].flat().map(({ billable }) => billable);
     const right = (row, reply) => same(row, reply) && (row.status >= 400 || JSON.stringify(flags(reply.body)) === JSON.stringify(flags(row.response)));
     assert.deepEqual(await differences("live-settings-billable", entries, right), []);
+});
+
+/** Every number of a reply that is a rate or a sum of money, by its place. A sum of many entries differs in the last digits only. */
+function money(value, path = "") {
+    if (typeof value === "number") return /rate|amount|value/i.test(path) ? [[path, Math.round(value * 1e6) / 1e6]] : [];
+    return Object.entries(value ?? {}).filter(() => typeof value === "object").flatMap(([key, item]) => money(item, path + "." + key));
+}
+
+test("a new rate reaches the entries that start at or after its date, without one those from today on, and an entry keeps a rate that came from a stronger level", async () => {
+    // Reads, lists, reports and approval requests, after each change of a rate and of an entry. The example request that a twin starts with is not in the recording.
+    const own = (body) => Array.isArray(body) ? body.filter((item) => item.approvalRequest?.owner.userName !== "Other User") : body;
+    const right = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(money(own(reply.body)).toSorted(), money(row.response).toSorted()));
+    for (const session of ["live-rates-on-entries", "live-rates-after-updates", "live-rates-while-pending"]) {
+        assert.deepEqual(await differences(session, undefined, right), [], session);
+    }
+});
+
+test("a time takes an offset everywhere, an update keeps the parts of a second of a start, a bulk edit those of both times, and nothing else keeps any", async () => {
+    // Every write and read of an entry in the two recordings that send each time in ten forms. A list says which entries it holds, in their order, and their times.
+    const times = (reply) => [reply].flat().map(({ id, timeInterval: { timeZone: _, ...interval } }) => [id, interval]);
+    const right = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(times(reply.body), times(row.response)));
+    for (const session of ["live-time-forms", "live-more-time-forms"]) {
+        assert.deepEqual(await differences(session, (row) => /\/time-entries(?:\/|$)/.test(row.request.path), right), [], session);
+    }
 });
 
 test("an entry on a private project needs a member of it, by itself or through a group, and the form of the request decides the refusal", async () => {

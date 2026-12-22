@@ -10,7 +10,7 @@ const later = (day, days) => iso(Date.parse(day) + days * DAY * 1000).slice(0, 1
 export const daysFrom = (start, days = 1) => ({ period: { start, end: later(start, days - 1), days } });
 
 /** Makes time-off policies for the four people. */
-const policyBody = ({ name, users }, label, more) => ({ name: name(label), timeUnit: "DAYS", allowHalfDay: false, allowNegativeBalance: true,
+export const policyBody = ({ name, users }, label, more) => ({ name: name(label), timeUnit: "DAYS", allowHalfDay: false, allowNegativeBalance: true,
     approve: { requiresApproval: true, specificMembers: false, teamManagers: false, userIds: [] }, ...scope(...ALL_ROLES.map((role) => users[role])), ...more });
 export const policyMaker = (run) => (label, more) => run.make("policy", "owner", "policy." + label, policyBody(run, label, more));
 
@@ -146,10 +146,11 @@ async function timeOffCases(run) {
     const set = (label, { id }, value) => call("owner", label, "PATCH", "/time-off/balance/policy/" + id, { body: { note: name("set"), userIds: [users.member], value } });
     const grant = (label, { id }, balance, more) => call("owner", label, "POST", grants, { body: { note: name(label), userIds: [users.member], policyId: id, balance, ...more } });
 
-    // Names that differ only by capital letters. No sort has the order in which they are made.
+    // Names that differ only by capital letters. No sort has the order in which they are made. Equal names stand in the order of their IDs, and an ID is
+    // larger than one from an earlier second only. So each record gets a second of its own.
     const words = ["beta", "alpha", "Beta", "ALPHA", "Alpha", "ALPHb"], day = { startDate: "2018-08-17", endDate: "2018-08-17" };
-    for (const word of words) await create("policy", "names.policy." + word, policies, policyBody(run, word));
-    for (const word of words) await create("holiday", "names.holiday." + word, "/holidays", { name: name(word), datePeriod: day, occursAnnually: false, ...scope(users.member) });
+    for (const word of words) await pause(1_000).then(() => create("policy", "names.policy." + word, policies, policyBody(run, word)));
+    for (const word of words) await pause(1_000).then(() => create("holiday", "names.holiday." + word, "/holidays", { name: name(word), datePeriod: day, occursAnnually: false, ...scope(users.member) }));
     await call("owner", "names.policies", "GET", policies, { query: PAGE });
     await call("owner", "names.holidays", "GET", "/holidays");
     await call("owner", "names.holidays-in-period", "GET", "/holidays/in-period", { query: { "assigned-to": users.member, start: "2018-08-01T00:00:00Z", end: "2018-08-31T23:59:59Z" } });
@@ -1255,16 +1256,18 @@ async function automaticNow(run) {
 }
 
 const again = "/resubmit-entries-for-approval";
-/** What the topics about pending requests of the member share. The weeks start on the Monday `first`, and the member has no record in them. */
+/** What the topics about pending requests of the member share. The weeks start on the Monday `first`, and the member has no record and no request in them. */
 async function pendingWeeks(run, first, count) {
     const { call, make, quiet, name, users, roster } = run, { post, update, list } = submissions(run), day = (from, days) => iso(Date.parse(from) + days * DAY * 1000).slice(0, 10);
     noNotices(roster);
     await emptyRange(quiet, first, 7 * count, [users.member]);
+    const { data: requests } = await quiet("owner", "GET", "/approval-requests", { query: { ...PAGE, types: "TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE" } });
+    if (requests.some(({ approvalRequest: { dateRange, owner } }) => owner.userId === users.member && dateRange.end > first && dateRange.start < day(first, 7 * count))) throw new Error("a week already holds a request");
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), category = await make("category", "owner", "category", { name: name("category") });
     const entryOf = (label, date) => ({ ...span(date + "T08:00:00Z", HOURS), projectId: project.id, description: name(label), billable: true });
     const expenseOf = (label, date, amount = 10) => ({ amount, date: date + "T00:00:00Z", notes: name(label), userId: users.member, categoryId: category.id, projectId: project.id, billable: true });
     return {
-        post, list, day, entryOf, expenseOf,
+        post, list, day, entryOf, expenseOf, project,
         weeks: Array.from({ length: count }, (_, i) => day(first, 7 * i)),
         body: (from, type) => ({ periodStart: from + "T00:00:00Z", period: "WEEKLY", ...(type && { type }) }),
         work: (label, date) => make("entry", "member", "entry." + label, entryOf(label, date)),
@@ -1305,6 +1308,128 @@ async function twoWrongValues(run) {
             for (const [form, tail] of [["submit", ""], ["resubmit", again]]) await post("member", label + "." + form, tail, { ...body(empty, tail && "TIMESHEET"), ...values }, "member");
         }
     }
+}
+
+/**
+ * Runs one week in which a request waits and more is submitted. The week gets the records `before`, then the `first` submission. Each step adds records
+ * and submits again, and the list follows every submission. A submission is [role, the path after the base, the type in the body]. All of them are withdrawn.
+ */
+const weekRunner = ({ call }, { post, day, body, work, spent, pending, withdraw, report }) => async (week, label, before, first, steps, { reads = false } = {}) => {
+    const kinds = { entry: [work, "/time-entries/"], expense: [spent, "/expenses/"] }, ids = new Set();
+    const submit = async (name, [role, tail, type]) => {
+        ids.add(await post(role, label + name, tail, body(week, type), "member"));
+        await pending(label + name);
+    };
+    for (const kind of before) await kinds[kind][0]("first", day(week, 1));
+    await submit(".submit", first);
+    for (const [i, [added, again]] of steps.entries()) {
+        const made = [];
+        for (const kind of added) made.push([kind, await kinds[kind][0]("new", day(week, 2 + i))]);
+        await submit(".submit-again" + (i ? "-" + (i + 1) : ""), again);
+        if (reads) for (const [kind, { id }] of made) await call("member", label + ".new-record", "GET", kinds[kind][1] + id);
+    }
+    await report(label, week);
+    for (const id of ids) await withdraw(label, id);
+};
+
+/**
+ * A request waits, then the week gets one new record, and one kind of records is submitted again. The type stands in the body or in the path, and the
+ * member or the owner submits. Each case has a week of its own. The list, the new record and the reports tell what became of the request and the record.
+ */
+async function pendingOneType(run) {
+    const shared = await pendingWeeks(run, "2018-04-30", 10), week = weekRunner(run, shared), of = "/users/" + run.users.member;
+    const both = ["entry", "expense"], everything = ["owner", of + "/TIMESHEET_AND_EXPENSE"], timesheet = ["member", "/TIMESHEET"], expense = ["member", "/EXPENSE"];
+    for (const [i, [label, before, first, added, again]] of [
+        ["timesheet.new-entry.body", ["entry"], timesheet, "entry", ["owner", of, "TIMESHEET"]],
+        ["everything.new-expense.path", both, everything, "expense", expense],
+        ["everything.new-entry.path", both, everything, "entry", timesheet],
+        ["expense.new-expense.body", ["expense"], expense, "expense", ["owner", of, "EXPENSE"]],
+        ["everything.new-expense.path-by-owner", both, everything, "expense", ["owner", of + "/EXPENSE"]],
+        ["everything.new-entry.body", both, everything, "entry", ["owner", of, "TIMESHEET"]],
+        ["no-type.new-expense.path", both, ["member", ""], "expense", expense],
+        // The submitted kind is not the kind of the new record.
+        ["everything.new-entry.other-kind", both, everything, "entry", expense],
+        ["timesheet.new-expense.other-kind", ["entry"], timesheet, "expense", timesheet],
+        ["expense.new-entry.other-kind", ["expense"], expense, "entry", ["owner", of, "EXPENSE"]],
+    ].entries()) await week(shared.weeks[i], label, before, first, [[[added], again]], { reads: true });
+}
+
+/** More second submissions of a week whose request waits: the forms that the other topics leave out, some with nothing new and some with two in a row. */
+async function submittedAgain(run) {
+    const shared = await pendingWeeks(run, "2018-07-09", 14), week = weekRunner(run, shared), of = "/users/" + run.users.member;
+    const both = ["entry", "expense"], none = [], entry = ["entry"], expense = ["expense"];
+    const own = (type) => ["member", "", type], ownPath = (type) => ["member", "/" + type], forMember = (type) => ["owner", of, type], forMemberPath = (type) => ["owner", of + "/" + type];
+    for (const [i, [label, before, first, ...steps]] of [
+        ["own-timesheet.nothing-new.own-body", entry, ownPath("TIMESHEET"), [none, own("TIMESHEET")]],
+        ["own-timesheet.new-entry.own-body", entry, ownPath("TIMESHEET"), [entry, own("TIMESHEET")]],
+        ["own.new-both.own-body", both, own(), [both, own("TIMESHEET")], [none, own("EXPENSE")]],
+        ["own-expense.new-expense.own-path", expense, ownPath("EXPENSE"), [expense, ownPath("EXPENSE")]],
+        ["by-owner.new-both.by-owner", both, forMember(), [both, forMember()]],
+        ["own-timesheet.new-entry.by-owner", entry, ownPath("TIMESHEET"), [entry, forMember()]],
+        ["own-expense.nothing-new.by-owner", both, ownPath("EXPENSE"), [none, forMember()]],
+        ["by-owner-everything.new-both.by-owner-path", both, forMemberPath("TIMESHEET_AND_EXPENSE"), [both, forMemberPath("TIMESHEET_AND_EXPENSE")]],
+        ["by-owner-timesheet.new-entry.by-owner-path", entry, forMemberPath("TIMESHEET"), [entry, forMemberPath("TIMESHEET")]],
+        ["by-owner-expense.nothing-new-then-expense.by-owner-path", expense, forMemberPath("EXPENSE"), [none, forMemberPath("EXPENSE")], [expense, forMemberPath("EXPENSE")]],
+        ["own.new-both.by-owner-body", both, own(), [both, forMember("TIMESHEET")], [none, forMember("EXPENSE")]],
+        ["own-timesheet.new-expense.by-owner-body", entry, ownPath("TIMESHEET"), [expense, forMember("TIMESHEET")]],
+        // The operation that submits again by its name.
+        ["own.new-both.resubmit-by-owner", both, own(), [both, ["owner", of + again, "TIMESHEET"]], [none, ["owner", of + again, "EXPENSE"]]],
+        ["own-expense.new-expense.resubmit", expense, ownPath("EXPENSE"), [expense, ["member", again, "EXPENSE"]]],
+    ].entries()) await week(shared.weeks[i], label, before, first, steps);
+}
+
+/**
+ * Submissions of a week whose request waits, most of them with nothing new. The first two weeks hold a record of the other kind, which the owner's call
+ * without a type takes into the request. The reports are read before and after the request is withdrawn, and in the second week the entry is updated between.
+ */
+async function submittedUnchanged(run) {
+    const shared = await pendingWeeks(run, "2018-10-22", 8), week = weekRunner(run, shared), of = "/users/" + run.users.member;
+    const { post, day, body, work, spent, entryOf, pending, withdraw, report } = shared, [first, second, ...others] = shared.weeks;
+    const own = (type) => ["member", "", type], ownPath = (type) => ["member", "/" + type], forMember = (type) => ["owner", of, type], forMemberPath = (type) => ["owner", of + "/" + type], resubmit = (type) => ["owner", of + again, type];
+    for (const [label, from, type] of [["timesheet-holds-an-expense", first, "TIMESHEET"], ["expense-holds-an-entry", second, "EXPENSE"]]) {
+        const { id: entry } = await work("first", day(from, 1));
+        await spent("first", day(from, 1));
+        const ids = new Set();
+        for (const [name, role, tail] of [["submit", "member", "/" + type], ["submit-again", "owner", of]]) {
+            ids.add(await post(role, label + "." + name, tail, body(from), "member"));
+            await pending(label + "." + name);
+        }
+        await report(label, from);
+        if (type === "EXPENSE") {
+            await run.call("member", label + ".update", "PUT", "/time-entries/" + entry, { body: entryOf("changed", day(from, 1)) });
+            await pending(label + ".update");
+        }
+        for (const id of ids) await withdraw(label, id);
+        await report(label + ".withdrawn", from);
+    }
+    const both = ["entry", "expense"], none = [], entry = ["entry"], expense = ["expense"], everything = forMemberPath("TIMESHEET_AND_EXPENSE");
+    for (const [i, [label, before, submitted, ...steps]] of [
+        ["own.nothing-new", both, own(), [none, own("TIMESHEET")], [none, forMember("TIMESHEET")], [none, forMember("EXPENSE")], [none, forMemberPath("TIMESHEET")], [none, forMemberPath("EXPENSE")], [none, everything], [none, forMember()], [none, resubmit("EXPENSE")]],
+        ["own-timesheet.nothing-new", entry, ownPath("TIMESHEET"), [none, forMember()], [none, resubmit("EXPENSE")], [none, own()]],
+        ["own-expense.nothing-new", expense, ownPath("EXPENSE"), [none, ownPath("EXPENSE")], [none, own("EXPENSE")], [none, forMember()], [none, resubmit("EXPENSE")], [none, resubmit("TIMESHEET")], [none, own()]],
+        ["own-timesheet.everything-by-owner", entry, ownPath("TIMESHEET"), [none, everything], [both, everything]],
+        ["own-expense.everything-by-owner", expense, ownPath("EXPENSE"), [none, everything], [both, everything]],
+        ["own.new-both.own-expense-body", both, own(), [both, own("EXPENSE")]],
+    ].entries()) await week(others[i], label, before, submitted, steps);
+}
+
+/** A new rate of the project while the entry waits in a request: the entry, the amounts of the request and the report, first without and then with a moment from which the rate holds. */
+async function ratesWhilePending(run) {
+    const { call, name } = run, { post, weeks: [week], day, body, work, pending, withdraw, report, project } = await pendingWeeks(run, "2018-10-15", 1);
+    const { id: entry } = await work("first", day(week, 1)), id = await post("member", "submit", "/TIMESHEET", body(week), "member");
+    const read = async (label) => {
+        await call("owner", label + ".get", "GET", "/time-entries/" + entry);
+        await pending(label);
+        await report(label, week);
+    };
+    await read("no-rate");
+    const change = (label, hourly, cost, more) => call("owner", label + ".change", "PUT", "/projects/" + project.id, { body: { name: name("project"), isPublic: true, billable: true, hourlyRate: { amount: hourly, ...more }, costRate: { amount: cost, ...more } } });
+    await change("new-rate", 1000, 600);
+    await read("new-rate");
+    await change("new-rate-since", 1100, 650, { since: week + "T00:00:00Z" });
+    await read("new-rate-since");
+    await withdraw("withdrawn", id);
+    await read("withdrawn");
 }
 
 /** Which types the body of a submission may name, in a week without records: a type that Clockify takes gets the refusal of the empty week. */
@@ -1743,8 +1868,16 @@ export const topics = {
     "person-submission-forms": { description: "The forms of periodStart and period in a submission by the owner for the member, for a week without records: with each type and without one.", run: (run) => submissionForms(run, { by: "owner", person: "/users/" + run.users.member }) },
     "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun, that begin three minutes before a full hour and that begin at it. The run started about five minutes before that hour, and `waited` gives the time after the request.", run: automaticNow },
-    "time-off-cases": { description: "Smaller cases of time off: names of policies and holidays that differ by capital letters, balances of an archived policy, several balances that expire, hours off that start with seconds, and a policy for a user who does not exist.", run: timeOffCases },
+    "time-off-cases": { description: "Smaller cases of time off: names of policies and holidays that differ by capital letters, balances of an archived policy, several balances that expire, hours off that start with seconds, and a policy for a user who does not exist. live-time-off-cases.json is the first run of these cases and is held out; live-leave-answers.json is the second one, from which a rule may come.", run: timeOffCases },
     "two-wrong-values": { description: "Which of two wrong values a submission and a resubmission name, eight times for each pair.", run: twoWrongValues },
+    "pending-one-type": { description: "A request of a member waits, then the week gets one new time entry or one new expense, and one kind of records is submitted again: with the type in the body or in the path, by the member or by the owner. In the last three weeks the submitted kind is not the kind of the new record.",
+        run: pendingOneType },
+    "submitted-again": { description: "Second submissions of a week whose request waits, in fourteen weeks: by the member and by the owner, without a type, with it in the body and with it in the path, after a new entry, a new expense, both or nothing. The last two weeks use the operation that submits again. A list follows every submission.",
+        run: submittedAgain },
+    "submitted-unchanged": { description: "Submissions of a week whose request waits, most of them with nothing new, in eight weeks. In the first two the request takes in a record of the other kind, and the reports are read before and after the request is withdrawn. The others send many forms one after the other: by the member and by the owner, without a type, with it in the body or in the path, and with the operation that submits again. A list follows every submission.",
+        run: submittedUnchanged },
+    "rates-while-pending": { description: "A new billing and cost rate of a project while an entry of it waits in an approval request: the entry, the amounts of the request and the reports, without and with a moment from which the rate holds, and after the request is withdrawn.",
+        run: ratesWhilePending },
     "type-in-body": { description: "Which types the body of a submission may name, for the member and for another person, three times each.", run: typeInBody },
     "submission-edges": { description: "Which week a submission means when its start is a Saturday in one zone and a Sunday in the other, and the two messages for an unknown type.", run: submissionEdges },
     "pending-records": { description: "Pending requests of the member: records that come after the submission, get another day or leave the week, submissions of another type, a start whose day depends on its zone, and values that Clockify refuses.", run: pendingRecords },

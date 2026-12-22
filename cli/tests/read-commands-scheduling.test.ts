@@ -41,7 +41,7 @@ describe("scheduling read and create commands", () => {
             "node", "clk115", "--json", "scheduling", "list", "--from", "2026-06-01", "--to", "2026-06-07", "--limit",
             "999", "--name", "Design",
         ]);
-        expect(calls[0]).toMatchObject({ workspaceId: "ws-1", "page-size": 200, name: "Design" });
+        expect(calls[0]).toMatchObject({ workspaceId: "ws-1", "sort-column": "ID", "page-size": 200, name: "Design" });
         const rows = lastJson() as Array<Record<string, unknown>>;
         expect(rows[0]).toMatchObject({
             id: "a-1",

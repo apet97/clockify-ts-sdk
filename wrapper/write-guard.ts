@@ -1,7 +1,7 @@
 // The write guard: the write policy that the CLI and the MCP server create their clients with. Before a write is
 // sent, it refuses the call when the workspace plan, the settings or the measured role table say that Clockify
 // would refuse it. decideWrite is the decision, a pure function. writeGuard reads the facts at the edge and keeps them.
-import { findOperation, operations, type Operation, type OperationInput } from "./operations.js";
+import { findOperation, matchOperation, type Operation, type OperationInput } from "./operations.js";
 import {
     checkSettings, judgePlan, planGuard, readRequiredFields, readsRequiredFields, SettingsConflictError,
     type PlanUnavailableError, type RequiredFieldFacts, type TimerWarning, type WorkspacePlanFacts,
@@ -162,33 +162,6 @@ interface IdentifiedWrite {
     readonly operation: Operation;
     readonly workspaceId: string | undefined;
     readonly input: OperationInput;
-}
-
-/** The one operation that a raw method and path call. Of several path templates that fit, the one with the fewest parameters is the call. */
-function matchOperation(method: string, path: string): { operation: Operation; path: Record<string, string> } | undefined {
-    const segments = path.replace(/\/+$/, "").split("/");
-    let best: { operation: Operation; path: Record<string, string> }[] = [];
-    for (const operation of operations().values()) {
-        const template = operation.path.split("/");
-        if (operation.method !== method || template.length !== segments.length) continue;
-        const values: Record<string, string> = {};
-        const fits = template.every((part, index) => {
-            const name = /^\{(\w+)\}$/.exec(part)?.[1];
-            if (name === undefined) return part === segments[index];
-            try {
-                values[name] = decodeURIComponent(segments[index]!);
-            } catch {
-                return false;
-            }
-            return values[name] !== "";
-        });
-        if (!fits) continue;
-        const fewest = best[0] && Object.keys(best[0].path).length;
-        const count = Object.keys(values).length;
-        if (fewest === undefined || count < fewest) best = [{ operation, path: values }];
-        else if (count === fewest) best.push({ operation, path: values });
-    }
-    return best.length === 1 ? best[0] : undefined;
 }
 
 /** The body of a raw write as the operation's input: JSON text parsed, a form as its fields. Undefined when it cannot be read. */

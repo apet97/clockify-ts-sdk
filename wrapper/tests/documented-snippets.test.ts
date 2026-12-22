@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe("README: Logging", () => {
-    const [hooksSnippet, debugSnippet] = snippets("## Logging");
+    const [hooksSnippet, debugSnippet] = snippets("## Hooks, logging and custom fetch");
 
     function recorder() {
         const lines: Array<{ level: string; args: unknown[] }> = [];
