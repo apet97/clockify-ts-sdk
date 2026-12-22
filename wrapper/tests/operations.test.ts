@@ -114,12 +114,31 @@ describe("the operation catalog", () => {
         }
     });
 
-    it("names an update helper for exactly the PUTs that have one", () => {
-        // recurringAssignmentUpdate (m-clears2) and projectCustomFieldUpdate build PATCH bodies; replacedBy names PUT helpers only.
-        const patchHelpers = new Set(["recurringAssignmentUpdate", "projectCustomFieldUpdate"]);
-        const helpers = Object.keys(updates).filter((name) => name.endsWith("Update") && !patchHelpers.has(name));
+    it("names an update helper for exactly the updates that have one", () => {
+        const helpers = Object.keys(updates).filter((name) => /(Update|Body)$/.test(name));
         const named = all.flatMap(({ replacedBy }) => (replacedBy === undefined ? [] : [replacedBy]));
         expect(named.sort()).toEqual(helpers.sort());
+    });
+
+    it("names one for each update that takes away a stored value when its body leaves something out", () => {
+        // In these the schema requires the only field, so nothing can be left out.
+        const oneField = ["expenseCategories.archive", "projects.updateTemplate", "users.updateUserCustomFieldValue"];
+        const lost = Object.fromEntries(all.map(({ name }) => [name, [...new Set(behavior(name as OperationName).clears.flatMap(({ value }) => {
+            const { field, onOmit } = (value ?? {}) as { field?: string; onOmit?: string };
+            return field !== undefined && ["cleared", "reset"].includes(onOmit ?? "") ? [field] : [];
+        }))]]));
+        expect(all.filter(({ name, replacedBy }) => lost[name]!.length > 0 && replacedBy === undefined).map(({ name }) => name)).toEqual(oneField);
+        for (const name of oneField) {
+            const body = findOperation(name)!.input.properties!.body as { properties: object; required: string[] };
+            expect(body.required, name).toEqual(Object.keys(body.properties));
+        }
+        // The add-on creator writes these fields into the stub of a handler.
+        expect(lost).toMatchObject({
+            "customFields.updateForProject": ["projectDefaultValues[0].value"],
+            "projects.updateEstimate": ["timeEstimate.active", "timeEstimate.resetOption", "budgetEstimate.active", "budgetEstimate.resetOption", "budgetEstimate.includeExpenses"],
+            "projects.updateMemberships": ["memberships[0].hourlyRate", "memberships[0].costRate", "memberships[1]"],
+            "scheduling.updateRecurring": ["hoursPerDay", "billable", "note", "taskId", "startTime"],
+        });
     });
 
     it("marks exactly the writes that do not name the record that they change", () => {

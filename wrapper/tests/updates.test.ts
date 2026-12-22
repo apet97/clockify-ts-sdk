@@ -1258,6 +1258,15 @@ describe("project estimate body", () => {
         expect(body.timeEstimate).toMatchObject({ active: false, resetOption: "MONTHLY" });
     });
 
+    it("sends an estimateReset that the patch gives", () => {
+        const estimateReset = { interval: "MONTHLY", dayOfMonth: 1, hour: 0 } as const;
+        expect(projectEstimateBody(project, { estimateReset })).toEqual({
+            estimateReset,
+            timeEstimate: project.timeEstimate,
+            budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, includeExpenses: true },
+        });
+    });
+
     it("sends only the patch for a project without estimates", () => {
         expect(projectEstimateBody({ timeEstimate: null, budgetEstimate: null }, { timeEstimate: { estimate: "PT1H", active: true } }))
             .toEqual({ timeEstimate: { estimate: "PT1H", active: true } });
