@@ -385,6 +385,15 @@ test("the lists of holidays have Clockify's order, years, people and refusals fo
     const parts = session("live-holiday-parts");
     parts.state.holidays = parts.rows[11].response.toReversed();
     await parts.same(11);
+    // Above 16 holidays those of one day stand in another order, which no recording has. On 17 different days nothing is open.
+    const [holiday] = parts.state.holidays, { path } = parts.rows[11].request, days = between(1, 17).map(day => "2098-01-" + String(day).padStart(2, "0"));
+    parts.state.holidays = days.map(day => ({ ...holiday, id: day.slice(-2).repeat(12), name: day, datePeriod: { startDate: day, endDate: day } }));
+    const { body } = await parts.send({ role: "owner", method: "GET", request: { path } });
+    assert.deepEqual(body.map(({ name }) => name), days.toReversed());
+    parts.state.holidays[0].datePeriod = parts.state.holidays[1].datePeriod;
+    await unanswered(parts, [["seed.holidays", "owner", "GET", path.slice(path.indexOf("/holidays"))]]);
+    parts.state.holidays.pop();
+    assert.equal((await parts.send({ role: "owner", method: "GET", request: { path } })).body.length, 16);
 });
 
 test("the holidays in a period are found by the days in the time zone of the caller", async () => {

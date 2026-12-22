@@ -61,6 +61,10 @@ function list({ query }, ctx) {
         const { startDate } = row.datePeriod, year = yearOf(today);
         return [row, row.occursAnnually ? [year, year + 1].map(next => datesIn(next, row.datePeriod).startDate).find(date => date >= today) : startDate];
     }));
+    // A live list of 37 holidays, which is not recorded, had those of one day in another order than the shorter recorded lists.
+    if (person === undefined && dates.size > 16 && new Set(dates.values()).size < dates.size) {
+        return outside("No recording lists more than 16 holidays of which two are on the same day.", "seed.holidays");
+    }
     const latest = (a, b) => dates.get(a) === dates.get(b) ? 0 : dates.get(a) < dates.get(b) ? 1 : -1;
     const shown = person === undefined ? byName(state.holidays, row => row.name ?? "", "seed.holidays", latest) : holidaysOf(person, state);
     return shown && unless(person === undefined ? [] : personRefusals(person, ctx), "query", success(200, seenBy(role, 0), shown));
