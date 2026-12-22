@@ -448,7 +448,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | Invoice | Clears note, subject and addresses, sets tax and discount to zero |
 | Holiday | Refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known. |
 | Time-off policy | Accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known. |
-| Expense | Resets `billable` to false, clears notes and task; refuses an update without amount, date, project, user or category. `changeFields` names the sent fields. |
+| Expense | Resets `billable` to false, clears notes and task; refuses an update without amount, date, project, user or category. Only the fields that `changeFields` names change, and the values of the others are ignored: name only what you change (`money-expenses.json` rows 43 to 62). In a category with a unit price `amount` is the number of units, and a new category reads the sent `amount` in its own unit. |
 | Recurring assignment (PATCH) | Resets `hoursPerDay` to 0 and `billable` to true, clears note, task and start time |
 | Shared report | Resets `isPublic` and `fixedDate` to false, clears the users and groups that see it |
 | Project memberships (PATCH) | Removes every member that the list leaves out, clears a listed member's project rate sent without it |
