@@ -27,6 +27,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | An exhaustive `switch` over `WorkspacesFeature` <!-- Generated response types now say ` --> | Add its 11 new values. |
 | `HolidayDto.projectId`, `taskId` and project total `taskId` as `string` <!-- `HolidayDto` `projectId` and `taskId`, `ProjectA --> | `string \| null`, for example `holiday.projectId ?? undefined`. |
 | A destructuring default such as `{ taskName = "" }` for one of 92 response fields <!-- 92 more response fields declare the `null` that --> | `row.taskName ?? ""`: a default does not replace `null`. Do not send the `null` back in an update. |
+| A field of a webhook payload such as `hourlyRate` of a project, `projectId` of an expense or `clientId` of an invoice, or an item of `excludeDays` as a string only <!-- More fields of a webhook payload can be `null`, as --> | Test for `null` first, for example `expense.projectId ?? undefined`. For `excludeDays`: `typeof day === "string" ? day : day.date`. |
 | The literal types of `MAX_WALK_PAGES`, `LAST_PAGE` and the report page sizes <!-- `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_P --> | `number`: compare at run time. |
 | `clockifyErrorDetail` with the class name and status line <!-- `clockifyErrorDetail` returns Clockify's sentenc --> | `err.statusCode` and `err.name`. |
 | A PUT or DELETE that was repeated without an option | Opt in with `retryMutationMethods`. Only a verified Clockify 429 allows a repeat. |
@@ -91,6 +92,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A resubmission of an approved week <!-- A resubmission of an approved week answers 501. --> | Expect 501. |
 | Time-off requests with `end` for days, or timestamps <!-- `timeOff.submit`, `timeOff.submitForUser`, `time --> | Send `{start, days}` with a plain date; hours in the recorded date-time form. |
 | Time off for a person without Monday to Friday as working days <!-- A time-off request for a user whose member profi --> | Expect 501. |
+| The refusal of wrong days or a wrong date in a time-off request for a person who left <!-- A time-off request in days for a person who left --> | Expect 501. |
 | `timeOff.list` newest first with the old balance <!-- `timeOff.list` gives the rows, the order and the --> | Expect the latest start first and the current balance. |
 | `timeOffPolicies.list` with every policy and archived ones <!-- `timeOffPolicies.list` gives a caller who does n --> | Send `status: "ALL"`; a non-admin sees only its policies. |
 | Policies in creation order <!-- `timeOffPolicies.list` has the active policies b --> | Expect them by name, archived ones last. |
