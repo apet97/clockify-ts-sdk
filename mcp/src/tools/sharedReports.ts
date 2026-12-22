@@ -176,7 +176,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         {
             title: "Update a shared report",
             description:
-                "Change a shared report's name, its visibility, whether its dates are locked, or who sees it. The rest stays. Clockify cannot change its type or filter: create a new shared report for that.",
+                "Change a shared report's name, its visibility, whether its dates are locked, or who sees it. The rest stays. Its type and filter are fixed.",
             inputSchema: {
                 shared_report_id: z.string().min(1),
                 name: z.string().min(1).optional(),
