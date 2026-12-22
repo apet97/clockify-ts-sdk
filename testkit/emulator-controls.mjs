@@ -13,6 +13,18 @@ export function holdsRole(actor, role) {
 export const managesWork = actor => holdsRole(actor, "team_manager") || holdsRole(actor, "project_manager");
 export const administers = actor => actor === "owner" || actor === "admin";
 
+/**
+ * Whether a setting that reserves the creation of projects and clients, tasks or tags for administrators leaves this role out. It
+ * refuses a member, a team manager without the grant of Roles & permissions, and a project manager where projects are for
+ * ADMINS only (capabilities-creation-20261213063218389.json rows 37 to 39, ...063328538.json row 46).
+ */
+export function creationRefused(role, settings, scope, setting) {
+    if (settings?.[setting] !== true) return false;
+    const who = settings.entityCreationPermissions?.whoCanCreateProjectsAndClients ?? settings.whoCanCreateProjectsAndClients;
+    return role === "member" || (role === "team_manager" && scope?.teamManagerCreation === false) ||
+        (role === "project_manager" && setting === "onlyAdminsCreateProject" && who === "ADMINS");
+}
+
 export function timerStartAt(body, facts, now) {
     const start = body?.start;
     if (!fieldInstant(start) || !fieldInstant(now) || facts?.mode !== "timer" || facts.subject !== "self" ||

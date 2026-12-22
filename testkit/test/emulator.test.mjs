@@ -50,10 +50,11 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     assert.equal(decision("/time-entries", linked).http, 201);
     const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
     const before = counts();
-    for (const assignment of [{ assigneeId: e.userId }, { assigneeIds: [e.userId] }, { userGroupIds: ["group"] }]) {
+    // An unknown group is refused as recorded: probe-project-writes.json row 5.
+    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501], [{ userGroupIds: ["group"] }, 400]]) {
         const body = { ...create, ...assignment };
         assert.equal(decision(tasks, body).http, null);
-        assert.equal((await submit(e, tasks, body)).status, 501);
+        assert.equal((await submit(e, tasks, body)).status, status);
         assert.equal(decision(tasks + "/" + task.id, body, "PUT").http, null);
         Object.assign(task, assignment);
         assert.equal(decision(tasks + "/" + task.id, create, "PUT").http, null);
@@ -418,9 +419,9 @@ test("an owner's write that names no record, leaves out the name, reuses a name 
         ["/tags", { name: "Sprint" }, "POST", "Tag with name 'Sprint' already exists"],
         ["/tags/not-an-id", undefined, "DELETE", "Tag doesn't belong to Workspace"],
         ["/projects", {}, "POST", "Project name is required"],
-        ["/projects", { name: "x", clientId: missing }, "POST", "Client doesn't belong to Workspace"],
-        ["/projects", { name: "x", clientId: archived.id }, "POST", "You can not create entities for archived client."],
-        ["/projects/" + project, { name: "x", clientId: archived.id }, "PUT", "Can't set archived client."],
+        ["/projects", { name: "xx", clientId: missing }, "POST", "Client doesn't belong to Workspace"],
+        ["/projects", { name: "xx", clientId: archived.id }, "POST", "You can not create entities for archived client."],
+        ["/projects/" + project, { name: "xx", clientId: archived.id }, "PUT", "Can't set archived client."],
         ["/projects/" + missing, undefined, "DELETE", "Project doesn't belong to Workspace"],
         ["/projects/" + project, undefined, "DELETE", "Cannot delete an active project"],
         ["/projects/" + missing + "/tasks", { name: "x" }, "POST", "Project doesn't belong to Workspace"],
@@ -644,7 +645,8 @@ test("a local caller can identify itself on either transport without a permissio
     assert.equal((await member.fetch("/user")).status, 501);
 });
 
-test("deleting an occupied task or project cannot strand a saved minute", async () => {
+test("the saved minutes of a deleted task or project stay and lose their link", async () => {
+    // probe-project-writes.json rows 28 to 36.
     const e = createClockifyEmulator({ rateLimit: false });
     const project = await json(submit(e, "/projects", { name: "Scope", isPublic: true }), 201);
     const path = "/projects/" + project.id;
@@ -652,13 +654,12 @@ test("deleting an occupied task or project cannot strand a saved minute", async 
     const target = path + "/tasks/" + task.id;
     const entry = await json(submit(e, "/time-entries", { ...minute, projectId: project.id, taskId: task.id }), 201);
     await json(submit(e, target, { name: task.name, status: "DONE" }, "PUT"), 200);
-    assert.equal((await submit(e, target, undefined, "DELETE")).status, 501);
-    assert.equal((await json(get(e, "/time-entries/" + entry.id), 200)).taskId, task.id);
+    await json(submit(e, target, undefined, "DELETE"), 200);
+    const link = async () => { const { projectId, taskId } = await json(get(e, "/time-entries/" + entry.id), 200); return { projectId, taskId }; };
+    assert.deepEqual(await link(), { projectId: project.id, taskId: null });
     await json(submit(e, path, { name: project.name, isPublic: true, archived: true }, "PUT"), 200);
-    assert.equal((await submit(e, path, undefined, "DELETE")).status, 501);
-    assert.ok(e.state.projects.some(row => row.id === project.id));
-    assert.ok(e.state.tasks.some(row => row.id === task.id && row.projectId === project.id));
-    assert.ok(e.state.entries.some(row => row.id === entry.id && row.taskId === task.id));
+    await json(submit(e, path, undefined, "DELETE"), 200);
+    assert.deepEqual(await link(), { projectId: null, taskId: null });
 });
 
 test("unmodeled detail options never consume the caller's allowance for plain reads", async () => {
@@ -666,7 +667,7 @@ test("unmodeled detail options never consume the caller's allowance for plain re
     const entry = "/time-entries/" + e.fixtures.entries.own.id;
     const project = "/projects/" + e.fixtures.projects.public.id;
     for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
-        project + "?hydrated=true", project + "?expense-limit=3"]) assert.equal((await get(e, query)).status, 501);
+        project + "?expense-limit=3"]) assert.equal((await get(e, query)).status, 501);
     assert.equal((await get(e, entry)).status, 200);
     assert.equal((await get(e, project)).status, 200);
     assert.equal((await get(e, entry)).status, 429);

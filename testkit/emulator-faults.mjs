@@ -166,6 +166,8 @@ export function prepareRate({ action, params }, { body, query }, { role, state, 
         if (!member || !validRate(body)) return;
         updated.memberships = project.memberships.map(row => row === member ? { ...row, [field]: rate(body) } : row);
     } else {
+        // An update without isPublic or billable sets them to false (developer walk, row 1747).
+        Object.assign(updated, { public: body.isPublic ?? false, billable: body.billable ?? false });
         for (const [key, value] of Object.entries(body)) {
             if (rateFields.includes(key)) {
                 if (!validRate(value)) return;

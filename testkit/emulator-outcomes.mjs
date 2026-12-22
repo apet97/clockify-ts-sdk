@@ -1,7 +1,7 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
 import { find } from "./emulator-values.mjs";
 
@@ -43,16 +43,30 @@ const has = value => value !== undefined && value !== null && value !== "";
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
         invoiceDecision(route, local, settings) ?? policyReadDecision(route, local) ?? kioskStopDecision(route, request, local, settings) ??
-        memberCreationDecision(route, local, settings) ?? memberRosterDecision(route, local);
+        memberCreationDecision(route, local, settings) ?? memberRosterDecision(route, local) ??
+        taskListDecision(route, local) ?? templateDecision(route, request, local);
+}
+
+/** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
+function templateDecision({ action }, { body }, { state, role }) {
+    if (action !== "templateDeprecated.createMany" || !administers(role) || !body?.[0]?.name) return;
+    const project = find(state.projects, body[0].projectsAndTasks?.[0]?.projectId);
+    if (project?.public === false && project.archived === false) return { status: 200, code: null };
+}
+
+/** Every role lists the tasks of a public project: 200, as recorded. */
+function taskListDecision({ action, params }, { state }) {
+    if (action === "tasks.list" && find(state.projects, params.projectId)?.public === true) return { status: 200, code: null };
 }
 
 const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",
     "tasks.create": "onlyAdminsCreateTask", "tags.create": "onlyAdminsCreateTag" };
 
-/** A plain member creates no project, client, task or tag the workspace reserves for admins: 403, as recorded. */
-function memberCreationDecision({ action }, { role }, settings) {
-    const setting = creationSettings[action];
-    if (role === "member" && setting && settings[setting] === true) return { status: 403, code: 501 };
+/**
+ * A role that the workspace leaves out creates no project, client, task or tag that is reserved for admins: 403, as recorded.
+ */
+function memberCreationDecision({ action }, { role, scope }, settings) {
+    if (creationRefused(role, settings, scope, creationSettings[action])) return { status: 403, code: 501 };
 }
 
 /** A plain member reads the roster with every workspace settings that a recording has (probe-reads-by-id.json). */

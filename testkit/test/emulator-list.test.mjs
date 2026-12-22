@@ -296,7 +296,8 @@ test("task state, project flags, tag exclusions and policy filters constrain the
     assert.deepEqual(ids(await list(local, tasks + "is-active=false&name=Rev")), ["b"]);
     assert.deepEqual(await list(local, tasks + "is-active=true&name=Review"), []);
     assert.deepEqual(ids(await list(local, "/projects?billable=true&access=PUBLIC")), ["p"]);
-    assert.deepEqual(await list(local, "/projects?access=PRIVATE&name=New"), []);
+    // Clockify ignores access (spec/evidence/recordings/probe-project-lists.json, rows 27 and 28).
+    assert.equal((await list(local, "/projects?access=PRIVATE&name=New")).length, 1);
     assert.deepEqual(ids(await list(local, "/tags?excluded-ids=x&name=Staff")), ["y"]);
     assert.deepEqual(await list(local, "/tags?excluded-ids=x&name=Travel"), []);
     assert.deepEqual(await list(local, "/time-off/policies?status=ARCHIVED"), []);
@@ -309,7 +310,7 @@ test("unmodeled list controls cannot borrow a permission, consume quota, or retu
     for (const path of [
         "/users?status=ACTIVE&status=INACTIVE", "/users?project-id=test",
         "/users?sort-column=ACCESS", "/users?include-roles=yes",
-        "/projects?hydrated=true", "/projects?users=all", "/projects?name=New&name=Old",
+        "/projects?hydrated=yes", "/projects?user-groups=" + local.userId, "/projects?users=all", "/projects?name=New&name=Old",
         "/projects/" + local.fixtures.projects.public.id + "/tasks?is-active=all",
         "/shared-reports?name=Review", "/user-groups?project-id=other",
         prefix + "task=a&task=b", prefix + "project=p&project=q", prefix + "tags=x,y",

@@ -24,6 +24,16 @@ export function storedInput(action, body) {
     return trimmed.has(action) && body && typeof body === "object" && typeof body.name === "string" ? { ...body, name: body.name.trim() } : body;
 }
 
+// Every role reads the limits of projects and tasks, also a role that may not write (input-limits-member.json and the files of the
+// other roles).
+export function limitForEveryRole(action, body) {
+    if (action === "projects.updateTemplate" && typeof body?.isTemplate === "string" && !/^(true|True|TRUE|false|False|FALSE)$/.test(body.isTemplate)) {
+        return { status: 400, code: 3002, message: `JSON parse error: Cannot deserialize value of type \`boolean\` from String "${body.isTemplate}": ` +
+            'only "true"/"True"/"TRUE" or "false"/"False"/"FALSE" recognized' };
+    }
+    return /^(projects|tasks)\./.test(action) ? inputLimitRefusal(action, body) : undefined;
+}
+
 // Clockify's measured answer to a write whose input is past a limit or a duplicate name, or undefined.
 export function inputRefusal(action, body, state, params = {}) {
     const limit = inputLimitRefusal(action, body);

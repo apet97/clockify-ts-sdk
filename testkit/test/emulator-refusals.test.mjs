@@ -84,7 +84,7 @@ test("a refusal from each part of the twin names its operation and the parameter
             "timeEntries.create", "settings.timeTrackingMode", /settings prevent a match.*timeTrackingMode/],
         // The stored records: the seed cannot answer the filter; a read of one record takes no query.
         ["records", roster, ws + "/users?status=ACTIVE", undefined, "users.list", "query.status", /`status`.*seed.*memberships.*WORKSPACE/s],
-        ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "?hydrated=true", undefined, "projects.get",
+        ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "/tasks/" + local.fixtures.tasks.public.id + "?hydrated=true", undefined, "tasks.get",
             "query.hydrated", /without query parameters/],
         // The recorded controls of one family: a page and a body field that no recording has.
         ["controls", local, ws + "/expenses/categories?page=2", undefined, "expenseCategories.list", "query.page", /only with page 1/],
