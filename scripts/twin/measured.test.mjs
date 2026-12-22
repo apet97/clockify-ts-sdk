@@ -199,6 +199,7 @@ test("a project that the recorder archived without a row can be deleted, and the
     // The list of the tasks of such a project gets one of two refusals at random (live-absent-projects.json).
     assert.deepEqual(await unlike("live-project-writes", /^(?:gone\.delete|project\.gone)$/), [5]);
     assert.deepEqual(await unlike("live-project-details", /^entries-of-nobody\./), [8]);
+    assert.deepEqual(await unlike("live-plan-lists", /^(?:people|refused)\..*unknown/), [8]);
 });
 
 test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
