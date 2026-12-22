@@ -28,6 +28,7 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
             return result;
         };
     const payments = [...(ledger.existing ?? [])];
+    let paidOn: string | undefined;
     return {
         workspaceId: "ws-1",
         client: {
@@ -51,10 +52,11 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
                             id: `page-${page}-payment-${index}`,
                         }));
                     }
-                    return payments.slice((page - 1) * pageSize, page * pageSize).map((id) => ({ id, amount: 5000 }));
+                    return payments.slice((page - 1) * pageSize, page * pageSize).map((id) => ({ id, amount: 5000, date: paidOn }));
                 },
                 create: async (request: unknown) => {
                     (calls.payCreate ??= []).push(request);
+                    paidOn = (request as { body: { paymentDate: string } }).body.paymentDate;
                     payments.push(...(ledger.adds ?? ["pay-new"]));
                     return { id: "inv-1", balance: 0 };
                 },
@@ -209,13 +211,13 @@ describe("invoice payments", () => {
         return envelope(res);
     }
 
-    it("omits optional fields that were not given", async () => {
+    it("sends the date that Clockify needs and omits a note that was not given", async () => {
         const calls: Calls = {};
         await recordPayment(calls);
         expect(calls.payCreate?.[0]).toEqual({
             workspaceId: "ws-1",
             invoiceId: "inv-1",
-            body: { amount: 5000 },
+            body: { amount: 5000, paymentDate: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/) },
         });
     });
 
