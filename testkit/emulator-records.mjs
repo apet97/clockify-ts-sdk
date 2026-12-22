@@ -663,7 +663,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? inherits,
         type: body.type ?? current?.type ?? "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
-        tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
+        // In the order of the IDs, whatever the request's (developer-walk-001-20261221210901542.json rows 32 and 1389).
+        tagIds: body.tagIds?.toSorted() ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
         isLocked: end !== null && locked(start),
         ...(verb === "update" && current?.invoiced && { invoiced: true }),

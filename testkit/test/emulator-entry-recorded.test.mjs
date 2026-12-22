@@ -136,6 +136,18 @@ test("a write of an entry answers as in the recorded session", async () => {
     }
 });
 
+test("an entry holds its tags in the order of their IDs, not in the order of the request", async () => {
+    for (const [n, me] of [[32, 10], [1389, 2]]) {
+        const { method, role, request, response } = load(walk).rows[n], tagIds = request.body.tagIds;
+        const held = method === "PUT" ? [{ ...response, tagIds: [] }] : [];
+        const e = twin({ role, me: id(me), state: { entries: held, tags: tagIds.map(tag => ({ id: tag, name: "zz-" + tag, archived: false })),
+            projects: [{ ...project(24), id: response.projectId ?? id(24) }] } });
+        const { reply } = await e.send(method, request.path, request.body);
+        assert.deepEqual(reply.tagIds, response.tagIds, walk + "#rows/" + n + " " + reply.message);
+        assert.deepEqual(reply.tagIds, tagIds.toReversed());
+    }
+});
+
 test("a request whose answer no recording shows gets 501 and changes nothing", async () => {
     const { start, end } = past, own = id(9001), e1 = id(9100), base = "/workspaces/" + id(1), all = base + "/time-entries", one = all + "/" + e1, bulk = base + `/user/${own}/time-entries`;
     const fields = [field(1, "NUMBER"), field(2, "CHECKBOX"), field(3, "DROPDOWN_SINGLE", { allowedValues: ["A", "B"] }),

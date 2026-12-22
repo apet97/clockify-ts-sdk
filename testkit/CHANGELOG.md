@@ -96,6 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A time entry holds its `tagIds` in ascending order, whatever the order in the request, as recorded.
 - An update of a time entry and a bulk edit keep the time zone of the entry (`timeInterval.timeZone`), and a copy takes the zone of its caller, as recorded. The twin did the opposite: an owner who corrected a member's entry moved it into the owner's zone.
 - Every role gets the recorded refusal of a value past a limit, before the twin looks at the role, the plan or a record. Until now an admin, a manager and a member could store a time entry with a description of 3,001 characters or a length over 999 hours, and a manager or member got 403 for a category name over 250 characters. The names of projects and tasks lose the space around them for every role, so `"  pad "` and `"pad"` are the same name (`spec/evidence/recordings/input-limits-<role>.json`).
 - The two totals of `scheduling` (`users/{userId}/totals` and `user-filter/totals`) show the working time of the member's profile. They showed 8 hours, Monday to Friday, for each person. A person without an own capacity has 7 hours there, as recorded, also in a workspace with 8 hours. In a workspace with another working time the twin answers 501 for such a person, because no recording shows that case.
