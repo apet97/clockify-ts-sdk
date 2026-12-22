@@ -18,6 +18,8 @@ const NO_RECORD = "0".repeat(24);
 const DAY = 86_400_000;
 const FAR = { start: "2099-06-01T00:00:00Z", end: "2099-06-02T00:00:00Z" };
 const range = { dateRangeStart: FAR.start, dateRangeEnd: FAR.end };
+/** The 40 days up to yesterday: a plan without the longer report range has 31. */
+const longRange = ({ now }) => ({ dateRangeStart: new Date(now - 41 * DAY).toISOString(), dateRangeEnd: new Date(now - DAY).toISOString() });
 
 const mail = "an accepted request can send mail to other people";
 const invites = "an accepted request invites a person";
@@ -101,6 +103,8 @@ export const madeId = ({ status, body }) => {
  */
 const REPORT_CASES = [
     ["reports.summary", () => ({ body: { ...range, exportType: "CSV", summaryFilter: { groups: ["PROJECT"] } } }), { exportType: "CSV" }],
+    ["reports.detailed", (c) => ({ body: { ...longRange(c), exportType: "JSON", detailedFilter: { page: 1, pageSize: 1 } } }), { over31Days: true }],
+    ["reports.summary", (c) => ({ body: { ...longRange(c), exportType: "JSON", summaryFilter: { groups: ["PROJECT"] } } }), { over31Days: true }],
     ["sharedReports.list", () => ({})],
     ["sharedReports.create", (c) => ({ body: { name: c.name, type: "SUMMARY", isPublic: false, filter: { ...range, exportType: "JSON_V1", summaryFilter: { groups: ["USER"] } } } })],
     ["reports.attendance", () => ({ body: { ...range, attendanceFilter: { page: 1, pageSize: 1 } } })],
