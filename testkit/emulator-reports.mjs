@@ -300,8 +300,9 @@ function expenseReport(body, page, ctx) {
     const reason = [range, codes].find((item) => typeof item === "string");
     if (reason) return reason;
     if (!wholePage(window)) return refused("An expense report needs a page and pageSize of 1 or more.", "body.page");
-    if (!administers(role) && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
-        return refused("No recording shows the expenses that this role sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
+    // The setting hides no expense from a member or a team manager (live-settings-entries.json rows 43, 48, 53, 76, 81 and 86).
+    if (role === "project_manager" && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
+        return refused("No recording shows the expenses that a project manager sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
     }
     const tests = ["projects", "clients", "tasks", "categories"].map((name) => idFilter(name, body[name])), people = peopleFilter(body, ctx), selected = billableFilter(body.billable);
     const invalid = [...tests, people, selected].find((test) => typeof test === "string");

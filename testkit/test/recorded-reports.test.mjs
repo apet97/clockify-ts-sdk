@@ -13,6 +13,7 @@ import { comparable, recordedSession } from "./recorded-session.mjs";
 const sessions = { "live-break-reports": undefined, "live-submissions": undefined, "live-approval-columns": /^owners-rejected/,
     "live-empty-report-filters": undefined, "live-report-ranges": undefined, "live-attendance-days": /^managers/, "live-manager-attendance": /^managers/,
     "live-attendance-more": /^(managers|saturday)/, "live-resubmitted-expenses": /^managers/, "live-automatic-days": /^managers/,
+    "live-settings-entries": /^(?!report\.)/,
     "live-shared-reports": /^managers|^list\.(read|page|filter-shared).* as (admin|member)$/,
     "live-time-off-entries": /^(?!first\.report|holiday\.(past|yesterday|today|future)|(fourth|fifth|future)\.entries)/, "live-approval-details": /^(?!report\.)/, "live-pending-changes": /^(?!pending\.report)/ };
 

@@ -108,7 +108,7 @@ const unanswered = [
     [{ entries: [entry({ hourlyRate: null })] }, "weekly", { amountShown: "HIDE_AMOUNT" }, /needs an integer hourlyRate/],
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],
     [{ entries: [entry({ costRate: null })] }, "detailed", { amountShown: "EARNED" }, /hourlyRate and costRate/],
-    [{ role: "member", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
+    [{ role: "project_manager", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
     [{ timeOffRequests: [hoursOff("2026-12-01T22:00:00Z", "2026-12-02T06:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
     [{ timeOffRequests: [hoursOff("2026-12-05T08:00:00Z", "2026-12-05T10:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
     [{ timeOffRequests: [absence({ timeUnit: "DAYS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /runs from 00:00:00 to 23:59:59/],
