@@ -14,9 +14,8 @@ const sessions = { "live-break-reports": undefined, "live-submissions": undefine
     "live-empty-report-filters": undefined, "live-report-ranges": undefined, "live-attendance-days": /^managers/, "live-manager-attendance": /^managers/,
     "live-attendance-more": /^(managers|saturday)/, "live-resubmitted-expenses": /^managers/, "live-automatic-days": /^managers/, "live-rare-days": /^managers/, "live-automatic-now": /^managers/,
     "live-settings-entries": /^(?!report\.)/,
-    "live-settings-entry-reports": /^(?!report\.)/,
-    // The recorder masked the names of the weeks in the other reports.
-    "live-settings-overtime": /^(?!report\.attendance\.part-of-a-week)/,
+    "live-settings-entry-reports": /^(?!report\.)/, "live-settings-overtime": /^managers/, "live-settings-overtime-groups": /^managers/,
+    "live-attendance-groups": /^managers/,
     "live-shared-reports": /^managers/, "live-group-shared-report": /^managers/,
     "live-time-off-entries": /^(?!first\.report|holiday\.(past|yesterday|today|future)|(fourth|fifth|future)\.entries)/, "live-approval-details": /^(?!report\.)/, "live-pending-changes": /^(?!pending\.report)/ };
 

@@ -541,7 +541,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly (400 with code 501 otherwise). It then counts overtime above the capacity of the week, not of the day
-  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)).
+  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)). A week starts with the range, on any weekday.
+  Without groups such a report has one row for each week, which adds up all people. The group `WEEK` answers 400 while overtime is
+  counted by the day ([by the week](../spec/evidence/recordings/live-settings-overtime-groups.json),
+  [by the day](../spec/evidence/recordings/live-attendance-groups.json)).
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.

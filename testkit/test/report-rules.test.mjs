@@ -68,7 +68,7 @@ test("every answer about a report cites a recorded row of the same operation wit
         { dateRangeStart: "2027-01-01T00:00:00.000Z" }, { weekStart: "NEVER" }, { users: { ids: [self], contains: "CONTAINS", status: "GONE" } }, { detailedFilter: null, summaryFilter: null, weeklyFilter: null, attendanceFilter: null },
         { detailedFilter: { sortColumn: "USER_DATE" }, attendanceFilter: { sortColumn: "GROUP" } }, { attendanceFilter: { workFilters: [{ value: "x" }] }, detailedFilter: { pageSize: 1001 } }];
     for (const role of Object.keys(grants)) {
-        for (const settings of [{}, { onlyAdminsSeeBillableRates: false }, { isCostRateActive: false }, { adminOnlyPages: ["REPORTS"] }]) {
+        for (const settings of [{}, { onlyAdminsSeeBillableRates: false }, { isCostRateActive: false }, { adminOnlyPages: ["REPORTS"] }, { overtimeCalculationPeriod: "WEEKLY" }]) {
             const caller = twin({ role, settings });
             for (const kind of kinds) for (const changes of wrong) {
                 check(await ask(caller, kind, changes), "POST", "/workspaces/{workspaceId}/reports/" + kind, kind + " as " + role + " with " + JSON.stringify({ settings, changes }));
@@ -94,6 +94,7 @@ test("every answer about a report cites a recorded row of the same operation wit
 const locked = [[{ isLocked: true }, /is locked, and the lock date/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
 const settled = [[{ locked: true }, /is locked, and the lock date/], ...[{ invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is marked as invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
 const only = (ids, contains = "CONTAINS") => ({ ids, contains, status: "ALL" });
+const weekly = { overtimeCalculationPeriod: "WEEKLY" };
 /** What no recording shows: the seed, the kind of report, the change of the request, and the reason. */
 const unanswered = [
     ...locked.flatMap(([state, reason]) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
@@ -131,7 +132,12 @@ const unanswered = [
         { dateRangeStart: "2026-02-23T00:00:00.000Z", dateRangeEnd: "2026-03-01T23:59:59.999Z" }, /29 February in a year without it/],
     [{ holidays: [holiday({ datePeriod: undefined })] }, "attendance", {}, /Holiday 0{23}8 needs a datePeriod/],
     [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance on a day with approved time off/],
-    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by the week/],
+    [{ settings: { overtimeCalculationPeriod: "MONTHLY" } }, "attendance", {}, /overtime by the day and by the week/],
+    [{ settings: weekly }, "attendance", { attendanceFilter: { groups: ["USER", "WEEK", "DATE"] } }, /one or two different ones of USER, WEEK, DATE/],
+    [{ settings: weekly }, "attendance", { attendanceFilter: { hasTimeOff: true } }, /sorts or filters grouped attendance/],
+    [{ settings: weekly }, "attendance", { attendanceFilter: { sortColumn: "WORK" } }, /sorts or filters grouped attendance/],
+    [{ settings: weekly, users: [{ id: self, name: "Caller", status: "ACTIVE", settings: { ...clock, dateFormat: "MM/DD/YYYY" }, roles: grants.owner.map((role) => ({ role })) }] }, "attendance", {}, /date format DD\/MM\/YYYY/],
+    [{ role: "project_manager", settings: weekly, decisions: "model" }, "attendance", {}, /project manager's attendance report with settings\.overtimeCalculationPeriod/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
 // live-settings-lock.json rows 219 to 222: only the start of a record counts, also for a record that the seed calls locked.

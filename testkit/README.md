@@ -80,7 +80,7 @@ The twin computes the replies of `POST /reports/detailed`, `summary`, `weekly` a
 ### Weekly, attendance and expense reports
 
 - `POST /reports/weekly` groups seven days by `USER` or `PROJECT`, with `subgroup: "TIME"`. The range ends from 23:59:00 of the seventh day to 00:00:01 of the next one.
-- `POST /reports/attendance` has a row for each person and day, in the time zone of the request. The capacity comes from the person's member profile, then from the workspace, less approved time off and holidays (seed `timeOffRequests`, `holidays`). An owner or admin gets every active person, a team manager gets himself and the people he manages, and a member himself.
+- `POST /reports/attendance` has a row for each person and day, in the time zone of the request. The capacity comes from the person's member profile, then from the workspace, less approved time off and holidays (seed `timeOffRequests`, `holidays`). An owner or admin gets every active person, a team manager gets himself and the people he manages, and a member himself. With `overtimeCalculationPeriod: "WEEKLY"` the report needs whole weeks from any weekday and has a row for each week, with the overtime of the week.
 - The expense report (`expenseReport.generateDetailedReportV1`) needs a known user, a known category and a `total` for each seeded expense.
 
 ## Test an add-on offline
