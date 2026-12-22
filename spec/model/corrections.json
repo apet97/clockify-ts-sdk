@@ -30067,8 +30067,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 305,
-        "anchor": "costRate: kept(rate),"
+        "line": 372,
+        "anchor": "costRate: orNull(kept(rate)),"
       },
       "wanted": "Compare omission, true and false with identical explicit cost rates. Re-read both the rate and effective date."
     },
@@ -30087,8 +30087,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 304,
-        "anchor": "hourlyRate: kept(rate),"
+        "line": 371,
+        "anchor": "hourlyRate: orNull(kept(rate)),"
       },
       "wanted": "Compare omission, true and false with identical explicit hourly rates. Re-read both the rate and effective date."
     },
