@@ -2,11 +2,12 @@
 // documents of Clockify's database that these lists and the webhook deliveries show.
 // Each rule and each document without another source is from live-entity-changes.json, which made, changed and deleted one
 // record of each type and read the three lists after every write.
+import { isDeepStrictEqual as equal } from "node:util";
 import { isTime } from "./emulator-assignments.mjs";
 import { holidayDocument } from "./emulator-holidays.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
 import { seconds, wholeTask } from "./emulator-projects.mjs";
-import { rateLevels } from "./emulator-people-rules.mjs";
+import { levelsOf, PERSON_RATE, rateAmounts } from "./emulator-people-rules.mjs";
 import { find, outside } from "./emulator-values.mjs";
 import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
 
@@ -55,16 +56,20 @@ export function taskDocument(stored, ctx) {
 
 /**
  * An assignment, recorded as a draft without a series whose person has an own rate and an own cost rate, possibly 0, in the workspace
- * (live-assignment-changes.json rows 13, 32 and 35). An hourly rate that does not count has no source.
+ * (live-assignment-changes.json rows 13, 32 and 35). An hourly rate that does not count has no source. No recording changes a rate after the write.
  */
 function assignmentDocument(row, ctx) {
-    const { state, journal, workspaceId } = ctx, { id, userId, projectId, taskId, period, hoursPerDay, startTime, note, billable, excludeDays, includeNonWorkingDays } = row;
-    if (row.recurring || row.published !== false || journal.some(entry => entry.table === "assignments" && entry.id === id && !entry.single)) {
+    const { journal, workspaceId } = ctx, { id, userId, projectId, taskId, period, hoursPerDay, startTime, note, billable, excludeDays, includeNonWorkingDays } = row;
+    const writes = journal.filter(entry => entry.table === "assignments" && entry.id === id);
+    if (row.recurring || row.published !== false || writes.some(entry => !entry.single)) {
         return outside("The lists of changes are recorded only for an assignment that was created, updated or deleted by itself, as a draft without a series.", "seed.assignments");
     }
-    const levels = rateLevels(userId, find(state.projects, projectId), ctx), [own] = levels.slice(2);
-    if (![own?.hourlyRate, own?.costRate].every(rate => amountOf(rate) !== null) || levels.slice(0, 2).some(level => amountOf(level?.hourlyRate) || amountOf(level?.costRate))) {
-        return outside("The lists of changes show the rates of an assignment. They are recorded only for a person with both rates in the workspace and none for the project.", "seed.users");
+    const levels = levelsOf(row, ctx), [own] = levels.slice(PERSON_RATE);
+    if (![own?.hourlyRate, own?.costRate].every(rate => amountOf(rate) !== null) || levels.slice(0, PERSON_RATE).some(level => amountOf(level?.hourlyRate) || amountOf(level?.costRate))) {
+        return outside("The lists of changes show the rates of an assignment. They are recorded only for a person with both rates in the workspace and none for the project or the task.", "seed.users");
+    }
+    if (writes.some(({ rates }) => !equal(rates, rateAmounts(row, ctx)))) {
+        return outside("No recording shows which rate the lists of changes give when a rate changed after the assignment was written.", "seed.users");
     }
     const source = (rate, counts) => counts ? { amount: rate.amount, sourceType: "WORKSPACE_MEMBER", sourceId: userId } : { amount: 0, sourceType: null, sourceId: null };
     return { id, workspaceId, userId, projectId, taskId, period, hoursPerDay, startTime, note, seriesId: null, publishedBy: null, billable, excludeDays,

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { administers, mayManage, planners, sharesSchedule } from "./emulator-controls.mjs";
 import { onWeekdays } from "./emulator-member-profiles.mjs";
-import { inCalendar, membershipState } from "./emulator-people-rules.mjs";
+import { inCalendar, membershipState, rateAmounts } from "./emulator-people-rules.mjs";
 import { outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
@@ -202,7 +202,7 @@ export function assignment(input, ctx) {
     if (typeof write !== "function" || !journal) return write;
     return () => {
         const before = new Map(state.assignments.map(row => [row.id, structuredClone(row)])), answer = write();
-        const note = (row, last, kind) => journal.push({ table: "assignments", id: row.id, at: now(), kind, last,
+        const note = (row, last, kind) => journal.push({ table: "assignments", id: row.id, at: now(), kind, last, rates: rateAmounts(row, ctx),
             // The lists of changes are recorded for these three writes of one draft (live-assignment-changes.json rows 13, 32 and 35).
             single: /^(create|update|delete)Recurring$/.test(input.verb) && [row, last ?? row].every(item => item.recurring === null && item.published === false) });
         for (const row of state.assignments) {

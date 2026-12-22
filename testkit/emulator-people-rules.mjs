@@ -117,8 +117,11 @@ export const levelAmount = (levels, field) => levels.map(row => row?.[field]).fi
 
 /** The places in levelsOf(): with task rates the rate of the task comes before every other level. The last one is for the rate of the whole workspace. */
 export const TASK_RATE = 0, MEMBER_RATE = 1, PROJECT_RATE = 2, PERSON_RATE = 3, WORKSPACE_RATE = Infinity;
-const levelsOf = ({ userId, projectId, taskId }, { state, workspace }) => [
+export const levelsOf = ({ userId, projectId, taskId }, { state, workspace }) => [
     workspace.workspaceSettings.taskRateEnabled === true ? find(state.tasks, taskId) : undefined, ...rateLevels(userId, find(state.projects, projectId), { workspace, state })];
+
+/** The amounts at the places from the task to the person, to see later whether one of them changed. */
+export const rateAmounts = (row, ctx) => levelsOf(row, ctx).slice(0, PERSON_RATE + 1).map(level => [level?.hourlyRate, level?.costRate].map(rate => rate?.amount ?? rate ?? null));
 
 /** Notes where the rates of the seeded entries come from: the first level with the same amount. */
 export function seededRates(ctx) {
