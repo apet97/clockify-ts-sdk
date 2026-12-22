@@ -79,8 +79,8 @@ const logged = readdirSync(LOG).flatMap((file) => (JSON.parse(readFileSync(join(
 const isEntry = (event: WebhookEventName) => /TIME_ENTRY|TIMER/.test(event);
 
 describe("deliveries of the webhook log", () => {
-    it("hold 74 deliveries", () => {
-        expect(logged).toHaveLength(74);
+    it("hold 88 deliveries, 14 of them for changes that only Clockify's page can make", () => {
+        expect(logged).toHaveLength(88);
     });
 
     it.each(logged)("$title decodes", ({ event, body }) => {

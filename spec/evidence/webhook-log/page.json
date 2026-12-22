@@ -1,0 +1,5403 @@
+{
+ "topic": "page",
+ "recordedAt": "2026-12-22T02:40:58.164Z",
+ "environment": "developer",
+ "plan": "ENTERPRISE_YEAR_2021",
+ "note": "Changes that only Clockify's page can make. The page sends them to its own address (/api/workspaces/{workspaceId}/...), which is not part of the public API. sinceFirstMs counts from the first delivery of the change. readBack holds what the public API lists after the change.",
+ "events": [
+  "TIME_ENTRY_SPLIT",
+  "TIME_ENTRY_RESTORED",
+  "NEW_TIME_ENTRY",
+  "TIME_ENTRY_UPDATED",
+  "TIME_ENTRY_DELETED",
+  "NEW_TIMER_STARTED",
+  "TIMER_STOPPED",
+  "EXPENSE_RESTORED",
+  "EXPENSE_CREATED",
+  "EXPENSE_UPDATED",
+  "EXPENSE_DELETED"
+ ],
+ "workspaceSettings": {
+  "onlyAdminsCreateProject": true,
+  "onlyAdminsSeeAllTimeEntries": false,
+  "trackTimeDownToSecond": true,
+  "approvalSettings": {
+   "approvalEnabled": true,
+   "approvalPeriod": "WEEKLY",
+   "approvalRoles": [
+    "ADMIN",
+    "TEAM_MANAGER"
+   ]
+  },
+  "timeTrackingMode": "DEFAULT",
+  "weekStart": "MONDAY",
+  "isProjectPublicByDefault": true,
+  "lockTimeEntries": null,
+  "forceProjects": true,
+  "forceTasks": false,
+  "forceTags": false,
+  "forceDescription": false
+ },
+ "settingsUnchanged": true,
+ "before": [
+  {
+   "id": "65f7c3a4b8e8a30000002001",
+   "description": "zz-running-mxy3ix1x",
+   "tagIds": [
+    "65f7c3a4b8e8a30000002002",
+    "65f7c3a4b8e8a30000002003"
+   ],
+   "userId": "65f7c3a4b8e8a30000002004",
+   "billable": true,
+   "taskId": "65f7c3a4b8e8a30000002005",
+   "projectId": "65f7c3a4b8e8a30000002006",
+   "workspaceId": "0123456789abcdef01234567",
+   "timeInterval": {
+    "start": "2026-12-22T02:20:05Z",
+    "end": null,
+    "duration": null,
+    "zonedStart": "2026-12-22T03:20:05",
+    "zonedEnd": null,
+    "timeZone": "fixture-text"
+   },
+   "customFieldValues": [
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002007",
+     "timeEntryId": "65f7c3a4b8e8a30000002001",
+     "value": null,
+     "name": "fixture-name-1",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002008",
+     "timeEntryId": "65f7c3a4b8e8a30000002001",
+     "value": null,
+     "name": "fixture-name-2",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002009",
+     "timeEntryId": "65f7c3a4b8e8a30000002001",
+     "value": "fixture-text",
+     "name": "fixture-name-3",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200a",
+     "timeEntryId": "65f7c3a4b8e8a30000002001",
+     "value": null,
+     "name": "fixture-name-4",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200b",
+     "timeEntryId": "65f7c3a4b8e8a30000002001",
+     "value": null,
+     "name": "fixture-name-5",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200c",
+     "timeEntryId": "65f7c3a4b8e8a30000002001",
+     "value": "zz-value",
+     "name": "fixture-name-6",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200d",
+     "timeEntryId": "65f7c3a4b8e8a30000002001",
+     "value": null,
+     "name": "fixture-name-7",
+     "type": "DROPDOWN_SINGLE"
+    }
+   ],
+   "type": "REGULAR",
+   "kioskId": null,
+   "hourlyRate": {
+    "amount": 1200,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "approvalStatus": null,
+   "detailedApprovalStatus": null,
+   "currentApprovalLevel": null,
+   "isLocked": false
+  },
+  {
+   "id": "65f7c3a4b8e8a3000000200e",
+   "description": "zz-split-mxy3ix1x",
+   "tagIds": [
+    "65f7c3a4b8e8a30000002002",
+    "65f7c3a4b8e8a30000002003"
+   ],
+   "userId": "65f7c3a4b8e8a30000002004",
+   "billable": true,
+   "taskId": "65f7c3a4b8e8a30000002005",
+   "projectId": "65f7c3a4b8e8a30000002006",
+   "workspaceId": "0123456789abcdef01234567",
+   "timeInterval": {
+    "start": "2026-12-22T00:00:00Z",
+    "end": "2026-12-22T02:00:00Z",
+    "duration": "PT2H",
+    "zonedStart": "2026-12-22T01:00:00",
+    "zonedEnd": "2026-12-22T03:00:00",
+    "timeZone": "fixture-text"
+   },
+   "customFieldValues": [
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002007",
+     "timeEntryId": "65f7c3a4b8e8a3000000200e",
+     "value": null,
+     "name": "fixture-name-1",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002008",
+     "timeEntryId": "65f7c3a4b8e8a3000000200e",
+     "value": null,
+     "name": "fixture-name-2",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002009",
+     "timeEntryId": "65f7c3a4b8e8a3000000200e",
+     "value": "fixture-text",
+     "name": "fixture-name-3",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200a",
+     "timeEntryId": "65f7c3a4b8e8a3000000200e",
+     "value": null,
+     "name": "fixture-name-4",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200b",
+     "timeEntryId": "65f7c3a4b8e8a3000000200e",
+     "value": null,
+     "name": "fixture-name-5",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200c",
+     "timeEntryId": "65f7c3a4b8e8a3000000200e",
+     "value": "zz-value",
+     "name": "fixture-name-6",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200d",
+     "timeEntryId": "65f7c3a4b8e8a3000000200e",
+     "value": null,
+     "name": "fixture-name-7",
+     "type": "DROPDOWN_SINGLE"
+    }
+   ],
+   "type": "REGULAR",
+   "kioskId": null,
+   "hourlyRate": {
+    "amount": 1200,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "approvalStatus": null,
+   "detailedApprovalStatus": null,
+   "currentApprovalLevel": null,
+   "isLocked": false
+  },
+  {
+   "id": "65f7c3a4b8e8a3000000200f",
+   "description": "zz-undo-mxy3ix1x",
+   "tagIds": [
+    "65f7c3a4b8e8a30000002002"
+   ],
+   "userId": "65f7c3a4b8e8a30000002004",
+   "billable": true,
+   "taskId": null,
+   "projectId": "65f7c3a4b8e8a30000002006",
+   "workspaceId": "0123456789abcdef01234567",
+   "timeInterval": {
+    "start": "2026-12-21T20:00:00Z",
+    "end": "2026-12-21T21:00:00Z",
+    "duration": "PT1H",
+    "zonedStart": "2026-12-21T21:00:00",
+    "zonedEnd": "2026-12-21T22:00:00",
+    "timeZone": "fixture-text"
+   },
+   "customFieldValues": [
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002007",
+     "timeEntryId": "65f7c3a4b8e8a3000000200f",
+     "value": null,
+     "name": "fixture-name-1",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002008",
+     "timeEntryId": "65f7c3a4b8e8a3000000200f",
+     "value": null,
+     "name": "fixture-name-2",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002009",
+     "timeEntryId": "65f7c3a4b8e8a3000000200f",
+     "value": "fixture-text",
+     "name": "fixture-name-3",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200a",
+     "timeEntryId": "65f7c3a4b8e8a3000000200f",
+     "value": null,
+     "name": "fixture-name-4",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200b",
+     "timeEntryId": "65f7c3a4b8e8a3000000200f",
+     "value": null,
+     "name": "fixture-name-5",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200c",
+     "timeEntryId": "65f7c3a4b8e8a3000000200f",
+     "value": null,
+     "name": "fixture-name-6",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200d",
+     "timeEntryId": "65f7c3a4b8e8a3000000200f",
+     "value": null,
+     "name": "fixture-name-7",
+     "type": "DROPDOWN_SINGLE"
+    }
+   ],
+   "type": "REGULAR",
+   "kioskId": null,
+   "hourlyRate": {
+    "amount": 1200,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "approvalStatus": null,
+   "detailedApprovalStatus": null,
+   "currentApprovalLevel": null,
+   "isLocked": false
+  },
+  {
+   "id": "65f7c3a4b8e8a30000002010",
+   "description": "zz-break-mxy3ix1x",
+   "tagIds": null,
+   "userId": "65f7c3a4b8e8a30000002004",
+   "billable": false,
+   "taskId": null,
+   "projectId": "65f7c3a4b8e8a30000002006",
+   "workspaceId": "0123456789abcdef01234567",
+   "timeInterval": {
+    "start": "2026-12-21T12:00:00Z",
+    "end": "2026-12-21T12:30:00Z",
+    "duration": "PT30M",
+    "zonedStart": "2026-12-21T13:00:00",
+    "zonedEnd": "2026-12-21T13:30:00",
+    "timeZone": "fixture-text"
+   },
+   "customFieldValues": [
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002007",
+     "timeEntryId": "65f7c3a4b8e8a30000002010",
+     "value": null,
+     "name": "fixture-name-1",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002008",
+     "timeEntryId": "65f7c3a4b8e8a30000002010",
+     "value": null,
+     "name": "fixture-name-2",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a30000002009",
+     "timeEntryId": "65f7c3a4b8e8a30000002010",
+     "value": "fixture-text",
+     "name": "fixture-name-3",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200a",
+     "timeEntryId": "65f7c3a4b8e8a30000002010",
+     "value": null,
+     "name": "fixture-name-4",
+     "type": "DROPDOWN_SINGLE"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200b",
+     "timeEntryId": "65f7c3a4b8e8a30000002010",
+     "value": null,
+     "name": "fixture-name-5",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200c",
+     "timeEntryId": "65f7c3a4b8e8a30000002010",
+     "value": null,
+     "name": "fixture-name-6",
+     "type": "TXT"
+    },
+    {
+     "customFieldId": "65f7c3a4b8e8a3000000200d",
+     "timeEntryId": "65f7c3a4b8e8a30000002010",
+     "value": null,
+     "name": "fixture-name-7",
+     "type": "DROPDOWN_SINGLE"
+    }
+   ],
+   "type": "BREAK",
+   "kioskId": null,
+   "hourlyRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "costRate": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "approvalStatus": null,
+   "detailedApprovalStatus": null,
+   "currentApprovalLevel": null,
+   "isLocked": false
+  }
+ ],
+ "steps": [
+  {
+   "action": "page.split",
+   "label": "a finished entry with a project, a task, two tags and a custom field",
+   "role": "owner",
+   "method": "POST",
+   "path": "/timeEntries/{id}/split",
+   "status": 201,
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_UPDATED",
+     "sinceFirstMs": 0,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200e",
+      "description": "zz-split-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-22T00:00:00Z",
+       "end": "2026-12-22T01:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-22T01:00:00",
+       "zonedEnd": "2026-12-22T02:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "zz-value",
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H30M",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy3ix1x",
+       "projectId": "65f7c3a4b8e8a30000002006",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT2H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       },
+       {
+        "name": "zz-tag-b-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002003"
+       }
+      ]
+     }
+    },
+    {
+     "event": "TIME_ENTRY_SPLIT",
+     "sinceFirstMs": 29,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200e",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-22T00:00:00Z",
+       "end": "2026-12-22T01:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-22T01:00:00",
+       "zonedEnd": "2026-12-22T02:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-1",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002007",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-1",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002008",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-2",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "fixture-text",
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002009",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-3",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": "fixture-text",
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200a",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-4",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-5",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200b",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-5",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "zz-value",
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-6",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200c",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-6",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "VISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200d",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-7",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": null,
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "VISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H30M",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy3ix1x",
+       "projectId": "65f7c3a4b8e8a30000002006",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT2H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       },
+       {
+        "name": "zz-tag-b-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002003"
+       }
+      ]
+     }
+    },
+    {
+     "event": "NEW_TIME_ENTRY",
+     "sinceFirstMs": 31,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002011",
+      "description": "zz-split-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-22T01:00:00Z",
+       "end": "2026-12-22T02:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-22T02:00:00",
+       "zonedEnd": "2026-12-22T03:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "zz-value",
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H30M",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy3ix1x",
+       "projectId": "65f7c3a4b8e8a30000002006",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT2H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       },
+       {
+        "name": "zz-tag-b-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002003"
+       }
+      ]
+     }
+    }
+   ],
+   "readBack": {
+    "entries": [
+     {
+      "id": "65f7c3a4b8e8a30000002001",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:20:05Z",
+       "end": null,
+       "duration": null,
+       "zonedStart": "2026-12-22T03:20:05",
+       "zonedEnd": null,
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002011",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T01:00:00Z",
+       "end": "2026-12-22T02:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T02:00:00",
+       "zonedEnd": "2026-12-22T03:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200e",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T00:00:00Z",
+       "end": "2026-12-22T01:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T01:00:00",
+       "zonedEnd": "2026-12-22T02:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002010",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:00:00Z",
+       "end": "2026-12-21T12:30:00Z",
+       "duration": "PT30M",
+       "zonedStart": "2026-12-21T13:00:00",
+       "zonedEnd": "2026-12-21T13:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     }
+    ]
+   }
+  },
+  {
+   "action": "page.split",
+   "label": "a break",
+   "role": "owner",
+   "method": "POST",
+   "path": "/timeEntries/{id}/split",
+   "status": 201,
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_UPDATED",
+     "sinceFirstMs": 0,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002010",
+      "description": "zz-break-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-21T12:00:00Z",
+       "end": "2026-12-21T12:15:00Z",
+       "duration": "PT15M",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-21T13:00:00",
+       "zonedEnd": "2026-12-21T13:15:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H30M",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    },
+    {
+     "event": "TIME_ENTRY_SPLIT",
+     "sinceFirstMs": 34,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002010",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-21T12:00:00Z",
+       "end": "2026-12-21T12:15:00Z",
+       "duration": "PT15M",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-21T13:00:00",
+       "zonedEnd": "2026-12-21T13:15:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-1",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002007",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-1",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002008",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-2",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": "fixture-text",
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002009",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-3",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": "fixture-text",
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200a",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-4",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-5",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200b",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-5",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-6",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200c",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-6",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "VISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200d",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-7",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": null,
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "VISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H30M",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    },
+    {
+     "event": "NEW_TIME_ENTRY",
+     "sinceFirstMs": 53,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-break-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-21T12:15:00Z",
+       "end": "2026-12-21T12:30:00Z",
+       "duration": "PT15M",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-21T13:15:00",
+       "zonedEnd": "2026-12-21T13:30:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H30M",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    }
+   ],
+   "readBack": {
+    "entries": [
+     {
+      "id": "65f7c3a4b8e8a30000002001",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:20:05Z",
+       "end": null,
+       "duration": null,
+       "zonedStart": "2026-12-22T03:20:05",
+       "zonedEnd": null,
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002011",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T01:00:00Z",
+       "end": "2026-12-22T02:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T02:00:00",
+       "zonedEnd": "2026-12-22T03:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200e",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T00:00:00Z",
+       "end": "2026-12-22T01:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T01:00:00",
+       "zonedEnd": "2026-12-22T02:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:15:00Z",
+       "end": "2026-12-21T12:30:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:15:00",
+       "zonedEnd": "2026-12-21T13:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002010",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:00:00Z",
+       "end": "2026-12-21T12:15:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:00:00",
+       "zonedEnd": "2026-12-21T13:15:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     }
+    ]
+   }
+  },
+  {
+   "action": "page.split",
+   "label": "a running timer",
+   "role": "owner",
+   "method": "POST",
+   "path": "/timeEntries/{id}/split",
+   "status": 201,
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_UPDATED",
+     "sinceFirstMs": 0,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "description": "zz-running-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-22T02:20:05Z",
+       "end": "2026-12-22T02:30:00Z",
+       "duration": "PT9M55S",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-22T03:20:05",
+       "zonedEnd": "2026-12-22T03:30:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "zz-value",
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H39M55S",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy3ix1x",
+       "projectId": "65f7c3a4b8e8a30000002006",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT2H9M55S"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       },
+       {
+        "name": "zz-tag-b-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002003"
+       }
+      ]
+     }
+    },
+    {
+     "event": "NEW_TIME_ENTRY",
+     "sinceFirstMs": 35,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002013",
+      "description": "zz-running-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-22T02:30:00Z",
+       "end": null,
+       "duration": null,
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": null,
+       "zonedStart": "2026-12-22T03:30:00",
+       "zonedEnd": null
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "zz-value",
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": true,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H39M55S",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy3ix1x",
+       "projectId": "65f7c3a4b8e8a30000002006",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT2H9M55S"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       },
+       {
+        "name": "zz-tag-b-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002003"
+       }
+      ]
+     }
+    },
+    {
+     "event": "TIME_ENTRY_SPLIT",
+     "sinceFirstMs": 37,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-22T02:20:05Z",
+       "end": "2026-12-22T02:30:00Z",
+       "duration": "PT9M55S",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-22T03:20:05",
+       "zonedEnd": "2026-12-22T03:30:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-1",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002007",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-1",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002008",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-2",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "fixture-text",
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a30000002009",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-3",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": "fixture-text",
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200a",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-4",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": "fixture-text",
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-5",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200b",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-5",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "INVISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "zz-value",
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-6",
+        "type": "TXT",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200c",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-6",
+         "description": null,
+         "type": "TXT",
+         "placeholder": "fixture-text",
+         "allowedValues": [],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "VISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "sourceType": "WORKSPACE",
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE",
+        "customFieldDto": {
+         "id": "65f7c3a4b8e8a3000000200d",
+         "workspaceId": "0123456789abcdef01234567",
+         "name": "fixture-name-7",
+         "description": null,
+         "type": "DROPDOWN_SINGLE",
+         "placeholder": null,
+         "allowedValues": [
+          "fixture-text",
+          "fixture-text",
+          "fixture-text"
+         ],
+         "workspaceDefaultValue": null,
+         "onlyAdminCanEdit": false,
+         "required": false,
+         "status": "VISIBLE",
+         "entityType": "TIMEENTRY",
+         "projectDefaultValues": []
+        }
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H39M55S",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy3ix1x",
+       "projectId": "65f7c3a4b8e8a30000002006",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT2H9M55S"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       },
+       {
+        "name": "zz-tag-b-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002003"
+       }
+      ]
+     }
+    }
+   ],
+   "readBack": {
+    "entries": [
+     {
+      "id": "65f7c3a4b8e8a30000002013",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:30:00Z",
+       "end": null,
+       "duration": null,
+       "zonedStart": "2026-12-22T03:30:00",
+       "zonedEnd": null,
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002001",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:20:05Z",
+       "end": "2026-12-22T02:30:00Z",
+       "duration": "PT9M55S",
+       "zonedStart": "2026-12-22T03:20:05",
+       "zonedEnd": "2026-12-22T03:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002011",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T01:00:00Z",
+       "end": "2026-12-22T02:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T02:00:00",
+       "zonedEnd": "2026-12-22T03:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200e",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T00:00:00Z",
+       "end": "2026-12-22T01:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T01:00:00",
+       "zonedEnd": "2026-12-22T02:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:15:00Z",
+       "end": "2026-12-21T12:30:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:15:00",
+       "zonedEnd": "2026-12-21T13:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002010",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:00:00Z",
+       "end": "2026-12-21T12:15:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:00:00",
+       "zonedEnd": "2026-12-21T13:15:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     }
+    ]
+   }
+  },
+  {
+   "action": "page.delete",
+   "label": "an entry",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/timeEntries/{id}",
+   "status": 200,
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_DELETED",
+     "sinceFirstMs": 0,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": null,
+      "costRate": null,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT2H39M55S",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "page.undo",
+   "label": "the deletion of the entry",
+   "role": "owner",
+   "method": "POST",
+   "path": "/timeEntries/restore",
+   "status": 200,
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_RESTORED",
+     "sinceFirstMs": 0,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H39M55S",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       }
+      ]
+     }
+    },
+    {
+     "event": "NEW_TIME_ENTRY",
+     "sinceFirstMs": 12,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "fixture-text",
+       "offsetStart": 3600,
+       "offsetEnd": 3600,
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1200,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-page-mxy3ix1x",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": null,
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT0S",
+        "type": "AUTO"
+       },
+       "color": "#8D6E63",
+       "archived": false,
+       "clientName": "",
+       "duration": "PT3H39M55S",
+       "note": "",
+       "activeEstimate": "NONE",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 0,
+        "type": "AUTO",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": null,
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002006",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-a-mxy3ix1x",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002002"
+       }
+      ]
+     }
+    }
+   ],
+   "readBack": {
+    "entries": [
+     {
+      "id": "65f7c3a4b8e8a30000002013",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:30:00Z",
+       "end": null,
+       "duration": null,
+       "zonedStart": "2026-12-22T03:30:00",
+       "zonedEnd": null,
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002001",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:20:05Z",
+       "end": "2026-12-22T02:30:00Z",
+       "duration": "PT9M55S",
+       "zonedStart": "2026-12-22T03:20:05",
+       "zonedEnd": "2026-12-22T03:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002011",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T01:00:00Z",
+       "end": "2026-12-22T02:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T02:00:00",
+       "zonedEnd": "2026-12-22T03:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200e",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T00:00:00Z",
+       "end": "2026-12-22T01:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T01:00:00",
+       "zonedEnd": "2026-12-22T02:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:15:00Z",
+       "end": "2026-12-21T12:30:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:15:00",
+       "zonedEnd": "2026-12-21T13:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002010",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:00:00Z",
+       "end": "2026-12-21T12:15:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:00:00",
+       "zonedEnd": "2026-12-21T13:15:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     }
+    ]
+   }
+  },
+  {
+   "action": "page.delete",
+   "label": "an expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/expenses/{id}",
+   "status": 200,
+   "deliveries": [
+    {
+     "event": "EXPENSE_DELETED",
+     "sinceFirstMs": 0,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002014",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "date": "2026-12-22T00:00:00Z",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "taskId": null,
+      "categoryId": "65f7c3a4b8e8a30000002015",
+      "notes": "zz-expense-mxy3ix1x",
+      "quantity": 1,
+      "billable": true,
+      "fileId": "",
+      "fileUrl": "",
+      "total": 1250
+     }
+    }
+   ]
+  },
+  {
+   "action": "page.undo",
+   "label": "the deletion of the expense",
+   "role": "owner",
+   "method": "POST",
+   "path": "/expenses/restore",
+   "status": 200,
+   "deliveries": [
+    {
+     "event": "EXPENSE_RESTORED",
+     "sinceFirstMs": 0,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002014",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "date": "2026-12-22T00:00:00Z",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "taskId": null,
+      "categoryId": "65f7c3a4b8e8a30000002015",
+      "notes": "zz-expense-mxy3ix1x",
+      "quantity": 1,
+      "billable": true,
+      "fileId": "",
+      "fileUrl": "",
+      "total": 1250
+     }
+    }
+   ],
+   "readBack": {
+    "entries": [
+     {
+      "id": "65f7c3a4b8e8a30000002013",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:30:00Z",
+       "end": null,
+       "duration": null,
+       "zonedStart": "2026-12-22T03:30:00",
+       "zonedEnd": null,
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002001",
+      "description": "zz-running-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T02:20:05Z",
+       "end": "2026-12-22T02:30:00Z",
+       "duration": "PT9M55S",
+       "zonedStart": "2026-12-22T03:20:05",
+       "zonedEnd": "2026-12-22T03:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002001",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002011",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T01:00:00Z",
+       "end": "2026-12-22T02:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T02:00:00",
+       "zonedEnd": "2026-12-22T03:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002011",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200e",
+      "description": "zz-split-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002",
+       "65f7c3a4b8e8a30000002003"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": "65f7c3a4b8e8a30000002005",
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-22T00:00:00Z",
+       "end": "2026-12-22T01:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-22T01:00:00",
+       "zonedEnd": "2026-12-22T02:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": "zz-value",
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200e",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a3000000200f",
+      "description": "zz-undo-mxy3ix1x",
+      "tagIds": [
+       "65f7c3a4b8e8a30000002002"
+      ],
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T20:00:00Z",
+       "end": "2026-12-21T21:00:00Z",
+       "duration": "PT1H",
+       "zonedStart": "2026-12-21T21:00:00",
+       "zonedEnd": "2026-12-21T22:00:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a3000000200f",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:15:00Z",
+       "end": "2026-12-21T12:30:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:15:00",
+       "zonedEnd": "2026-12-21T13:30:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     },
+     {
+      "id": "65f7c3a4b8e8a30000002010",
+      "description": "zz-break-mxy3ix1x",
+      "tagIds": null,
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": false,
+      "taskId": null,
+      "projectId": "65f7c3a4b8e8a30000002006",
+      "workspaceId": "0123456789abcdef01234567",
+      "timeInterval": {
+       "start": "2026-12-21T12:00:00Z",
+       "end": "2026-12-21T12:15:00Z",
+       "duration": "PT15M",
+       "zonedStart": "2026-12-21T13:00:00",
+       "zonedEnd": "2026-12-21T13:15:00",
+       "timeZone": "fixture-text"
+      },
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002007",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-1",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002008",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-2",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002009",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": "fixture-text",
+        "name": "fixture-name-3",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200a",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-4",
+        "type": "DROPDOWN_SINGLE"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-5",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-6",
+        "type": "TXT"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002010",
+        "value": null,
+        "name": "fixture-name-7",
+        "type": "DROPDOWN_SINGLE"
+       }
+      ],
+      "type": "BREAK",
+      "kioskId": null,
+      "hourlyRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "currentApprovalLevel": null,
+      "isLocked": false
+     }
+    ],
+    "expense": {
+     "id": "65f7c3a4b8e8a30000002014",
+     "workspaceId": "0123456789abcdef01234567",
+     "userId": "65f7c3a4b8e8a30000002004",
+     "date": "2026-12-22T00:00:00Z",
+     "projectId": "65f7c3a4b8e8a30000002006",
+     "taskId": null,
+     "categoryId": "65f7c3a4b8e8a30000002015",
+     "notes": "zz-expense-mxy3ix1x",
+     "quantity": 1,
+     "billable": true,
+     "fileId": null,
+     "total": 1250,
+     "locked": false
+    }
+   }
+  }
+ ]
+}
