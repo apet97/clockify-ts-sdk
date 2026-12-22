@@ -412,6 +412,36 @@ const billable = {
     },
 };
 
+/** The reply to a member leaves the billable flag of an expense out while only admins may change it, so the owner reads what Clockify stored. */
+const billableExpense = {
+    change: billable.change,
+    wants: billable.wants,
+    description: "The billable flag that Clockify stores for the expenses of a member while only admins may change it: the replies to the owner and to the member.",
+    async prepare(run) {
+        const { quiet, users } = run, { category, project: projectOf } = kit(run), day = "2017-03-14";
+        await emptyRange(quiet, day, 1, Object.values(users));
+        return { paid: await projectOf("paid"), free: await projectOf("free", { billable: false }), category: await category(), day };
+    },
+    async cases(run, { paid, free, category, day }) {
+        const { call, users } = run, { create, expenseReport, spent } = kit(run), ids = {}, stored = {};
+        const body = (label, project, more) => spent("member", day, { project, category }, label, more), read = (label, id) => call("owner", label + ".read", "GET", "/expenses/" + id);
+        for (const [label, project, flag] of [["paid.false", paid, false], ["paid.absent", paid, undefined], ["free.true", free, true], ["free.absent", free, undefined]]) {
+            ids[label] = (await create("expense", "member", label, "/expenses", body(label, project, { billable: flag })))?.id;
+            if (ids[label]) stored[label] = (await read(label, ids[label])).data?.billable;
+        }
+        for (const role of ["owner", "member"]) {
+            await call(role, "list", "GET", "/expenses", { query: { ...PAGE, "user-id": users.member } });
+            await expenseReport(role, "day", reportOf(day, 1, oneOf(users.member)));
+        }
+        // A change of the amount. Its body holds the opposite of the flag that Clockify stored.
+        const id = ids["paid.false"];
+        if (id) {
+            await call("member", "paid.amount", "PUT", "/expenses/" + id, { body: { ...body("paid.false", paid, { amount: 20, billable: !stored["paid.false"] }), changeFields: "AMOUNT" } });
+            await read("paid.amount", id);
+        }
+    },
+};
+
 const costs = {
     change: "switch the cost rates off",
     wants: { isCostRateActive: false }, follows: ["schedulingSettings.canSeeBillableAndCostAmount"],
@@ -617,4 +647,4 @@ const hours = {
 };
 
 /** In the order of their value for the open questions. */
-export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "task-rates": taskRates, hours, "entry-reports": entryReports };
+export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "task-rates": taskRates, hours, "entry-reports": entryReports };

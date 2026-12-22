@@ -58,8 +58,10 @@ test("a recording holds one row on a line and refuses a secret", () => {
 });
 
 test("an expense goes out as a form, and its receipt as a file with its name and type", async () => {
-    const form = formOf({ amount: 10, billable: false, file: { name: "zz.png", type: "image/png", base64: "iVBORw==" } });
+    const form = formOf({ amount: 10, billable: false, taskId: undefined, file: { name: "zz.png", type: "image/png", base64: "iVBORw==" } });
     assert.deepEqual([form.get("amount"), form.get("billable")], ["10", "false"]);
+    // The recording leaves an undefined field out, so the request must not send the word.
+    assert.deepEqual([...form.keys()], ["amount", "billable", "file"]);
     const file = form.get("file");
     assert.deepEqual([file.name, file.type, [...new Uint8Array(await file.arrayBuffer())]], ["zz.png", "image/png", [0x89, 0x50, 0x4e, 0x47]]);
 });

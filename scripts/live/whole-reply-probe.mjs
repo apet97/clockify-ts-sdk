@@ -132,10 +132,11 @@ const tails = { client: "/clients", project: "/projects", tag: "/tags", entry: "
     category: "/expenses/categories", expense: "/expenses", invoice: "/invoices", webhook: "/webhooks", holiday: "/holidays",
     policy: "/time-off/policies", assignment: "/scheduling/assignments/recurring", sharedReport: "/shared-reports" };
 const forms = new Set(["createExpense", "updateExpense"]);
-/** The body of an expense as a form. A file is { name, type, base64 }, as the recordings keep it. */
+/** The body of an expense as a form. A file is { name, type, base64 }, as the recordings keep it. A field that is undefined is not sent, as in JSON. */
 export function formOf(body) {
     const form = new FormData();
     for (const [key, value] of Object.entries(body)) {
+        if (value === undefined) continue;
         if (value?.base64 === undefined) form.append(key, String(value));
         else form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
     }
