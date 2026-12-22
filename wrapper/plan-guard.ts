@@ -327,7 +327,7 @@ export interface RequiredFieldFacts {
     readonly status?: string;
     readonly entityType?: string;
     readonly workspaceDefaultValue?: unknown;
-    readonly projectDefaultValues?: readonly { readonly projectId?: string; readonly status?: string; readonly value?: unknown }[] | null;
+    readonly projectDefaultValues?: readonly { readonly projectId?: string; readonly status?: string | null; readonly value?: unknown }[] | null;
 }
 
 const entryCreates = new Set<Action>(["timeEntries.create", "timeEntries.createForUser"]);

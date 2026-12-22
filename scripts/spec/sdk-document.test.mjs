@@ -117,30 +117,50 @@ test("an update keeps the time unit of a policy, whatever it sends", () => {
     assert.ok(schemas.CreateTimeOffPolicyRequest.properties.timeUnit.description.endsWith("An update does not change it."));
 });
 
-test("a project, a task and a custom field can be null wherever a recording shows null", () => {
-    // Other schemas have such fields too. One that is corrected joins this list.
-    const checked = ["Project", "Task", "EstimateDtoV1", "EstimateWithOptionsDto", "TimeEstimateDto", "CustomField", "CustomFieldDtoV1"];
-    const named = pointer => pointer.split("/").pop();
-    const nullable = schema => schema.nullable === true || (schema.$ref !== undefined && nullable(schemas[named(schema.$ref)])) ||
-        (schema.allOf?.length === 1 && nullable(schema.allOf[0]));
-    const seen = new Set(), wrong = new Set();
-    const compare = (value, schema, owner) => {
-        const own = deref(schema), name = schema.$ref ? named(schema.$ref) : owner;
-        if (Array.isArray(value)) for (const item of own.items ? value : []) compare(item, own.items, name);
-        else if (value && typeof value === "object") for (const [key, child] of Object.entries(own.properties ?? {})) {
-            if (value[key] === undefined) continue;
-            seen.add(name);
-            if (value[key] !== null) compare(value[key], child, name + "." + key);
-            else if (!nullable(child)) wrong.add(name + "." + key);
+// Fields that a recording shows as null and that the document may still declare as never null, each with its reason. A new one is a wrong
+// type: say `nullable: true` in the document, then `node scripts/spec/refinements.mjs --from <document>` moves it into the model. A schema
+// that a request shares gets a second schema for the answer, as SharedReportStoredFilter.
+const neverNull = new Map([]);
+
+/** Each field that a recorded answer shows as null and `document` declares as never null, with the first operation that shows it. */
+function hiddenNulls(document) {
+    const { schemas, responses } = document.components, named = pointer => pointer.split("/").pop();
+    const own = schema => schema?.$ref ? own(schemas[named(schema.$ref)]) : schema;
+    const parts = schema => [own(schema), ...["allOf", "oneOf", "anyOf"].flatMap(key => own(schema)?.[key] ?? []).map(own)];
+    // A schema without a type takes every value.
+    const nullable = schema => parts(schema).some(part => !part || part.nullable) || schema.nullable ||
+        !["type", "enum", "properties", "allOf", "oneOf", "anyOf"].some(key => Object.hasOwn(own(schema), key));
+    const found = new Map();
+    let compared = 0;
+    const compare = (value, schema, name, operation) => {
+        if (value === null) return nullable(schema) || found.has(name) || found.set(name, operation);
+        if (typeof value !== "object") return;
+        for (const part of parts(schema)) {
+            if (Array.isArray(value)) for (const item of part.items ? value : []) compare(item, part.items, part.items.$ref ? named(part.items.$ref) : name + "[]", operation);
+            else for (const [key, child] of Object.entries(part.properties ?? {})) {
+                if (value[key] !== undefined) compare(value[key], child, value[key] && child.$ref ? named(child.$ref) : name + "." + key, operation);
+            }
         }
     };
-    const replies = new Map(Object.values(doc.paths).flatMap(Object.values).filter(operation => operation?.operationId)
-        .map(({ operationId, responses }) => [operationId, responses]));
+    const answers = new Map(Object.values(document.paths).flatMap(Object.values).filter(operation => operation?.operationId)
+        .map(operation => [operation.operationId, operation.responses]));
     for (const { operationId, status, response } of rows()) {
-        const reply = status < 300 && response ? replies.get(operationId)?.[status] : undefined;
-        const schema = (reply?.$ref ? doc.components.responses[named(reply.$ref)] : reply)?.content?.["application/json"]?.schema;
-        if (schema) compare(response, schema, operationId);
+        const declared = status < 300 && response ? answers.get(operationId) : undefined, reply = declared?.[status] ?? declared?.[200] ?? declared?.[201];
+        const schema = (reply?.$ref ? responses[named(reply.$ref)] : reply)?.content?.["application/json"]?.schema;
+        if (schema) compared++, compare(response, schema, schema.$ref ? named(schema.$ref) : operationId, operationId);
     }
-    assert.deepEqual(checked.filter(name => !seen.has(name)), [], "the recordings hold each of them");
-    assert.deepEqual([...wrong].filter(field => checked.includes(field.split(".")[0])).sort(), []);
+    return { found, compared };
+}
+
+test("a field that a recording shows as null is declared so", () => {
+    const { found, compared } = hiddenNulls(doc);
+    assert.ok(compared > 10_000, "the check reads the recorded answers: " + compared);
+    assert.deepEqual([...found].filter(([field]) => !neverNull.has(field)), []);
+    assert.deepEqual([...neverNull.keys()].filter(field => !found.has(field)), [], "a reason without a field");
+});
+
+test("a type that loses its null is found", () => {
+    const old = structuredClone(doc);
+    for (const [name, field] of [["TimeEntryDto", "taskName"], ["SharedReportStoredFilter", "weeklyFilter"]]) delete old.components.schemas[name].properties[field].nullable;
+    assert.deepEqual([...hiddenNulls(old).found.keys()].sort(), ["SharedReportStoredFilter.weeklyFilter", "TimeEntryDto.taskName"]);
 });

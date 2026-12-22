@@ -11250,8 +11250,8 @@
     {
       "cassette": "spec/evidence/recordings/addon-installation-token.json",
       "sha256": "0e743287d6f5a7fee9ea222ad08fbda8066fdb3c6a3a92baf69ba934211e3b27",
-      "feature": "outcomes",
-      "pool": "measured",
+      "feature": "token",
+      "pool": "supplemental",
       "calls": 0
     },
     {

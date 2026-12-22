@@ -122,7 +122,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const request: ClockifyApi.SharedReportCreate = { workspaceId, body };
             const created: {
                 id?: string;
-                name?: string;
+                name?: string | null;
             } = await dispatchedWrite(this, () => client.sharedReports.create(request));
             const data = { id: created.id ?? "", name: created.name ?? opts.name };
             printWrote(output, {
@@ -162,7 +162,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const target = { workspaceId, sharedReportId: id };
             const updated: {
                 id?: string;
-                name?: string;
+                name?: string | null;
             } = await replacingWrite(
                 this,
                 async (): Promise<ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest>> => {
