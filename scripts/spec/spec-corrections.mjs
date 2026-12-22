@@ -2,7 +2,7 @@
 // capture and check the proposed contract. Each check runs on its own; a
 // check that cannot run is reported apart from one that fails.
 //   node scripts/spec/spec-corrections.mjs           check, and compare the committed handover
-//   node scripts/spec/spec-corrections.mjs --write   regenerate the handover after the checks pass
+//   node scripts/spec/spec-corrections.mjs --write   set the line of each quoted source text, then regenerate the handover after the checks pass
 // Exit 0 when every check passes, 1 when one fails, 2 when one could not run.
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -11,7 +11,7 @@ import { recordings, sealedProposal } from "../model/recordings.mjs";
 import { loadProposal, effects, Finding } from "./corrections.mjs";
 import { inventory } from "./decompose.mjs";
 import { HANDOVER, handoverFiles } from "./handover.mjs";
-import { CITABLE, LIMITS, evidenceFindings, ineffectiveSiblings, modelOperations, recordedFacts, wireEquality } from "./offer.mjs";
+import { CITABLE, LIMITS, evidenceFindings, ineffectiveSiblings, modelOperations, quotedLine, recordedFacts, wireEquality } from "./offer.mjs";
 import { delta, loadCapture } from "./official.mjs";
 import { buildSdkSpec, namesProblems } from "./sdk-spec.mjs";
 import { createHash } from "node:crypto";
@@ -159,6 +159,21 @@ export function writeHandover(files,root=ROOT) {
     }
 }
 
+// The code above a quoted text moves its line. The text names the place, so the line follows from it.
+export function withQuotedLines(corrections,read) {
+    return {...corrections,deviations:corrections.deviations.map(entry=>{
+        const line=entry.caller && quotedLine(read(entry.caller.file),entry.caller.anchor);
+        return line===undefined?entry:{...entry,caller:{...entry.caller,line}};
+    })};
+}
+
+function writeQuotedLines(root) {
+    const file=resolve(root,"spec/model/corrections.json"),before=readFileSync(file,"utf8");
+    const read=name=>{ const at=resolve(root,name); return existsSync(at)?readFileSync(at,"utf8"):""; };
+    const after=JSON.stringify(withQuotedLines(JSON.parse(before),read),null,2)+"\n";
+    if (after!==before) writeFileSync(file,after);
+}
+
 export function runAll({root=ROOT,write=false}={}) {
     const results=[];
     const record=(check,fn)=>{
@@ -172,6 +187,7 @@ export function runAll({root=ROOT,write=false}={}) {
             return undefined;
         }
     };
+    if (write) writeQuotedLines(root);
     const loaded=record("S1",()=>loadProposal(root));
     if (!loaded?.proposal) return {results,checks:{}};
     const {input,capture,proposal,proposalText,exported}=loaded;

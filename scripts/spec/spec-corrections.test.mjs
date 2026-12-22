@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
 import { loadProposal } from "./corrections.mjs";
-import { checkRecordings, checkNames, compareCommitted, checkDeterminism, writeHandover } from "./spec-corrections.mjs";
+import { checkRecordings, checkNames, compareCommitted, checkDeterminism, withQuotedLines, writeHandover } from "./spec-corrections.mjs";
 import { evidenceFindings, purposeOf } from "./offer.mjs";
 import { checkPurpose } from "../model/recordings.mjs";
 
@@ -51,6 +51,20 @@ test("S5: a response tightening is refused as a correction", ()=>{
     const real={...deviation,deviations:[input.corrections.deviations[0]]};
     assert.deepEqual(evidenceFindings({input:real,captureDoc:loaded.capture.doc,proposalDoc:proposal,byEntry:new Map(),claims:new Map(),audit:{},
         exists:file=>existsSync(resolve(ROOT,file)),read:file=>readFileSync(resolve(ROOT,file),"utf8")}),[]);
+});
+
+test("S5: a deviation names the line at which its quoted source text starts", ()=>{
+    const {file,anchor}=input.corrections.deviations[0].caller;
+    const found=(line,source)=>rules(evidenceFindings({input:{...input.corrections,corrections:[],regularities:[],prose:[],
+        deviations:[{...input.corrections.deviations[0],caller:{file,anchor,line}}]},captureDoc:loaded.capture.doc,proposalDoc:proposal,
+        byEntry:new Map(),claims:new Map(),audit:{},exists:()=>true,read:()=>source}));
+    assert.deepEqual(found(3,"a\nb\n"+anchor),[]);
+    assert.deepEqual(found(2,"a\nb\n"+anchor),["deviation-line"]);
+    assert.deepEqual(found(1,anchor+"\n"+anchor),["deviation-anchor"]);
+
+    const moved=withQuotedLines({deviations:[{caller:{file,line:9,anchor}},{caller:{file:"gone.ts",line:9,anchor}}]},
+        name=>name===file?"a\nb\n"+anchor:"");
+    assert.deepEqual(moved.deviations.map(entry=>entry.caller.line),[3,9]);
 });
 
 test("S5: a live recording is a witness for a value and for a status, and not for a missing field", ()=>{

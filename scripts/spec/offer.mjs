@@ -145,6 +145,12 @@ function violationAt(wire,observation,path) {
     return false;
 }
 
+// The line at which a quoted text starts, or undefined when the text is not in the source exactly once.
+export function quotedLine(source,anchor) {
+    const at=source.indexOf(anchor);
+    return at<0 || source.lastIndexOf(anchor)!==at?undefined:source.slice(0,at).split("\n").length;
+}
+
 // S5. Every offered change rests on evidence for that field, direction,
 // operation and context. Returns findings as plain objects.
 export function evidenceFindings({input,captureDoc,proposalDoc,byEntry,corpus=recordings(),operations=modelOperations(),
@@ -289,6 +295,12 @@ export function evidenceFindings({input,captureDoc,proposalDoc,byEntry,corpus=re
         if (!c || !exists(c.file) || /(^|\/)(tests?|__tests__)\/|\.test\.|\.spec\./.test(c.file) || !read(c.file).includes(c.anchor)) {
             fail(entry.id,"deviation-caller","The deviation has no real caller ("+(c?.file ?? "none")+")",
                 "Name the production source line that needs the local form, or drop the deviation.");
+        } else {
+            const line=quotedLine(read(c.file),c.anchor);
+            if (line===undefined) fail(entry.id,"deviation-anchor","The quoted text of the caller is in "+c.file+" more than once",
+                "Quote more of the source, so that the text names one place.");
+            else if (c.line!==line) fail(entry.id,"deviation-line","The quoted text of the caller starts at "+c.file+":"+line+", not at line "+c.line,
+                "Run npm run spec:corrections -- --write.");
         }
         if (typeof entry.wanted!=="string" || !entry.wanted.trim()) {
             fail(entry.id,"deviation-probe","The deviation has no outstanding probe","Describe the recording that would decide it.");
