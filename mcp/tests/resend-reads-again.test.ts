@@ -222,6 +222,53 @@ describe.each(direct.map((item) => [item.tool, item] as const))("%s, when a coll
     });
 });
 
+describe.each([
+    ["clockify_invoices_items_delete", (order: number) => ({ invoiceId: recordId, order })],
+    ["clockify_api_invoice_items_delete", (order: number) => ({ path: { invoiceId: recordId, order } })],
+])("%s", (tool, args) => {
+    const line = (order: number, description: string, quantity: number) =>
+        ({ order, description, itemType: "Service", quantity, unitPrice: 5000, amount: quantity * 50, applyTaxes: "NONE", timeEntryIds: [], expenseIds: [] });
+    // Only the quantity tells line 2 from line 3.
+    const invoice = () => {
+        const record = { id: recordId, items: [line(1, "Design", 100), line(2, "Hosting", 100), line(3, "Hosting", 200)] };
+        const deleteFirst = () => { record.items = record.items.slice(1).map((item) => ({ ...item, order: item.order - 1 })); };
+        return { records: { [`/invoices/${recordId}`]: record } as Records, deleteFirst };
+    };
+    const refused = { ok: false, error: { code: "conflict" }, recovery: { retryable: false } };
+
+    it("does not delete another line when a colleague removes one while a rate limit holds the delete back", async () => {
+        const { records, deleteFirst } = invoice();
+        const { call, preview, sent } = await session(records, deleteFirst);
+        expect(await call(tool, { ...args(2), confirm_token: await preview(tool, args(2)) })).toMatchObject(refused);
+        expect(sent).toHaveLength(1);
+    });
+
+    it("does not delete another line when a colleague removes one after the preview", async () => {
+        const { records, deleteFirst } = invoice();
+        const { call, preview, sent } = await session(records, undefined, []);
+        const confirm_token = await preview(tool, args(2));
+        deleteFirst();
+        expect(await call(tool, { ...args(2), confirm_token })).toMatchObject(refused);
+        expect(sent).toEqual([]);
+    });
+
+    it("shows the line in the preview, and sends a refused delete again while it is the same", async () => {
+        const { call, sent } = await session(invoice().records);
+        const { data } = await call(tool, { ...args(2), dry_run: true });
+        expect(data?.preview).toMatchObject({ line: { description: "Hosting", quantity: 100 } });
+        const reply = await call(tool, { ...args(2), confirm_token: data?.confirm_token });
+        expect(reply.ok, JSON.stringify(reply)).toBe(true);
+        expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual(Array(2).fill(`DELETE /invoices/${recordId}/items/2`));
+    });
+
+    it("says that a line does not exist, which Clockify answers with success", async () => {
+        const { call, sent } = await session(invoice().records);
+        const reply = await call(tool, { ...args(4), dry_run: true });
+        expect(reply).toMatchObject({ ok: false, error: { code: "not_found", message: expect.stringContaining("no line 4") as string } });
+        expect(sent).toEqual([]);
+    });
+});
+
 describe("a timer that changes while a rate limit holds the write back", () => {
     const running = (entryId: string, start = "2026-12-01T09:00:00Z") =>
         entryRecord({ id: entryId, userId: me, workspaceId, timeInterval: { start, end: null } as Json });
@@ -239,12 +286,54 @@ describe("a timer that changes while a rate limit holds the write back", () => {
         expect(sent.map(({ method }) => method)).toEqual(["PATCH"]);
     });
 
+    it.each([
+        ["clockify_timer_stop", {}],
+        ["clockify_stop_work", {}],
+        ["clockify_switch_work", { description: "next" }],
+    ])("%s says that it can be repeated when the rate limit refuses every stop, and does not call the stop unconfirmed", async (tool, args) => {
+        const { call, sent } = await session(base(), undefined, Array.from({ length: 50 }, (_, write) => write + 1));
+        const reply = await call(tool, args);
+        expect(reply).toMatchObject({ ok: false, error: { code: "rate_limited_retry_after" }, recovery: { retryable: true } });
+        expect(reply.error?.message).not.toContain("unconfirmed");
+        expect(reply.changed).toBeUndefined();
+        expect(new Set(sent.map(({ method }) => method))).toEqual(new Set(["PATCH"]));
+    });
+
+    it("clockify_stop_work says that the timer still runs when the rate limit refuses every stop after the fields were set", async () => {
+        const { call } = await session(base(), undefined, Array.from({ length: 50 }, (_, write) => write + 2));
+        const reply = await call("clockify_stop_work", { description: "ours" });
+        expect(reply).toMatchObject({
+            ok: false, error: { stage: "partially_applied", message: expect.stringContaining("the fields were set, but the timer was not stopped") as string },
+            recovery: { retryable: false }, changed: { updated: [{ id: recordId, state: "running" }] },
+        });
+    });
+
     it("clockify_switch_work does not start its timer over one that the user started by hand meanwhile", async () => {
         const records = base();
         const { call, sent } = await session(records, (write) => { records[timers] = write === 2 ? [running(otherId, "2026-12-01T11:00:00Z")] : []; }, [2]);
         const reply = await call("clockify_switch_work", { description: "next" });
         expect(reply).toMatchObject({ ok: false, error: { code: "conflict" }, changed: { updated: [{ id: recordId, state: "stopped" }] } });
         expect(sent.map(({ method }) => method)).toEqual(["PATCH", "POST"]);
+    });
+
+    describe.each(["clockify_timer_start", "clockify_start_work"])("%s", (tool) => {
+        const none = (): Records => ({ ...base(), [timers]: [] });
+
+        it("does not end the timer that the user started by hand meanwhile", async () => {
+            const records = none();
+            const { call, sent } = await session(records, () => { records[timers] = [running(otherId, "2026-12-01T11:00:00Z")]; });
+            const reply = await call(tool, { description: "ours" });
+            expect(reply).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining(otherId) as string }, recovery: { retryable: false } });
+            expect(sent).toHaveLength(1);
+        });
+
+        it("sends a refused start again when no timer runs", async () => {
+            const { call, sent } = await session(none());
+            const reply = await call(tool, { description: "ours" });
+            expect(reply.ok, JSON.stringify(reply)).toBe(true);
+            expect(sent).toHaveLength(2);
+            expect(sent[1]).toEqual(sent[0]);
+        });
     });
 
     it("clockify_stop_work with a field keeps the end that the user gave the entry meanwhile, and does not stop another timer", async () => {

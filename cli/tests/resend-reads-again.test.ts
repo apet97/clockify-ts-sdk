@@ -97,12 +97,30 @@ describe.each(cases)("%s, when a colleague changes the record while a rate limit
     });
 });
 
-describe("clk115 stop, when the timer changes while a rate limit holds a write back", () => {
-    const timers = `/user/${me}/time-entries`;
-    const running = (entryId: string, fields: Json = {}) => ({
-        id: entryId, userId: me, workspaceId, billable: false, customFieldValues: [], description: "", projectId: null, tagIds: null, taskId: null, type: "REGULAR",
-        timeInterval: { start: "2026-12-01T09:00:00Z", end: null }, ...fields,
+const timers = `/user/${me}/time-entries`;
+const running = (entryId: string, fields: Json = {}) => ({
+    id: entryId, userId: me, workspaceId, billable: false, customFieldValues: [], description: "", projectId: null, tagIds: null, taskId: null, type: "REGULAR",
+    timeInterval: { start: "2026-12-01T09:00:00Z", end: null }, ...fields,
+});
+
+describe("clk115 start, when a rate limit holds it back", () => {
+    it("does not end a timer that the user started meanwhile", async () => {
+        const records: Records = { ...common, [timers]: [] };
+        const { code, sent, reply } = await run(["start", "ours"], records, { refused: [1], meanwhile: () => { records[timers] = [running(otherId)]; } });
+        expect(code).toBe(1);
+        expect(sent).toHaveLength(1);
+        expect(reply).toMatchObject({ stage: "dispatched_rejected", replaySafe: true, error: expect.stringContaining(`Entry ${otherId} runs now`) as string });
     });
+
+    it("is sent again when no timer runs", async () => {
+        const { code, sent } = await run(["start", "ours"], { ...common, [timers]: [] }, { refused: [1] });
+        expect(code).toBe(0);
+        expect(sent).toHaveLength(2);
+        expect(sent[1]).toEqual(sent[0]);
+    });
+});
+
+describe("clk115 stop, when the timer changes while a rate limit holds a write back", () => {
     const holding = (): Records => ({ ...common, [timers]: [running(recordId)] });
     const methods = (sent: Array<{ method: string }>) => sent.map(({ method }) => method);
 

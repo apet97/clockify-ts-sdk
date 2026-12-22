@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { createClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome } from "../errors.js";
 import { callOperation, operations, type OperationName } from "../operations.js";
+import { ClockifyApiError } from "../src/errors/index.js";
 import type { WriteRequest } from "../write-guard.js";
+import { runWrite } from "../write-outcome.js";
 
 import { inputFor } from "./operation-samples.js";
 
@@ -89,6 +91,14 @@ describe("the write-policy stage", () => {
         expect(sent).toEqual([]);
         // A refused write never left the SDK.
         expect(classifyWriteOutcome(refusal)).toBe("definitely-failed");
+    });
+
+    it("makes a write refused when the policy passes on the error reply to its own read", async () => {
+        const reply = new ClockifyApiError({ statusCode: 503, body: { message: "Service unavailable." } });
+        const { client, sent } = spied(() => { throw reply; });
+        const outcome = await runWrite(() => client.tags.create({ workspaceId: "w1", name: "x" }));
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "not-sent" }, statusCode: 0 });
+        expect(sent).toEqual([]);
     });
 
     it.each([

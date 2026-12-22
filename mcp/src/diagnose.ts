@@ -10,10 +10,6 @@ export const FAILURE_HINTS: Partial<Record<ClockifyErrorCode, string>> = {
         "Workspace or resource not found (HTTP 404). Confirm CLOCKIFY_WORKSPACE_ID is the 24-character workspace id (Clockify > Workspace Settings, or the id in the workspace URL) — a wrong or foreign id reads as not-found.",
     connection_error:
         "Could not reach Clockify before any HTTP response. Check network, DNS, TLS, and any HTTPS proxy; if CLOCKIFY_BASE_URL is set, confirm it points at a real Clockify host. Retry with backoff.",
-    rate_limited:
-        "Clockify rate-limited the request (HTTP 429). Wait for the Retry-After / X-RateLimit-Reset window, then retry a read once. Never resend a write answered 429: read the record back first.",
-    rate_limited_retry_after:
-        "Clockify rate-limited the request (HTTP 429) and named a retry window. Read Retry-After (seconds) or X-RateLimit-Reset (epoch) from the response headers, wait that long, then retry a read once. Never resend a write answered 429: read the record back first.",
     clockify_upstream_error:
         "Clockify returned a server-side error (HTTP 5xx). This is usually transient — retry with backoff; preserve the request id for support if it persists.",
     aborted:
