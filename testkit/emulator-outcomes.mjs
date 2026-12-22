@@ -90,8 +90,8 @@ function holidayDecision({ action }, { body }, { role }) {
 
 /** A time-entry request that the measured rules of emulator-entry-rules.mjs admit. */
 function entryDecision(route, request, local, settings) {
-    const status = entryAdmission(route, request, { ...local, settings });
-    return status && { status, code: null };
+    const admitted = entryAdmission(route, request, { ...local, settings });
+    return admitted && { ...admitted, code: null };
 }
 
 // Visibility, archive state and, for a private project, whether the caller is a member.

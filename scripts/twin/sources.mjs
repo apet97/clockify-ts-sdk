@@ -27,6 +27,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json", "spec/evidence/recordings/reads-writes.json",
     // scripts/live/entry-rules-probe.mjs: the twin's own test replays it (testkit/test/emulator-entry-rules.test.mjs).
     "spec/evidence/recordings/entry-rules-2026-12-22.json",
+    // Rows of the walk developer-walk-001-20261221210901542 that the twin's entry lists and rates cite.
+    "spec/evidence/recordings/walk-001-entry-lists.json",
     "spec/evidence/recordings/settings-variation.json", "spec/evidence/recordings/write-errors.json",
     "spec/evidence/recordings/write-errors-admin.json", "spec/evidence/recordings/write-errors-member.json",
     "spec/evidence/recordings/write-errors-project-manager.json", "spec/evidence/recordings/write-errors-team-manager.json",

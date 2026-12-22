@@ -1,0 +1,829 @@
+{
+ "description": "Rows of the recorded walk developer-walk-001-20261221210901542.json (SHA-256 6b47fc9ea9166f41107f9012fac74cd794f468ed608c08122357f6918d703d65), copied with fewer reply fields: lists of a user's time entries with in-progress, with page 0 and with page-size 0, and the rates an administrator reads on an entry. walkRow is the row's index in the walk. The walk recorded no message for a refusal.",
+ "environment": "developer",
+ "recordedAt": "2026-12-21T21:09:01.542Z",
+ "producer": "scripts/sealed/live-walk.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "canManagerEditUsersTime": false,
+   "weekStart": "MONDAY",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "isCostRateActive": true,
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "workspace",
+   "walkRow": 0,
+   "operationId": "getWorkspaceInfo",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001",
+    "query": {}
+   },
+   "response": {
+    "id": "000000000000000000000001",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": {
+       "amount": 1200,
+       "currency": "USD"
+      },
+      "costRate": {
+       "amount": 0,
+       "currency": "USD"
+      },
+      "membershipStatus": "ACTIVE"
+     }
+    ]
+   }
+  },
+  {
+   "case": "project.with-rates",
+   "walkRow": 5,
+   "operationId": "createProject",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {},
+    "body": {
+     "billable": true,
+     "costRate": {
+      "amount": 2139
+     },
+     "hourlyRate": {
+      "amount": 1890
+     },
+     "name": "zz-sdk-test-be87edfc-name-1",
+     "isPublic": true
+    }
+   },
+   "response": {
+    "id": "000000000000000000000020",
+    "billable": true,
+    "hourlyRate": {
+     "amount": 1890,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 2139,
+     "currency": "USD"
+    }
+   }
+  },
+  {
+   "case": "project.cost-rate-only",
+   "walkRow": 8,
+   "operationId": "createProject",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {},
+    "body": {
+     "billable": false,
+     "costRate": {
+      "amount": 2072
+     },
+     "name": "zz-sdk-test-be87edfc-name-7"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000023",
+    "billable": false,
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 2072,
+     "currency": "USD"
+    }
+   }
+  },
+  {
+   "case": "rates.not-billable",
+   "walkRow": 38,
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000044",
+    "query": {}
+   },
+   "response": {
+    "id": "000000000000000000000044",
+    "userId": "000000000000000000000002",
+    "projectId": "000000000000000000000023",
+    "taskId": "000000000000000000000029",
+    "tagIds": [
+     "000000000000000000000027"
+    ],
+    "description": "zz-sdk-test-be87edfc-entry-22",
+    "billable": false,
+    "timeInterval": {
+     "start": "2033-06-13T02:20:00Z",
+     "end": "2033-06-13T02:29:00Z",
+     "duration": "PT9M",
+     "timeZone": "Europe/Belgrade"
+    },
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 2072,
+     "currency": "USD"
+    }
+   }
+  },
+  {
+   "case": "rates.project+member",
+   "walkRow": 40,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "start": "2033-06-13T01:40:00Z",
+     "end": "2033-06-13T07:00:00Z",
+     "page-size": "200"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000044",
+     "userId": "000000000000000000000002",
+     "projectId": "000000000000000000000020",
+     "taskId": "000000000000000000000028",
+     "tagIds": [
+      "000000000000000000000025"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-28",
+     "billable": true,
+     "timeInterval": {
+      "start": "2033-06-13T04:00:00Z",
+      "end": "2033-06-13T04:08:00Z",
+      "duration": "PT8M",
+      "timeZone": "Europe/Belgrade"
+     },
+     "hourlyRate": {
+      "amount": 1890,
+      "currency": "USD"
+     },
+     "costRate": {
+      "amount": 2139,
+      "currency": "USD"
+     }
+    },
+    {
+     "id": "000000000000000000000043",
+     "userId": "000000000000000000000002",
+     "projectId": "000000000000000000000023",
+     "taskId": "000000000000000000000029",
+     "tagIds": [
+      "000000000000000000000026"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-20",
+     "billable": true,
+     "timeInterval": {
+      "start": "2033-06-13T01:40:00Z",
+      "end": "2033-06-13T01:53:00Z",
+      "duration": "PT13M",
+      "timeZone": "Europe/Belgrade"
+     },
+     "hourlyRate": {
+      "amount": 1200,
+      "currency": "USD"
+     },
+     "costRate": {
+      "amount": 2072,
+      "currency": "USD"
+     }
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "rates.member",
+   "walkRow": 138,
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000052",
+    "query": {}
+   },
+   "response": {
+    "id": "000000000000000000000052",
+    "userId": "000000000000000000000002",
+    "projectId": "000000000000000000000023",
+    "taskId": "000000000000000000000029",
+    "tagIds": [
+     "000000000000000000000025"
+    ],
+    "description": "zz-sdk-test-be87edfc-entry-53",
+    "billable": true,
+    "timeInterval": {
+     "start": "2033-06-13T06:20:00Z",
+     "end": "2033-06-13T06:35:00Z",
+     "duration": "PT15M",
+     "timeZone": "Europe/Belgrade"
+    },
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 2072,
+     "currency": "USD"
+    }
+   }
+  },
+  {
+   "case": "in-progress.other-filter",
+   "walkRow": 36,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+    "query": {
+     "in-progress": "true",
+     "project-required": "true"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000047",
+     "userId": "000000000000000000000010",
+     "projectId": null,
+     "taskId": null,
+     "tagIds": [
+      "000000000000000000000025",
+      "000000000000000000000027"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-27",
+     "billable": false,
+     "timeInterval": {
+      "start": "2033-06-13T03:40:00Z",
+      "end": null,
+      "duration": null,
+      "timeZone": "Etc/UTC"
+     },
+     "hourlyRate": null,
+     "costRate": null
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "in-progress.other-filter",
+   "walkRow": 383,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+    "query": {
+     "in-progress": "true",
+     "description": "zz-sdk-test-be87edfc-",
+     "project-required": "true",
+     "page": "3"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000047",
+     "userId": "000000000000000000000010",
+     "projectId": null,
+     "taskId": null,
+     "tagIds": [
+      "000000000000000000000025",
+      "000000000000000000000027"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-27",
+     "billable": false,
+     "timeInterval": {
+      "start": "2033-06-13T03:40:00Z",
+      "end": null,
+      "duration": null,
+      "timeZone": "Etc/UTC"
+     },
+     "hourlyRate": null,
+     "costRate": null
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "in-progress.other-filter",
+   "walkRow": 518,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+    "query": {
+     "start": "2033-06-14T01:00:00Z",
+     "end": "2033-06-14T07:20:00Z",
+     "tags": "000000000000000000000079",
+     "project": "000000000000000000000020",
+     "task-required": "false",
+     "page-size": "2",
+     "page": "3",
+     "in-progress": "true"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000047",
+     "userId": "000000000000000000000010",
+     "projectId": null,
+     "taskId": null,
+     "tagIds": [
+      "000000000000000000000025",
+      "000000000000000000000027"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-27",
+     "billable": false,
+     "timeInterval": {
+      "start": "2033-06-13T03:40:00Z",
+      "end": null,
+      "duration": null,
+      "timeZone": "Etc/UTC"
+     },
+     "hourlyRate": null,
+     "costRate": null
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "in-progress.other-filter",
+   "walkRow": 544,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+    "query": {
+     "project": "000000000000000000000020",
+     "in-progress": "true",
+     "hydrated": "false",
+     "page-size": "10",
+     "page": "3"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000091",
+     "userId": "000000000000000000000008",
+     "projectId": null,
+     "taskId": null,
+     "tagIds": null,
+     "description": "zz-sdk-test-be87edfc-entry-219",
+     "billable": true,
+     "timeInterval": {
+      "start": "2033-06-14T08:40:00Z",
+      "end": null,
+      "duration": null,
+      "timeZone": "Etc/UTC"
+     },
+     "hourlyRate": {
+      "amount": 50,
+      "currency": "USD"
+     },
+     "costRate": {
+      "amount": 0,
+      "currency": "USD"
+     }
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "in-progress.other-filter",
+   "walkRow": 2037,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "project": "000000000000000000000218",
+     "page-size": "5",
+     "page": "3",
+     "in-progress": "true"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000245",
+     "userId": "000000000000000000000002",
+     "projectId": null,
+     "taskId": null,
+     "tagIds": [
+      "000000000000000000000151"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-812",
+     "billable": true,
+     "timeInterval": {
+      "start": "2033-06-18T00:40:00Z",
+      "end": null,
+      "duration": null,
+      "timeZone": "Europe/Belgrade"
+     },
+     "hourlyRate": {
+      "amount": 1200,
+      "currency": "USD"
+     },
+     "costRate": {
+      "amount": 0,
+      "currency": "USD"
+     }
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "in-progress.page-zero",
+   "walkRow": 1120,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+    "query": {
+     "project": "000000000000000000000024",
+     "task": "000000000000000000000139",
+     "in-progress": "true",
+     "page": "0"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000091",
+     "userId": "000000000000000000000008",
+     "projectId": null,
+     "taskId": null,
+     "tagIds": null,
+     "description": "zz-sdk-test-be87edfc-entry-219",
+     "billable": true,
+     "timeInterval": {
+      "start": "2033-06-14T08:40:00Z",
+      "end": null,
+      "duration": null,
+      "timeZone": "Etc/UTC"
+     },
+     "hourlyRate": {
+      "amount": 50,
+      "currency": "USD"
+     },
+     "costRate": {
+      "amount": 0,
+      "currency": "USD"
+     }
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "in-progress.page-zero",
+   "walkRow": 1448,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "start": "2033-06-16T06:20:00Z",
+     "end": "2033-06-16T19:00:00Z",
+     "in-progress": "true",
+     "page-size": "10",
+     "page": "0"
+    }
+   },
+   "response": [],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "not-in-progress",
+   "walkRow": 571,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+    "query": {
+     "start": "2033-06-13T16:40:00Z",
+     "project": "000000000000000000000099",
+     "in-progress": "false",
+     "page-size": "50"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000101",
+     "userId": "000000000000000000000008",
+     "projectId": "000000000000000000000099",
+     "taskId": null,
+     "tagIds": [
+      "000000000000000000000025"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-265",
+     "billable": false,
+     "timeInterval": {
+      "start": "2033-06-14T15:20:00Z",
+      "end": "2033-06-14T15:30:00Z",
+      "duration": "PT10M",
+      "timeZone": "Etc/UTC"
+     },
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "costRate": {
+      "amount": 0,
+      "currency": "USD"
+     }
+    }
+   ],
+   "headers": {
+    "last-page": "true"
+   }
+  },
+  {
+   "case": "not-in-progress",
+   "walkRow": 2328,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "description": "zz-sdk-test-be87edfc-",
+     "in-progress": "false",
+     "page-size": "2"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000263",
+     "userId": "000000000000000000000002",
+     "projectId": "000000000000000000000218",
+     "taskId": "000000000000000000000231",
+     "tagIds": [
+      "000000000000000000000238"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-957",
+     "billable": false,
+     "timeInterval": {
+      "start": "2033-06-18T22:40:00Z",
+      "end": "2033-06-18T22:47:00Z",
+      "duration": "PT7M",
+      "timeZone": "Europe/Belgrade"
+     },
+     "hourlyRate": null,
+     "costRate": null
+    },
+    {
+     "id": "000000000000000000000256",
+     "userId": "000000000000000000000002",
+     "projectId": "000000000000000000000023",
+     "taskId": "000000000000000000000029",
+     "tagIds": [
+      "000000000000000000000238"
+     ],
+     "description": "zz-sdk-test-be87edfc-entry-879",
+     "billable": false,
+     "timeInterval": {
+      "start": "2033-06-18T11:40:00Z",
+      "end": "2033-06-18T11:51:00Z",
+      "duration": "PT11M",
+      "timeZone": "Europe/Belgrade"
+     },
+     "hourlyRate": null,
+     "costRate": null
+    }
+   ],
+   "headers": {
+    "last-page": "false"
+   }
+  },
+  {
+   "case": "page-size-zero",
+   "walkRow": 790,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+    "query": {
+     "project": "000000000000000000000020",
+     "tags": [
+      "000000000000000000000116",
+      "000000000000000000000066"
+     ],
+     "page-size": "0"
+    }
+   },
+   "response": {
+    "code": 501
+   }
+  },
+  {
+   "case": "page-size-zero",
+   "walkRow": 1019,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "in-progress": "true",
+     "task": "000000000000000000000065",
+     "tags": [
+      "000000000000000000000027",
+      "000000000000000000000025"
+     ],
+     "page-size": "0"
+    }
+   },
+   "response": {
+    "code": 501
+   }
+  },
+  {
+   "case": "page-size-zero",
+   "walkRow": 1432,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+    "query": {
+     "description": "zz-sdk-test-be87edfc-",
+     "project": "000000000000000000000024",
+     "hydrated": "false",
+     "in-progress": "false",
+     "page-size": "0"
+    }
+   },
+   "response": {
+    "code": 501
+   }
+  },
+  {
+   "case": "page-size-zero",
+   "walkRow": 1956,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+    "query": {
+     "start": "2033-06-16T05:20:00Z",
+     "end": "2033-06-16T18:00:00Z",
+     "tags": "000000000000000000000238",
+     "page-size": "0",
+     "page": "2"
+    }
+   },
+   "response": {
+    "code": 501
+   }
+  },
+  {
+   "case": "page-size-zero",
+   "walkRow": 2319,
+   "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+    "query": {
+     "start": "2033-06-14T01:20:00Z",
+     "tags": [
+      "000000000000000000000167",
+      "000000000000000000000277"
+     ],
+     "hydrated": "false",
+     "page": "1",
+     "page-size": "0"
+    }
+   },
+   "response": {
+    "code": 501
+   }
+  }
+ ]
+}

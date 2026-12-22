@@ -10,6 +10,7 @@ import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
+import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
 import { draftInvoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
@@ -396,10 +397,9 @@ function sharedReport({ verb, params, body, page }, { state, userId, workspaceId
 const rateSet = rate => rate != null && rate.amount !== 0;
 
 /**
- * The rates an administrator reads on an entry. In all 297 administrator reads of the walk
- * developer-walk-001-20261221210901542 each rate is the project's, or the member's in the workspace when the project has
- * none (a zero rate counts as unset), and the hourly rate of an entry that is not billable is zero. The member's rate
- * on the project comes before both (entry-rules-2026-12-22.json, rate.member).
+ * The rates an administrator reads on an entry (walk-001-entry-lists.json#rows/0 to 5): each rate is the project's, or the
+ * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
+ * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
  */
 function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
     const currency = workspace.currencies?.find(row => row.isDefault);
@@ -432,10 +432,12 @@ function fieldValues(timeEntryId, projectId, sent = [], held = [], { customField
 function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
+    const settings = ctx.workspace.workspaceSettings;
+    const locked = start => entity.locked === true || Date.parse(start) < Date.parse(settings.lockTimeEntries);
     const visible = view.read("entries");
-    const masked = !administers(ctx.role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === true;
-    // Clockify keeps an entry written without a description as an empty one: write replies echo null,
-    // recorded reads show a string.
+    const masked = !administers(ctx.role) && settings.onlyAdminsSeeBillableRates === true;
+    // Clockify keeps an entry written without a description as an empty one: a create and an update echo null, and
+    // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
@@ -451,8 +453,14 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "listForUser") {
         let rows = visible.filter((r) => r.userId === params.userId);
         if (rows.some(row => !listInstant(row.timeInterval?.start))) return badInstants();
-        // Recorded lists with in-progress=true hold the running timer on every page and ignore every other filter.
+        // Lists with in-progress=true hold the running timer on every page, also on page 0, and ignore every other filter
+        // (walk-001-entry-lists.json#rows/6 to 12).
         if (query["in-progress"] === "true") {
+            for (const [key, form] of [["page", /^\d+$/], ["page-size", /^[1-9]\d*$/]]) {
+                if (query[key] !== undefined && !form.test(query[key])) {
+                    return outside("The twin answers an in-progress list only with whole numbers for page and page-size.", "query." + key);
+                }
+            }
             if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
             headers["Last-Page"] = "true";
             return rows.filter(row => row.timeInterval.end === null).map(shown);
@@ -498,7 +506,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
             // Recorded replies show the deleted entries without their field values.
-            return rows.map(row => ({ ...row, customFieldValues: [] }));
+            return rows.map(row => ({ ...read(row), customFieldValues: [] }));
         };
     }
     if (verb === "duplicate") {
@@ -507,17 +515,20 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             const copy = { ...structuredClone(current), id: nextId() };
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
-            return entryReply(copy);
+            return entryReply(read(copy));
         };
     }
     if (verb === "updateForUser") {
         const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
         if (!timer) return outside("The seeded user has no running timer.", "path.userId");
         const { start } = timer.timeInterval;
-        const end = stamp(body.end);
+        // The compact duration counts whole minutes: a stop after 65 seconds ends the entry 2 minutes after its start
+        // (capabilities-sweep-compact-duration-core-20261214073807902.json#rows/427).
+        const minutes = Math.ceil((Date.parse(stamp(body.end)) - Date.parse(start)) / 60_000);
+        const end = settings.durationFormat === "COMPACT" ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
         const zone = timer.timeInterval.timeZone;
         // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked ?? false,
+        const updated = { ...timer, description: timer.description ?? "", isLocked: locked(start),
             timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
         return () => {
             view.write("entries", timer.id, updated);
@@ -527,6 +538,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!["create", "createForUser", "update"].includes(verb)) return unbuilt();
     const fields = ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"];
     if (!only(body, fields)) return unaccepted("body", body, fields);
+    if (body.start === null) return wants("start", "a UTC instant");
+    if (unrecordedValue(body, state) && entity.customFieldSupplied !== true) {
+        return outside("A field value is recorded only as text for a TXT field, a number for a NUMBER field and a boolean for a CHECKBOX field.", "body.customFields");
+    }
     if (body.type != null && !["REGULAR", "BREAK"].includes(body.type)) return wants("type", "REGULAR or BREAK");
     if (body.description !== undefined && typeof body.description !== "string") return wants("description", "text");
     if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
@@ -537,24 +552,35 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
     const start = stamp(body.start);
     const end = body.end ? stamp(body.end) : null;
+    // Where only administrators change the flag, a member's new entry is billable like its project and task (four recorded
+    // manual entries, for example capabilities-spot-check-sweep-checks-20261216010821390.json#rows/16).
+    const inherits = verb !== "update" && body.billable === undefined && ctx.role === "member" &&
+        settings.onlyAdminsCanChangeBillableStatus === true && find(state.projects, body.projectId)?.billable === true;
+    if (inherits && !(end && find(state.tasks, body.taskId)?.billable === true)) {
+        return outside("Where only administrators change the billable flag, a member's entry on a billable project is recorded only with an end and a billable task.",
+            "settings.onlyAdminsCanChangeBillableStatus");
+    }
     // Recorded entry writes carry the caller's own zone, not the target user's.
     const timeZone = find(state.users, userId)?.settings?.timeZone;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null,
-        // A PUT without billable keeps the entry's flag (68 of 68 recorded updates).
-        billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? false,
+        // A PUT without billable keeps the entry's flag (for example omit-defaults-roles.json#rows/31, 54, 82 and 100).
+        billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? inherits,
         type: body.type ?? current?.type ?? "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
-        isLocked: end !== null && (entity.locked ?? false),
+        isLocked: end !== null && locked(start),
     };
     Object.assign(record, entryRates(record, ctx));
     // A new timer ends the user's running one at the current second.
     const running = verb !== "update" && end === null ?
         state.entries.find(row => row.userId === record.userId && row.timeInterval?.end === null) : undefined;
     const ended = running && stamp(ctx.now());
+    if (running && settings.durationFormat === "COMPACT") {
+        return outside("No recording replaces a running timer where durations show whole minutes.", "settings.durationFormat");
+    }
     if (running && Date.parse(running.timeInterval.start) > Date.parse(ended)) {
         return outside("A new timer ends the running one now, and the running one starts after the twin's clock. Advance the clock past its start.",
             "seed.entries");

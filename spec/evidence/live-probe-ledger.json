@@ -10257,6 +10257,20 @@
       "feature": "windows",
       "pool": "measured",
       "calls": 36
+    },
+    {
+      "cassette": "spec/evidence/recordings/entry-rules-2026-12-22.json",
+      "sha256": "ab36192819ba471fa3edf122b90462d04903dccea1da16647e8713b237b83b22",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 381
+    },
+    {
+      "cassette": "spec/evidence/recordings/walk-001-entry-lists.json",
+      "sha256": "5b158292e6c5c2f7bb48d5e6c406f87b163690e086b49fea741a6e8cd832f506",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 20
     }
   ]
 }
