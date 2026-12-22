@@ -158,7 +158,12 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
     "timeOffPolicies.create": policy,
     "timeOffPolicies.update": policy,
     "balances.update": [users, balance("value")],
-    "balanceAssignment.createBalanceAssignment": [users, balance("balance")],
+    "balanceAssignment.createBalanceAssignment": [
+        users,
+        // Every amount above 0; 0 and -1 are refused (live-balances.json rows 112 and 113).
+        { kind: "number", at: "balance", min: Number.MIN_VALUE, message: "Balance has to be a positive value" },
+        balance("balance"),
+    ],
     "balanceAssignment.updateBalanceAssignment": [balance("balanceChange")],
 };
 

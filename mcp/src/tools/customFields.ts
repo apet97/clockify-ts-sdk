@@ -178,7 +178,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
         "clockify_project_custom_fields_list",
         {
             title: "List project custom fields",
-            description: "List custom field associations on a project.",
+            description: "List custom field associations on a project. Clockify answers with all of them, whatever `page` and `pageSize` say.",
             inputSchema: {
                 projectId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),

@@ -127,6 +127,15 @@ describe("measured input limits", () => {
         expect(unproven.map(({ name, refusal }) => `${name} ${refusal!.at}: ${refusal!.message}`)).toEqual([]);
     });
 
+    it("lets a balance go down only with an update", () => {
+        const refusal = (name: string, key: string) => [-1, 0, 0.5].map((amount) => inputLimitRefusal(name, { [key]: amount })?.message);
+        const positive = "Balance has to be a positive value";
+        // live-balances.json rows 112, 113 and 133; live-balance-changes.json rows 17, 32 and 29.
+        expect(refusal("balanceAssignment.createBalanceAssignment", "balance")).toEqual([positive, positive, undefined]);
+        expect(refusal("balanceAssignment.updateBalanceAssignment", "balanceChange")).toEqual([undefined, undefined, undefined]);
+        expect(refusal("balances.update", "value")).toEqual([undefined, undefined, undefined]);
+    });
+
     it("trims names before measuring them and reports where the value is", () => {
         expect(inputLimitRefusal("tags.create", { name: "  " })).toEqual({ status: 400, code: 501, message: "Tag name is required", at: "body.name" });
         expect(inputLimitRefusal("tags.create", { name: ` ${"a".repeat(100)} ` })).toBeUndefined();

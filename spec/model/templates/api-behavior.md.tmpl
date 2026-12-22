@@ -624,7 +624,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
-  rows 8 to 11).
+  rows 8 to 11). A negative `value` lowers the balance, but never below 0, also when the policy allows a negative balance:
+  5 and `value: -2` read back 3, and 3 and `value: -10` read back 0. At 0 the person's assignment is gone
+  (`live-balance-changes.json` rows 14 to 22). A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5
+  (`live-balances.json` rows 133 to 135). A new assignment takes only an amount above 0: 0 and -1 are refused with 400
+  "Balance has to be a positive value" (rows 112 and 113).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
