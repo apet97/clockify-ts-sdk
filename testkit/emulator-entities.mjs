@@ -5,7 +5,7 @@
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, malformedId, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, outside, plain, storedName, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
@@ -42,6 +42,8 @@ export function unseenRepeat(query, recorded = []) {
 export const refused = (message, code = 501, status = 400) => ({ status, code, message });
 export const denied = refused("Access Denied", 501, 403);
 const hidden = refused("You don't have permission to perform this action.", 403, 403);
+/** The name of a tag or a client as Clockify stores it. No recording has white space inside the name of a group. */
+const nameOf = (table, name) => table === "groups" ? name.trim() : storedName(name);
 const maxPageSize = 5000, maxInteger = 2 ** 31 - 1;
 
 /** Whether the caller may create this kind of record. Undefined where the recordings with these settings differ. */
@@ -220,7 +222,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
             return unseen("No recording creates a client with a currency of the workspace that is not the default one.", "body.currencyId");
         }
     }
-    const name = body.name.trim();
+    const name = nameOf(table, body.name);
     // A group is refused its own name too.
     if (nameTaken(seed[table], name, table === "groups" ? undefined : record)) return refused(`${label} with name '${name}' already exists`);
     return success;
@@ -321,7 +323,7 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             return record;
         };
     }
-    const record = { ...current, name: body.name.trim(), workspaceId };
+    const record = { ...current, name: nameOf(table, body.name), workspaceId };
     if (table === "groups") {
         record.userIds ??= [];
         record.teamManagers ??= [];

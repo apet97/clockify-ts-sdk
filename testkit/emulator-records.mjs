@@ -34,7 +34,7 @@ import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, markFields, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, costRatesOff, outside, refused, storedName, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -340,7 +340,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             return wants("memberships", "a list of seeded users without rates");
         }
         const names = rows("tasks", ["name"]) ? (body.tasks ?? []).map(row => row.name) : [undefined];
-        if (names.some(name => typeof name !== "string" || !name || name !== name.trim() || inputLimitRefusal("tasks.create", { name })) ||
+        if (names.some(name => typeof name !== "string" || !name || name !== storedName(name) || inputLimitRefusal("tasks.create", { name })) ||
             new Set(names).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them");
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off

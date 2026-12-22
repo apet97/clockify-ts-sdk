@@ -20,6 +20,12 @@ export const find = (rows, id) => rows?.find(row => row.id === id);
 export const weekStartOf = (userId, { users, memberProfiles }) => find(memberProfiles, userId)?.weekStart ?? find(users, userId)?.settings?.weekStart ?? "MONDAY";
 /** An entry that Clockify makes itself, for a day off or a holiday. */
 export const automatic = entry => ["TIME_OFF", "HOLIDAY"].includes(entry?.type);
+/**
+ * The name of a tag, a client, a project or a task as Clockify stores it: a run of white space is one space, each no-break space is one more, and none
+ * stays at an end (input-limits.json rows 4 to 36, live-tag-spaces.json rows 10 to 18, live-tag-spaces-at-the-end.json rows 10 to 37). A narrow no-break
+ * space stays as it is (row 30 of the last one). No recording has a figure space or a byte order mark in a name, and they stay too.
+ */
+export const storedName = name => name.replace(/[^\S\u00a0\u2007\u202f\ufeff]+/gu, " ").replace(/\u00a0/gu, " ").replace(/^ +| +$/gu, "");
 /** Whether another record has the name. Clockify compares the whole name in the same letter case (input-limits.json). */
 export const nameTaken = (rows, name, current) =>
     typeof name === "string" && Boolean(rows?.some(row => row.id !== current?.id && row.name === name));
