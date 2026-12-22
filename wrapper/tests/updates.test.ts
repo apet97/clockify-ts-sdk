@@ -573,7 +573,7 @@ describe("update details", () => {
         [recurringAssignmentUpdate, ASSIGNMENT, { hoursPerDay: null }, { ...ASSIGNMENT, hoursPerDay: null }],
         [timeOffPolicyUpdate, { ...entries("t"), hasExpiration: false }, { automaticTimeEntryCreation: { defaultEntities: { taskId: null } } }, entries(null)],
     ] as const)("sends null for no value, and sees in the record that it is done: %#", (update, current, patch, after) => {
-        const { body, changed } = update as unknown as { body(current: object, patch: object): object; changed(current: object, patch: object): string[] };
+        const { body, changed } = update as unknown as { body: (current: object, patch: object) => object; changed: (current: object, patch: object) => string[] };
         expect(body(current, patch)).toMatchObject(patch);
         expect(changed(current, patch)).toEqual(Object.keys(patch));
         // A plan reads the record back this way.
