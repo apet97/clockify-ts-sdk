@@ -691,9 +691,9 @@ test("the list of webhooks holds the type that the request names, as recorded", 
         assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
     }
     assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
-    // The recorded list of add-on webhooks (row 34) is cut.
-    for (const type of ["ADDON", ""]) {
-        const { status, data } = await list("?type=" + type);
+    // The recorded list of add-on webhooks (row 34) is cut, so no twin answers with the webhooks of users instead.
+    for (const twin of [e, createClockifyEmulator({ ...quiet, decisions: "model" })]) for (const type of ["ADDON", ""]) {
+        const { status, data } = await list("?type=" + type, twin);
         assert.deepEqual([status, data.parameter], [501, "query.type"]);
     }
 });
