@@ -9,16 +9,20 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { EMPTY_BODY_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
 
 /**
- * A recorded write whose body is `{}` and that Clockify accepted, for an operation whose truly empty body Clockify
- * refuses (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): the recorder kept
- * no fields of the body it sent, so replaying `{}` would not repeat the recorded request.
+ * A recorded write whose body is `{}` and that Clockify answered otherwise than it answers a truly empty body
+ * (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): it accepted the write, or it
+ * refused with another status or body code than the empty body's refusal, which is measured for the row's role. The
+ * recorder kept no fields of the body it sent, so replaying `{}` would not repeat the recorded request.
  */
 export function withheldBody(row) {
     const body = row.request?.body;
     if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return false;
-    if (!(row.status >= 200 && row.status < 300)) return false;
     const action = matchRoute({ method: row.method, path: row.request.path })?.action;
-    return Boolean(action && EMPTY_BODY_REFUSALS[action]);
+    const empty = action && EMPTY_BODY_REFUSALS[action];
+    if (!empty) return false;
+    if (row.status >= 200 && row.status < 300) return true;
+    const code = row.response?.code ?? row.code;
+    return empty.roles.includes(row.role) && (row.status !== empty.status || (Number.isInteger(code) && code !== empty.code));
 }
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
