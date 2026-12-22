@@ -6,7 +6,7 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
-import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
+import { approvalFields, recordedChange, valueSources } from "./emulator-approval-records.mjs";
 import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, managesWork } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
@@ -546,11 +546,14 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
  * default in its place (addon.mjs, `raised`).
  */
 function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
-    const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
+    const given = (rows, match) => [rows?.find(row => match(row) && row.value !== undefined)].find(row => (row?.value ?? null) !== null);
     return customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE")
-        .map(({ id, name, type, workspaceDefaultValue, projectDefaultValues }) => ({ customFieldId: id, timeEntryId,
-            value: first(sent, row => row.customFieldId === id) ?? first(held, row => row.customFieldId === id) ??
-                first(projectDefaultValues, row => row.projectId === projectId) ?? workspaceDefaultValue ?? null, name, type }));
+        .map(({ id, name, type, workspaceDefaultValue = null, projectDefaultValues }) => {
+            const own = row => row.customFieldId === id, sentOne = given(sent, own), heldOne = given(held, own), project = given(projectDefaultValues, row => row.projectId === projectId);
+            const value = { customFieldId: id, timeEntryId, value: (sentOne ?? heldOne ?? project)?.value ?? workspaceDefaultValue, name, type };
+            valueSources.set(value, sentOne ? "TIMEENTRY" : heldOne ? valueSources.get(heldOne) : project ? "PROJECT" : "WORKSPACE");
+            return value;
+        });
 }
 
 /**
