@@ -500,80 +500,156 @@ export function citationFindings(t,{resolve=true}={}) {
     return findings;
 }
 
-const cellText=r=>{
-    if(r.answer==="unknown")return "unknown";
-    const seen=new Map();
-    for(const a of r.answers) {
-        const label=[a.evidence==="owner-stated"?`owner-stated from ${a.measuredAs}:`:"",a.status,a.code!==undefined?`code ${a.code}`:"",a.fields?Object.entries(a.fields).map(([f,v])=>`${f} ${v}`).join(", "):""].filter(Boolean).join(" ");
-        if(!seen.has(label))seen.set(label,a.source);
+// The page answers one question: may a role call an operation, and if not, what decides it. It prints one row per operation for
+// the workspace of the start settings, and one row per group of other states in which an answer differs. roles.json has every
+// answer with its recording row.
+const START_STATE={onlyAdminsCreateProject:true,onlyAdminsCreateTag:false,onlyAdminsCreateTask:false,onlyAdminsSeeBillableRates:true,timeTrackingMode:"DEFAULT",lockTimeEntries:null};
+
+const settingsText=settings=>Object.entries(settings).map(([k,v])=>`${k}=${v}`).join(", ");
+
+const answerText=r=>{
+    if(r.answer==="unknown"||r.decision==="unknown")return "unknown";
+    let text=r.decision;
+    if(r.decision==="deny"&&r.proof?.by==="setting")text+=` (${settingsText(r.proof.settings)})`;
+    if(r.decision==="varies") {
+        const reasons=[...new Set(r.answers.filter(a=>a.gate==="denied"&&a.refused).map(a=>a.refused))].sort();
+        if(reasons.length)text+=`: ${reasons.join(", ")}`;
     }
-    return [...seen].map(([label,src])=>`${label} \`${src.replace(/^spec\/evidence\//,"").replace(/\.json#/,"#")}\``).join("; ");
+    const denial=r.decision==="allow"?undefined:r.answers.find(a=>a.gate==="denied"&&a.code!==undefined&&![501,a.status].includes(a.code));
+    if(denial)text+=` [code ${denial.code}]`;
+    const rates=new Map();
+    if(r.decision==="allow")for(const a of r.answers)for(const [field,seen] of Object.entries(a.fields??{}))rates.set(field,(rates.get(field)??new Set()).add(seen));
+    const hidden=[...rates].filter(([,seen])=>seen.has("hidden")).map(([field,seen])=>seen.size>1?`${field} hidden or visible`:`${field} hidden`);
+    if(hidden.length)text+=` (${hidden.join(", ")})`;
+    if(r.answers.every(a=>a.evidence==="owner-stated"))text+=" (owner-stated)";
+    return text;
 };
-const dependsText=r=>{
-    const more=Object.entries(r.proof?.settings??{}).filter(([k])=>!(k in r.when));
-    return more.length?` while ${more.map(([k,v])=>`${k}=${v}`).join(", ")}`:"";
+
+const shortSource=source=>source.replace(/^spec\/evidence\//,"").replace(/^cassettes\/elevation\//,"elevation/").replace(/\.json#\/rows\//,"#");
+
+// One recording row for a printed row: the request that decides the answer of the lowest role that is not simply allowed.
+const rowSource=cells=>{
+    const byRank=[...ROLES].reverse().map(role=>cells[role]).filter(r=>r?.answers);
+    const r=byRank.find(c=>c.decision==="deny"||c.decision==="varies")??byRank[0];
+    if(!r)return "";
+    const answer=r.answers.find(a=>a.gate===(r.decision==="allow"?"passed":"denied"))??r.answers[0];
+    return "`"+shortSource(r.proof?.refused??answer.source)+"`";
 };
-const whenText=w=>Object.keys(w).length?Object.entries(w).map(([k,v])=>`${k}=${v}`).join(", "):"any";
+
+const COLUMNS=["owner, admin","project_manager","team_manager","member"];
+const columnTexts=cells=>{
+    const [owner,admin]=["owner","admin"].map(role=>cells[role]&&answerText(cells[role]));
+    // The two admin roles share a column. One measured role stands for both, except where the rule does not hold.
+    const named=OWNER_ADMIN_EXCEPTIONS.includes((cells.owner??cells.admin)?.operation);
+    const admins=owner===admin||(!named&&(owner===undefined||admin===undefined))?owner??admin:[owner&&`owner: ${owner}`,admin&&`admin: ${admin}`].filter(Boolean).join("; ")||undefined;
+    return [admins,...["project_manager","team_manager","member"].map(role=>cells[role]&&answerText(cells[role]))];
+};
+
+// The rows of one operation: its base state first, then each set of differences from it with the states that show them.
+function operationRows(states) {
+    const distance=when=>Object.entries(START_STATE).filter(([k,v])=>!(k in when)||when[k]!==v).length+Object.keys(when).filter(k=>!(k in START_STATE)).length;
+    const ordered=[...states].sort((a,b)=>distance(a.when)-distance(b.when));
+    const base={},from={};
+    for(const state of ordered)for(const role of ROLES) {
+        const r=state.cells[role];
+        if(r&&(base[role]===undefined||(base[role].answer==="unknown"&&r.answer!=="unknown"))){base[role]=r;from[role]=state;}
+    }
+    const first=ordered[0],baseTexts=columnTexts(base),differing=new Map();
+    let same=0;
+    for(const state of ordered.slice(1)) {
+        const found=columnTexts(state.cells),decided=found.some(text=>text!==undefined&&text!=="unknown");
+        const texts=found.map((text,i)=>text===undefined||text==="unknown"||text===baseTexts[i]?"=":text);
+        if(texts.every(text=>text==="=")){if(decided)same++;continue;}
+        const k=texts.join("\u0000");
+        if(!differing.has(k))differing.set(k,{texts,states:[],cells:state.cells});
+        differing.get(k).states.push(state.when);
+    }
+    // A state other than the start state is named by what differs from the start state.
+    const stateName=when=>{
+        if(when.roleProfile!==undefined)return settingsText(when);
+        const changed=Object.entries(when).filter(([k,v])=>!(k in START_STATE)||START_STATE[k]!==v);
+        return changed.length?settingsText(Object.fromEntries(changed)):"start settings";
+    };
+    return [
+        {state:stateName(first.when)+(same?` (and ${same} more)`:""),texts:baseTexts.map(text=>text??"not measured"),source:rowSource(base)},
+        ...[...differing.values()].map(d=>({state:[...new Set(d.states.map(stateName))].join("; "),texts:d.texts,source:rowSource(d.cells)})),
+    ];
+}
 
 export function renderDocs(t) {
-    const c=counts(t);
+    const c=counts(t),sdkCall=operation=>t.rows.find(r=>r.operation===operation)?.action??operation;
     const lines=[
         "# What each role can do",
         "",
         "<!-- Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand. -->",
         "",
-        "Each answer below was measured on the public API with one API key per role and cites the recording row it came from",
-        "(in backticks: the file under `spec/evidence/` and its row). A cell with no measured request is `unknown`: the SDK warns instead of blocking,",
-        "and the twin answers `unknown`. The plan check ([plans](../spec/model/plans.json)) runs first; this table answers only",
-        "once the plan allows the operation.",
+        "Find the SDK call in [the table](#measured-answers) to see if a role can make it and what decides a refusal. Each answer was",
+        "measured on the public API with one API key per role. The plan check ([plans](../spec/model/plans.json)) runs first: this",
+        "table applies only once the plan allows the operation. In code, use `measuredRoleAnswer`.",
         "",
-        `Coverage: ${c.cited} of ${c.cells} operation x role cells cite at least one recorded row (${c.measured} measured for that role, ${c.ownerStated} owner-stated from the other of owner and admin;`+
-        ` ${c.citedDecided} where a request reached the role gate,`+
-        ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
+        `Coverage: ${c.cited} of ${c.cells} operation x role cells have a recorded row (${c.measured} measured for that role, ${c.ownerStated} owner-stated;`+
+        ` ${c.citedDecided} where a request reached the role gate, ${c.citedGateNotReached} where none did); ${c.unknown} are unknown.`+
+        ` ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
         "",
-        "Decisions: `allow` some request passed the role gate. `deny` every request that reached the gate was refused, and a recording shows the cause:",
-        "the role, because the owner or an administrator got the same request accepted on that day, or a setting, because the refusal names it or the request",
-        "was accepted with another value of it. `deny while` names a setting that the state does not. `varies` the answer depends on the request (a report with or without",
-        "amounts), on the entity (own or another user's, managed or not, before or after a lock date) or on a grant in Roles & permissions that no request",
-        "shows, or every request was refused and no recording shows the cause or whose record it was. A refusal of another user's record also gives",
-        "`varies` while no recording shows the same request for a record of the caller. `unknown` no request reached the gate",
-        "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode,",
-        "the plan or a project that the caller cannot see has another cause than the role; these do not settle it).",
+        "| Answer | Meaning |",
+        "|---|---|",
+        "| `allow` | A request passed the role gate. |",
+        "| `deny` | Every request that reached the gate was refused, and a recording shows that the role is the cause: the owner or an administrator got the same request accepted on that day. |",
+        "| `deny (setting=value)` | The same, but the setting is the cause: the refusal names it, or the request was accepted with another value of it. |",
+        "| `varies` | The answer depends on the request or the record. A reason can follow (next table). |",
+        "| `unknown` | No request reached the gate. The SDK warns and does not block, and the twin answers `unknown`. A 400 or 404 comes before the role gate, and a 403 for a lock, an approval, the timer-only mode, the plan or an invisible project does not settle the role. |",
         "",
-        "Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated).",
-        "Where only one of the two was measured for an operation, its answers stand for the other, marked `owner-stated from <role>`",
-        "and citing the measured row; `"+OWNER_ADMIN_EXCEPTIONS.join("`, `")+"` are not filled. "+
-        (t.ownerStated.conflicts.length?`${t.ownerStated.conflicts.length} measured cells where owner and admin differ contradict the rule: `+
-            t.ownerStated.conflicts.map(x=>`\`${x.operation}\` (${x.owner} vs ${x.admin})`).join(", ")+".":"No measured cell in the same settings state shows owner and admin answering differently."),
+        "| Reason after `varies:` | Why a refusal does not settle the role |",
+        "|---|---|",
+        "| `amounts` | A report with amounts is refused; the same report with `amountShown: \"HIDE_AMOUNT\"` can pass. |",
+        "| `locked` | The record is before the lock date. |",
+        "| `grant` | A grant in Roles & permissions that no request shows. |",
+        "| `request` | The request changed the billable flag, or was for a person outside the team. |",
+        "| `target` | Another record can be accepted: the caller's own, or one of a project that the role manages. |",
+        "| `switch` | A permission switch that no setting shows. |",
+        "| `unproven` | No recording shows the cause, or whose record it was. |",
+        "",
+        "A refusal is HTTP 401 or 403; `[code N]` gives a body code other than 501 or the status. A note such as",
+        "`hourlyRate hidden` says that the accepted reply had no value in that field. Owner and admin behave the same, except that an admin cannot deactivate",
+        "other admins or the owner (owner-stated). Where only one of the two was measured, its answer stands for the other, marked",
+        "`(owner-stated)`. Nothing is filled for `"+OWNER_ADMIN_EXCEPTIONS.map(sdkCall).join("` or `")+"`. "+
+        (t.ownerStated.conflicts.length?`${t.ownerStated.conflicts.length} measured cells contradict the rule: `+
+            t.ownerStated.conflicts.map(x=>`\`${sdkCall(x.operation)}\` (owner ${x.owner}, admin ${x.admin})`).join(", ")+".":"No measured cell in the same settings state shows them answering differently."),
         "",
         "## Setting states",
         "",
-        "Each row's state lists the recorded workspace's values of the settings that change a role's answer",
-        "("+ROLE_SETTINGS.map(k=>"`"+k+"`").join(", ")+"; `lockTimeEntries=set` means a lock date is set),",
-        "overlaid with the setting the measurement varied. `roleProfile` states come from the role-test workspace, whose",
-        "role-permission switches were set in the web app (`a` is its starting state):",
+        "The start settings are "+Object.entries(START_STATE).map(([k,v])=>"`"+k+"="+v+"`").join(", ")+" (`lockTimeEntries=set` means a lock date).",
+        "A state in the table names what differs from them. `roleProfile` states come from a second workspace, whose role-permission",
+        "switches were set in the web app:",
         "",
         ...Object.entries(t.roleProfiles).map(([k,v])=>`- \`roleProfile=${k}\`: ${v}`),
         "",
         "## Measured answers",
         "",
-        "| Operation | Setting state | "+ROLES.join(" | ")+" |",
-        "|---|---|"+ROLES.map(()=>"---").join("|")+"|",
+        "The first row of an operation is its state nearest to the start settings; `(and N more)` counts the measured states with the",
+        "same answers. A further row lists the states that differ; `=` means no difference or no decision. `Source` is one",
+        "recording row, mostly the deciding refusal of the lowest role: the file under `spec/evidence/` without `.json`, then the row",
+        "(`elevation/` is `cassettes/elevation/`). [roles.json](../spec/model/roles.json) cites every answer (`rows[].answers[].source`)",
+        "and every proof (`rows[].proof`).",
+        "",
+        "| SDK call | State | "+COLUMNS.join(" | ")+" | Source |",
+        "|---|---|"+COLUMNS.map(()=>"---").join("|")+"|---|",
     ];
     const byOp=new Map();
     for(const r of t.rows) {
-        const k=r.operation+"\u0000"+JSON.stringify(r.when);
-        if(!byOp.has(k))byOp.set(k,{operation:r.operation,when:r.when,cells:{}});
-        byOp.get(k).cells[r.role]=r;
+        if(!byOp.has(r.operation))byOp.set(r.operation,{name:r.action??r.operation,states:new Map()});
+        const states=byOp.get(r.operation).states,k=JSON.stringify(r.when);
+        if(!states.has(k))states.set(k,{when:r.when,cells:{}});
+        states.get(k).cells[r.role]=r;
     }
     const unknownOps=[];
-    for(const g of byOp.values()) {
-        if(ROLES.every(role=>g.cells[role]?.answer==="unknown")){unknownOps.push(g.operation);continue;}
-        lines.push(`| \`${g.operation}\` | ${whenText(g.when)} | `+ROLES.map(role=>{
-            const r=g.cells[role];
-            if(!r)return "not measured";
-            return r.answer==="unknown"?"unknown":`${r.decision}${dependsText(r)}: ${cellText(r)}`;
-        }).join(" | ")+" |");
+    for(const {name,states} of [...byOp.values()].sort((a,b)=>a.name.localeCompare(b.name))) {
+        const measured=[...states.values()].filter(state=>Object.values(state.cells).some(r=>r.answer!=="unknown"));
+        if(!measured.length){unknownOps.push(name);continue;}
+        // A role that was never measured has a row with the empty state. It answers for the role in the base row only.
+        const unmeasured=[...states.values()].filter(state=>!measured.includes(state));
+        for(const state of unmeasured)for(const [role,r] of Object.entries(state.cells))measured[0].cells[role]??=r;
+        operationRows(measured).forEach((row,i)=>lines.push(`| ${i?"":"`"+name+"`"} | ${row.state} | ${row.texts.join(" | ")} | ${row.source} |`));
     }
     lines.push("","## Operations with no measured role answer","",
         `These ${unknownOps.length} operations are \`unknown\` for every role:`,"",unknownOps.map(o=>`\`${o}\``).join(", "),"");
