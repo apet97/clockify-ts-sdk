@@ -70,23 +70,27 @@ export const workspaceMember = (userId, { workspace, state }) => [workspace.memb
 
 const rateSet = rate => rate != null && rate.amount !== 0;
 
+/** Where a person's rate for a project can stand, in the order that counts: the member's on the project (entry-rules-2026-12-22.json#rows/380), the project's, the member's in the workspace. */
+export const rateLevels = (userId, project, ctx) => [project?.memberships?.find(row => row.userId === userId), project, ...workspaceMember(userId, ctx)];
+
+/** The amount of the first level that has a rate. A zero rate counts as unset. */
+export const levelAmount = (levels, field) => levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0;
+
 /**
- * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138): each rate is the project's, or the
- * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
- * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
+ * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138). The hourly rate of an entry
+ * that is not billable is zero.
  */
 export function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
     const currency = workspace.currencies?.find(row => row.isDefault);
     const project = find(state.projects, projectId);
     const client = state.clients.find(row => row.id === project?.clientId);
     const task = find(state.tasks, taskId);
-    const member = rows => rows?.find(row => row.userId === userId);
-    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
+    const levels = rateLevels(userId, project, { workspace, state });
     const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
     if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
         (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
     const rate = (field, shown = true) => ({
-        amount: shown ? levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0 : 0, currency: currency.code });
+        amount: shown ? levelAmount(levels, field) : 0, currency: currency.code });
     return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
 }
 
