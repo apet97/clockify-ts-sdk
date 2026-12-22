@@ -32,6 +32,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     ...["owner", "admin", "team-manager", "project-manager", "member"].flatMap(role =>
         ["paging", "nulls"].map(kind => `spec/evidence/recordings/reads-role-${role}-${kind}.json`)),
     ...["admin", "team-manager", "project-manager", "member"].map(role => `spec/evidence/recordings/reads-writes-${role}.json`),
+    // scripts/live/admin-domain-probe.mjs: one recording per part. The twin's own test replays them (testkit/test/emulator-administration.test.mjs).
+    ...["changes", "reads", "scheduling", "series", "webhooks"].map(part => `spec/evidence/recordings/admin-domain-${part}.json`),
     // scripts/live/reads-import.mjs: the raw-reads worker's GET answers and the raw-effect workers' write answers, one recording per role.
     // The raw-uncalled worker's answers for the eight operations no other worker called, and its report paging (--paging).
     "spec/evidence/recordings/reads-uncalled-paging-admin.json",

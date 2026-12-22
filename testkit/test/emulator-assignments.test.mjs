@@ -46,20 +46,20 @@ test("one unpublished assignment can be changed, copied and cleared without publ
     assert.deepEqual((await list.json()).map(r => [r.id, r.hoursPerDay]), [[draft.id, 2], [copy.id, 2]]);
     assert.deepEqual(await (await remove(copy.id)).json(), [copy]);
     assert.deepEqual(await (await request("series/" + draft.id, "PUT", once)).json(), [updated]);
-    assert.equal((await request("series/" + draft.id, "PUT", { repeat: true, weeks: 2 })).status, 501);
+    assert.equal((await request("series/" + draft.id, "PUT", { repeat: true, weeks: 2, monthlyRecurringType: "DAY_OF_WEEK" })).status, 501);
     assert.deepEqual(await (await remove(draft.id)).json(), [updated]);
     assert.deepEqual(await (await read()).json(), []);
 });
 
 test("unmeasured series and an exhausted quota leave the draft inventory alone", async () => {
-    const { actor, input, local, request, remove } = await fixture({ rateLimit: { limit: 2, windowMs: 5000 } });
-    for (const change of [{ hoursPerDay: 4 }, { recurringAssignment: { repeat: true, weeks: 2 } },
-        { userId: actor.userId }, { taskId: "3".repeat(24) }, { published: true }, { recurringAssignment: undefined }]) {
+    const { input, local, request, remove } = await fixture({ rateLimit: { limit: 2, windowMs: 5000 } });
+    for (const change of [{ hoursPerDay: 0 }, { published: true }, { recurringAssignment: { repeat: true, weeks: 2, interval: 2 } },
+        { recurringAssignment: { frequency: "MONTHLY", occurrences: 2 } }, { recurringAssignment: { recurringEndType: "ON_DATE", until: period.end } }]) {
         assert.equal((await request("recurring", "POST", { ...input, ...change })).status, 501);
     }
     assert.deepEqual(local.state.assignments, []);
     const [draft] = await (await request("recurring", "POST", input)).json();
-    assert.equal((await request("recurring/" + draft.id + "?seriesUpdateOption=ALL", "DELETE")).status, 501);
+    assert.equal((await request("recurring/" + draft.id, "PATCH", { ...period, published: true })).status, 501);
     assert.equal((await remove(draft.id)).status, 429);
     assert.deepEqual(local.state.assignments, [draft]);
     await local.advance(5000);

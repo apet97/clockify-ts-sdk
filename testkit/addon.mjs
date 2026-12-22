@@ -398,7 +398,7 @@ function eventPayload(local, event, { action, params }, row, body) {
             recurringSettingsId: null, recurringStatus: null, ccEmails: null, sourceType: null,
         };
     }
-    if (event === "USER_UPDATED") return userPayload(findUser(local, params.userId));
+    if (event === "USER_UPDATED" || action === "workspaces.updateUserStatus") return userPayload(findUser(local, params.userId));
     if (action.startsWith("userGroups.")) return { ...row, workspaceId: local.workspaceId, teamManagers: row.teamManagers ?? [] };
     return row;
 }

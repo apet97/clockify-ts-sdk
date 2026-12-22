@@ -2,15 +2,12 @@
 // scheduling capacity, deprecated templates, expense and invoice lists, invoice items.
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, instant, outside, text } from "./emulator-values.mjs";
+import { find, instant, outside, text, unaccepted } from "./emulator-values.mjs";
 
 const day = 86_400_000;
+const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
 
-const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRIES: "entries", TIME_ENTRY: "entries" };
-// Documented change types the journal does not follow. Before the journal begins no type has a change to list.
-const untrackedChanges = new Set(["APPROVAL_REQUESTS", "BALANCE", "CUSTOM_FIELDS", "HOLIDAYS", "INVOICES", "PTO_POLICY",
-    "SCHEDULED_ASSIGNMENT", "TIME_ENTRY_CUSTOM_FIELD_VALUE", "TIME_ENTRY_RATE", "TIME_OFF_REQUEST", "USER", "USER_GROUPS"]);
-const changeCodes = { projects: "PROJECT", tags: "TAG", clients: "CLIENT", tasks: "TASK", entries: "TIME_ENTRY" };
+const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRY: "entries" };
 
 // Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
@@ -32,6 +29,20 @@ function approvalAmounts(row, state) {
         costAmount += Math.round(hours * (entry.costRate?.amount ?? 0));
     }
     return { billableAmount, costAmount };
+}
+
+/** The records of one change type that this twin created and still holds, as they are now. A seeded record has no creation time. */
+function createdRecords(type, { journal, view }) {
+    const table = changeTables[type];
+    if (!table) return [];
+    const at = (id, kind) => journal.findLast(row => row.table === table && row.id === id && row.kind === kind)?.at;
+    const shown = time => time === undefined ? null : new Date(time).toISOString().replace(/\.\d{3}Z$/, "Z");
+    return (view.read(table)).flatMap(({ id, ...record }) => {
+        const createdAt = at(id, "created");
+        // Recorded: a client carries its ID as _id here, and as id everywhere else.
+        return createdAt === undefined ? [] : [{ createdAt, row: { auditMetadata: { updatedAt: shown(at(id, "updated")), createdAt: shown(createdAt) },
+            documentCode: type, [type === "CLIENTS" ? "_id" : "id"]: id, ...record } }];
+    });
 }
 
 /** A workspace member as user lists show one. */
@@ -58,28 +69,47 @@ function days(start, end) {
     return rows;
 }
 
-function capacity(user, assignments, start, end, workspaceId) {
-    const dates = days(start, end);
-    return {
-        userId: user.id, userName: user.name ?? "", userImage: "", userStatus: user.status ?? "ACTIVE", workspaceId,
-        capacityPerDay: 28_800, workingDays: "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY",
-        totalHoursPerDay: dates.map(date => ({ date, totalHours: assignments.filter(row => row.userId === user.id &&
-            row.period.start.slice(0, 10) <= date && date <= row.period.end.slice(0, 10))
-            .reduce((sum, row) => sum + (row.hoursPerDay ?? 0), 0) })),
-    };
+const membershipStatus = (user, workspaceId) =>
+    user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ?? user.status;
+// The recorded profile of a person that nobody changed: 8 hours in seconds, Monday to Friday.
+const defaultCapacity = 28_800;
+const defaultWorkingDays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
+
+/** Each date of the assignments inside a period with its hours, in order. A day that an assignment leaves out counts no hours. */
+function assignedHours(assignments, { start, end }) {
+    const hours = new Map();
+    for (const row of assignments) {
+        for (const date of days(row.period.start, row.period.end)) {
+            if (date < start.slice(0, 10) || date > end.slice(0, 10)) continue;
+            const works = !row.excludeDays?.some(day => day.date.slice(0, 10) === date);
+            const { total = 0, works: known = false } = hours.get(date) ?? {};
+            hours.set(date, { total: total + (works ? row.hoursPerDay ?? 0 : 0), works: works || known });
+        }
+    }
+    return [...hours].map(([date, day]) => ({ date, ...day })).sort((a, b) => a.date < b.date ? -1 : 1);
 }
 
-function projectTotals(project, assignments, start, end, state, workspaceId) {
-    const rows = assignments.filter(row => row.projectId === project.id);
-    const dates = days(start, end);
+/** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
+function capacity(user, assignments, input, workspaceId) {
+    const hours = assignedHours(assignments.filter(row => row.userId === user.id), input);
+    const userStatus = membershipStatus(user, workspaceId);
+    return { userId: user.id, workspaceId, userName: user.name ?? "", userImage: "", userStatus,
+        capacityPerDay: hours.length ? defaultCapacity : null, workingDays: userStatus === "ACTIVE" ? defaultWorkingDays : null,
+        totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
+}
+
+/** One project's schedule: first each date of an assignment, then the dates between them. */
+function projectTotals(project, assignments, input, state, workspaceId) {
+    const hours = assignedHours(assignments.filter(row => row.projectId === project.id), input);
+    const covered = hours.map(({ date }) => date);
+    const between = hours.length ? days(covered[0], covered.at(-1)).filter(date => !covered.includes(date)) : [];
     return {
-        projectId: project.id, projectName: project.name, projectArchived: project.archived === true,
-        projectBillable: project.billable === true, projectColor: project.color ?? "",
-        clientName: find(state.clients, project.clientId)?.name ?? "", taskId: null, taskName: null, workspaceId,
-        milestones: [],
-        assignments: dates.map(date => ({ date, hasAssignment: rows.some(row =>
-            row.period.start.slice(0, 10) <= date && date <= row.period.end.slice(0, 10)) })),
-        totalHours: rows.reduce((sum, row) => sum + (row.hoursPerDay ?? 0), 0),
+        workspaceId, projectId: project.id, projectName: project.name, projectColor: project.color ?? "",
+        projectArchived: project.archived === true, clientName: find(state.clients, project.clientId)?.name ?? null,
+        totalHours: hours.reduce((sum, { total }) => sum + total, 0),
+        assignments: [...hours.map(({ date, works }) => ({ date: date + "T00:00:00Z", hasAssignment: works })),
+            ...between.map(date => ({ date: date + "T00:00:00Z", hasAssignment: false }))],
+        milestones: [], projectBillable: project.billable === true, taskId: null, taskName: null,
     };
 }
 
@@ -92,31 +122,28 @@ function template(body, userId, workspaceId, nextId) {
 
 /** Compute a reply from local state. Undefined means the request is outside what state can answer. */
 export function directory(action, { params, query = {}, body = {} }, ctx) {
-    const { state, workspaceId, userId, role, nextId, view } = ctx;
+    const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
     switch (action) {
         case "entityChangesExperimental.listCreated":
         case "entityChangesExperimental.listUpdated":
         case "entityChangesExperimental.listDeleted": {
+            // Every recorded list of updated or deleted records is empty: over four years of the developer workspace, and right
+            // after an update and a delete (admin-domain-changes.json).
+            if (action !== "entityChangesExperimental.listCreated") return [];
             const types = [query.type].flat();
-            const tables = types.map(type => changeTables[type]);
-            if (!ctx.journal) return outside("The twin keeps no change journal here.");
-            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const kind = action.slice("entityChangesExperimental.list".length).toLowerCase();
-            const from = Date.parse(query.start), to = Date.parse(query.end);
-            if (tables.some(table => !table)) {
-                const known = types.every(type => changeTables[type] || untrackedChanges.has(type));
-                if (!known || !(to < ctx.journal.since)) {
-                    return outside("The twin follows changes of the types " + Object.keys(changeTables).join(", ") + " only. " +
-                        "For another documented type it answers only a period that ends before the twin started.", "query.type");
-                }
+            const from = query.start === undefined ? -Infinity : Date.parse(query.start);
+            const to = query.end === undefined ? Infinity : Date.parse(query.end);
+            if (Number.isNaN(from) || Number.isNaN(to)) return period(query, "query");
+            if (types.some(type => !changeTables[type]) && !(to < ctx.journal.since)) {
+                return outside("The twin follows new records of the types " + Object.keys(changeTables).join(", ") + " only. " +
+                    "For another documented type it answers only a period that ends before the twin started.", "query.type");
             }
-            const rows = ctx.journal.filter(row => row.kind === kind && tables.includes(row.table) && row.at >= from && row.at <= to);
-            const limit = Number(query.limit ?? 50);
-            if (!Number.isSafeInteger(limit) || limit < 1) return wants("query.limit", whole);
-            return rows.slice(0, limit).map(row => kind === "deleted" ? { id: row.id, deletedAt: new Date(row.at).toISOString(),
-                documentCode: changeCodes[row.table], document: row.document } : row.document);
+            const rows = types.flatMap(type => createdRecords(type, ctx)).filter(({ createdAt }) => createdAt >= from && createdAt <= to);
+            const size = Number(query.limit ?? 50), number = Number(query.page ?? 1);
+            if (rows.length && !(Number.isSafeInteger(number) && number >= 1)) return wants("query.page", whole);
+            return rows.slice((number - 1) * size, number * size).map(({ row }) => row);
         }
         case "approvals.list": {
             const status = query.status;
@@ -125,17 +152,21 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return sized(rows, query.page, query["page-size"], "query")?.map(row => ({ ...row, ...approvalAmounts(row, state) }));
         }
         case "users.filterWorkspaceUsers": {
-            let rows = state.users.filter(user => (body.status ?? "ACTIVE") === "ALL" || user.status === (body.status ?? "ACTIVE"));
+            const known = ["page", "pageSize", "name", "email", "status", "includeRoles"];
+            if (!only(body, known)) return unaccepted("body", body, known);
+            const status = body.status ?? "ALL";
+            let rows = state.users.filter(user => status === "ALL" || membershipStatus(user, workspaceId) === status);
             if (text(body.email)) rows = rows.filter(user => user.email?.includes(body.email));
             if (text(body.name)) rows = rows.filter(user => user.name?.toLowerCase().includes(body.name.toLowerCase()));
-            return sized(rows, body.page, body.pageSize, "body")?.map(memberView);
+            // Page 0 and a page below it answer the first page, as recorded.
+            return page(rows, false, { ...body, page: Math.max(1, Number(body.page ?? 1)) })?.map(user =>
+                body.includeRoles === true ? { ...memberView(user), roles: user.roles ?? [] } : memberView(user));
         }
         case "users.findUserTeamManagers": {
-            if (!find(state.users, params.userId)) return absent("users");
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return sized(rows, query.page, query["page-size"], "query")?.map(memberView);
+            return page(rows)?.map(memberView);
         }
         case "holidays.listInPeriod": {
             const target = query["assigned-to"] ?? userId;
@@ -150,23 +181,54 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const user = find(state.users, params.userId);
             if (!user) return absent("users");
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            return capacity(user, state.assignments.filter(row => overlaps(row, query.start, query.end)), query.start, query.end, workspaceId);
+            const answer = capacity(user, state.assignments, query, workspaceId);
+            // Without an assigned day in the period the recorded reply is null, not an empty list of days.
+            if (!answer.totalHoursPerDay.length) return null;
+            const rows = page(answer.totalHoursPerDay);
+            if (rows && !rows.length) return outside("No recording shows a page of the days of one person past the last day.", "query.page");
+            return rows && { ...answer, totalHoursPerDay: rows };
         }
         case "scheduling.getUsersCapacityFiltered": {
+            const known = ["start", "end", "page", "pageSize", "userFilter", "statusFilter"];
+            if (!only(body, known)) return unaccepted("body", body, known);
             if (!instant(body.start) || !instant(body.end)) return period(body, "body");
-            const rows = state.users.filter(user => user.status === "ACTIVE");
-            const assignments = state.assignments.filter(row => overlaps(row, body.start, body.end));
-            return sized(rows, body.page, body.pageSize, "body")?.map(user => capacity(user, assignments, body.start, body.end, workspaceId));
+            const { userFilter: filter, statusFilter = "ALL" } = body;
+            if (statusFilter !== "ALL" || (filter && (filter.contains !== "CONTAINS" || !Array.isArray(filter.ids) || ![undefined, "ALL", "ACTIVE"].includes(filter.status)))) {
+                return outside("The twin filters this list only by user IDs, with userFilter.contains CONTAINS, userFilter.status ALL or ACTIVE and statusFilter ALL.",
+                    statusFilter === "ALL" ? "body.userFilter" : "body.statusFilter");
+            }
+            // Administrators see each person who has an assigned day. Another role sees the own row, also without such a day, and a
+            // team manager the rows of the people it manages.
+            const managed = holdsRole(role, "team_manager") ? find(state.users, userId)?.roles?.filter(row => row?.role === "TEAM_MANAGER")
+                .flatMap(row => row.entities?.map(entity => entity.id) ?? []) ?? [] : [];
+            const own = id => !administers(role) && id === userId;
+            const people = state.users.filter(user => (administers(role) || own(user.id) || managed.includes(user.id)) &&
+                (!filter || (filter.ids.includes(user.id) && (filter.status !== "ACTIVE" || membershipStatus(user, workspaceId) === "ACTIVE"))));
+            return page(people.map(user => capacity(user, state.assignments, body, workspaceId))
+                .filter(row => own(row.userId) || row.totalHoursPerDay.length), false, body);
         }
         case "scheduling.listPerProject":
         case "schedulingDeprecated.getProjectTotals": {
             const [input, at] = action === "scheduling.listPerProject" ? [body, "body"] : [query, "query"];
             if (!instant(input.start) || !instant(input.end)) return period(input, at);
-            const assignments = state.assignments.filter(row => (administers(role) || row.userId === userId) &&
-                overlaps(row, input.start, input.end));
-            const projects = view.read("projects").filter(project => assignments.some(row => row.projectId === project.id));
-            const rows = projects.map(project => projectTotals(project, assignments, input.start, input.end, state, workspaceId));
-            return sized(rows, input.page, input.pageSize ?? input["page-size"], at);
+            const known = ["start", "end", "page", ...at === "body" ? ["pageSize", "search", "statusFilter"] : ["page-size"]];
+            if (!only(input, known)) return unaccepted(at, input, known);
+            const { search, statusFilter = "ALL" } = input;
+            if (statusFilter !== "ALL") return outside("The statusFilter of this list is recorded only as ALL.", "body.statusFilter");
+            const named = search === undefined ? view.read("projects") : view.read("projects").filter(project => project.name.includes(search));
+            if (search !== undefined && !named.some(project => project.name === search)) {
+                return outside("The search of this list is recorded only with the whole name of a project.", "body.search");
+            }
+            const assignments = state.assignments.filter(row => overlaps(row, input.start, input.end));
+            const projects = named.filter(project => assignments.some(row => row.projectId === project.id));
+            return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
+        }
+        case "scheduling.listOnProject": {
+            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
+            const project = find(view.read("projects"), params.projectId);
+            if (!project) return absent("projects");
+            const assignments = state.assignments.filter(row => row.projectId === project.id && overlaps(row, query.start, query.end));
+            return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
             let rows = state.templates.filter(row => row.userId === userId);

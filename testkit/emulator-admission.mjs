@@ -9,6 +9,7 @@ import { projectControlFacts } from "./emulator-project-controls.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
+import { PAGING } from "./emulator-behavior.generated.mjs";
 import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
@@ -688,7 +689,9 @@ export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
 export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
 const listQueries = {
-    "users.list": { ...named, email: nonempty, "include-roles": flag,
+    // Measured (admin-domain-reads.json, reads-role-*-paging.json): page 0 and a negative page answer the first page, and a page holds up to 5,000 users.
+    "users.list": { ...named, page: value => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
+        "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
         memberships: value => value === "NONE" || value === "WORKSPACE",
         "account-statuses": value => accountStates.includes(value) },
