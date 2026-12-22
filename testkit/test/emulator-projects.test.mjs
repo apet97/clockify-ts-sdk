@@ -822,7 +822,8 @@ test("the owner reads a zero rate of a project that a member made", async () => 
 
 test("an estimate write stores the active estimate and keeps the other one inactive", async () => {
     // Each session in its order: the estimates in the reply to a write, or in the read after it.
-    for (const [file, first, last] of [["clears-owner", 54, 81], ["reads-effect-e3-admin", 108, 110], ["input-limits", 53, 53], ["probe-project-lists", 11, 11]]) {
+    for (const [file, first, last] of [["clears-owner", 54, 81], ["reads-effect-e3-admin", 108, 110], ["input-limits", 53, 53], ["probe-project-lists", 11, 11],
+        ["live-estimate-left-out", 11, 28]]) {
         const local = twin({ seed: { projects: [project(4, "deep-p")] } }), path = "/projects/" + id(4);
         const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8"));
         for (const [index, { method, request, response }] of rows.slice(first, last + 1).entries()) {
@@ -832,13 +833,12 @@ test("an estimate write stores the active estimate and keeps the other one inact
             assert.deepEqual(pick(data, keys), pick(response, keys), at);
         }
     }
-    // No recording has these: an estimate that the request leaves out beside an active one while it has a reset, an estimate from
-    // tasks that have one, two faults at once, and a fault in the request of a role below admin.
+    // No recording has these: an estimate from tasks that have one, two faults at once, and a fault in the request of a role below admin.
     const seed = { projects: [project(4, "deep-p")], tasks: [{ ...task(65, 4, "one"), estimate: "PT2H" }] }, path = "/projects/" + id(4) + "/estimate";
     const local = twin({ seed });
     const on = { type: "MANUAL", active: true }, monthly = { ...on, estimate: "PT1H", resetOption: "MONTHLY" };
     assert.equal((await send(local, "PATCH", path, { timeEstimate: monthly })).status, 200);
-    for (const [body, parameter, caller = local] of [[{ budgetEstimate: { ...on, estimate: 1 } }, "body.timeEstimate"], [{ timeEstimate: { type: "AUTO", active: true } }, "seed.tasks"],
+    for (const [body, parameter, caller = local] of [[{ timeEstimate: { type: "AUTO", active: true } }, "seed.tasks"],
         [{ timeEstimate: { ...monthly, type: "ZZ", resetOption: "ZZ" } }, "body"], [{ timeEstimate: { ...monthly, resetOption: "ZZ" } }, "body", local.asRole("member")]]) {
         const { status, data } = await send(local, "PATCH", path, body, caller);
         assert.deepEqual([status, data.parameter], [501, parameter], JSON.stringify(body));

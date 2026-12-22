@@ -466,8 +466,9 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 /**
  * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28,
  * clears-owner.json rows 54 to 81). The active one takes the values of the request, an amount without its fraction (input-limits.json
- * row 53). The other one turns inactive and keeps its values, whatever the request says about them, and its reset too. Without an
- * active one both lose their reset. An inactive budget in the request makes none on a project without a budget.
+ * row 53). The other one turns inactive and keeps its values and its reset, whatever the request says about them and also when it
+ * leaves the estimate out (live-estimate-left-out.json rows 11 to 28). Without an active one both lose their reset. An inactive
+ * budget in the request makes none on a project without a budget.
  */
 export function estimatesAfter(project, body) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
@@ -481,9 +482,6 @@ export function estimatesAfter(project, body) {
             { estimate: Math.trunc(estimate ?? 0), type, resetOption, active: true, includeExpenses };
     }
     for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
-        if (on && old.resetOption && !body[key]) {
-            return outside("No recording shows whether an estimate that the request leaves out keeps its reset beside an active one.", "body." + key);
-        }
         next[key] = { ...old, active: false, resetOption: on ? old.resetOption ?? null : null };
     }
     return next;
