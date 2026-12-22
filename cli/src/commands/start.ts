@@ -1,11 +1,12 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { findRunningEntry } from "@apet97/clockify115-sdk/timer";
 import type { Command } from "commander";
 
-import { UsageError } from "../failure.js";
-import { printReceipt } from "../receipt.js";
+import { GuidedFailure, UsageError } from "../failure.js";
+import { followUpCommand, printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { resolveContext } from "./helpers.js";
+import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { entryRefs } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
@@ -48,7 +49,17 @@ export const registerStartCommand: Registrar = (program, services) => {
             };
 
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId, body };
-            const created = await dispatchedWrite(this, () => client.timeEntries.create(req));
+            // Clockify ends the running timer when another one starts, and the user can start one during a pause.
+            const noneRuns = async () => {
+                const running = await findRunningEntry(client, { workspaceId, userId: await requireCurrentUserId(client) });
+                if (!running) return;
+                throw new GuidedFailure(
+                    `Entry ${running.id} runs now, and a start would end it. The new timer was not started.`,
+                    `See it with \`${followUpCommand("clk115 status --json", output)}\`. If the new timer should replace it, repeat the command.`,
+                    { cause: new Error("another timer is running") },
+                );
+            };
+            const created = await dispatchedWrite(this, () => client.timeEntries.create(req), noneRuns);
             const data = {
                 id: created.id ?? "",
                 description: created.description ?? "",

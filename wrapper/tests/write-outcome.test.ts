@@ -223,6 +223,26 @@ describe("runWrite", () => {
     });
 
     it.each([
+        ["the call is cancelled", (stop: AbortController) => { stop.abort(); }],
+        ["the deadline passes", () => { vi.setSystemTime(Date.now() + 5_000); }],
+    ])("sends nothing more when %s while beforeResend runs, and the refusal stands", async (_name, meanwhile) => {
+        vi.useFakeTimers();
+        try {
+            const write = vi.fn<() => Promise<typeof tag>>()
+                .mockRejectedValue(new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests" } }));
+            const stop = new AbortController();
+            const outcome = runWrite(write, {
+                beforeResend: async () => { meanwhile(stop); }, signal: stop.signal, deadline: Date.now() + 5_000, random: () => 0,
+            });
+            await vi.advanceTimersByTimeAsync(1_000);
+            await expect(outcome).resolves.toMatchObject({ status: "refused", reason: { kind: "rate-limited", sends: 1 } });
+            expect(write).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it.each([
         ["a 429 with another message", new ClockifyApiError({ statusCode: 429, body: { message: "Rate exceeded" } })],
         ["a 429 without a body", new RateLimitError({ statusCode: 429 })],
         ["a 429 with Clockify's text as plain text", new ClockifyApiError({ statusCode: 429, body: "Too many requests!" })],

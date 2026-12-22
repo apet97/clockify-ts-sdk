@@ -13,7 +13,9 @@ import {
     classifyWriteOutcome,
     InternalServerError,
     PartialOperationError,
+    RateLimitError,
 } from "../errors.js";
+import { resendRefusedWrite, runWrite } from "../write-outcome.js";
 
 const tags: NamedRecord[] = [
     { id: "tag_1", name: "Billable" },
@@ -456,6 +458,22 @@ describe("archiveThenDelete when the delete fails after the archive", () => {
         expect(failure.cause).toBe(aborted);
         expect(classifyWriteOutcome(failure)).toBe("possibly-committed");
         expect((failure as PartialOperationError).operation).toMatchObject({ applied: ["archive"], failedOutcome: "unknown" });
+    });
+
+    it("reports a delete that Clockify's rate limit refused as a half-done change, and sends nothing again", async () => {
+        const once = { rateLimitRetries: 2, random: () => 0 };
+        const run = (send: (work: () => Promise<unknown>) => Promise<unknown>) => {
+            const f = fakeAdapter("Acme", { failDelete: new RateLimitError({ statusCode: 429, body: { message: "Too many requests!", code: 501 } }) });
+            return send(() => archiveThenDeleteProject({ workspaceId: "ws", id: "p_5", adapter: f.adapter }))
+                .then((value) => ({ value, order: f.order }), (error: unknown) => ({ error, order: f.order }));
+        };
+        const operation = { applied: ["archive"], failed: "delete", failedOutcome: "not-applied" };
+        const order = ["getCurrent", "archive", "delete"];
+
+        expect(await run((work) => runWrite(work, once))).toMatchObject({
+            value: { status: "possibly-committed", cause: "rate-limited", error: { operation } }, order,
+        });
+        expect(await run((work) => resendRefusedWrite(work, once))).toMatchObject({ error: { operation }, order });
     });
 
     it("passes the delete error through untouched when nothing was archived by the call", async () => {
