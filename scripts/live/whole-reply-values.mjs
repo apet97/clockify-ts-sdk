@@ -1331,6 +1331,35 @@ async function tagSpacesAtTheEnd(run) {
     await create("entry", "all.entry", "/time-entries", { start: "2026-12-21T08:00:00Z", end: "2026-12-21T09:00:00Z", projectId: project.id, description: name("entry\tb\u00a0c  d\ne\t") }, name("entry"));
 }
 
+/**
+ * Task updates by people who belong to the project of the owner: the team manager in a public one, then he and the member repeat
+ * the estimate that the task has, then both in a private one. The owner reads the task after each.
+ */
+async function managerInProject({ call, make, name, users, roster }) {
+    noNotices(roster); // so nobody gets an email about a project or a task
+    const prepared = async (place, isPublic) => {
+        const project = await make("project", "owner", place + ".project", { name: name(place), isPublic }), at = "/projects/" + project.id;
+        await call("owner", place + ".join", "POST", at + "/memberships", { body: { userIds: [users.team_manager, users.member], remove: false } });
+        const task = await make("task", "owner", place + ".task", { name: name("task-" + place) }, { tail: at + "/tasks" });
+        const update = (role, label, change = {}) => call(role, label, "PUT", at + "/tasks/" + task.id, { body: { name: task.name, ...change } });
+        return { update, async updateAndRead(role, label, change) {
+            await update(role, label, change);
+            await call("owner", label + ".read", "GET", at + "/tasks/" + task.id);
+        } };
+    };
+    // Each person sends another assignee and another estimate than the task has, also when an earlier update was accepted.
+    const changes = async ({ updateAndRead }, place, role, estimate) => {
+        for (const [label, change] of [["name", {}], ["assignee", { assigneeIds: [users[role]] }], ["estimate", { estimate }]]) await updateAndRead(role, place + "." + label + ".by-" + role, change);
+    };
+    const open = await prepared("public", true);
+    await changes(open, "public", "team_manager", "PT1H");
+    await open.update("owner", "public.estimate.by-owner", { estimate: "PT3H" });
+    for (const role of ["member", "team_manager"]) await open.updateAndRead(role, "public.same-estimate.by-" + role, { estimate: "PT3H" });
+    const closed = await prepared("private", false);
+    await changes(closed, "private", "team_manager", "PT1H");
+    await changes(closed, "private", "member", "PT2H");
+}
+
 /** The member sends the task updates of managerTasks in two public projects of the owner: one without the member, and one with. The owner reads the task after each. */
 async function memberTasks({ call, make, name, users, roster }) {
     noNotices(roster); // so nobody gets an email about a project or a task
@@ -1433,6 +1462,8 @@ async function smallGaps(run) {
 }
 
 export const topics = {
+    "manager-in-project": { description: "Updates of a task that the owner made, by people who belong to its project: the name alone, with the caller as assignee, and with another estimate. The team manager in a public project, then the team manager and the member in a private one. Between them the owner sets an estimate in the public project, and the member and the team manager send the same estimate again. The owner reads the task after each.",
+        run: managerInProject },
     "member-task-updates": { description: "A member's updates of a task that the owner made: the name alone, with the member as assignee, and with an estimate. Once in a public project without the member, and once in a public project that the member belongs to. The owner reads the task after each.",
         run: memberTasks },
     "manager-task-updates": { description: "A team manager's updates of a task that he made himself and of one that the owner made, both in a public project of the owner: the name alone, with himself as assignee, and with an estimate. A read follows each update that Clockify accepts.",
