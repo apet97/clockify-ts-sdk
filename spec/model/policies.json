@@ -273,7 +273,7 @@
           "statuses": [
             400
           ],
-          "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan|is not available on your current plan|to access [^\\n]* upgrade to [a-z]+ plan|don't have a permission for attendance reports|don't have permission to update time entry billability",
+          "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan|is not available on your current plan|to access [^\\n]* upgrade to [a-z]+ plan|don't have a permission for attendance reports|don't have permission to update time entry billability|subscription plan doesn't support the selected date range",
           "flags": "i",
           "sample": "Break feature is not enabled",
           "claim": "text.feature",
