@@ -533,32 +533,52 @@ const allAssignments = {
     },
 };
 
-/** The IDs and names of the weeks in an attendance report. A person has a `userName` and holds the weeks, or without them the days. A day has a `date`. */
-export const weekNames = ({ groupOne = [] }) => groupOne.flatMap((row) => row.userName ? row.children : [row]).filter(({ date }) => !date).flatMap(({ _id, name }) => [_id, name]);
+/** The IDs and names of the weeks in an attendance report. A person has a `userName` and holds the weeks, the days or nothing. A day has a `date`. */
+export const weekNames = ({ groupOne = [] }) => groupOne.flatMap((row) => row.userName ? row.children ?? [] : [row]).filter(({ date }) => !date).flatMap(({ _id, name }) => [_id, name]);
+
+/** Nine hours of work of the member, so many days after Monday 1 May 2017. */
+const workday = (run, project, days) => run.make("entry", "member", "entry", kit(run).work("2017-05-01", project, "day-" + days, span(dayAfter("2017-05-01", days) + "T08:00:00Z", 9 * HOURS)));
 
 const overtime = {
     change: "count overtime by the week",
     wants: { overtimeCalculationPeriod: "WEEKLY" },
-    description: "The attendance report of a week with 45 hours, of a part of it, and of two weeks while overtime is counted by the week.",
+    description: "The attendance report while overtime is counted by the week: a week with 45 hours, a part of it and two weeks, for one person, two people and everybody, in each grouping, and weeks with a day off, a holiday and a break. The link of a shared report holds a copy of the workspace: it is opened in the same state.",
     async prepare(run) {
-        const { make, quiet, users } = run, { project: projectOf, work } = kit(run);
-        await emptyRange(quiet, "2017-05-01", 14, Object.values(users));
+        const { make, quiet, users, roster } = run, { project: projectOf, work } = kit(run);
+        noNotices(roster);
+        await emptyRange(quiet, "2017-05-01", 28, Object.values(users));
         const project = await projectOf("overtime");
-        for (const [index, hours] of [9, 9, 9, 9, 9].entries()) await make("entry", "member", "entry", work("2017-05-01", project, "day-" + index, span(dayAfter("2017-05-01", index) + "T08:00:00Z", hours * HOURS)));
+        for (const days of [0, 1, 2, 3, 4]) await workday(run, project, days);
         await make("entry", "member", "entry", work("2017-05-08", project, "long-day", span("2017-05-08T08:00:00Z", 11 * HOURS)));
+        return project;
     },
-    async cases(run) {
-        const { call, users, readable } = run, { report } = kit(run);
-        for (const role of ["owner", "member"]) for (const [label, start, days] of [["week", "2017-05-01", 7], ["two-weeks", "2017-05-01", 14], ["part-of-a-week", "2017-05-04", 3], ["next-week", "2017-05-08", 7]]) {
-            const { data } = await report(role, label, "attendance", reportOf(start, days, oneOf(users.member)));
+    async cases(run, project) {
+        const { call, make, name, users, readable } = run, { create } = kit(run), member = oneOf(users.member), twoPeople = reportOf("2017-05-01", 14, oneOf(users.member, users.team_manager));
+        const attendance = async (role, label, range, filter) => {
+            const { data } = await call(role, "report.attendance." + label, "POST", "/reports/attendance", { body: { ...range, attendanceFilter: { page: 1, pageSize: 50, ...filter } }, all: true });
             readable(weekNames(data));
-        }
+        };
+        for (const role of ["owner", "member"]) for (const [label, start, days] of [["week", "2017-05-01", 7], ["two-weeks", "2017-05-01", 14], ["part-of-a-week", "2017-05-04", 3], ["next-week", "2017-05-08", 7]]) await attendance(role, label, reportOf(start, days, member));
         // Is there one row of a week for all people, or one for each?
-        const twoPeople = reportOf("2017-05-01", 14, oneOf(users.member, users.team_manager));
-        await report("owner", "two-people", "attendance", twoPeople);
-        await report("admin", "everybody", "attendance", reportOf("2017-05-01", 14));
-        await call("owner", "report.attendance.two-people-by-user", "POST", "/reports/attendance", { body: { ...twoPeople, attendanceFilter: { page: 1, pageSize: 50, groups: ["USER"] } }, all: true });
-        await report("team_manager", "two-people", "attendance", twoPeople);
+        await attendance("owner", "two-people", twoPeople);
+        await attendance("admin", "everybody", reportOf("2017-05-01", 14));
+        await attendance("owner", "two-people-by-user", twoPeople, { groups: ["USER"] });
+        await attendance("team_manager", "two-people", twoPeople);
+        for (const groups of [["DATE"], ["USER", "DATE"], ["DATE", "USER"]]) await attendance("owner", "two-people-by-" + groups.join("-").toLowerCase(), twoPeople, { groups });
+        await attendance("owner", "two-people-page-2-of-1", twoPeople, { page: 2, pageSize: 1 });
+        await attendance("owner", "week-in-belgrade", { ...reportOf("2017-05-01", 7, member), timeZone: "Europe/Belgrade" });
+        await attendance("owner", "seven-days-from-wednesday", reportOf("2017-05-03", 7, member));
+        // A week with a day off, and one with a holiday and a break. They are made here, so that the rows above keep their numbers.
+        for (const days of [14, 15, 16, 17, 21, 22, 23, 24]) await workday(run, project, days);
+        await make("entry", "member", "entry.break", kit(run).work("2017-05-22T18:00:00Z", project, "break", { type: "BREAK", billable: false }));
+        const policy = await policyMaker(run)("days", { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] } });
+        await asker(run)("member", "day-off", policy.id, daysFrom("2017-05-19"), true);
+        await make("holiday", "owner", "holiday", { name: name("holiday"), datePeriod: { startDate: "2017-05-26", endDate: "2017-05-26" }, occursAnnually: false, ...scope(users.member) });
+        for (const role of ["owner", "member"]) await attendance(role, "free-days", reportOf("2017-05-15", 14, member));
+        // Does the copy of the workspace in an opened link follow the settings?
+        const shared = await create("sharedReport", "owner", "shared.create", "/shared-reports", { name: name("shared"), type: "SUMMARY", isPublic: false, filter: { ...reportOf("2017-05-01", 14), projects: oneOf(project.id), summaryFilter: { groups: ["PROJECT", "USER"] } } });
+        await call("owner", "shared.view", "GET", "/shared-reports/" + shared.id, { query: { exportType: "JSON" }, outside: true, all: true });
+        await call("owner", "workspace", "GET", "", { all: true, keep: ({ memberships, ...rest }) => ({ ...rest, memberships: memberships.filter(({ userId }) => Object.values(users).includes(userId)) }) });
     },
 };
 

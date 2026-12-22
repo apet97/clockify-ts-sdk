@@ -39,6 +39,6 @@ test("the names of weeks stay readable in an attendance report, and no name of a
     const person = (...children) => ({ _id: "000000000000000000000005", name: "Real person", userName: "Real person", children });
     assert.deepEqual(weekNames({ groupOne: [week] }), ["week 1", "first week"]);
     assert.deepEqual(weekNames({ groupOne: [person({ ...week, children: [day] })] }), ["week 1", "first week"]);
-    // Without weeks, a person has days, or the report is a list of days. A refusal has no groups.
-    for (const reply of [{ groupOne: [person(day)] }, { entities: [day] }, { code: 501, message: "zz" }]) assert.deepEqual(weekNames(reply), []);
+    // Without weeks, a person has days or nothing below, or the report is a list of days. A refusal has no groups.
+    for (const reply of [{ groupOne: [person(day)] }, { groupOne: [{ _id: "000000000000000000000005", name: "Real person", userName: "Real person" }] }, { entities: [day] }, { code: 501, message: "zz" }]) assert.deepEqual(weekNames(reply), []);
 });
