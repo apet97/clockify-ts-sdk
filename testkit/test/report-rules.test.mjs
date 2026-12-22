@@ -617,7 +617,8 @@ test("a shared report takes a name of two characters, and its update refuses an 
 });
 
 test("a new shared report with a broken body is refused for the owner and an admin, and gets a 501 for the roles below", async () => {
-    // live-shared-reports.json rows 20 to 24 (owner), reads-effect-e3-admin.json rows 90 to 94 (admin)
+    // The owner: live-shared-reports.json rows 20 to 24, and live-empty-texts.json row 175 for the empty name. For the admin only an empty body is recorded
+    // (reads-effect-e3-admin.json rows 90 to 94), so the 400 for the other bodies is inferred from the owner's.
     const saved = { name: "Broken", type: "SUMMARY", filter: { ...week, ...filters.summary } };
     for (const role of Object.keys(grants)) for (const decisions of ["recorded", "model"]) {
         for (const body of [{ ...saved, filter: null }, { ...saved, name: "" }, { ...saved, type: null }, { ...saved, type: "MONTHLY" }, { ...saved, filter: filters.summary }]) {

@@ -80,7 +80,8 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
             type == null || (text(type) && !reportTypes.split(", ").includes(type)) ? typeRefusal :
             // live row 24, which has the two sentences in the other order in its first recording
             plain(filter) && bounds.every((key) => filter[key] == null) ? bounds.toReversed().map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", ") : undefined;
-        // live-shared-reports.json rows 20 to 24 have these refusals for the owner. For a role below administrator the twin does not know whether the refusal of the role comes first.
+        // The owner gets these refusals in live-shared-reports.json rows 20 to 24, and for an empty name in live-empty-texts.json row 175. An admin gets the same
+        // ones here, which is inferred. For a role below administrator the twin does not know whether the refusal of the role comes first.
         if (broken) return administers(role) ? refuse(400, broken) : unknown("The twin has no rule for what a role below administrator gets for a shared report with this body.", "body");
         if (type === "ATTENDANCE" && administers(role)) return failed;
         if (!Object.hasOwn(kinds, type) || !plain(filter)) return unknown("Shared reports are recorded for " + Object.keys(kinds).join(", ") + ".", "body.type");
