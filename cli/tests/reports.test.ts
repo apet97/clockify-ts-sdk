@@ -29,6 +29,7 @@ function makeClient(overrides: { projects?: unknown[]; clients?: unknown[]; repo
         clientLists: [],
     };
     const client = {
+        users: { getCurrentUser: async () => ({ settings: { timeZone: "UTC", weekStart: "MONDAY" } }) },
         projects: {
             list: async (req: Record<string, unknown>) => {
                 captured.projectLists.push(req);

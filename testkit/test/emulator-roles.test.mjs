@@ -213,6 +213,66 @@ test("an admin and a combined manager can use the in-memory transport", async ()
     assert.equal(bound.asUser(bound.fixtures.otherUserId, { settings: bound.settings }).role, combined);
 });
 
+const week = { period: "WEEKLY", periodStart: "2026-12-07T00:00:00.000Z" }, grant = { role: "TEAM_MANAGER", entityId: "1".repeat(24) };
+/** Requests that name a person. The recordings show the refusal of a role for another person, and for the own record only that of the roles in `recorded`. */
+const refusedForOthers = {
+    "the own role, the own status and the own rates": [[], { "users.giveRole": grant, "users.removeRole": grant, "workspaces.updateUserStatus": { status: "INACTIVE" },
+        "workspaces.updateUserHourlyRate": { amount: 1000 }, "workspaces.updateUserCostRate": { amount: 1000 } }],
+    "the own time-off balance": [["member"], { "balanceAssignment.updateBalanceAssignment": { balanceChange: 1, note: "x" }, "balanceAssignment.deleteBalanceAssignment": { note: "x" } }],
+    "an own submission": [["member"], { "approvals.submitForUser": { ...week, type: "TIMESHEET" }, "approvals.submitForUserWithType": week }],
+    "leaving a group": [["member", "team_manager"], { "userGroups.removeMember": undefined }],
+};
+/** The caller with this role. The seed says whom the role covers: nobody, or the given project. */
+function callerOf(e, role, projects = []) {
+    const { userId } = e.asRole(role);
+    if (role !== "member") e.state.users.find(({ id }) => id === userId).roles = [{ role: role.toUpperCase(), entities: projects }];
+    // A caller keeps the roles that it was bound with.
+    return e.asRole(role);
+}
+
+/** Sends the request of an operation and gives the status and the two marks of the answer. */
+async function marksOf(caller, action, ids, body) {
+    const { method, path } = operations.find(operation => operation.action === action);
+    const reply = await caller.fetch(path.replace(/\{(\w+)\}/g, (_, name) => ids[name] ?? "1".repeat(24)), { method, ...(body && { body: JSON.stringify(body) }) });
+    return [reply.status, reply.headers.get("X-Clockify-Emulator"), reply.headers.get("X-Clockify-Emulator-Evidence")];
+}
+const shown = [403, "observed", null], concluded = [403, "synthetic", "inferred"];
+
+for (const [name, [recorded, requests]] of Object.entries(refusedForOthers)) test("a refusal that no recording shows for " + name + " is marked as inferred", async () => {
+    for (const role of ["member", "team_manager", "project_manager"]) for (const [action, body] of Object.entries(requests)) {
+        const e = createClockifyEmulator({ rateLimit: false }), caller = callerOf(e, role), other = e.asRole(role === "member" ? "team_manager" : "member");
+        const marks = userId => marksOf(caller, action, { workspaceId: e.workspaceId, type: "TIMESHEET", userId }, body), label = role + " " + action;
+        assert.deepEqual(await marks(other.userId), shown, label);
+        assert.deepEqual(await marks(caller.userId), recorded.includes(role) ? shown : concluded, label);
+    }
+});
+
+test("a refusal about the members of a group is marked as inferred for a person in the team of the team manager", async () => {
+    for (const action of ["userGroups.removeMember", "userGroups.addMembers"]) {
+        const e = createClockifyEmulator({ rateLimit: false }), [member, outsider] = ["member", "project_manager"].map(role => e.asRole(role).userId);
+        const marks = (caller, userId) => marksOf(caller, action, { workspaceId: e.workspaceId, userId }, action.endsWith("addMembers") ? { userId } : undefined);
+        const manager = callerOf(e, "team_manager", [{ id: member }]);
+        // live-own-group.json row 14 has the team manager who leaves a group, and no row has one who joins it.
+        const own = action.endsWith("addMembers") ? concluded : shown;
+        assert.deepEqual([await marks(manager, member), await marks(manager, outsider), await marks(manager, manager.userId)], [concluded, shown, own], action);
+        // The recordings do not say either whom the role covers, so a seed that does not say it has the recorded answer.
+        delete e.state.users.find(({ id }) => id === manager.userId).roles[0].entities;
+        assert.deepEqual(await marks(e.asRole("team_manager"), member), shown, action);
+    }
+});
+
+test("a refusal to change a custom field of a project is marked as inferred for a project that the caller manages", async () => {
+    for (const role of ["project_manager", "team_manager", "member"]) for (const [action, body] of [["customFields.updateForProject", { defaultValue: "x", status: "VISIBLE" }], ["customFields.removeFromProject"]]) {
+        const e = createClockifyEmulator({ rateLimit: false }), { public: managed, hidden: other } = e.fixtures.projects;
+        e.state.customFields.push({ id: "2".repeat(24), name: "Reference", type: "TXT", status: "INVISIBLE", workspaceId: e.workspaceId, entityType: "TIMEENTRY", projectDefaultValues: [] });
+        e.state.projects.find(({ id }) => id === other.id).public = true;
+        const caller = callerOf(e, role, role === "project_manager" ? [{ id: managed.id }] : []);
+        const marks = ({ id }) => marksOf(caller, action, { workspaceId: e.workspaceId, projectId: id, customFieldId: "2".repeat(24) }, body), label = role + " " + action;
+        assert.deepEqual(await marks(other), shown, label);
+        assert.deepEqual(await marks(managed), role === "project_manager" ? concluded : shown, label);
+    }
+});
+
 test("every recorded timer before the cutoff is unlocked until it stops", () => {
     for (const name of ["automatic-20261215210538862", "fixed-20261215210326909"]) {
         const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +

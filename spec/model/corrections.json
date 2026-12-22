@@ -20563,9 +20563,9 @@
     },
     {
       "id": "scheduling-assignment-creators-type",
-      "title": "SchedulingAssignmentCreators: widens the declared type",
+      "title": "SchedulingAssignmentCreators: a string, and the value ANYONE",
       "disposition": "correction",
-      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "reason": "Recorded replies hold a string where the schema declares an object. While everyone may plan work, Clockify's own reply holds ANYONE: the published list leaves it out, and the properties of the same schema name it. The change loosens these two facets only. EVERYONE stays in the list, and no recording shows it.",
       "operations": [
         "addLimitedUsers",
         "addUsers",
@@ -20581,6 +20581,18 @@
       ],
       "claims": [],
       "evidence": [
+        {
+          "kind": "recording",
+          "operation": "getWorkspaceInfo",
+          "purpose": "outcomes",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "rows": [
+            "spec/evidence/recordings/live-settings-everyone-plans.json#rows/25",
+            "spec/evidence/recordings/live-settings-everyone-plans.json#rows/103"
+          ],
+          "count": 2,
+          "files": 1
+        },
         {
           "kind": "recording",
           "operation": "getWorkspaceInfo",
@@ -20645,6 +20657,11 @@
           "op": "replace",
           "path": "/components/schemas/SchedulingAssignmentCreators/type",
           "value": "string"
+        },
+        {
+          "op": "add",
+          "path": "/components/schemas/SchedulingAssignmentCreators/oneOf/0/enum/-",
+          "value": "ANYONE"
         }
       ],
       "accounted": [
@@ -20697,6 +20714,56 @@
           "operation": "setHourlyRateForUser",
           "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/type",
           "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/type with the witnessed uses. No citable row reaches this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "removeMember",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "getWorkspacesOfUser",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "createWorkspace",
+          "wire": "/responses/201/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "addLimitedUsers",
+          "wire": "/responses/200/content/*~1*/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "addUsers",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "setWorkspaceCostRate",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "setWorkspaceHourlyRate",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "updateUserStatus",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "setCostRateForUser",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        },
+        {
+          "operation": "setHourlyRateForUser",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf",
+          "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/oneOf with the witnessed use. No citable row shows the added value at this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
         }
       ]
     },
@@ -30007,8 +30074,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 633,
-        "anchor": "billFrom: optional(text),"
+        "line": 775,
+        "anchor": "billFrom: orNull(optional(text)),"
       },
       "wanted": "PUT one synthetic billFrom change on an unsent draft and compare GET with the unchanged control."
     },
@@ -30027,8 +30094,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 634,
-        "anchor": "clientAddress: optional(text),"
+        "line": 776,
+        "anchor": "clientAddress: orNull(optional(text)),"
       },
       "wanted": "PUT only a synthetic clientAddress change on an unsent draft and check the subsequent GET for the new value."
     },
@@ -30107,8 +30174,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/sharedReports.ts",
-        "line": 182,
-        "anchor": "filter: sharedReportFilterSchema.describe(\n                    \"The report filter object (full replace).\","
+        "line": 190,
+        "anchor": "filter: sharedReportFilterSchema.optional().describe(\"The stored filter. Another one is refused.\"),"
       },
       "wanted": "Change only the date range of a private report and inspect the rendered interval on a fresh read. Compare a name-only control."
     },

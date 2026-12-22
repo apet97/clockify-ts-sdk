@@ -22,7 +22,7 @@ Coverage: 854 of 875 operation x role cells have a recorded row (852 measured fo
 | `locked` | The record is before the lock date. |
 | `grant` | A grant in Roles & permissions that no request shows. |
 | `request` | The request changed the billable flag, or was for a person outside the team. |
-| `target` | Another record can be accepted: the caller's own, or one of a project that the role manages. |
+| `target` | Another record can be accepted: the caller's own, one of a project that the role manages, or one of a person in the manager's team. |
 | `switch` | A permission switch that no setting shows. |
 | `unproven` | No recording shows the cause, or whose record it was. |
 
@@ -49,8 +49,11 @@ switches were set in the web app:
 - `roleProfile=h`: View hourly rates and amounts on for Project manager
 - `roleProfile=i`: Approve timesheets on for Project manager and off for Team manager
 
-Every recording that shows `schedulingSettings.whoCanCreateAssignments` has the value `ADMINS`. With another value, or when the setting is not known, the SDK sends
-the requests that create, change, delete, repeat, copy or publish assignments, also where this table has `deny` for a team manager or a member.
+`schedulingSettings.whoCanCreateAssignments` says who lists, creates, changes, deletes, repeats, copies and publishes assignments below administrator: `ADMINS`,
+`ADMINS_AND_PROJECT_MANAGERS` or `ANYONE`. A state without it is one with `ADMINS`. When the setting is not known, the SDK sends these
+requests, also where this table has `deny`. With `ANYONE` a member and a team manager plan and list their own work and copy nothing. The SDK refuses a
+member's new assignment for another person. It sends a team manager's, because no recording shows a person of the manager's own team. A team
+manager's publication gets 200 and leaves the manager's own drafts unpublished.
 
 ## Measured answers
 
@@ -246,12 +249,18 @@ and every proof (`rows[].proof`).
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | = | = | allow | allow | `recordings/live-settings-rates#85` |
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#258` |
 | `scheduling.changeRecurringPeriod` | start settings | owner: varies; admin: allow | varies: target | deny | deny | `recordings/effects-m-gap3#0` |
+|  | schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS | allow | = | = | = | `recordings/live-settings-who-plans#37` |
+|  | schedulingSettings.whoCanCreateAssignments=ANYONE | allow | = | varies: target | varies | `recordings/live-settings-everyone-plans#51` |
 |  | roleProfile=a | allow | allow | = | = | `role-access-matrix#332` |
-| `scheduling.copy` | start settings | allow | varies: target | deny | deny | `recordings/effects-m-gap2b#2` |
+| `scheduling.copy` | start settings (and 1 more) | allow | varies: target | deny | deny | `recordings/effects-m-gap2b#2` |
+|  | schedulingSettings.whoCanCreateAssignments=ANYONE | = | = | varies: target | = | `recordings/live-settings-everyone-plans#38` |
 |  | roleProfile=a | = | allow | = | = | `role-access-matrix#331` |
-| `scheduling.createRecurring` | start settings | allow | varies: target | deny | deny | `recordings/effects-w-e2#178` |
+| `scheduling.createRecurring` | start settings (and 1 more) | allow | varies: target | deny | deny | `recordings/effects-w-e2#178` |
+|  | schedulingSettings.whoCanCreateAssignments=ANYONE | = | = | varies: target | varies | `recordings/live-settings-everyone-plans#30` |
 |  | roleProfile=a | = | allow | = | = | `role-access-matrix#277` |
 | `scheduling.deleteRecurring` | start settings | varies | varies: target | deny | deny | `recordings/effects-m-gap2#104` |
+|  | schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS | allow | = | = | = | `recordings/live-settings-who-plans#43` |
+|  | schedulingSettings.whoCanCreateAssignments=ANYONE | allow | = | varies: target | varies | `recordings/live-settings-everyone-plans#55` |
 |  | roleProfile=a | allow | allow | = | = | `role-access-matrix#279` |
 | `scheduling.getUserCapacity` | start settings | allow | varies | varies | varies | `recordings/admin-domain-reads#58` |
 |  | schedulingSettings.everyoneCanSeeAllAssignments=true | = | = | varies: target | = | `recordings/live-settings-all-assignments#18` |
@@ -260,7 +269,8 @@ and every proof (`rows[].proof`).
 | `scheduling.list` | start settings | allow | varies | deny | deny | `role-rows/settings-baseline#88` |
 |  | forceDescription=true; roleProfile=e | = | allow | = | = | `role-rows/settings-force-description#43` |
 |  | forceTasks=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false | = | varies: target | = | = | `role-rows/settings-force-tasks#38` |
-|  | schedulingSettings.everyoneCanSeeAllAssignments=true | = | = | allow | allow | `recordings/live-settings-all-assignments#16` |
+|  | schedulingSettings.everyoneCanSeeAllAssignments=true; schedulingSettings.whoCanCreateAssignments=ANYONE | = | = | allow | allow | `recordings/live-settings-all-assignments#16` |
+|  | schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS | = | = | deny (schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS) | deny (schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS) | `recordings/live-settings-who-plans#26` |
 |  | schedulingEnabled=false, schedulingSettings.enabled=false | deny (schedulingEnabled=false, schedulingSettings.enabled=false) | deny (schedulingEnabled=false, schedulingSettings.enabled=false) | deny (schedulingEnabled=false, schedulingSettings.enabled=false) | deny (schedulingEnabled=false, schedulingSettings.enabled=false) | `recordings/settings-variation#72` |
 |  | timeOff.active=false, schedulingEnabled=false | deny (timeOff.active=false, schedulingEnabled=false) | deny (timeOff.active=false, schedulingEnabled=false) | deny (timeOff.active=false, schedulingEnabled=false) | deny (timeOff.active=false, schedulingEnabled=false) | `role-rows/settings-one#138` |
 |  | roleProfile=a | = | allow | varies: target | varies: target | `role-access-matrix#244` |
@@ -270,8 +280,12 @@ and every proof (`rows[].proof`).
 | `scheduling.listPerProject` | start settings (and 1 more) | allow | varies | deny | deny | `recordings/effects-r13-effect#61` |
 |  | roleProfile=a | = | allow | = | = | `role-access-matrix#330` |
 | `scheduling.publish` | start settings | allow | varies: target | deny | deny | `recordings/clears-r13-effect#34` |
+|  | schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS | = | = | deny (schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS) | = | `recordings/live-settings-who-plans#61` |
+|  | schedulingSettings.whoCanCreateAssignments=ANYONE | = | = | allow | = | `recordings/live-settings-everyone-plans#57` |
 |  | roleProfile=a | = | allow | = | = | `role-access-matrix#333` |
 | `scheduling.updateRecurring` | start settings | varies | varies: target | deny | deny | `recordings/effects-m-gap2#46` |
+|  | schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS | allow | = | = | = | `recordings/live-settings-who-plans#35` |
+|  | schedulingSettings.whoCanCreateAssignments=ANYONE | allow | = | varies: target | varies | `recordings/live-settings-everyone-plans#49` |
 |  | roleProfile=a | allow | allow | = | = | `role-access-matrix#278` |
 | `schedulingDeprecated.getProjectTotals` | start settings | allow | varies | deny | deny | `recordings/live-capacity#49` |
 |  | roleProfile=a | = | allow | = | = | `role-access-matrix#329` |
@@ -408,16 +422,15 @@ and every proof (`rows[].proof`).
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#30` |
 | `timeOffPolicies.updateStatus` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#69` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#31` |
-| `userGroups.addMembers` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#22` |
+| `userGroups.addMembers` | start settings (and 2 more) | allow | deny | varies: target | deny | `recordings/effects-m-gap2#22` |
 | `userGroups.create` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-w-e2#152` |
 | `userGroups.delete` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#54` |
 | `userGroups.list` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/live-group-members#38` |
 |  | roleProfile=e | = | deny (roleProfile=e) | deny (roleProfile=e) | deny (roleProfile=e) | `role-access-matrix#1080` |
-| `userGroups.removeMember` | start settings | allow | varies: unproven | varies: target, unproven | deny | `recordings/effects-m-gap2#95` |
-|  | start settings; roleProfile=a | = | = | varies: unproven | = | `recordings/directory-user-groups#23` |
+| `userGroups.removeMember` | start settings (and 2 more) | allow | varies: unproven | varies: target | deny | `recordings/effects-m-gap2#95` |
 | `userGroups.update` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#6` |
 | `users.filterWorkspaceUsers` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#93` |
-| `users.findUserTeamManagers` | start settings (and 12 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |
+| `users.findUserTeamManagers` | start settings (and 14 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |
 | `users.getCurrentUser` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#39` |
 | `users.giveRole` | start settings (and 1 more) | allow | varies: unproven | varies: unproven | varies: unproven | `recordings/admin-domain-reads#90` |
 | `users.list` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#37` |
@@ -435,7 +448,7 @@ and every proof (`rows[].proof`).
 | `webhooks.update` | start settings | allow | varies: target | varies: target | varies: target | `recordings/admin-domain-webhooks#17` |
 | `webhooks.updateToken` | start settings | allow | varies: target | varies: target | varies: target | `recordings/effects-m-gap3#4` |
 | `workspaceDeprecated.removeMember` | start settings | unknown | varies: unproven | varies: unproven | varies: unproven | `recordings/effects-w-e3#56` |
-| `workspaces.get` | start settings (and 15 more) | allow | allow | allow | allow | `role-rows/settings-baseline#40` |
+| `workspaces.get` | start settings (and 17 more) | allow | allow | allow | allow | `role-rows/settings-baseline#40` |
 | `workspaces.list` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-roles#7` |
 | `workspaces.updateBillableRate` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-r13-effect#79` |
 | `workspaces.updateCostRate` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-r13-effect#105` |

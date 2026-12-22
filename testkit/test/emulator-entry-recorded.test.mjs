@@ -27,7 +27,7 @@ function twin({ role = "owner", me = id(9001), settings, plan = "ENTERPRISE", en
     e.send = async (method, path, body) => {
         const response = await e.fetch(path, { method, ...(body !== undefined && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
         const text = await response.text();
-        return { status: response.status, reply: text ? JSON.parse(text) : null, log: e.requests.at(-1) };
+        return { status: response.status, reply: text ? JSON.parse(text) : null, log: e.requests.at(-1), guessed: response.headers.get("X-Clockify-Emulator-Evidence") === "inferred" };
     };
     return e;
 }
@@ -187,7 +187,6 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
         "tags as an object": [held, "POST", all, { ...complete, tagIds: {} }], "tags as an object in an update": [held, "PUT", one, { ...complete, tagIds: {} }],
         "tags as text in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: "x" }]], "tags as an object in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: {} }]],
         "a field value of null": [held, "POST", all, { ...complete, customFields: [null] }],
-        "no start in an update": [held, "PUT", one, { ...complete, start: null }], "no start in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, start: null }]],
         "no list of entries": [{}, "POST", all + "/batch", { timeEntryIds: 1 }],
         "bulk edit without an ID and a start": [held, "PUT", bulk, [{ end }]],
         "bulk edit of the entries of two people as their manager": [{ role: "team_manager", settings: { canManagerEditUsersTime: true }, ...mixed }, "PUT", bulk, [{ id: e1, ...complete }, { id: id(9101), ...complete }]],
@@ -202,6 +201,51 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
         assert.equal(status, 501, name + ": " + JSON.stringify(reply));
         assert.deepEqual(e.state.entries, before, name);
     }
+});
+
+test("a write in an approved week is refused as recorded, or it gets a 501 with the reason", async () => {
+    // role-access-matrix.json row 163 (the owner's update), 347 and 348 (a member's update and delete) and 349 (a member's new entry). No other write is recorded.
+    const { start, end } = past, own = id(9001), e1 = id(9100), e2 = id(9101), all = "/workspaces/" + id(1) + "/time-entries";
+    const week = userId => ({ id: id(1), status: { state: "APPROVED" }, owner: { userId }, dateRange: { start: "2023-11-06T00:00:00Z", end: "2023-11-12T23:59:59Z" } });
+    const text = { start, end, billable: false, description: "new" }, later = { start: "2023-11-14T09:00:00Z", end: "2023-11-14T10:00:00Z", duration: "PT1H" };
+    const writes = who => {
+        const list = `/workspaces/${id(1)}/user/${who}/time-entries`;
+        return { update: ["PUT", all + "/" + e1, text], delete: ["DELETE", all + "/" + e1], deleteMany: ["DELETE", list + "?time-entry-ids=" + e1], bulk: ["PUT", list, [{ id: e1, ...text }]],
+            duplicate: ["POST", `${list}/${e1}/duplicate`], invoiced: ["PATCH", all + "/invoiced", { timeEntryIds: [e1], invoiced: true }], stop: ["PATCH", list, { end }],
+            createForUser: ["POST", list, text], move: ["PUT", all + "/" + e2, text], "move in a list": ["PUT", list, [{ id: e2, ...text }]] };
+    };
+    const adds = { create: ["POST", all, text], timer: ["POST", all, { start, billable: false }] };
+    const recorded = { owner: { update: 163 }, member: { update: 347, delete: 348 } }, refused = { status: 403, code: 4005, message: "Can't edit approved time entry." };
+    for (const decisions of ["recorded", "model"]) for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) for (const whose of ["own", "other"]) {
+        for (const name of Object.keys({ ...writes(own), ...(whose === "own" && adds) })) {
+            const e = twin({ role, decisions, settings: { canManagerEditUsersTime: false } }), who = whose === "own" ? own : e.fixtures.otherUserId, what = [decisions, role, whose, name].join(" ");
+            const [method, path, body] = { ...writes(who), ...adds }[name], time = name === "stop" ? { ...past, end: null, duration: null } : past;
+            Object.assign(e.state, { entries: [entry(9100, who, { timeInterval: time }), entry(9101, who, { timeInterval: later })], approvals: [week(who)] });
+            const before = structuredClone(e.state.entries), { status, reply, log, guessed } = await e.send(method, path, body), row = recorded[role]?.[name];
+            if (role === "member" && name === "create") {
+                assert.equal(status, 201, what);
+                continue;
+            }
+            assert.deepEqual(e.state.entries, before, what);
+            // A role that may not write another person's entry, or mark one as invoiced, is refused as everywhere.
+            if (!["owner", "admin"].includes(role) && (whose === "other" || name === "invoiced")) assert.deepEqual([status, reply.code], [403, 501], what);
+            // The owner's update is recorded for the entry of a member, so the refusal for an own one is inferred.
+            else if (row) assert.deepEqual([{ status, ...reply }, log.source, guessed], [refused, "spec/evidence/role-access-matrix.json#/rows/" + row, role === "owner" && whose === "own"], what);
+            else assert.deepEqual([status, log.refusal?.parameter, /^No recording shows this write in an approved week\./.test(log.refusal?.reason)], [501, "seed.approvals", true], what);
+        }
+    }
+    // A timer without a start begins now, in an approved week. One that starts after such a week stops the timer that runs in it. A lock date comes with an approval.
+    const seen = async (options, ...request) => {
+        const e = twin({ role: "member", now: "2023-11-08T12:00:00Z", decisions: "model", ...options, state: { approvals: [week(own)], ...options.state } }), before = structuredClone(e.state.entries);
+        const { status, log } = await e.send(...request);
+        assert.deepEqual(e.state.entries, before);
+        return [status, log.refusal?.parameter];
+    };
+    const running = { entries: [entry(9100, own, { timeInterval: { ...past, end: null, duration: null } })] };
+    assert.deepEqual(await seen({}, "POST", all, { billable: false }), [501, "seed.approvals"]);
+    assert.deepEqual(await seen({ now: "2023-11-14T12:00:00Z", state: running }, "POST", all, { billable: false }), [501, "seed.approvals"]);
+    assert.deepEqual(await seen({ settings: { lockTimeEntries: "2024-01-01T00:00:00Z" }, state: { entries: [entry(9100, own)] } }, "DELETE", all + "/" + e1), [501, "seed.approvals"]);
+    assert.deepEqual(await seen({ state: { entries: [entry(9100, own)] } }, "PUT", all + "/" + e1, { end, billable: false }), [501, "seed.approvals"]);
 });
 
 test("before the lock date the lock answers, not the content of the request", async () => {

@@ -94,16 +94,88 @@ describe("exact tools for operations an update builder replaces", () => {
         expect(sent).toEqual([]);
     });
 
-    it("keeps each bulk-updated time entry's description", async () => {
-        const { write, sent } = await session({ "/time-entries/e1": { id: "e1", description: "kept" } });
-        const entry = { id: "e1", start: "2026-06-01T09:00:00Z", end: "2026-06-01T10:00:00Z", billable: true };
-        await write("clockify_api_time_entries_start_timer", { path: { userId }, body: [entry] });
-        expect(sent).toEqual([{ method: "PUT", path: `/user/${userId}/time-entries`, body: [{ ...entry, description: "kept" }] }]);
+    it("keeps a finished entry finished when the body has no end, and starts its timer again for a null", async () => {
+        const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
+        const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: null, tagIds: ["g1"], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
+        const { write, sent } = await session({ "/time-entries/e1": entry });
+        const preview = await write("clockify_api_time_entries_update", { path: { timeEntryId: "e1" }, body: { start, description: "New" } });
+        expect(preview.carried).toContain("end");
+        await write("clockify_api_time_entries_update", { path: { timeEntryId: "e1" }, body: { start, end: null } });
+        expect(sent.map(({ body }) => body)).toMatchObject([{ start, end, description: "New", projectId: "p1", tagIds: ["g1"] }, { start, end: null, description: "Old" }]);
+    });
+
+    it("keeps what a bulk update of time entries leaves out, and names it in the preview", async () => {
+        const stored = { description: "kept", projectId: "p1", taskId: "t1", tagIds: ["g1", "g2"] };
+        const { write, sent } = await session({ "/time-entries/e1": { ...stored, id: "e1" }, "/time-entries/e2": { ...stored, id: "e2" } });
+        const times = { start: "2026-06-01T09:00:00Z", end: "2026-06-01T10:00:00Z", billable: true };
+        const preview = await write("clockify_api_time_entries_start_timer", {
+            path: { userId }, body: [{ ...times, id: "e1" }, { ...times, id: "e2", description: "new", tagIds: [] }],
+        });
+        expect(sent).toEqual([{ method: "PUT", path: `/user/${userId}/time-entries`, body: [
+            { ...times, ...stored, id: "e1" }, { ...times, ...stored, id: "e2", description: "new", tagIds: [] },
+        ] }]);
+        expect(preview.carried).toEqual(["[0].description", "[0].projectId", "[0].taskId", "[0].tagIds", "[1].projectId", "[1].taskId"]);
     });
 
     it("sends the caller's body unchanged for an operation no builder replaces", async () => {
         const { write, sent } = await session({});
         await write("clockify_api_tags_create", { body: { name: "Fresh" } });
         expect(sent).toEqual([{ method: "POST", path: "/tags", body: { name: "Fresh" } }]);
+    });
+
+    // What each PATCH takes away: clears-admin.json rows 55 to 111, clears-memberships-set.json rows 2 to 4, omissions-scheduling-owner.json rows 13 to 35.
+    const member = (id: string, amount?: number) => ({ userId: id, membershipType: "PROJECT", hourlyRate: amount === undefined ? null : { amount, currency: "USD" }, costRate: null });
+
+    it("takes a membership list as the whole member set, keeps the stored rates and names who loses the project", async () => {
+        const { write, sent } = await session({ "/projects/p1": { ...project, memberships: [member("u1", 7700), member("u2", 1200)] } });
+        const preview = await write("clockify_api_projects_update_memberships", { path: { projectId: "p1" }, body: { memberships: [{ userId: "u1" }, { userId: "u3" }] } });
+        const body = { memberships: [{ userId: "u1", hourlyRate: { amount: 7700 } }, { userId: "u3" }] };
+        expect(sent).toEqual([{ method: "PATCH", path: "/projects/p1/memberships", body }]);
+        expect(preview).toMatchObject({ body, carried: ["memberships[0].hourlyRate"], removed: ["u2"] });
+        expect(preview.warnings).toHaveLength(2);
+        expect(JSON.stringify(preview.warnings)).toContain("leaves out u2, so they lose the project");
+    });
+
+    it("sends no membership list when somebody joined the project after the preview", async () => {
+        const records = { "/projects/p1": { ...project, memberships: [member("u1")] } };
+        const { call, sent } = await session(records);
+        const args = { path: { projectId: "p1" }, body: { memberships: [{ userId: "u1" }] } };
+        const preview = await call("clockify_api_projects_update_memberships", { ...args, dry_run: true });
+        expect(preview.data.preview).not.toHaveProperty("removed");
+        records["/projects/p1"].memberships.push(member("u2"));
+        const refused = await call("clockify_api_projects_update_memberships", { ...args, confirm_token: preview.data.confirm_token });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toMatch(/changed after the preview/);
+        expect(sent).toEqual([]);
+    });
+
+    it("keeps the settings and the other estimate that an estimate PATCH takes away", async () => {
+        const timeEstimate = { estimate: "PT10H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false };
+        const budgetEstimate = { estimate: 100000, type: "MANUAL", active: false, includeExpenses: true };
+        const { write, sent } = await session({ "/projects/p1": { ...project, timeEstimate, budgetEstimate } });
+        const preview = await write("clockify_api_projects_update_estimate", { path: { projectId: "p1" }, body: { timeEstimate: { estimate: "PT20H" } } });
+        expect(sent).toEqual([{ method: "PATCH", path: "/projects/p1/estimate", body: { timeEstimate: { ...timeEstimate, estimate: "PT20H" }, budgetEstimate } }]);
+        expect(preview.carried).toEqual(["timeEstimate.type", "timeEstimate.active", "timeEstimate.resetOption", "timeEstimate.includeNonBillable", "budgetEstimate"]);
+    });
+
+    it("keeps the default value of a custom field on a project", async () => {
+        const field = { id: "f1", name: "Cost centre", projectDefaultValues: [{ projectId: "p1", value: "kept", status: "VISIBLE" }] };
+        const { write, sent } = await session({ "/custom-fields": [field] });
+        const preview = await write("clockify_api_custom_fields_update_for_project", { path: { projectId: "p1", customFieldId: "f1" }, body: { status: "INVISIBLE" } });
+        expect(sent).toEqual([{ method: "PATCH", path: "/projects/p1/custom-fields/f1", body: { status: "INVISIBLE", defaultValue: "kept" } }]);
+        expect(preview.carried).toEqual(["defaultValue"]);
+    });
+
+    it("keeps the hours, note, task and start time of a recurring assignment, and refuses one that it cannot find", async () => {
+        const kept = { hoursPerDay: 4, billable: false, note: "kept", taskId: "t1", startTime: "09:00:00" };
+        const assignment = { id: "a1", ...kept, period: { start: "2026-06-01T00:00:00Z", end: "2026-06-05T00:00:00Z" } };
+        const { call, write, sent } = await session({ "/scheduling/assignments/all": [assignment] });
+        const dates = { start: "2026-06-02T00:00:00Z", end: "2026-06-06T00:00:00Z" };
+        await write("clockify_api_scheduling_update_recurring", { path: { assignmentId: "a1" }, body: dates });
+        expect(sent).toEqual([{ method: "PATCH", path: "/scheduling/assignments/recurring/a1", body: { ...dates, ...kept } }]);
+        const refused = await call("clockify_api_scheduling_update_recurring", { path: { assignmentId: "a2" }, body: dates, dry_run: true });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toMatch(/must overlap its current ones/);
+        expect(sent).toHaveLength(1);
     });
 });

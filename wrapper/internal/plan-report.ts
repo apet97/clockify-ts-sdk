@@ -3,7 +3,7 @@ import type { ClockifyApiClient } from "../src/index.js";
 import { clientUpdate, projectUpdate, tagUpdate, taskUpdate, timeEntryUpdate } from "../updates.js";
 
 import { inspectMutation, type PlanJournal } from "./plan-journal.js";
-import { differences, locate, resourceOf, unechoed } from "./plan-readback.js";
+import { differences, locate, notShown, resourceOf, unechoed } from "./plan-readback.js";
 
 type Json = Record<string, unknown>;
 
@@ -87,7 +87,7 @@ function desiredOf(item: PlannedChange): Json | null {
     if (item.kind === "delete") return null;
     const body = (item.request.body ?? {}) as Json;
     if (item.kind === "create") return body;
-    return Object.fromEntries(Object.keys((item.change.patch ?? {})).map((key) => [key, body[key]]));
+    return Object.fromEntries(Object.entries((item.change.patch ?? {})).map(([key, value]) => [key, body[key] ?? value]));
 }
 
 /** Compare desired, journaled and observed state for every item. Sends reads only. */
@@ -125,7 +125,7 @@ export async function reconcilePlan(
         } else if (observed.status === "present") {
             differing = item.kind === "create"
                 ? differences(desired!, observed.value)
-                : updates[resource].changed(observed.value, (item.change.patch ?? {}) as never);
+                : notShown(item, observed.value, settled);
             verdict = differing.length === 0 ? "match" : unresolved ? "unknown" : settled ? "drift" : "not-applied";
         } else {
             verdict = unresolved ? "unknown" : settled ? "missing" : item.kind === "create" ? "not-applied" : "missing";

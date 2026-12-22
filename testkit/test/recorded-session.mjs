@@ -1,6 +1,7 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 
 import { colleagues } from "../../scripts/twin/callers.mjs";
 import { grants } from "../../scripts/twin/replay.mjs";
@@ -120,13 +121,13 @@ export function recordedSession(name, { scopes, context: known } = {}) {
             return { status, body: response };
         }
         if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
-        // The new templates of one request come back as a list, in the order of the request.
-        if (method === "POST" && /\/templates$/.test(path) && reply.status < 300 && status < 300) JSON.parse(text).forEach((template, index) => pair(response[index].id, template.id));
+        // The new templates of one request come back as a list, in the order of the request, and so does a new assignment.
+        if (method === "POST" && /\/(templates|assignments\/recurring)$/.test(path) && reply.status < 300 && status < 300) JSON.parse(text).forEach((record, index) => response[index] && pair(response[index].id, record.id));
         const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
-        // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
-        if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
+        // The reply to a payment is the invoice, and a grant of time off has none. Only the lists show their IDs.
+        if (method === "GET" && /\/payments$|\/balance\/assignment\/user\//.test(path) && reply.status < 300) JSON.parse(text).forEach((record, index) => response[index] && pair(response[index].id, record.id));
         // The company and the item types of the invoice settings are the workspace's own.
         if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
         // The recorder keeps no file, so the content of a download is null as in the recording. `file` is what it does keep.
@@ -167,6 +168,8 @@ export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId,
 export function comparable(value, recorded = value, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
+    // The name of the workspace, on an invoice with the company of the settings. The workspace of the twin has another name.
+    if (key === "billFrom" && value && recorded) return recorded;
     if (key === "workspaceCurrencies") return currencyForms(value);
     // A shared report has a list of fields here, and the settings of the invoices an object. The days and the roles have two orders in the links of one session.
     // The columns of a link stand by their hashes, and those with one hash place in the order in which its creation had them (live-inactive-field-link.json rows 15 and 20).
@@ -188,6 +191,9 @@ const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?does
     .replace(/^User doesn't belong to (Project|Workspace)$/, "User doesn't belong to either");
 export const same = (row, { status, body }) => status === row.status &&
     (status < 400 || (body?.code === row.response?.code && either(body?.message) === either(row.response?.message)));
+
+/** Whether the twin's answer is the recorded one, with every field of a reply that `comparable` keeps. */
+export const sameReply = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(comparable(reply.body, row.response), comparable(row.response)));
 
 /** Sends a session again and lists the judged rows that `right` does not accept, by default those with another status or refusal. */
 export async function differences(name, judged = () => true, right = same) {

@@ -1,7 +1,7 @@
 import type { CapabilityEntity } from "../capabilities.js";
 import type { NamedRecord } from "../ensure.js";
 import { paging } from "../generated/behavior-policy.js";
-import type { WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopReceipt } from "../intents.js";
+import type { WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopInput, WorkStopReceipt } from "../intents.js";
 import { iterAll } from "../iter.js";
 import type { ClockifyApi } from "../requests.js";
 import type { Workspace } from "../scoped-client.js";
@@ -15,9 +15,23 @@ import {
 } from "./intent-guard.js";
 import { resolveWorkRefs } from "./intent-resolve.js";
 import { explicitInstant, workInterval } from "./intent-time.js";
+import { onlyKnownFields } from "./known-fields.js";
 
 const create = "timeEntries.create";
 const stop = "timeEntries.updateForUser";
+
+const workFields = { project: true, task: true, tags: true, description: true, billable: true } as const;
+const logFields = { ...workFields, duration: true, date: true, time: true, timeZone: true, start: true } satisfies Record<keyof WorkLogInput, true>;
+const startFields = { ...workFields, start: true, userId: true } satisfies Record<keyof WorkStartInput, true>;
+const stopFields = { end: true, userId: true } satisfies Record<keyof WorkStopInput, true>;
+const useReference = { projectId: "project: { id }", taskId: "task: { id }", tagIds: "tags: [{ id }]" };
+const useStart = "start, with a UTC offset or Z";
+const useInLog = {
+    ...useReference, startTime: "date with time, or start", end: "duration", endTime: "duration", timezone: "timeZone",
+    userId: "timeEntries.createForUser for another user: a log is always for the caller",
+};
+const useInStart = { ...useReference, startTime: useStart, date: useStart, time: useStart };
+const useInStop = { endTime: "end, with a UTC offset or Z", time: "end, with a UTC offset or Z" };
 
 function checkStopTime(returned: WorkStopReceipt["returned"], end: string, warnings: string[]) {
     const saved = returned?.timeInterval?.end;
@@ -49,7 +63,7 @@ async function localZone(ws: Workspace, context: WorkspaceContext, input: WorkLo
             if (user.id === context.userId && user.settings?.timeZone) return user.settings.timeZone;
         }
     }
-    throw new RangeError("A local date requires a known IANA timeZone.");
+    throw new RangeError("A local date requires a known IANA timeZone. Pass timeZone, or bind the caller with loadWorkspaceCaller.");
 }
 
 const named = ({ id, name }: NamedRecord) => ({ id, name });
@@ -125,6 +139,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
     const running = (userId: string) => findRunningEntry(client, { workspaceId: ws.workspaceId, userId });
     return {
         async log(input) {
+            onlyKnownFields(input, logFields, useInLog);
             const scope = context(create);
             const timeZone = await localZone(ws, scope, input);
             const interval = workInterval({ ...input, ...(timeZone && { timeZone }) });
@@ -133,6 +148,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             return { ...receipt, returned: await resendRefusedWrite(() => ws.timeEntries.create(receipt.sent.input)) };
         },
         async start(input = {}) {
+            onlyKnownFields(input, startFields, useInStart);
             const scope = context(create);
             const userId = caller(scope, input.userId);
             const start = input.start === undefined ? new Date().toISOString() : explicitInstant(input.start);
@@ -147,6 +163,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             return { ...receipt, returned: await resendRefusedWrite(() => ws.timeEntries.create(receipt.sent.input), { beforeResend: noneRuns }) };
         },
         async stop(input = {}): Promise<WorkStopReceipt> {
+            onlyKnownFields(input, stopFields, useInStop);
             const scope = context(stop);
             const userId = caller(scope, input.userId);
             const end = input.end === undefined ? new Date().toISOString() : explicitInstant(input.end);

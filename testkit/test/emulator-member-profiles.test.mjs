@@ -188,6 +188,21 @@ test("a profile shows each field of a person whole, and an unknown person is ref
     assert.equal((await send(local.asRole("team_manager+project_manager"), "GET", "/member-profile/" + local.userId)).status, 501);
 });
 
+test("a profile has the label inferred until the seed or a change says each part of the schedule, also that it is null", async () => {
+    const local = createClockifyEmulator({ workspaceId, rateLimit: false }), { state, userId } = local;
+    const answer = async (seeded, change) => {
+        state.memberProfiles.splice(0, Infinity, ...(seeded ? [{ id: userId, ...seeded }] : []));
+        const response = await local.fetch(root + "/member-profile/" + userId, change && { method: "PATCH", body: JSON.stringify(change) });
+        const { weekStart, workCapacity, workingDays } = await response.json();
+        return [{ weekStart, workCapacity, workingDays }, response.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    const none = { weekStart: null, workCapacity: null, workingDays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] };
+    const own = { weekStart: "WEDNESDAY", workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] }, [part, ...rest] = Object.entries(own).map(([key, value]) => ({ [key]: value }));
+    assert.deepEqual([await answer(), await answer(none), await answer(own)], [[none, "inferred"], [none, null], [own, null]]);
+    assert.deepEqual([await answer(part), await answer(undefined, part)], [[{ ...none, ...part }, "inferred"], [{ ...none, ...part }, "inferred"]]);
+    assert.deepEqual([await answer(undefined, own), await answer(part, Object.assign({}, ...rest))], [[own, null], [own, null]]);
+});
+
 test("profile reads bind the requested identity and never copy account details from users.list", () => {
     const state = fixture();
     const admin = actor(state), manager = actor(state, project, "project_manager");

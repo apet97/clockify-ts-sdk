@@ -3642,7 +3642,7 @@
       "respondsTo": [
         "rest.transient"
       ],
-      "reason": "An explicit retry policy, including false, sets the inner client default to zero. A per-request retry count takes precedence and can multiply outer attempts.",
+      "reason": "An explicit retry policy, including false, sets the inner client default to zero. Both layers spend one budget for each call. A per-request retry count fixes that budget, so it cannot multiply the attempts.",
       "source": [
         {
           "repo": "C",

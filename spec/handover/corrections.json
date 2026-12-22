@@ -8,11 +8,11 @@
   },
   "proposal": {
     "file": "spec/handover/clockify.proposed.openapi.json",
-    "sha256": "8c59c4066eaf164f73fd1ea1b8e70443b8aac5ff8d3812d0e147bcc2c5d44a28"
+    "sha256": "4db63557e1be14f4b8802548d126d2a91b7f4eb7063b07aaf7ac0edddb96c514"
   },
   "counts": {
     "corrections": 234,
-    "patchOperations": 575,
+    "patchOperations": 576,
     "operations": 169,
     "observed": 209,
     "documented": 25,
@@ -23,7 +23,7 @@
   },
   "limits": [
     "Recordings can loosen the official schema but cannot tighten it. The 82 regularities in list D are narrower forms that held in every retained reply, and none is a correction.",
-    "Of the 148983 citable rows, 115170 are the original Trial elevation corpus (one API key, Trial workspace, global region), and 2880 come from developer-workspace sessions (one API key, Enterprise workspace, global region). The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
+    "Of the 148983 citable rows, 115170 are the original Trial elevation corpus (one API key, Trial workspace, global region), and 2880 come from developer-workspace sessions (one API key, Enterprise workspace, global region). The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here. The corrections also cite 2 rows of live recordings from the developer workspace, which these counts leave out.",
     "The recorder keeps a fixed list of field names from the earlier SDK spec. These recordings cannot show a field that is not on the list.",
     "The SDK's own client built the recorded requests. They show what Clockify accepted (119460 accepted requests), not what else it accepts or refuses. So the recording check is strong for replies and weak for requests.",
     "No REST recording of the original corpus keeps an error message, so no correction here rests on one. The supplemental add-on scope recordings do keep message templates.",
@@ -25387,9 +25387,9 @@
     },
     {
       "id": "scheduling-assignment-creators-type",
-      "title": "SchedulingAssignmentCreators: widens the declared type",
+      "title": "SchedulingAssignmentCreators: a string, and the value ANYONE",
       "label": "observed",
-      "rationale": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "rationale": "Recorded replies hold a string where the schema declares an object. While everyone may plan work, Clockify's own reply holds ANYONE: the published list leaves it out, and the properties of the same schema name it. The change loosens these two facets only. EVERYONE stays in the list, and no recording shows it.",
       "operations": [
         {
           "operationId": "addLimitedUsers",
@@ -25456,12 +25456,31 @@
           "after": {
             "value": "string"
           }
+        },
+        {
+          "pointer": "/components/schemas/SchedulingAssignmentCreators/oneOf/0/enum/-",
+          "before": {
+            "value": [
+              "ADMINS",
+              "ADMINS_AND_PROJECT_MANAGERS",
+              "EVERYONE"
+            ]
+          },
+          "after": {
+            "value": [
+              "ADMINS",
+              "ADMINS_AND_PROJECT_MANAGERS",
+              "EVERYONE",
+              "ANYONE"
+            ]
+          }
         }
       ],
-      "witnesses": 1158,
-      "witnessFiles": 174,
+      "witnesses": 1160,
+      "witnessFiles": 175,
       "documents": [],
       "context": [
+        "API key, ENTERPRISE",
         "API key, TRIAL, global"
       ],
       "excerpts": [
@@ -25469,17 +25488,17 @@
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}",
           "status": 200,
-          "field": "workspaceSettings.schedulingSettings.whoCanCreateAssignments: <a value of another JSON type>",
-          "recorded": "2026-12-14",
-          "context": "API key, TRIAL, global"
+          "field": "workspaceSettings.schedulingSettings.whoCanCreateAssignments: <a value that no published form allows>",
+          "recorded": "2026-12-22",
+          "context": "API key, ENTERPRISE"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}",
           "status": 200,
-          "field": "workspaceSettings.schedulingSettings.whoCanCreateAssignments: <a value of another JSON type>",
-          "recorded": "2026-12-14",
-          "context": "API key, TRIAL, global"
+          "field": "workspaceSettings.schedulingSettings.whoCanCreateAssignments: <a value that no published form allows>",
+          "recorded": "2026-12-22",
+          "context": "API key, ENTERPRISE"
         },
         {
           "method": "GET",
@@ -25530,6 +25549,46 @@
         {
           "operation": "setHourlyRateForUser",
           "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/type"
+        },
+        {
+          "operation": "removeMember",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "getWorkspacesOfUser",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "createWorkspace",
+          "wire": "/responses/201/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "addLimitedUsers",
+          "wire": "/responses/200/content/*~1*/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "addUsers",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "setWorkspaceCostRate",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "setWorkspaceHourlyRate",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "updateUserStatus",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "setCostRateForUser",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
+        },
+        {
+          "operation": "setHourlyRateForUser",
+          "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/oneOf"
         }
       ],
       "patch": [
@@ -25583,6 +25642,11 @@
           "op": "replace",
           "path": "/components/schemas/SchedulingAssignmentCreators/type",
           "value": "string"
+        },
+        {
+          "op": "add",
+          "path": "/components/schemas/SchedulingAssignmentCreators/oneOf/0/enum/-",
+          "value": "ANYONE"
         }
       ],
       "reproduce": "Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result."
@@ -51787,6 +51851,11 @@
       "op": "replace",
       "path": "/components/schemas/SchedulingAssignmentCreators/type",
       "value": "string"
+    },
+    {
+      "op": "add",
+      "path": "/components/schemas/SchedulingAssignmentCreators/oneOf/0/enum/-",
+      "value": "ANYONE"
     },
     {
       "op": "test",

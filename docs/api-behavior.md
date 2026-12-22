@@ -149,6 +149,11 @@ Five operations are `unverified`: their answers left the scope requirement open.
 - HTTP 403 can also come from a workspace setting. Code 4030: [Force timer](./capabilities.md#force-timer) blocked
   the request (current timers could still be stopped). Code 1003: locked time entry. Code 1006: locked expense.
   Code 4005: approved period (see [Approvals](#approvals)). Code 501 can occur with disabled rates and other refusals.
+- Clockify takes some body values of another JSON type: `"true"` for a flag, `"5"` for a number, and `5` for a text, which
+  counts as `"5"`. It refuses another text for a flag or a number, a text for a list or an object, and a list for a filter:
+  400 with code 3002 and `JSON parse error: …`, in the reports 400 with code 400 and `Could not parse JSON`
+  ([recording](../spec/evidence/recordings/live-other-types.json)). It reads the JSON before the role, so a member gets this
+  400 also where a 403 would follow ([recording](../spec/evidence/recordings/input-limits-member.json)).
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - `X-Request-Id` is not echoed. `x-amz-cf-id` identifies a response.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
@@ -219,13 +224,15 @@ Measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/re
 | Payments | At least 1 |
 | Tax | -100 to 100 |
 | Balances | At most 10000 |
-| Entry, expense and invoice dates | Seconds and a zone are required (a date, no zone or no seconds is refused). Milliseconds are cut, offsets stored in UTC. |
+| Entry, expense and invoice dates | Seconds and a zone are required (a date, no zone or no seconds is refused). Offsets are stored in UTC. An expense, an invoice and a payment keep the milliseconds, an entry only in [some updates](#time-entries-and-the-timer). |
 | Entries | An end before the start and an entry over 999 hours are refused. Zero length, over 24 hours, across midnight, overlapping and future entries are accepted. |
 | Bulk | An empty ID list is refused. 1000 unknown IDs are checked one by one. 500 IDs in a bulk delete's query get an HTML 400. |
 
-- Names are trimmed. An empty or a blank one is refused with `... is required`, for a holiday with `must not be blank`
-  and for a task with the message about its length. For a project, a custom field and the currency of a new invoice, the
-  same request gets either of two messages, that it is missing or that it is too short (`live-empty-names.json`).
+- Names are trimmed. In a tag, a client, a project and a task, a run of white space also becomes one space, and each
+  no-break space one more, so a strict search needs the name from the reply (`live-tag-spaces-at-the-end.json`). An
+  empty or a blank name is refused with `... is required`, for a holiday with `must not be blank` and for a task with
+  the message about its length. For a project, a custom field and the currency of a new invoice, the same request gets
+  either of two messages, that it is missing or that it is too short (`live-empty-names.json`).
 - A name with `<`, other characters and then `>`, such as `a<b>`, is refused with 400 in each of these records and
   in a user group, on create and update. `a<b`, `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
 - A duplicate (also padded or archived) of a tag, client, project, task, custom field, category or policy is refused.
@@ -445,6 +452,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | Tag | Resets `archived` to false, so a rename restores an archived tag |
 | Client | Clears `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
 | Project | Resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and archived flag are unconfirmed, so they are carried. |
+| Custom field | Makes the field `INACTIVE` without a `status`, resets `required` and `onlyAdminCanEdit` to false, clears description, placeholder and default value, keeps the type. Refuses a missing name, and missing `allowedValues` of a dropdown. `null` does the same. That is not recorded for a `required` or `onlyAdminCanEdit` that is true, nor for the options of a dropdown. |
 | Invoice | Clears note, subject and addresses, sets tax and discount to zero |
 | Holiday | Refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known. |
 | Time-off policy | Accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known. |
@@ -466,6 +474,8 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
   `projectMembershipsBody(project, body)` keeps every current member and each stored rate; pass `{ replace: true }`
   to send the list as the whole member set. `projectEstimateBody(project, patch)` keeps the estimates that the patch
   does not name.
+- A project's estimate keeps its amount only with `active: true` and `type: "MANUAL"`. With `AUTO` or without a type,
+  Clockify answers 200, drops the amount and takes the estimate from the tasks (`live-estimate-types.json`).
 - The update builders cover time entries, tags, clients, tasks, projects, custom fields, expense categories,
   expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`),
   shared reports (`sharedReportUpdate`) and a custom field's default on a project (`projectCustomFieldUpdate`). Each
@@ -502,11 +512,19 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 - Custom fields are read as `customFieldValues` and written as `customFields`. A write under the read name succeeds
   and stores nothing.
 - A create without `start` starts a timer at the server's time.
+- An update without `end` starts a finished entry again: it runs, and its `end` and `duration` are null
+  ([recording](../spec/evidence/recordings/live-update-part-of-a-second.json)). While another timer of that person runs,
+  Clockify answers 400, "Duplicate unique key error". Send the stored `end`, or use `timeEntryUpdate` of the SDK, which
+  keeps it.
 - An entry created without a description has `description: null` in the
   [create response](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L32)
   and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L50).
 - An entry can be created on an archived project.
-- Milliseconds of `start` and `end` are cut off.
+- Clockify cuts the fraction of a second off `start` and `end` when it creates an entry or stops a timer. An update cuts
+  the fraction of `end`, and that of `start` only when the sent `end` has one
+  ([recording](../spec/evidence/recordings/live-update-part-of-a-second.json)). The bulk edit keeps both
+  ([recording](../spec/evidence/recordings/live-same-second.json)). A `start` that is later than its `end` by a fraction
+  is refused.
 - Check the end time in a successful stop response: with [Compact duration](./capabilities.md#timer-duration),
   Clockify returned a two-minute interval for 65- and 66-second requests.
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look
@@ -834,7 +852,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so it cannot list rejected requests or withdrawn
   submissions. Without `status` it has the pending requests. In each item the request is one level down, in
-  `approvalRequest`, beside its `entries` and `expenses`.
+  `approvalRequest`, beside its `entries` and `expenses`. An entry without a project has `"project": null` and
+  `"task": null` there (`live-settings-no-project.json` row 17).
 - Without `types` the list leaves out every EXPENSE request, also when nothing else is pending
   (`live-approval-details.json` rows 23 and 85). `types=TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE` gives all requests.
 - `WITHDRAWN_APPROVAL` for a PENDING request answers 200 too (`addon-tokens-approvals.json` row 16). The request then
@@ -866,8 +885,9 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 ### Entries in a period
 
-- An entry in an APPROVED period cannot be edited or deleted, also by the owner: on 2026-12-10 the member's PUT and
-  DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
+- An entry in an APPROVED period cannot be edited, also not by the owner: on 2026-12-10 the member's PUT and DELETE of an
+  own entry and the owner's PUT of it were answered 403 with code 4005 and "Can't edit approved time entry.". No other
+  write of such an entry was measured, the owner's DELETE neither, and the twin answers those with 501.
   `classifyClockifyError` says `entry_approved`. To edit, the approver of the timesheet first withdraws the approval
   (state `WITHDRAWN_APPROVAL`). A pending (submitted) entry can still be edited (200).
 - A GET of the entry does not tell: it says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and the

@@ -13,16 +13,15 @@
 // requests, scheduling totals, webhook logs) only read.
 // Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/reads-sweep.mjs --workspace <id> --paging <file> --nulls <file>
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { mask, orderedSettings, pageSummary } from "./reads-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const REPORTS = "https://developer.clockify.me/report/v1";
 const PAGE_HEADERS = ["last-page", "total-count"];
 const SIZES = [["largest", "5000"], ["above", "5001"], ["small", "200"], ["aboveSmall", "201"]];
-const LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 const YEAR = { start: "2023-01-01T00:00:00Z", end: "2026-12-31T23:59:59Z" };
 
 async function main() {

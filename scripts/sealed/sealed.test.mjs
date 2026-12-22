@@ -8,6 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { operationIndex } from "../emulator-agreement-recordings.mjs";
+import { observe } from "../twin/seed.mjs";
 import { cleanWalk, requestFor, runWalk } from "./live-walk.mjs";
 import { replayWalk } from "./replay-walk.mjs";
 import { scoreSet } from "./score.mjs";
@@ -130,11 +131,12 @@ function workspace({ failAt, broken, refuse, loseAnswer } = {}) {
     function open() {
         const rows = [];
         const session = { recording: recorded++ === 0 };
+        let mark;
         const call = (role) => async (method, tail, body) => {
             const [path, search = ""] = tail.split("?");
             const query = new URLSearchParams(search), parts = path.split("/").filter(Boolean);
             if (session.recording) {
-                sent.push({ role, method, tail, body });
+                sent.push({ role, method, tail, body, mark });
                 if (sent.length === failAt) throw new Error("boom");
                 rows.push({ role, method });
             }
@@ -169,7 +171,7 @@ function workspace({ failAt, broken, refuse, loseAnswer } = {}) {
             return answer(204, null);
         };
         const as = (role) => ({ get: (tail) => call(role)("GET", tail), send: call(role) });
-        return { ...as("owner"), as, mark() {}, cassette: () => ({ rows }) };
+        return { ...as("owner"), as, mark: (name) => { mark = name; }, cassette: () => ({ rows }) };
     }
     return { open, records, sent };
 }
@@ -319,6 +321,56 @@ test("a key whose user does not hold the role is left out with its rows", async 
     assert.equal(live.records.size, 0);
 });
 
+test("the entry of a role that is left out is gone before the next step, so no later report counts it", async () => {
+    const entries = [];
+    const live = workspace({ refuse: (method, path) => {
+        if (path === "/clients") entries.push([...live.records.values()].filter((record) => record.kind === "time-entries").map((record) => record.userId));
+    } });
+    const prefix = "zz-sdk-test-fake-";
+    const walk = walkOf([
+        step("owner", "POST", "/time-entries", { body: entry(prefix, "one") }),
+        step("admin", "POST", "/time-entries", { body: entry(prefix, "two") }),
+        step("member", "GET", "/clients", { query: { name: prefix }, scope: ["name"] }),
+    ]);
+    const result = await runWalk({ walk, keys: { ...KEYS, admin: "k3" }, feature: "developer-walk", open: live.open });
+    assert.deepEqual(entries[0], [USERS.owner]);
+    assert.deepEqual(result.cleanup, { deleted: 2, left: 0 });
+    assert.ok(live.sent.every((call) => call.method !== "DELETE"));
+});
+
+test("the walk reads the profile of each person as context, once the first entry has named the person", async () => {
+    const live = workspace();
+    const prefix = "zz-sdk-test-fake-";
+    const walk = walkOf([
+        step("owner", "POST", "/time-entries", { body: entry(prefix, "one") }),
+        step("admin", "POST", "/time-entries", { body: entry(prefix, "two") }),
+        step("member", "POST", "/time-entries", { body: entry(prefix, "three") }),
+        step("member", "GET", "/member-profile/{userId}", { params: { userId: { user: "owner" } } }),
+    ]);
+    await runWalk({ walk, keys: { ...KEYS, admin: "k3" }, feature: "developer-walk", open: live.open });
+    // The key named "admin" belongs to a user without that role, so the walk has no rows of that person.
+    assert.deepEqual(live.sent.filter((call) => /profile|time-entries/.test(call.tail)).map((call) => [call.role, call.method, call.tail, call.mark]), [
+        ["owner", "POST", "/time-entries", "walk"], ["owner", "GET", "/member-profile/" + USERS.owner, "context"],
+        ["admin", "POST", "/time-entries", "walk"],
+        ["member", "POST", "/time-entries", "walk"], ["owner", "GET", "/member-profile/" + USERS.member, "context"],
+        ["member", "GET", "/member-profile/" + USERS.owner, "walk"],
+    ]);
+});
+
+test("the walk reads the custom fields of people beside those of time entries, because the plain list leaves them out", async () => {
+    // The public walk read only the plain list: a project shows fields that this list left out, and the list of people names exactly these.
+    const { rows } = JSON.parse(readFileSync(join(root, "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json"), "utf8"));
+    const ids = (items) => items.map(({ customFieldId }) => customFieldId);
+    const listed = new Set(rows[4].response.map((field) => field.id)), missing = ids(rows[181].response[0].customFields).filter((id) => !listed.has(id));
+    assert.equal(missing.length, 8);
+    assert.deepEqual(missing.sort(), [...new Set(rows[16].response.flatMap((user) => ids(user.customFields ?? [])))].sort());
+
+    const live = workspace();
+    await runWalk({ walk: walkOf([]), keys: KEYS, feature: "developer-walk", open: live.open });
+    assert.deepEqual(live.sent.filter((call) => call.tail.startsWith("/custom-fields")).map((call) => [call.role, call.tail, call.mark]),
+        [["owner", "/custom-fields", "context"], ["owner", "/custom-fields?entity-type=USER", "context"]]);
+});
+
 // The scripts, ended in the middle of a run. scripts/sealed/fake-clockify.mjs stands in for the network.
 
 function script(home, args, signals) {
@@ -425,6 +477,31 @@ test("a result names the error code of the twin's own refusal beside the recorde
     const run = JSON.parse(readFileSync(join(folder, "rows.json"), "utf8"));
     const refused = (await replayWalk(run, operationIndex(catalog.operations))).find(({ operation }) => operation === "tags.delete");
     assert.deepEqual([refused.live, refused.twin], [{ status: 418, code: 90919 }, { status: 403, code: 501 }]);
+});
+
+test("the twin knows the week start of a person whose profile the walk read as context, and of nobody else", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "sealed-"));
+    sealedSet(folder);
+    const base = JSON.parse(readFileSync(join(folder, "rows.json"), "utf8")), [context] = base.rows;
+    const ws = context.request.path, admin = "000000000000000000000778", other = "000000000000000000000779";
+    const row = (role, method, path, tail, extra) => ({ ...context, operationId: undefined, role, method, path: ROOT + path, case: "walk", request: { path: ws + tail, query: {} }, ...extra });
+    const entryOf = (role, userId, id) => row(role, "POST", "/time-entries", "/time-entries", { status: 201, response: { id, userId },
+        request: { path: ws + "/time-entries", query: {}, body: { start: "2033-03-01T10:00:00Z", end: "2033-03-01T10:10:00Z" } } });
+    const read = (role, userId, extra) => row(role, "GET", "/member-profile/{userId}", "/member-profile/" + userId, { status: 200, response: { name: "Example", weekStart: "SUNDAY" }, ...extra });
+    const run = { ...base, rows: [context, entryOf("admin", admin, "000000000000000000000780"), read("owner", admin, { case: "context" }),
+        entryOf("member", other, "000000000000000000000781"), read("admin", admin), read("admin", other)] };
+    const results = await replayWalk(run, operationIndex(catalog.operations));
+    assert.deepEqual(results.filter(({ operation }) => operation === "memberProfiles.get").map(({ metrics }) => metrics), [{ status: true, fields: true }, { status: true, fields: false }]);
+});
+
+test("a recorded walk without such a row gives the seed that it always gave", () => {
+    const { rows } = JSON.parse(readFileSync(join(root, "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json"), "utf8"));
+    const actionFor = operationIndex(catalog.operations), context = rows.filter((row) => row.case === "context");
+    assert.deepEqual(context.map(actionFor), [...Array(4).fill("workspaces.get"), "customFields.listForWorkspace", "users.list"]);
+    const local = { state: { customFields: [], memberProfiles: [], users: [] }, workspace: {} };
+    for (const row of context) observe(local, row, actionFor(row), {}, (value) => value);
+    const { hourlyRate, costRate, memberships } = context[1].response;
+    assert.deepEqual(local, { state: { customFields: context[4].response, memberProfiles: [], users: [] }, workspace: JSON.parse(JSON.stringify({ hourlyRate, costRate, memberships })) });
 });
 
 test("the first score of a set is its first contact, and a later score is a repeat", async () => {

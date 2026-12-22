@@ -19,7 +19,8 @@ The root module includes `/addon`, `/emulator`, `/scenarios`, `/server` and `/ca
 import assert from "node:assert/strict";
 import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
 
-const local = createClockifyEmulator({ role: "member", visibilityDelayMs: { tags: 250 } });
+// No rate limit: the clock moves only with `advance`, so 20 requests would be the limit of the whole test.
+const local = createClockifyEmulator({ role: "member", rateLimit: false, visibilityDelayMs: { tags: 250 } });
 const url = "/workspaces/" + local.workspaceId + "/tags";
 const created = await local.fetch(url, { method: "POST", body: JSON.stringify({ name: "Research" }) });
 assert.equal(created.status, 201);
@@ -177,6 +178,7 @@ Both emulators accept `faults` at creation, or `local.inject({ kind: "after-writ
 | `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |
 | `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
 | `token` | `expired` refuses every request with 401 until set back to `valid`. |
+| `rateLimit` | Only a creation option. `false` turns the request limit off. The clock stands still until you call `advance`, so the default of 20 requests per second is 20 for the whole test, and the next one gets a 429. `{ limit, windowMs }` sets your own limit. |
 | `decisions` | `recorded` (default) answers only recorded contexts, else a local 501. `model` also answers others from the behavior model: it takes the observed outcomes for the role and plan that agree with the local records, and answers when the most specific ones agree on a status. Such a reply is `synthetic` with `X-Clockify-Emulator-Decision: model`. The body of a report is not for the model: a report that no recording covers stays a 501. Also a creation option. |
 
 ### Plan gates
@@ -198,26 +200,33 @@ Save the following as `workspace.test.mjs` and run `node --test workspace.test.m
 ```js
 import assert from "node:assert/strict";
 import test from "node:test";
-import { seedWorkspace } from "@apet97/clockify115-testkit";
+import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
 
-test("my local rates use two currencies", async (t) => {
-    const mock = seedWorkspace({ role: "member", scenarios: ["dst", "multiple-currencies"] });
-    t.after(() => mock.close());
-    const base = await mock.listen();
-    const response = await fetch(base + "/workspaces/" + mock.workspaceId);
-    assert.equal(response.status, 200);
-    assert.deepEqual((await response.json()).currencies.map((c) => c.code), ["USD", "EUR"]);
+test("a member logs one hour", async (t) => {
+    const local = createClockifyEmulator({ role: "member", rateLimit: false });
+    t.after(() => local.close());
+    const base = await local.listen();
+    const response = await fetch(base + "/workspaces/" + local.workspaceId + "/time-entries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z", description: "Planning" }),
+    });
+    assert.equal(response.status, 201);
+    const { id } = await response.json();
+    assert.equal(local.state.entries.find((entry) => entry.id === id).description, "Planning");
 });
 ```
 
-The listener binds a free port on 127.0.0.1, and the URL includes `/api/v1`. Use fresh fixtures for each test. Assert on `mock.state`, `mock.fixtures` and `mock.requests`. Extra `seed` records add projects, clients, tags, tasks, entries or custom fields.
+The listener binds a free port on 127.0.0.1, and the URL includes `/api/v1`. Use a new emulator for each test. Assert on `local.state`, `local.fixtures` and `local.requests`. Extra `seed` records add projects, clients, tags, tasks, entries or custom fields.
+
+Use `seedWorkspace`, the older mock server, only for what `createClockifyEmulator` does not have: the scenarios `dst` and `multiple-currencies`, and `reportRounding`. It does not follow all recordings: it refuses a member's report with amounts in other words than Clockify.
 
 Seeded dates are relative to the UTC day of `now`. `seedWorkspace` and `createClockifyEmulator` pin `now` to `2026-12-16T12:00:00Z`. `createMockClockifyServer({ roleProfile })` without `roleProfile.now` reads the wall clock. A test that asserts dates passes `now`, for example `roleProfile: { matrix, role: "owner", now: "2026-12-16T12:00:00Z" }`.
 
 ## Choose fixtures
 
-- Roles: `owner`, `team_manager`, `project_manager` or `member`. The role matrix defaults to profile `a`.
-- `scenarios`: `dst`, `approved`, `locked`, `multiple-currencies`, `archived`, `required-custom-fields`. Combinations are synthetic. A mock reply is no permission evidence for a real account.
+- Roles: `owner`, `team_manager`, `project_manager` or `member`, and in `createClockifyEmulator` also `admin`. The role matrix defaults to profile `a`.
+- `scenarios`: `approved`, `locked`, `archived` and `required-custom-fields`, and in `seedWorkspace` also `dst` and `multiple-currencies`. Combinations are synthetic. A mock reply is no permission evidence for a real account.
 - `multiple-currencies` has two one-hour billable entries on 2026-12-14 UTC: USD 10,000 and EUR 7,500 in minor units in summary and detailed reports. For weekly reports and server time zone or rounding behavior, use replay. See the [reports example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/report-query.mjs).
 - `locked` with a `lockSchedule` of `fixed`, `weekly`, `monthly`, `older-than-months`, `older-than-weeks` or `older-than-days` tests one-minute boundaries. Use the returned cutoff. The observed offset stays across daylight-saving changes.
 - `reportRounding` of `nearest-15`, `nearest-10`, `up-15` or `down-15`, with `rounding: true` in a summary or detailed request.
@@ -230,15 +239,15 @@ The owner report fixture covers 36 recorded USD results of summary, detailed and
 ## Capture and replay
 
 ```js
-import { createRecorder, createReplay, seedWorkspace } from "@apet97/clockify115-testkit";
+import { createClockifyEmulator, createRecorder, createReplay } from "@apet97/clockify115-testkit";
 
-const mock = seedWorkspace();
-const url = (await mock.listen()) + "/workspaces/" + mock.workspaceId;
-const recorder = createRecorder({ workspaceId: mock.workspaceId, fetch });
+const local = createClockifyEmulator();
+const url = (await local.listen()) + "/workspaces/" + local.workspaceId;
+const recorder = createRecorder({ workspaceId: local.workspaceId, fetch });
 try {
     await recorder.fetch(url);
 } finally {
-    await mock.close();
+    await local.close();
 }
 const replay = createReplay(recorder.cassette());
 console.log((await replay.fetch(url)).status);

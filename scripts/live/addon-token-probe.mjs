@@ -9,18 +9,17 @@
 //          <claims|scopes|rate> --workspace <id> --out <file> [--scopes A,B,…] [--official <openapi.json>]
 // Tokens and keys are read from the file and the environment only and never written.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { isDeepStrictEqual } from "node:util";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import catalog from "../../spec/surface/operation-parity.json" with { type: "json" };
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
 const DUMMY = "5f0000000000000000000001";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Wait until the i-th request of a stage is due, so timer overhead does not lower the rate.
 const due = (start, i, rate) => sleep(Math.max(0, start + (i * 1000) / rate - Date.now()));
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 
 // Writes wait while the settings agent holds its lock.
 async function unlocked() {

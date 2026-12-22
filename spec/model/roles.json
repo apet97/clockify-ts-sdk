@@ -1359,6 +1359,68 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "settings.during",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "settings.during.end",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/110"
+    }
+   ]
+  },
+  {
+   "operation": "getWorkspaceOfUser",
+   "action": "workspaces.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "settings.during",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "settings.during.end",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/103"
+    }
+   ]
+  },
+  {
+   "operation": "getWorkspaceOfUser",
+   "action": "workspaces.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "state": "currencies+EUR"
    },
    "decision": "allow",
@@ -1454,6 +1516,13 @@
      "plan": "ENTERPRISE",
      "case": "workspace.get",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "settings.baseline",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/24"
     },
     {
      "status": 200,
@@ -1594,6 +1663,13 @@
      "plan": "ENTERPRISE",
      "case": "workspace.order",
      "source": "spec/evidence/recordings/live-settings-order.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "settings.baseline",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/24"
     },
     {
      "status": 200,
@@ -36524,6 +36600,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/55"
+   },
    "answers": [
     {
      "status": 403,
@@ -36611,6 +36690,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/55"
+   },
    "answers": [
     {
      "status": 201,
@@ -36658,6 +36740,9 @@
     "roleProfile": "g"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/55"
+   },
    "answers": [
     {
      "status": 403,
@@ -36684,6 +36769,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/44"
+   },
    "answers": [
     {
      "status": 403,
@@ -36744,6 +36832,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/44"
+   },
    "answers": [
     {
      "status": 403,
@@ -36942,6 +37033,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/44"
+   },
    "answers": [
     {
      "status": 201,
@@ -37013,6 +37107,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 403,
@@ -37153,6 +37250,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 403,
@@ -38154,6 +38254,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 201,
@@ -38201,6 +38304,9 @@
     "roleProfile": "g"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 403,
@@ -46488,6 +46594,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/94"
+   },
    "answers": [
     {
      "status": 403,
@@ -46610,6 +46719,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/82"
+   },
    "answers": [
     {
      "status": 403,
@@ -46643,6 +46755,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/82"
+   },
    "answers": [
     {
      "status": 403,
@@ -46800,6 +46915,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/106"
+   },
    "answers": [
     {
      "status": 403,
@@ -46833,6 +46951,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/106"
+   },
    "answers": [
     {
      "status": 403,
@@ -49796,6 +49917,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/58"
+   },
    "answers": [
     {
      "status": 403,
@@ -50001,6 +50125,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/47"
+   },
    "answers": [
     {
      "status": 403,
@@ -50072,6 +50199,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/47"
+   },
    "answers": [
     {
      "status": 403,
@@ -50330,6 +50460,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/69"
+   },
    "answers": [
     {
      "status": 403,
@@ -50377,6 +50510,9 @@
     "onlyAdminsCanChangeBillableStatus": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/69"
+   },
    "answers": [
     {
      "status": 200,
@@ -50460,6 +50596,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/69"
+   },
    "answers": [
     {
      "status": 403,
@@ -91983,6 +92122,28 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.private",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "project.lock",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/10"
     },
@@ -92139,6 +92300,28 @@
      "plan": "ENTERPRISE",
      "case": "project.archived",
      "source": "spec/evidence/recordings/live-settings-task-rates.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.private",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/11"
     },
     {
      "status": 201,
@@ -136414,6 +136597,84 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.list.after-publish.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.list.after.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.after-publish.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/105"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.after.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/109"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.list.after.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.after.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/102"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
    "decision": "allow",
@@ -140478,6 +140739,95 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "setting",
+    "settings": {
+     "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+    },
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/68",
+    "accepted": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/65"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.before",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/68"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.after",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/108"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.before",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.after-publish.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/97"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.after-publish",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/99"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list.after",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/101"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
    "decision": "deny",
@@ -140595,6 +140945,24 @@
      "plan": "ENTERPRISE",
      "case": "list",
      "source": "spec/evidence/recordings/live-capacity.json#/rows/43"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/22"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.list",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/22"
     },
     {
      "status": 403,
@@ -141152,6 +141520,95 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "setting",
+    "settings": {
+     "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+    },
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/26",
+    "accepted": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/26"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.list.before",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/26"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.list.after",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/66"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.list.before",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.list.after-publish.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/59"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.list.after-publish",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.list.after",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/63"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
    "decision": "deny",
@@ -141269,6 +141726,24 @@
      "plan": "ENTERPRISE",
      "case": "list",
      "source": "spec/evidence/recordings/live-capacity.json#/rows/52"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.list",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/16"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.list",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/16"
     },
     {
      "status": 403,
@@ -144399,6 +144874,93 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.publish.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.publish.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.publish.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/104"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.publish.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/107"
+    }
+   ]
+  },
+  {
+   "operation": "publishAssignments",
+   "action": "scheduling.publish",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.publish.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/58"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.publish.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/61"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.publish.owner-too",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/100"
+    }
+   ]
+  },
+  {
+   "operation": "publishAssignments",
+   "action": "scheduling.publish",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -144969,6 +145531,82 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "setting",
+    "settings": {
+     "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+    },
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/103",
+    "accepted": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/96"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.publish.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/103"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.publish",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/106"
+    }
+   ]
+  },
+  {
+   "operation": "publishAssignments",
+   "action": "scheduling.publish",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.publish.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/96"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.publish",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/98"
+    }
+   ]
+  },
+  {
+   "operation": "publishAssignments",
+   "action": "scheduling.publish",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -145075,6 +145713,88 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/61",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/62"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.publish.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/61"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.publish",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/64"
+    }
+   ]
+  },
+  {
+   "operation": "publishAssignments",
+   "action": "scheduling.publish",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/57",
+    "accepted": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/58"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.publish.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/57"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.publish",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/60"
+    }
+   ]
+  },
+  {
+   "operation": "publishAssignments",
+   "action": "scheduling.publish",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -145168,6 +145888,152 @@
      "plan": "TRIAL",
      "case": "assignments.publish",
      "source": "spec/evidence/role-access-matrix.json#/rows/333"
+    }
+   ]
+  },
+  {
+   "operation": "createRecurring",
+   "action": "scheduling.createRecurring",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/28"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/34"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/46"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/52"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/70"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/76"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/88"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/94"
+    }
+   ]
+  },
+  {
+   "operation": "createRecurring",
+   "action": "scheduling.createRecurring",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/33"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/42"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/48"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/72"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/81"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.private-project.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/87"
     }
    ]
   },
@@ -147013,6 +147879,134 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "member.own.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.own.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.foreign.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.foreign.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.own.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.own.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.foreign.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.foreign.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.own.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.own.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.foreign.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.foreign.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.own.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.own.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.foreign.to-change",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.foreign.to-delete",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "assignment.start.offset",
      "record": "other",
      "source": "spec/evidence/recordings/live-time-forms.json#/rows/94"
@@ -147527,6 +148521,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/52"
+   },
    "answers": [
     {
      "status": 400,
@@ -147707,6 +148704,171 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/69",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/28"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/69"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own.never-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/73"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own.private-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/75"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/87"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.never-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/91"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.private-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/93"
+    }
+   ]
+  },
+  {
+   "operation": "createRecurring",
+   "action": "scheduling.createRecurring",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/32"
+   },
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/66"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own.never-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/69"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own.private-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/71"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/80"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.never-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/84"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.foreign.private-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/86"
+    }
+   ]
+  },
+  {
+   "operation": "createRecurring",
+   "action": "scheduling.createRecurring",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "timeOff.active": false,
     "schedulingEnabled": false
    },
@@ -147807,6 +148969,26 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -147890,6 +149072,166 @@
      "plan": "TRIAL",
      "case": "assignment.create",
      "source": "spec/evidence/role-access-matrix.json#/rows/625"
+    }
+   ]
+  },
+  {
+   "operation": "createRecurring",
+   "action": "scheduling.createRecurring",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/27",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/28"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/27"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own.never-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/31"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own.private-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/33"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/45"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.never-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/49"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.private-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/51"
+    }
+   ]
+  },
+  {
+   "operation": "createRecurring",
+   "action": "scheduling.createRecurring",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/72"
+   },
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/27"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own.never-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/30"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own.private-project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/32"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/41"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.never-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/45"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.foreign.private-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/47"
     }
    ]
   },
@@ -148004,6 +149346,26 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.create.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -148087,6 +149449,84 @@
      "plan": "TRIAL",
      "case": "assignment.create",
      "source": "spec/evidence/role-access-matrix.json#/rows/277"
+    }
+   ]
+  },
+  {
+   "operation": "deleteRRecurringAssignment",
+   "action": "scheduling.deleteRecurring",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.delete.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.delete.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/60"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.delete.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/86"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.delete.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/102"
+    }
+   ]
+  },
+  {
+   "operation": "deleteRRecurringAssignment",
+   "action": "scheduling.deleteRecurring",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.delete.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.delete.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/95"
     }
    ]
   },
@@ -149544,6 +150984,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/62"
+   },
    "answers": [
     {
      "status": 403,
@@ -149600,6 +151043,85 @@
      "plan": "TRIAL",
      "case": "assignment.delete",
      "source": "spec/evidence/role-access-matrix.json#/rows/450"
+    }
+   ]
+  },
+  {
+   "operation": "deleteRRecurringAssignment",
+   "action": "scheduling.deleteRecurring",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/85",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/44"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.delete.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/85"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.delete.foreign",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/101"
+    }
+   ]
+  },
+  {
+   "operation": "deleteRRecurringAssignment",
+   "action": "scheduling.deleteRecurring",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/42"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.delete.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/79"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.delete.foreign",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/94"
     }
    ]
   },
@@ -149686,6 +151208,84 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/43",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/44"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.delete.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/43"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.delete.foreign",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/59"
+    }
+   ]
+  },
+  {
+   "operation": "deleteRRecurringAssignment",
+   "action": "scheduling.deleteRecurring",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/82"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.delete.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/40"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.delete.foreign",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/55"
+    }
+   ]
+  },
+  {
+   "operation": "deleteRRecurringAssignment",
+   "action": "scheduling.deleteRecurring",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -149746,6 +151346,84 @@
      "plan": "TRIAL",
      "case": "assignment.delete",
      "source": "spec/evidence/role-access-matrix.json#/rows/279"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurring",
+   "action": "scheduling.updateRecurring",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.change.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.change.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.change.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.change.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/96"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurring",
+   "action": "scheduling.updateRecurring",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.change.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.change.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/89"
     }
    ]
   },
@@ -150487,6 +152165,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/56"
+   },
    "answers": [
     {
      "status": 403,
@@ -150703,6 +152384,85 @@
      "plan": "TRIAL",
      "case": "assignment.update",
      "source": "spec/evidence/role-access-matrix.json#/rows/449"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurring",
+   "action": "scheduling.updateRecurring",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/77",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/36"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.change.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/77"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.change.foreign",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/95"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurring",
+   "action": "scheduling.updateRecurring",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/36"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.change.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/73"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.change.foreign",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/88"
     }
    ]
   },
@@ -150942,6 +152702,84 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/35",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/36"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.change.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/35"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.change.foreign",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/53"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurring",
+   "action": "scheduling.updateRecurring",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/76"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.change.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/34"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.change.foreign",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/49"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurring",
+   "action": "scheduling.updateRecurring",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -151155,6 +152993,84 @@
      "plan": "TRIAL",
      "case": "assignment.update",
      "source": "spec/evidence/role-access-matrix.json#/rows/278"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurringPeriod",
+   "action": "scheduling.changeRecurringPeriod",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.repeat.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.repeat.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.repeat.own.as-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/80"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.repeat.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/98"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurringPeriod",
+   "action": "scheduling.changeRecurringPeriod",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.repeat.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.repeat.foreign.as-owner",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/91"
     }
    ]
   },
@@ -151692,6 +153608,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/60"
+   },
    "answers": [
     {
      "status": 403,
@@ -151911,6 +153830,85 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/79",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/38"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.repeat.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/79"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.repeat.foreign",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/97"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurringPeriod",
+   "action": "scheduling.changeRecurringPeriod",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/40"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.repeat.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/74"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.repeat.foreign",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/90"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurringPeriod",
+   "action": "scheduling.changeRecurringPeriod",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -152112,6 +154110,84 @@
      "plan": "TRIAL",
      "case": "assignment.series_change",
      "source": "spec/evidence/role-access-matrix.json#/rows/681"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurringPeriod",
+   "action": "scheduling.changeRecurringPeriod",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/37",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/38"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.repeat.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/37"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.repeat.foreign",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/55"
+    }
+   ]
+  },
+  {
+   "operation": "editRecurringPeriod",
+   "action": "scheduling.changeRecurringPeriod",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/80"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.repeat.own",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/35"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.repeat.foreign",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/51"
     }
    ]
   },
@@ -154382,6 +156458,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1208"
+   },
    "answers": [
     {
      "status": 403,
@@ -154540,6 +156619,9 @@
     "schedulingSettings.everyoneCanSeeAllAssignments": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1186"
+   },
    "answers": [
     {
      "status": 403,
@@ -154578,6 +156660,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1186"
+   },
    "answers": [
     {
      "status": 403,
@@ -154766,6 +156851,9 @@
     "schedulingSettings.everyoneCanSeeAllAssignments": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1230"
+   },
    "answers": [
     {
      "status": 200,
@@ -154800,6 +156888,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1230"
+   },
    "answers": [
     {
      "status": 403,
@@ -155207,6 +157298,136 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own.to-oneself.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/58"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own.to-oneself.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/84"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/100"
+    }
+   ]
+  },
+  {
+   "operation": "copyAssignment",
+   "action": "scheduling.copy",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own.to-oneself.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own.to-oneself.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.foreign.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/93"
+    }
+   ]
+  },
+  {
+   "operation": "copyAssignment",
+   "action": "scheduling.copy",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -155417,6 +157638,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/58"
+   },
    "answers": [
     {
      "status": 403,
@@ -155481,6 +157705,111 @@
      "plan": "TRIAL",
      "case": "assignment.copy",
      "source": "spec/evidence/role-access-matrix.json#/rows/513"
+    }
+   ]
+  },
+  {
+   "operation": "copyAssignment",
+   "action": "scheduling.copy",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/83",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/40"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/81"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own.to-oneself",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/83"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.foreign",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/99"
+    }
+   ]
+  },
+  {
+   "operation": "copyAssignment",
+   "action": "scheduling.copy",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/38"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/75"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.own.to-oneself",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/77"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "team_manager.copy.foreign",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/92"
     }
    ]
   },
@@ -155567,6 +157896,110 @@
      "plan": "TRIAL",
      "case": "assignment.copy",
      "source": "spec/evidence/role-access-matrix.json#/rows/680"
+    }
+   ]
+  },
+  {
+   "operation": "copyAssignment",
+   "action": "scheduling.copy",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-who-plans.json#/rows/41",
+    "accepted": "spec/evidence/recordings/live-settings-who-plans.json#/rows/40"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/39"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own.to-oneself",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/41"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.foreign",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/57"
+    }
+   ]
+  },
+  {
+   "operation": "copyAssignment",
+   "action": "scheduling.copy",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/38",
+    "accepted": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/37"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/36"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.own.to-oneself",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/38"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "member.copy.foreign",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/53"
     }
    ]
   },
@@ -197536,6 +199969,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2030"
+   },
    "answers": [
     {
      "status": 200,
@@ -197663,6 +200099,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2030"
+   },
    "answers": [
     {
      "status": 403,
@@ -197729,6 +200168,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2018"
+   },
    "answers": [
     {
      "status": 403,
@@ -197952,6 +200394,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2042"
+   },
    "answers": [
     {
      "status": 200,
@@ -198113,6 +200558,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2042"
+   },
    "answers": [
     {
      "status": 403,
@@ -204013,6 +206461,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/1203"
+   },
    "answers": [
     {
      "status": 200,
@@ -204205,6 +206656,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/1181"
+   },
    "answers": [
     {
      "status": 200,
@@ -204443,6 +206897,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/1225"
+   },
    "answers": [
     {
      "status": 200,
@@ -224196,6 +226653,28 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "group.before",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group.after-leave",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group.after-remove-another",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "groups.whole",
      "source": "spec/evidence/recordings/live-pages-of-people.json#/rows/90"
     },
@@ -226385,6 +228864,13 @@
      "plan": "ENTERPRISE",
      "case": "group",
      "source": "spec/evidence/recordings/live-manager-attendance.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/10"
     },
     {
      "status": 201,
@@ -229885,6 +232371,22 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "add.team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "add.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "group-one.add",
      "record": "other",
      "source": "spec/evidence/recordings/live-people-filters.json#/rows/7"
@@ -230178,7 +232680,6 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-admin.json#/rows/21"
     },
     {
@@ -230268,7 +232769,6 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/19"
     },
     {
@@ -230318,18 +232818,14 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/recordings/effects-m-gap2.json#/rows/36",
-    "accepted": "spec/evidence/recordings/effects-m-gap2.json#/rows/44"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "addUsersToGroup.36",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/36"
@@ -230339,6 +232835,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "addUsersToGroup.72",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/72"
@@ -230348,6 +232845,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.refused",
      "record": "other",
@@ -230358,6 +232856,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.never-user",
      "record": "other",
@@ -230368,6 +232867,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.never-group",
      "record": "other",
@@ -230378,9 +232878,9 @@
      "code": 501,
      "message": "redacted",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-team-manager.json#/rows/17"
     },
     {
@@ -230388,6 +232888,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "empty-body.team_manager.addUsersToGroup",
      "source": "spec/evidence/recordings/write-errors-people.json#/rows/13"
@@ -230403,18 +232904,14 @@
     "onlyAdminsCreateTag": false,
     "onlyAdminsCreateTask": false
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/recordings/directory-user-groups.json#/rows/20",
-    "accepted": "spec/evidence/recordings/directory-client-links.json#/rows/16"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.role",
      "source": "spec/evidence/recordings/directory-user-groups.json#/rows/20"
@@ -230428,17 +232925,13 @@
    "when": {
     "roleProfile": "a"
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/role-access-matrix.json#/rows/655",
-    "accepted": "spec/evidence/role-access-matrix.json#/rows/123"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "gate": "denied",
+     "refused": "target",
      "plan": "TRIAL",
      "case": "group.add_user",
      "source": "spec/evidence/role-access-matrix.json#/rows/655"
@@ -230519,7 +233012,6 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-member.json#/rows/18"
     },
     {
@@ -230700,6 +233192,22 @@
      "case": "group.remove-member",
      "record": "other",
      "source": "spec/evidence/recordings/live-group-shared-report.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "leave.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove-another.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/18"
     },
     {
      "status": 200,
@@ -231120,163 +233628,185 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.97",
-     "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/97",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/97"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "deleteUser.team_manager",
-     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/87",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/87"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.39",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/39",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/39"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.51",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/51",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/51"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.65",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/65",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/65"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.80",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/80",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/80"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.95",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/95",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/95"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.refused",
      "record": "other",
-     "source": "spec/evidence/recordings/live-group-members.json#/rows/9",
-     "refused": "target"
+     "source": "spec/evidence/recordings/live-group-members.json#/rows/9"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.never-user",
      "record": "other",
-     "source": "spec/evidence/recordings/live-group-members.json#/rows/22",
-     "refused": "target"
+     "source": "spec/evidence/recordings/live-group-members.json#/rows/22"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.never-group",
      "record": "other",
-     "source": "spec/evidence/recordings/live-group-members.json#/rows/23",
-     "refused": "target"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "redacted",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "imported.removeUserFromGroup",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/17",
-     "refused": "unproven"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "redacted",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "imported.removeUserFromGroup.refusal repeat 2/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/27",
-     "refused": "unproven"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "redacted",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "imported.removeUserFromGroup.refusal repeat 3/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/38",
-     "refused": "unproven"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "redacted",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "imported.removeUserFromGroup.refusal repeat 4/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/50",
-     "refused": "unproven"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "redacted",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "imported.removeUserFromGroup.refusal repeat 5/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/56",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/live-group-members.json#/rows/23"
     },
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "leave",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/14"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "remove-another",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "imported.removeUserFromGroup",
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "imported.removeUserFromGroup.refusal repeat 2/5",
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/27"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "imported.removeUserFromGroup.refusal repeat 3/5",
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/38"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "imported.removeUserFromGroup.refusal repeat 4/5",
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/50"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "redacted",
+     "gate": "denied",
+     "refused": "target",
+     "plan": "ENTERPRISE",
+     "case": "imported.removeUserFromGroup.refusal repeat 5/5",
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/56"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "missing-id.groupId.team_manager.removeUserFromGroup",
-     "source": "spec/evidence/recordings/write-errors-people.json#/rows/18",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/write-errors-people.json#/rows/18"
     }
    ]
   },
@@ -231296,10 +233826,10 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/21",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/21"
     }
    ]
   },
@@ -231316,10 +233846,10 @@
      "status": 403,
      "code": 501,
      "gate": "denied",
+     "refused": "target",
      "plan": "TRIAL",
      "case": "group.remove_user",
-     "source": "spec/evidence/role-access-matrix.json#/rows/677",
-     "refused": "unproven"
+     "source": "spec/evidence/role-access-matrix.json#/rows/677"
     }
    ]
   },
@@ -256814,6 +259344,200 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ADMINS_AND_PROJECT_MANAGERS"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-who-plans.json#/rows/9"
+    }
+   ]
+  },
+  {
+   "operation": "getManagersOfUser",
+   "action": "users.findUserTeamManagers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.whoCanCreateAssignments": "ANYONE"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/9"
+    }
+   ]
+  },
+  {
+   "operation": "getManagersOfUser",
+   "action": "users.findUserTeamManagers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "taskRateEnabled": true
    },
    "decision": "allow",
@@ -259353,6 +262077,86 @@
      "case": "managers.of-person-6",
      "record": "other",
      "source": "spec/evidence/recordings/live-outside-projects.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/9"
     },
     {
      "status": 200,
@@ -277758,6 +280562,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -277795,6 +280602,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -277832,6 +280642,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -277869,6 +280682,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -277906,6 +280722,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -277942,6 +280761,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -278058,6 +280880,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -278227,6 +281052,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278264,6 +281092,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278301,6 +281132,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278379,6 +281213,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278416,6 +281253,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278453,6 +281293,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278500,6 +281343,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278536,6 +281382,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278757,6 +281606,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -278925,6 +281777,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -278962,6 +281817,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -278999,6 +281857,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -279036,6 +281897,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -279114,6 +281978,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -279151,6 +282018,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -279188,6 +282058,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -279235,6 +282108,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -279271,6 +282147,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -279561,6 +282440,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -284174,6 +287056,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -284211,6 +287096,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -284248,6 +287136,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -284285,6 +287176,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -284322,6 +287216,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -284358,6 +287255,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -284467,6 +287367,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -284495,6 +287398,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 200,
@@ -284523,6 +287429,9 @@
     "roleProfile": "b"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 200,
@@ -284633,6 +287542,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -284670,6 +287582,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -284707,6 +287622,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -284792,6 +287710,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -284829,6 +287750,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -284866,6 +287790,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -284913,6 +287840,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -284949,6 +287879,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -285142,6 +288075,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -285189,6 +288125,9 @@
     "roleProfile": "b"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 200,
@@ -285322,6 +288261,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285359,6 +288301,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285396,6 +288341,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285481,6 +288429,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285518,6 +288469,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285555,6 +288509,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285602,6 +288559,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285638,6 +288598,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285889,6 +288852,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -285917,6 +288883,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 200,
@@ -285945,6 +288914,9 @@
     "roleProfile": "b"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 200,
@@ -286753,6 +289725,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/172"
+   },
    "answers": [
     {
      "status": 403,
@@ -286844,6 +289819,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/142"
+   },
    "answers": [
     {
      "status": 403,
@@ -286922,6 +289900,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/142"
+   },
    "answers": [
     {
      "status": 403,
@@ -286968,6 +289949,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/142"
+   },
    "answers": [
     {
      "status": 200,
@@ -287122,6 +290106,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/202"
+   },
    "answers": [
     {
      "status": 403,
@@ -287200,6 +290187,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/202"
+   },
    "answers": [
     {
      "status": 403,
@@ -287246,6 +290236,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/202"
+   },
    "answers": [
     {
      "status": 200,

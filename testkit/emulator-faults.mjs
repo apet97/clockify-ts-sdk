@@ -173,36 +173,14 @@ function validRate(rate) {
         (rate.since === undefined || (typeof rate.since === "string" && Number.isFinite(Date.parse(rate.since))));
 }
 
-/** Prepare a synthetic owner rate edit. The replica publishes it with the other project writes. */
-export function prepareRate({ action, params }, { body, query }, { role, state, view, workspace }) {
+/** The project whose own rate, or that of a member, the owner's request writes, as it is before the write. The fault `stale-rates` shows it again. */
+export function ratedProject({ action, params }, { body, query }, { role, state }) {
     const field = memberRates.get(action);
     if (role !== "owner" || !body || Object.keys(query).length ||
         (!field && (action !== "projects.update" || !rateFields.some(key => Object.hasOwn(body, key))))) return;
     const project = state.projects.find(row => row.id === params.projectId);
     if (project?.archived !== false) return;
-    const updated = { ...project };
-    const currency = workspace.currencies?.find(row => row.isDefault)?.code ?? "";
-    const rate = ({ amount }) => ({ amount, currency });
-    if (field) {
-        const member = project.memberships?.find(row => row.userId === params.userId && row.membershipStatus === "ACTIVE");
-        if (!member || !validRate(body)) return;
-        updated.memberships = project.memberships.map(row => row === member ? { ...row, [field]: rate(body) } : row);
-    } else {
-        // An update without isPublic or billable sets them to false (developer walk, row 1747).
-        Object.assign(updated, { public: body.isPublic ?? false, billable: body.billable ?? false });
-        for (const [key, value] of Object.entries(body)) {
-            if (rateFields.includes(key)) {
-                if (!validRate(value)) return;
-                updated[key] = rate(value);
-            } else if (!["name", "isPublic", "billable", "archived"].includes(key) ||
-                value !== project[key === "isPublic" ? "public" : key]) return;
-        }
-    }
-    return {
-        previous: project,
-        commit() {
-            view.write("projects", project.id, updated);
-            return updated;
-        },
-    };
+    if (field) return validRate(body) && project.memberships?.some(row => row.userId === params.userId && row.membershipStatus === "ACTIVE") ? project : undefined;
+    const kept = ["name", "isPublic", "billable", "archived"], stored = { ...project, isPublic: project.public };
+    return Object.entries(body).every(([key, value]) => rateFields.includes(key) ? validRate(value) : kept.includes(key) && value === stored[key]) ? project : undefined;
 }
