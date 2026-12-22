@@ -21,7 +21,8 @@ const inWeekAndType = (request, record) => [everything, kindOf(record)].includes
 /** Whether a submission of the request takes the record, when no other request holds it. */
 const covers = (request, record) => inWeekAndType(request, record) && ended(record);
 
-// For each request and kind what it took, in the order of its item: the ID, the time of the submission, and whether a later submission added it.
+// For each request and kind what it took, in the order of its item: the ID, the time of the submission, and whether a later submission added it. A
+// deleted record stays here, so the request holds it again when the add-on emulator's act() restores it. No recording shows that.
 const taken = new WeakMap();
 /**
  * Where each value of a custom field in an entry comes from: TIMEENTRY for one that a request sent, also when it equals the default, and else PROJECT or
@@ -32,11 +33,16 @@ const byId = (a, b) => a.id < b.id ? -1 : 1;
 // Clockify lists the latest record of a submission first, and records of one time by their IDs (live-approval-order.json row 28, reads-role-admin-nulls.json row 7).
 const latestFirst = (a, b) => timeOf(b) - timeOf(a) || byId(a, b);
 
-/** What the request holds now, by kind. Before the first write, a request of the seed holds the records of its week. */
-function holding(request, state) {
-    const noted = taken.get(request);
-    return eachKind((kind, table) => noted ? noted[kind].filter(({ id }) => inWeek(request, find(state[table], id) ?? {})) :
+/** What the request took, by kind, without what left its week. Before the first write, a request of the seed has the records of its week. */
+function noted(request, state) {
+    const before = taken.get(request);
+    return eachKind((kind, table) => before ? before[kind].filter(({ id }) => { const record = find(state[table], id); return !record || inWeek(request, record); }) :
         state[table].filter(record => kindOf(record) === kind && covers(request, record)).sort(latestFirst).map(({ id }) => ({ id, at: request.status?.updatedAt })));
+}
+/** What the request holds now, by kind. */
+function holding(request, state) {
+    const all = noted(request, state);
+    return eachKind((kind, table) => all[kind].filter(({ id }) => find(state[table], id)));
 }
 
 const size = held => Object.values(held).flat().length;
@@ -48,7 +54,7 @@ const size = held => Object.values(held).flat().length;
 export function keepSubmissions(state) {
     for (const request of state.approvals) {
         const before = taken.get(request), held = holding(request, state);
-        taken.set(request, held);
+        taken.set(request, noted(request, state));
         if (before && size(before) && !size(held) && isIn(request, "PENDING")) request.status = { ...request.status, state: "WITHDRAWN_SUBMISSION" };
     }
 }
@@ -84,7 +90,7 @@ export const newRecords = (request, state, type) => Object.values(tables).flatMa
  * recording shows the time before a resubmission.
  */
 export function addRecords(request, state, records) {
-    const held = holding(request, state), added = records.toSorted(byId);
+    const held = noted(request, state), added = records.toSorted(byId);
     taken.set(request, eachKind(kind => [...held[kind], ...added.filter(record => kindOf(record) === kind)
         .map(({ id }) => ({ id, at: kind === "EXPENSE" ? request.status.updatedAt : undefined, later: true }))]));
 }
@@ -109,6 +115,9 @@ export const isApproved = (record, state) => record.approved === true || record.
 
 /** Whether an approval may refuse a write of the record: it is approved, or it lies in an approved week whose request does not hold it. */
 export const inApprovedWeek = (record, state) => isApproved(record, state) || (state.approvals ?? []).some(request => isIn(request, "APPROVED") && inWeekAndType(request, record));
+
+/** Whether the record lies in the week of a pending or an approved request for its kind. */
+export const inSubmittedWeek = (record, state) => state.approvals.some(request => isIn(request, "PENDING", "APPROVED") && inWeekAndType(request, record));
 
 /**
  * Whether recordings show what a change of records does to their requests: true, or undefined with the reason. A change is the stored record, and the

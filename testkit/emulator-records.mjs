@@ -17,7 +17,10 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, keepsAssignees, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
+import {
+    copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, keepsAssignees, partsOf, projectEstimate, projectNameTaken, projectRows, shownParts, taskNameTaken,
+    taskPlan, taskReply, taskRows, unshownPart, visibleProjects,
+} from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { datedTaskRate, entryRates, workspaceMembers } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
@@ -312,16 +315,16 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && current && verb === "update" && body.name === undefined && typeof current.name === "string") {
         body = { ...body, name: current.name };
     }
-    const fields = tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"];
+    const write = table + "." + verb, fields = [...(tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"]), ...shownParts(write, role, modeled)];
     if (projects && administers(role)) fields.push("billable", "clientId", "hourlyRate", "costRate");
-    if (tasks && modeled && administers(role)) {
-        fields.push("assigneeId", "assigneeIds", "userGroupIds", "estimate", "budgetEstimate");
+    const unshown = Object.keys(body).find(key => partsOf(write).includes(key) && !fields.includes(key));
+    if (unshown) return unshownPart(write, unshown);
+    if (tasks) {
         for (const key of ["assigneeIds", "userGroupIds"]) if (body[key] !== undefined && !Array.isArray(body[key])) return wants(key, "a list of IDs");
         if (body.estimate !== undefined && !isDuration(body.estimate)) return wants("estimate", durationForm);
         if (body.budgetEstimate !== undefined && !Number.isSafeInteger(body.budgetEstimate)) return wants("budgetEstimate", "a whole amount");
     }
-    if (projects && !current && modeled && administers(role)) {
-        fields.push("estimate", "memberships", "tasks");
+    if (projects && !current && administers(role)) {
         const rows = (key, keys) => body[key] === undefined || (Array.isArray(body[key]) && body[key].every(row => row && only(row, keys)));
         if (body.estimate !== undefined && (body.estimate?.type !== "MANUAL" || !isDuration(body.estimate.estimate))) return wants("estimate", "of type MANUAL with " + durationForm);
         if (!rows("memberships", ["userId", "membershipStatus", "membershipType"]) || body.memberships?.some(row => !find(state.users, row.userId))) {

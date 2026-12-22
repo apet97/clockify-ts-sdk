@@ -76,7 +76,8 @@ export type UnrecordedByTwin =
     | ({ readonly kind: "request" } & EmulatorRefusal)
     /**
      * A webhook delivery that no recording shows: with a body or a rate that the twin made up, or an event that it sent by
-     * the rule of another route. `event` is null for a change that sent none, because no recording shows its events.
+     * the rule of another route. `event` is null when the reason is about the change itself: it sent no event, because no
+     * recording shows its events, or no recording shows what an approval request holds after it.
      */
     | { readonly kind: "delivery"; readonly event: string | null; readonly change: string; readonly reason: string };
 
@@ -112,6 +113,7 @@ export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     /**
      * Make a change as the workspace user does in Clockify's app, change twin state and deliver the signed
      * webhooks it causes to subscribed manifest paths. Plan and role are not checked: ask canPerform first.
+     * `approvals.submit` takes the `userId` of the person who submits the own week and a `start` in that week. Both are optional.
      */
     act(change: AddonEmulatorChange, input?: Readonly<Record<string, unknown>>): Promise<{ change: AddonEmulatorChange; record: unknown }>;
 }

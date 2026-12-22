@@ -69,24 +69,6 @@ export function assignedTask(task) {
         [task?.assigneeIds, task?.userGroupIds].some(ids => ids != null && (!Array.isArray(ids) || ids.length > 0));
 }
 
-export function outsideTaskControls(action, params, { body, query }, { tasks = [], entries = [] }, unverified) {
-    if (action === "projects.create" || action === "projects.update") return body?.tasks != null;
-    const assigned = task => assignedTask(task) || unverified?.has(task.id);
-    if (action.startsWith("tasks.")) {
-        if (assignedTask(body)) return true;
-        return tasks.some(task => assigned(task) && (action === "tasks.list" ?
-            task.projectId === params.projectId : task.id === params.taskId));
-    }
-    if (!action.startsWith("timeEntries.") || !tasks.some(assigned)) return false;
-    const linked = entry => entry?.taskId && tasks.some(task => task.id === entry.taskId && assigned(task));
-    const inputs = Array.isArray(body) ? body : [body];
-    if (inputs.some(linked)) return true;
-    const ids = new Set([params.timeEntryId, ...inputs.map(item => item?.id),
-        ...[body?.timeEntryIds, query?.["time-entry-ids"]].flat()].filter(Boolean));
-    return entries.some(entry => linked(entry) && (ids.has(entry.id) ||
-        (action === "timeEntries.updateForUser" && entry.userId === params.userId && entry.timeInterval?.end === null)));
-}
-
 export const activeRosterUser = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
     typeof user.name === "string" && user.name.trim().length > 0 && user.name !== "redacted";
 

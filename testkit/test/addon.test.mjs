@@ -1253,6 +1253,8 @@ test("act submits the week of the person's own time zone, and the person can wit
     const { dateRange } = rows[7].response.find(item => item.approvalRequest.dateRange.start.endsWith("T22:00:00Z")).approvalRequest;
     const local = emulateAddon({ manifest: { key }, timeZone: "Europe/Berlin", handler: () => new Response() });
     try {
+        await assert.rejects(local.act("approvals.submit", { start: "2026-08-20T10:00:00Z" }), /No time or expenses in this period/);
+        assert.equal((await local.fetch(root(local) + "/time-entries", write({ ...minute, start: "2026-08-20T10:00:00Z", end: "2026-08-20T11:00:00Z" }))).status, 201);
         for (const start of ["2026-08-16T22:30:00Z", "2026-08-23T21:30:00Z"]) {
             const { record } = await local.act("approvals.submit", { start });
             assert.deepEqual(record.dateRange, dateRange);

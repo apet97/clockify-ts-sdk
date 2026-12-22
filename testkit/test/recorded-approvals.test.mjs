@@ -314,6 +314,8 @@ test("the twin answers 501 for a change of state that no recording shows", async
     for (const [from, to] of [["APPROVED", "APPROVED"], ["APPROVED", "REJECTED"], ["REJECTED", "APPROVED"], ["REJECTED", "WITHDRAWN_APPROVAL"],
         ["WITHDRAWN_SUBMISSION", "APPROVED"], ["WITHDRAWN_APPROVAL", "APPROVED"]]) {
         assert.deepEqual(await change(from, { state: to }), [501, "body.state"], from + " to " + to);
+        // A measurement of a change from or to APPROVED would leave an approved request in the workspace.
+        assert.equal(/ It cannot be measured: Clockify keeps an approved request for good/.test(twin.requests.at(-1).refusal.reason), from === "APPROVED" || to === "APPROVED", from + " to " + to);
     }
     // addon-tokens-approvals.json row 16 and reads-effect-e1-admin.json rows 109 and 119: the notes that Clockify keeps. live-submissions.json row 61: a rejection without one.
     assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "No" }), await change("PENDING", { state: "REJECTED" })], ["No", null]);
@@ -364,9 +366,13 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     assert.deepEqual([await send(""), await send(own + "/TIMESHEET")], [["TIMESHEET_AND_EXPENSE", "PENDING"], unknown]);
     assert.equal((await twin.fetch(base + "/time-entries", { method: "POST", body: JSON.stringify({ start: "2026-12-09T09:00:00Z", end: "2026-12-09T10:00:00Z", projectId: state.projects[0].id }) })).status, 201);
     assert.deepEqual(await send("/TIMESHEET"), unknown);
-    state.approvals[0].status = { ...state.approvals[0].status, state: "APPROVED" };
-    assert.deepEqual(await send("/TIMESHEET"), unknown);
+    const [request] = state.approvals, reason = () => twin.requests.at(-1).refusal.reason;
+    request.status = { ...request.status, state: "APPROVED" };
+    for (const path of ["", "/TIMESHEET", own]) assert.deepEqual([await send(path), reason()], [unknown, "No recording submits a week that has an approved request."]);
     assert.equal(state.approvals.length, 1);
+    // A request from before the person got another first day of the week.
+    Object.assign(request, { status: { ...request.status, state: "PENDING" }, dateRange: { start: "2026-12-06T00:00:00Z", end: "2026-12-12T23:59:59Z" } });
+    assert.deepEqual([await send(""), reason()], [unknown, "No recording submits a week that a request for another week overlaps."]);
     // A caller who may not submit for the person, with a wrong value: which refusal comes first is not recorded.
     assert.deepEqual(await send("/users/" + twin.userId, { period: "ZZ" }, twin.asRole("member")), [501, "body.period"]);
     twin.settings.approvalSettings.approvalPeriod = "MONTHLY";

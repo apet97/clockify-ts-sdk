@@ -15,8 +15,7 @@ const reasons = {
     "policy-group-of-member-member": "The twin does not add a user to a group, so it cannot make this record.",
 };
 /** The default twin refuses these questions: its table of recorded outcomes has no request of their form. With model decisions it answers each as Clockify did. */
-const modelOnly = new Set(["template-missing", "template-mark", "task-assignee-open", "task-minutes", "task-budget", "group-add", "group-remove", "member-add",
-    "memberships-with-group", "project-estimate", "project-members"]);
+const modelOnly = new Set(["template-missing", "template-mark", "group-add", "group-remove", "member-add", "memberships-with-group"]);
 
 test("the twin gives Clockify's recorded answer to every probe question, and refuses only the listed ones", async (t) => {
     const directory = mkdtempSync(join(tmpdir(), "probe-questions-")), queue = join(directory, "queue.jsonl");
