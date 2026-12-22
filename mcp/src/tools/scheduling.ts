@@ -587,7 +587,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         {
             title: "Publish scheduling assignments",
             description:
-                "Publish draft scheduling assignments across a date range; set notifyUsers to alert the affected users.",
+                "Publish draft scheduling assignments in a date range: everybody's, unless a filter finds someone.",
             inputSchema: {
                 start: z.string().min(1).describe("start and end need a time and zone."),
                 end: z.string().min(1),

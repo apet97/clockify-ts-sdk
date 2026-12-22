@@ -107,6 +107,7 @@ describe("scheduling completion tools", () => {
             (t) => t.name === "clockify_scheduling_publish",
         );
         expect(tool?.annotations?.readOnlyHint).toBe(false);
+        expect(tool?.description).toMatch(/everybody's, unless a filter finds someone/);
     });
 
     it.each([

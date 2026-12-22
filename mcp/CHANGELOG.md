@@ -32,6 +32,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The text of `clockify_scheduling_publish` says whose drafts it publishes: everybody's in the date range, unless a filter finds someone. Clockify does so also for an unknown ID and for a group without members ([`live-plan-lists.json`](../spec/evidence/recordings/live-plan-lists.json) rows 69 to 82). Nothing said so.
 - `clockify_time_off_policies_create` says that it needs `userIds` or `userGroupIds`. Clockify refuses a policy for nobody.
 - `clockify_custom_fields_update` and its exact tool find a custom field of users. Before, they answered that the field was not found.
 - `clockify_demo_seed` without a date no longer makes an entry in the future. The entry is 09:00 to 09:15 UTC, and before 09:15 UTC it now goes on the day before.
