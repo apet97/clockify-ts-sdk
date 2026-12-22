@@ -30,6 +30,19 @@ export const templateProjects = (templates, projects) => {
     return named.every(Boolean) ? named : undefined;
 };
 
+/** The reports and the audit log have hosts of their own, and in a region the reports are at /report/v1. The first word of the path after the workspace tells them. */
+const ownBases = new Map([["reports", ["/v1", "/report/v1"]], ["shared-reports", ["/v1", "/report/v1"]], ["audit-log", ["/v1"]]]);
+/** The path of each base URL that Clockify has for the operation with this path. */
+export const basePaths = path => ownBases.get(path.replace(/^\/workspaces\/[^/]+/, "").split("/")[1]) ?? ["/api/v1"];
+/**
+ * The path of an operation in the path of a URL, for the twin and for its add-on part. It cuts off a base path only where Clockify has the operation, so that
+ * a wrong base URL matches nothing. /api/v1 is cut off for all: a client with one base URL, such as the address of `listen()`, sends every request there.
+ */
+export function operationPath(path) {
+    const [, base, rest] = /^(\/(?:(?:api|report)\/)?v1)(\/.+)$/.exec(path) ?? [];
+    return base === "/api/v1" || (rest && basePaths(rest).includes(base)) ? rest : path;
+}
+
 let noted;
 /**
  * Says why the twin has no answer for the request in hand, and returns undefined, so that a decision that gives up

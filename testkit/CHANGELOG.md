@@ -486,6 +486,8 @@ Each item below is also listed, in context, with the change that made it. A test
 - Keep a running timer unlocked when it starts before the cutoff. Apply the lock on a successful stop.
 - Source comments that restated the code are removed; a few short comments keep a reason the code cannot show. The other reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - The emulator reads each observed status of the SDK capability data as a number and changes it to `supported` or `restricted`. The bundled and gzipped `./emulator` entry is approximately 17 kB smaller. The behavior is the same.
+- The SDK's client with nothing but `fetch: local.fetch` gets its reports, its shared reports and the answer to a search of the audit log, also with a region or a subdomain in `routing`. They answered 501 "No operation of the Clockify API matches POST /v1/workspaces/…/reports/summary", because the twin knew only the base path `/api/v1`. Clockify has the reports at `/v1` on `reports.api.clockify.me` and at `/report/v1` in a region, and the audit log at `/v1` on `auditlog-api.api.clockify.me`.
+- A request with a wrong base URL, such as `https://api.clockify.me/v1` or a `backendUrl` of a token without the `/v1` behind it, gets a 501 that says so and names the right one: "The base URL of tags.list ends in /api/v1." It said that Clockify has no such operation. In the twin of an add-on, `/v1` and `/report/v1` are now right only for the reports, and `/v1` for the audit log. They were taken for every operation, and Clockify has no other operation there.
 
 ## [0.5.0] — 2026-12-14
 

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, untoldRefusal } from "./emulator-admission.mjs";
+import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, unmatched, untoldRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
 import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
@@ -893,7 +893,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const refusal = addon?.refusal(token, route?.action, request);
         if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
-        if (!route) return finish(refuse("No operation of the Clockify API matches " + method + " " + path + "."));
+        if (!route) return finish(refuse(unmatched(request)));
         const self = Object.hasOwn(ownReads, route.action);
         const otherRead = self && ownReadRefusal(route.action, request, bytes.length > 0, token);
         if (otherRead) return finish(refuse(...otherRead));

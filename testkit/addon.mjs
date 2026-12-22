@@ -9,7 +9,7 @@ import { heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approv
 import { approvalPerson, approvals, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
-import { explained, malformedId } from "./emulator-values.mjs";
+import { explained, malformedId, operationPath } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
@@ -98,11 +98,11 @@ function localServices({ serviceOrigin: origin, region, developer }) {
     if (region !== undefined || developer !== undefined) throw new TypeError("Choose serviceOrigin or a region.");
     return origin;
 }
-function operationPath(url) {
+function servicePath(url) {
     if (!serviceOrigins.has(url.origin) && !localHttp(url)) {
         throw new TypeError("Expected a Clockify HTTPS or loopback HTTP URL.");
     }
-    return url.pathname.replace(/^\/(?:api\/|report\/)?v1\//, "/");
+    return operationPath(url.pathname);
 }
 
 /** Sends requests to the add-on. `lastAnswer` gives the last entry of the twin's request log. */
@@ -740,7 +740,7 @@ export function emulateAddon(options) {
     /** Notes a delivery that depends on a state of the add-on that no recording shows, once for each event and change. */
     const note = (event, change, reason) => invented.set([event, change, reason].join(" "), { event, change, reason });
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
-        operationPath, refusal, exchange, send,
+        operationPath: servicePath, refusal, exchange, send,
         ownUser: id => id === addonUserId,
         installation: token => tokens.read(token)?.kind === "installation",
         bearer: token => tokens.read(token)?.bearer,

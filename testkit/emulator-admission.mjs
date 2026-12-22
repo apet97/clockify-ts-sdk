@@ -24,7 +24,7 @@ import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rul
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { explained, nameTaken, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
+import { basePaths, explained, nameTaken, operationPath, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -213,7 +213,7 @@ function inferredReceipt(role, { status, match }, outcomes) {
 function parsePath(path) {
     if (typeof path !== "string" || !path.startsWith("/") || /[?#\\]/.test(path)) return;
     try {
-        const parts = path.replace(/^\/api\/v1\//, "/").split("/").slice(1).map(decodeURIComponent);
+        const parts = operationPath(path).split("/").slice(1).map(decodeURIComponent);
         if (parts.every((p) => p && p !== "." && p !== ".." && !/[\/\\]/.test(p))) return parts;
     } catch {
         return;
@@ -235,6 +235,14 @@ export function matchRoute(request) {
             return true;
         })) return { action: route.action, path: route.path, params };
     }
+}
+
+/** Why no operation matches a request: its path has one, but behind a start that is no base URL of Clockify, or it has none. */
+export function unmatched({ method, path }) {
+    const starts = new Set(model().routes.map(({ parts }) => parts[0])), parts = path.split("/");
+    const rest = "/" + parts.slice(parts.findIndex(part => starts.has(part))).join("/"), route = matchRoute({ method, path: rest });
+    return route ? `No base URL of Clockify explains the start of ${method} ${path}. The base URL of ${route.action} ends in ${basePaths(rest).join(" or ")}.` :
+        `No operation of the Clockify API matches ${method} ${path}.`;
 }
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
