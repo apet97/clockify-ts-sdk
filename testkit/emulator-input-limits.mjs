@@ -2,7 +2,7 @@ import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { plain, storedName, unseen } from "./emulator-values.mjs";
 
 // A category is recorded only with white space around its name (input-limits.json).
-const trimmed = name => name.trim(), names = { "projects.create": storedName, "projects.update": storedName, "tasks.create": storedName, "tasks.update": storedName,
+const trimmed = name => name.trim(), names = { "projects.create": storedName, "projects.createFromTemplate": storedName, "projects.update": storedName, "tasks.create": storedName, "tasks.update": storedName,
     "expenseCategories.create": trimmed, "expenseCategories.update": trimmed };
 
 // The body with its name as Clockify stores it.
@@ -36,9 +36,17 @@ const plainValues = { archived: false, budgetEstimate: 0, estimate: "PT0S", stat
 
 // No recording has white space other than a space at the start of a name, nor one of these characters in it.
 const unknownForm = /^[^\S ]|(?![ \t\r\n\u00a0\u2003\u202f\u3000])[\s\p{Cc}\p{Cs}]/u, spaced = new Set(["clients.create", "projects.create", "tags.create", "tasks.create"]);
-/** Whether no recording shows the stored form of this name. White space inside one is recorded only in these four requests, and in no rename, group or category. */
-const assumedName = (action, name) => /^(?:clients|expenseCategories|projects|tags|tasks|userGroups)\.(?:create|update)$/.test(action) && typeof name === "string" &&
-    (unknownForm.test(name) || (!spaced.has(action) && storedName(name) !== name.trim()));
+/**
+ * The name as far as the recordings of a request go. In a rename they have several spaces (live-small-gaps.json rows 29 to 38), in a group or a category
+ * only the space around the name, and in a copy of a template nothing that Clockify changes.
+ */
+const recordedName = (action, name) => action === "projects.createFromTemplate" ? name :
+    /^(?:clients|projects|tags|tasks)\.update$/.test(action) ? name.trim().replace(/ +/gu, " ") : name.trim();
+/** Whether no recording shows the stored form of this name. */
+const assumedName = (action, name) => /^(?:clients|expenseCategories|projects|tags|tasks|userGroups)\.(?:create|createFromTemplate|update)$/.test(action) &&
+    typeof name === "string" && (unknownForm.test(name) || (!spaced.has(action) && storedName(name) !== recordedName(action, name)));
+/** Whether a task can have this name when it comes with a new project. Of what Clockify changes, only several spaces inside it are recorded (live-small-gaps.json rows 10 and 11). */
+export const broughtName = name => !unknownForm.test(name) && storedName(name) === name.replace(/ +/gu, " ");
 
 /**
  * The body of a write without the fields that count as left out, and whether an answer to it is `assumed`: another role than the owner sent

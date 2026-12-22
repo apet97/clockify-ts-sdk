@@ -561,6 +561,18 @@ test("a copy has the template's budget, active tasks and field values, and the c
         { status: 403, data: { code: 403, message: "You don't have permission to perform this action." } });
 });
 
+test("a copy of a template stores its name as a new project does, and says that no recording shows it", async () => {
+    const local = twin({ seed: { projects: [project(4, "model", { template: true })] } });
+    const copy = async name => {
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + "/projects/from-template", { method: "POST", body: JSON.stringify({ name, templateProjectId: id(4) }) });
+        const body = await reply.json();
+        return [reply.status, body.name ?? body.message, reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    assert.deepEqual(await copy("Site visit"), [200, "Site visit", null]);
+    assert.deepEqual(await copy(" Field  work"), [200, "Field work", "inferred"]);
+    assert.deepEqual((await copy("Field work ")).slice(0, 2), [400, "Field work project for client  already exists."]);
+});
+
 test("an administrator changes the members and the template mark of any project", async () => {
     const local = twin({ seed: { clients: [{ id: id(2), name: "client", archived: false }], groups: [{ id: id(8), name: "group", userIds: [] }],
         projects: [project(24, "closed", { public: false, clientId: id(2), memberships: [] })] } });
@@ -1041,6 +1053,7 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "AUTO", estimate: "PT1H" } }],
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "MANUAL", estimate: "1h" } }],
         ["POST", "/projects", { name, isPublic: true, memberships: [{ userId: id(999) }] }],
+        ...["two\u2007words", "two\u0007words", "two\twords", " two"].map(task => ["POST", "/projects", { name, isPublic: true, tasks: [{ name: task }] }]),
         ["POST", "/projects", { name, isPublic: true, memberships: [{ userId: local.userId, hourlyRate: { amount: 1 } }] }],
         ["POST", "/projects", { name, isPublic: true, hourlyRate: { amount: 1, currency: "EUR" } }],
         ["PUT", "/projects/" + id(5), { name, memberships: [] }], ["PUT", "/projects/" + id(5), { name, note: 5 }],
