@@ -65,19 +65,38 @@ function instant(value: unknown): number | undefined {
 /** Fields a create accepts but Clockify reports in another shape or not at all. */
 export const unechoed: ReadonlySet<string> = new Set(["tasks", "memberships", "estimate", "customFields", "customAttributes", "type"]);
 
+const second = (value: unknown) => {
+    const ms = instant(value);
+    return ms === undefined ? value : Math.floor(ms / 1000);
+};
+const held = (record: Json, key: string) =>
+    (key === "start" || key === "end") && isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
+const blank = (value: unknown) => value === undefined || value === "" ? null : value;
+const words = (value: unknown) => blank(typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : value);
+
 /**
- * Whether every desired value appears in the observed record. Primitive arrays compare as sets,
- * explicit instants compare as instants, and a null desired value matches a missing field.
+ * How to compare a value that a create sent with the one that Clockify stored, where the two can differ. A search that misses the
+ * record of a lost create sends the create again, so each rule rather finds too much:
+ * - a new entry keeps no part of a second (live-time-forms.json rows 15 to 26, live-same-second.json rows 31 to 63),
+ * - a name is trimmed and a line break in it becomes a space (input-limits.json rows 4, 7, 19, 36 and 59). No recording shows a
+ *   line break in a description, so white space does not tell two descriptions apart either.
+ */
+const stored = new Map<string, (value: unknown) => unknown>([
+    ["start", second], ["end", second], ["name", words], ["description", words],
+    ["projectId", blank], ["taskId", blank], ["clientId", blank],
+]);
+
+/**
+ * The values of a create that the observed record does not show, compared as Clockify stores them. Primitive arrays compare as
+ * sets, explicit instants compare as instants, and a null desired value matches a missing field.
  */
 export function differences(desired: Json, observed: Json, prefix = ""): string[] {
     const out: string[] = [];
     for (const [key, want] of Object.entries(desired)) {
         if (want === undefined || (prefix === "" && unechoed.has(key))) continue;
-        let have = observed[key];
-        if ((key === "start" || key === "end") && prefix === "" && isRecord(observed.timeInterval)) {
-            have = observed.timeInterval[key];
-        }
-        if (!same(want, have)) {
+        const have = prefix === "" ? held(observed, key) : observed[key];
+        const form = prefix === "" ? stored.get(key) : undefined;
+        if (form ? form(want) !== form(have) : !same(want, have)) {
             if (isRecord(want) && isRecord(have)) out.push(...differences(want, have, prefix + key + "."));
             else out.push(prefix + key);
         }
@@ -99,6 +118,30 @@ function same(want: unknown, have: unknown): boolean {
     const a = instant(want);
     if (a !== undefined) return a === instant(have);
     return want === have;
+}
+
+/**
+ * The fields of a patch that the record does not show, once the update was sent. Clockify trims a name (input-limits-more.json
+ * row 4), sorts tag IDs (developer-walk-001-20261221210901542.json row 1389), cuts the part of a second of `end`, and keeps that
+ * of `start` only beside an `end` that was sent without one (live-same-second.json rows 66 to 110). The diff that decides whether
+ * to send an update stays exact, because a record can hold 09:00:00.750 and a patch correct it to 09:00:00.
+ */
+export function notShown({ change, request }: Pick<ReadBackItem, "change" | "request">, observed: Json): string[] {
+    const patch: Json = change.patch ?? {};
+    const { end } = request.body ?? {};
+    const startKeepsPart = typeof end === "string" && !/\.\d/u.test(end);
+    return records[resourceOf(change)].update.changed(observed, patch as never).filter((key) => {
+        const want = patch[key];
+        const have = held(observed, key);
+        const cut = () => second(want) === (instant(have) ?? Number.NaN) / 1000;
+        switch (key) {
+            case "name": return words(want) !== have;
+            case "tagIds": return !same(want, have);
+            case "end": return !cut();
+            case "start": return startKeepsPart || !cut();
+            default: return true;
+        }
+    });
 }
 
 function identity(change: WorkspaceChange): Json {
@@ -171,7 +214,8 @@ async function searchMatching(
     client: ClockifyApiClient, workspaceId: string, userId: string | undefined, change: WorkspaceChange,
 ): Promise<Search> {
     const body: Json = isRecord(change.body) ? change.body : {};
-    const name = typeof body.name === "string" ? body.name : "";
+    // The search counts the space around a name (directory-clients.json row 43), and no stored name has any.
+    const name = typeof body.name === "string" ? body.name.trim().replace(/\s/gu, " ") : "";
     const resource = resourceOf(change);
     let rows: Json[];
     try {
@@ -265,8 +309,7 @@ export async function readBackChange(
         return result.status === "found" ? { outcome: "not-applied" } : { outcome: "unknown", reason: result.reason };
     }
     const update = records[resource].update;
-    const patch = (change.patch ?? {}) as never;
-    const landed = (r: ReadbackOutcome<Json>) => r.status === "found" && update.changed(r.value, patch).length === 0;
+    const landed = (r: ReadbackOutcome<Json>) => r.status === "found" && notShown(item, r.value).length === 0;
     const result = await lag.readAgainUnless(await read(), landed, read);
     if (result.status !== "found") {
         return { outcome: "unknown", reason: result.status === "absent" ? "The record no longer exists." : result.reason };
