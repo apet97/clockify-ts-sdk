@@ -528,13 +528,13 @@ describe("workflow tools", () => {
         Object.assign(ctx.client.clients, {
             create: async () => { throw new ClockifyApiError({ statusCode: 502 }); },
         });
-        Object.assign(ctx.client.projects, {
+        Object.assign(ctx.client.tasks, {
             create: async () => { throw new ClockifyApiError({ statusCode: 429 }); },
         });
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_create_work_package",
-            arguments: { client: "Example", project: "Example" },
+            arguments: { client: "Example", project_id: "p1", task: "Example" },
         });
         expect(parse(result)).toMatchObject({
             ok: false,
@@ -2602,13 +2602,10 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect(ctx.state.clients).toHaveLength(stays ? 1 : 0);
     });
 
-    it("never reports a clean workspace after a best-effort client create timed out", async () => {
+    it("never reports a clean workspace after the create of the project's client timed out", async () => {
         const ctx = fakeContext();
         (ctx.client.clients as { create: unknown }).create = async () => {
             throw new ClockifyApiTimeoutError("Request timed out");
-        };
-        (ctx.client.projects as { create: unknown }).create = async () => {
-            throw new ClockifyApiError({ message: "projects.create rejected", statusCode: 400 });
         };
         const client = await connect(ctx);
         const res = await client.callTool({
@@ -2617,21 +2614,22 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         });
         expect(res.isError).toBe(true);
         const message = ((parse(res).error as { message: string }).message);
-        expect(message).toMatch(/failed at project/);
+        expect(message).toMatch(/failed at client/);
         expect(message).not.toMatch(/Nothing partial was left behind/);
         expect(message).toMatch(/client failed with an ambiguous outcome/);
         expect(message).toMatch(/verify/);
+        expect(ctx.state.projects).toHaveLength(0);
     });
 
-    it("surfaces possibly_committed on a successful package when the best-effort client create answered 502", async () => {
-        const ctx = fakeContext();
+    it("surfaces possibly_committed on a successful package when the client beside a project ID answered 502", async () => {
+        const ctx = fakeContext({ projects: [{ id: "p9", name: "Launch" }] });
         (ctx.client.clients as { create: unknown }).create = async () => {
             throw new ClockifyApiError({ message: "Bad Gateway", statusCode: 502 });
         };
         const client = await connect(ctx);
         const res = await client.callTool({
             name: "clockify_create_work_package",
-            arguments: { client: "Acme", project: "Launch" },
+            arguments: { client: "Acme", project_id: "p9" },
         });
         expect(res.isError).not.toBe(true);
         const env = parse(res);
@@ -2641,7 +2639,6 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect(committed).toHaveLength(1);
         expect(committed[0]!.message).toMatch(/client failed with an ambiguous outcome/);
         expect(committed[0]!.message).toMatch(/verify/);
-        expect(ctx.state.projects).toHaveLength(1);
     });
 
     it("never reports a clean workspace when the required project create answered 502", async () => {

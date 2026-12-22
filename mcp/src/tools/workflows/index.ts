@@ -144,7 +144,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Create work package",
             description:
-                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false every named entity is created anew, so repeating the call creates duplicates.",
+                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false it looks for none first; Clockify refuses a client or tag whose name exists.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),
