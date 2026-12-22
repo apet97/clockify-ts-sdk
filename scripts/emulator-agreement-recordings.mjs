@@ -386,10 +386,13 @@ function remember(state, action, row, run, index) {
         return;
     }
     if (action === "workspaces.updateUserStatus") {
-        // The recordings hold no person in the reply. Clockify accepted the write, so the person has the status that it names.
-        const { userId } = routeParams(row.path, request.path);
-        const person = state.seed.users.get(userId);
-        if (person) state.seed.users.set(userId, { ...person, status: request.body.status });
+        // The recordings hold no person in the reply. Clockify accepted the write, so the membership of the person has the status that it names.
+        // The account stays active (live-inactive-members.json rows 0 to 31).
+        const { userId, workspaceId: targetId } = routeParams(row.path, request.path), person = state.seed.users.get(userId);
+        if (!person) return;
+        const own = item => item.membershipType === "WORKSPACE" && item.targetId === targetId, memberships = person.memberships ?? [];
+        const membership = { userId, targetId, membershipType: "WORKSPACE", ...memberships.find(own), membershipStatus: request.body.status };
+        state.seed.users.set(userId, { ...person, memberships: [...memberships.filter(item => !own(item)), membership] });
         return;
     }
     const objects = state.seed[collections.get(family)];

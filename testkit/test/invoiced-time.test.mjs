@@ -15,8 +15,8 @@ test("reports show marked time, and the time and expenses of an invoice, until t
             const { status, body } = await send(row), at = index + " " + row.case;
             assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
             if (status === 200 && row.request.path.includes("/reports/")) assert.deepEqual(invoicing(body), invoicing(row.response), at);
-            // Only a report tells whether an entry is invoiced.
-            if (row.request.path.includes("/time-entries")) assert.doesNotMatch(JSON.stringify(body), /"invoic/, at);
+            // Only a report tells whether an entry is invoiced. A hydrated entry has a person with the setting invoiceReminders.
+            if (row.request.path.includes("/time-entries")) assert.doesNotMatch(JSON.stringify(body), /"invoic(?!eReminders")/, at);
         }
     } finally {
         await twin.close();

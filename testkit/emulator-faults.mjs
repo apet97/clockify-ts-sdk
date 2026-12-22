@@ -1,4 +1,5 @@
 import { assertNever } from "./entry-shapes.mjs";
+import { operationNamed } from "./emulator-admission.mjs";
 
 const defaultFaultStatus = 503;
 const minServerStatus = 500;
@@ -18,13 +19,34 @@ function bounded(value, min, max, name) {
     return value;
 }
 
-function control({ kind, remaining, operation, status, resource, retryAfter, page, rows, caller = "any" }) {
+/** The keys of each kind, besides those of every fault. */
+const aim = ["operation"], failure = [...aim, "status"], paging = [...aim, "page"], everyFault = ["kind", "remaining", "caller"];
+const keysOf = {
+    "clockify-429": [...aim, "retryAfter"], "proxy-429": aim, "expired-token": aim, "server-error": failure, "before-write": failure, "after-write": failure,
+    "disconnect-after-write": aim, "timeout-after-write": aim, "partial-page": [...paging, "rows"], "repeat-page": paging, "skip-page": paging,
+    "not-visible": ["resource", "status"], "stale-rates": [],
+};
+
+/** A fault that the emulator passed over in silence would hit no request, or each of them, and the test would not show what it says. */
+function checkKeys(fault) {
+    const keys = Object.hasOwn(keysOf, fault.kind) ? keysOf[fault.kind] : undefined;
+    if (!keys) throw new TypeError("Unknown fault kind " + JSON.stringify(fault.kind) + ". Use one of " + Object.keys(keysOf).join(", ") + ".");
+    const known = [...everyFault, ...keys], other = Object.keys(fault).find(key => fault[key] !== undefined && !known.includes(key));
+    if (other) throw new TypeError("A " + fault.kind + " fault has no " + JSON.stringify(other) + ". It takes " + known.join(", ") + ".");
+    if (fault.operation === undefined) return;
+    const name = operationNamed(fault.operation);
+    if (name !== fault.operation) {
+        throw new TypeError("Unknown operation " + JSON.stringify(fault.operation) + ". " + (name ? "Use " + JSON.stringify(name) + "." :
+            "Use the name of an SDK method, such as \"timeEntries.create\". The header X-Clockify-Emulator-Operation of each answer has it."));
+    }
+}
+
+function control(fault) {
+    const { kind, remaining, operation, status, resource, retryAfter, page, rows, caller = "any" } = fault;
+    checkKeys(fault);
     bounded(remaining, 1, maxOccurrences, "remaining");
     if (!callers.includes(caller)) throw new TypeError("Use any, addon or user as the fault caller.");
     const count = { kind, remaining, caller };
-    if (operation !== undefined && (typeof operation !== "string" || !operation.trim())) {
-        throw new TypeError("Specify an operation name.");
-    }
     switch (kind) {
         case "not-visible":
             if (!resources.includes(resource)) throw new TypeError("Specify a resource for read lag.");

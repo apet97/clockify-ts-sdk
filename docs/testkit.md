@@ -147,7 +147,9 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
   `hydrated=true` returns the project, task, tags and user as records; a caller who
   is no administrator sees less of them in another user's entry. A project manager gets
   the 501, because no recording shows such an entry to that role. Of two entries with the
-  same start, the one created later comes first.
+  same start, the one created later comes first, and with `hydrated=true` it comes last. Clockify
+  gives two entries that were created within the same second in either order, so a test must not
+  rely on their order.
 - Other supported filters include task activity, project visibility, template status,
   billable projects, archived records, a single excluded tag ID and time-off policy status.
 

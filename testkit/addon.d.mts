@@ -78,6 +78,8 @@ export type UnrecordedByTwin =
      * A webhook delivery that no recording shows: with a body or a rate that the twin made up, or an event that it sent by
      * the rule of another route. `event` is null when the reason is about the change itself: it sent no event, because no
      * recording shows its events, or no recording shows what an approval request holds after it.
+     * Also each event of a change while the add-on is not both installed and active: the reason says whether the twin sent
+     * it. A delivery that was due in such a state is cancelled, and its `change` is STATUS_CHANGED or DELETED.
      */
     | { readonly kind: "delivery"; readonly event: string | null; readonly change: string; readonly reason: string };
 

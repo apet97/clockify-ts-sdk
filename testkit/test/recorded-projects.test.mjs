@@ -62,7 +62,7 @@ test("the setting of a field for a project is written as recorded, whatever the 
 
 test("the templates of a person are written, listed and refused as recorded, for each role", async () => {
     // For a template that does not exist, Clockify names the user or the workspace at random (row 52).
-    const judged = (row) => /^(?:create|list|get|update|delete)\./.test(row.case) && row.case !== "list.hydrated" && row.response?.message !== "Template doesn't belong to Workspace";
+    const judged = (row) => /^(?:create|list|get|update|delete)\./.test(row.case) && row.response?.message !== "Template doesn't belong to Workspace";
     assert.deepEqual(await differences("live-templates", judged, right), []);
 });
 

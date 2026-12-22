@@ -4,8 +4,10 @@
 import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
-import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { workspaceMembers } from "./emulator-people-rules.mjs";
+import { listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { membershipState, workspaceMembers } from "./emulator-people-rules.mjs";
+import { projectFields } from "./emulator-project-controls.mjs";
+import { wholeTask } from "./emulator-projects.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -21,11 +23,19 @@ const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".star
 /**
  * A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). The first day of the week is the
  * one of the person's settings. The day of the member profile is only in the caller's own read (weekStartOf, live-addon-week-starts.json rows 0 to 4).
+ * That read has no custom fields (live-user-field-defaults.json rows 16, 22 and 27), and it gives no `state` here.
  */
-export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
+export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields }, workspaceId, state) {
     return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
-        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
+        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status,
+        customFields: customFields?.length ? customFields : state ? listedFields(id, state) : [] };
 }
+
+/** The recorder counted the custom fields of a person in a time entry and in a list of managers, and left them out. Their form is the one of the lists of people. */
+export const markFields = (headers, person) => {
+    if (person?.customFields.length) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return person;
+};
 
 /** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
 export const listedWorkspace = (workspace, state) => ({ ...workspace,
@@ -35,13 +45,12 @@ export const listedWorkspace = (workspace, state) => ({ ...workspace,
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
  * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
  */
-export function rolesView({ roles }, { state, workspaceId }) {
+export function rolesView({ roles }, ctx) {
+    const { state, workspaceId } = ctx;
     return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
         { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
-            entities: entities.map(({ id, name = "", source = null }) => {
-                const person = role === "TEAM_MANAGER" ? find(state.users, id) : undefined;
-                return { id, name, membershipStatus: person ? membershipStatus(person, workspaceId) : "", source };
-            }) } :
+            entities: entities.map(({ id, name = "", source = null }) => ({ id, name,
+                membershipStatus: role === "TEAM_MANAGER" && find(state.users, id) ? membershipState(id, ctx) : "", source })) } :
         { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
             entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
@@ -52,9 +61,6 @@ function days(start, end) {
     for (let at = from; at <= to && rows.length < 366; at += day) rows.push(new Date(at).toISOString().slice(0, 10));
     return rows;
 }
-
-const membershipStatus = (user, workspaceId) =>
-    user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ?? user.status;
 
 /** Each date of the assignments inside a period with its hours, in order. A day that an assignment leaves out counts no hours. */
 function assignedHours(assignments, { start, end }) {
@@ -90,7 +96,7 @@ function totalsTime(userId, { state, workspace }) {
  * earliest fails as it does there.
  */
 function capacity(user, hours, ctx) {
-    const { workspaceId, state } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
+    const { workspaceId, state } = ctx, userStatus = membershipState(user.id, ctx), time = totalsTime(user.id, ctx);
     return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: user.profilePicture ?? "", userStatus,
         capacityPerDay: hours.length || find(state.memberProfiles, user.id)?.workCapacity ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
         totalHoursPerDay: [...hours.slice(1), ...hours.slice(0, 1)].map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
@@ -119,6 +125,32 @@ function template(body, userId, workspaceId, nextId) {
         weekStart: null, entries: [] };
 }
 
+/**
+ * A template of the list with hydrated=true: its projects and tasks as records, in a form that no other reply has (live-templates.json row 35). It is
+ * recorded for a project without a client, rates and an estimate, and for a task without assignees, rates and an estimate. The project had an entry
+ * of one hour, and its duration is PT0S.
+ */
+function hydratedTemplate(row, ctx) {
+    const { state, workspaceId } = ctx, sourceType = "PRODUCTION";
+    const projectsAndTasks = row.projectsAndTasks.map(({ projectId, taskId }) => {
+        const stored = find(state.projects, projectId), task = taskId ? find(state.tasks, taskId) : null;
+        if (!stored || task === undefined) return absent(stored ? "tasks" : "projects");
+        const project = projectFields(stored, ctx), { hourlyRate, costRate, clientId, timeEstimate, budgetEstimate, estimateReset, memberships } = project;
+        const priced = item => Boolean(item.hourlyRate || item.costRate);
+        if (hourlyRate?.amount || costRate || clientId || timeEstimate.active || timeEstimate.type !== "AUTO" || budgetEstimate || estimateReset || memberships.some(priced)) {
+            return outside("The hydrated list of templates is recorded only for a project without a client, rates and an estimate.", "seed.projects");
+        }
+        const shown = task && wholeTask(task, ctx);
+        if (task && (priced(shown) || shown.assigneeIds.length || shown.userGroupIds.length || shown.estimate !== "PT0S" || shown.budgetEstimate)) {
+            return outside("The hydrated list of templates is recorded only for a task without assignees, rates and an estimate.", "seed.tasks");
+        }
+        return { type: "REGULAR", project: { ...project, hourlyRate: { amount: 0 }, duration: "PT0S", currency: null, sourceType,
+            memberships: memberships.map(member => ({ ...member, sourceType, membershipTypeOrDefault: "PROJECT" })) },
+        task: task && { ...shown, workspaceId, assigneeId: "", progress: null, sourceType } };
+    });
+    return projectsAndTasks.every(Boolean) ? { ...row, projectsAndTasks } : undefined;
+}
+
 /** Compute a reply from local state. Undefined means the request is outside what state can answer. */
 export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
@@ -138,10 +170,12 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
         case "entityChangesExperimental.listDeleted": return changes("deleted", query, ctx);
         case "users.findUserTeamManagers": {
-            const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
-                user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
-                    (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(user => personView(user, workspaceId));
+            const managers = state.users.filter(user => user.id !== params.userId && user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
+                (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
+            if (managers.some(user => user.status !== "ACTIVE" || membershipState(user.id, ctx) !== "ACTIVE")) {
+                return outside("No recording lists the team managers of a person when one of them is not active in the workspace.", "seed.users");
+            }
+            return page(managers)?.map(user => markFields(ctx.headers, personView(user, workspaceId, state)));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
@@ -166,7 +200,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (!only(body, known)) return unaccepted("body", body, known);
             if (!instant(body.start) || !instant(body.end)) return period(body, "body");
             if (typeof search !== "string") return outside("The search of this list is recorded only as text.", "body.search");
-            const reached = reachedPeople(body, state, workspaceId);
+            const reached = reachedPeople(body, ctx);
             if (!reached) return undefined;
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
@@ -211,11 +245,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
-            if (query.hydrated === "true") return outside("The hydrated list is recorded for one plain project only, in a form of its own.", "query.hydrated");
-            // The newest template comes first, and page 0 is the first page (live-templates.json rows 29 to 37).
-            let rows = state.templates.filter(row => row.userId === userId).toReversed();
+            // The newest template comes first, in a hydrated list the oldest, and page 0 is the first page (live-templates.json rows 29 to 37).
+            const hydrated = query.hydrated === "true";
+            let rows = state.templates.filter(row => row.userId === userId);
+            if (!hydrated) rows.reverse();
             if (text(query.name)) rows = rows.filter(row => row.name.toLowerCase().includes(query.name.toLowerCase()));
-            return page(rows);
+            rows = page(rows);
+            if (hydrated) rows = rows.map(row => hydratedTemplate(row, ctx));
+            return rows.every(Boolean) ? rows : undefined;
         }
         case "templateDeprecated.createMany": {
             if (!Array.isArray(body) || !body.length || body.some(item => !text(item?.name))) {
