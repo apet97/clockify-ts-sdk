@@ -278,6 +278,9 @@ test("the scheduling totals have the working time of the profile, and 7 hours a 
         local.state.memberProfiles = [{ id: users.member, workCapacity, workingDays }];
         assert.deepEqual(await both(), [response.capacityPerDay, response.workingDays], totals);
     }
+    // Page 0 is the first page of the days (reads-worker-r1-admin.json row 386).
+    const days = page => send("GET", "/scheduling/assignments/users/" + users.member + "/totals?" + new URLSearchParams({ ...period, page })).then(response => response.json());
+    assert.deepEqual(await days(0), await days(1));
     const changed = { workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] };
     assert.equal((await send("PATCH", "/member-profile/" + users.member, changed)).status, 200);
     assert.deepEqual(await both(), [21_600, changed.workingDays]);

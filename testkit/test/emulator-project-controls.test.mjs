@@ -156,6 +156,11 @@ test("a seeded personal template is known to the behaviour model, which reads, r
         return [response.status, response.ok && (await response.json()).name];
     };
     assert.deepEqual(await send("GET"), [200, "Week"]);
+    // Page 0 is the first page (live-templates.json row 37).
+    for (const query of ["", "?page=0"]) {
+        const response = await local.fetch("/workspaces/" + workspaceId + "/templates" + query);
+        assert.deepEqual([response.status, (await response.json()).map?.(row => row.name)], [200, ["Week"]], query);
+    }
     assert.deepEqual(await send("PATCH", { name: "Month" }), [200, "Month"]);
     assert.deepEqual(await send("DELETE"), [200, "Month"]);
     assert.equal((await send("GET"))[1], false);

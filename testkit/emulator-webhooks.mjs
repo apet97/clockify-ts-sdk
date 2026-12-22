@@ -1,5 +1,4 @@
 import { REDELIVERY } from "./emulator-behavior.generated.mjs";
-import { firstPage } from "./emulator-money.mjs";
 import { outside, unaccepted as unacceptedKey } from "./emulator-values.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 
@@ -313,8 +312,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         };
         if (verb === "searchLogs" || verb === "getWebhookEventStatusesWithLatestLog") {
             const rows = verb === "searchLogs" ? logs(webhookId, body) : statuses(webhookId, query.statuses);
-            // Page 0 is page 1 (live-webhooks.json rows 47, 48, 58 and 59).
-            return Array.isArray(rows) ? page(rows, false, firstPage(query)) : rows;
+            return Array.isArray(rows) ? page(rows) : rows;
         }
         return outside("The twin holds no response for this operation.");
     }

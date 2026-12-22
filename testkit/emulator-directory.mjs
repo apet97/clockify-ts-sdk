@@ -5,7 +5,6 @@ import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mj
 import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { firstPage } from "./emulator-money.mjs";
 import { workspaceMembers } from "./emulator-people-rules.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
@@ -16,7 +15,6 @@ const only = (record, keys) => Object.keys(record).every(key => keys.includes(ke
 // Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
 const noTemplate = () => outside("The twin holds no template with this ID.", "path.templateId");
-const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
 
@@ -46,14 +44,6 @@ export function rolesView({ roles }, { state, workspaceId }) {
             }) } :
         { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
             entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
-}
-
-/** One page of rows, or undefined when the page or its size is not valid. `at` is query or body, where the request holds them. */
-function sized(rows, page, size, at) {
-    const number = Number(page ?? 1), limit = Number(size ?? 50);
-    if (!Number.isSafeInteger(number) || number < 1) return wants(at + ".page", whole);
-    if (!Number.isSafeInteger(limit) || limit < 1) return wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
-    return rows.slice((number - 1) * limit, number * limit);
 }
 
 function days(start, end) {
@@ -199,7 +189,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const assignments = planned(body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), body);
             const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
                 .map(([user, hours]) => capacity(user, hours, ctx));
-            return rows.every(Boolean) ? page(rows, false, firstPage(body)) : undefined;
+            return rows.every(Boolean) ? page(rows, false, body) : undefined;
         }
         case "scheduling.listPerProject":
         case "schedulingDeprecated.getProjectTotals": {
@@ -211,7 +201,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const assignments = planned(input);
             const projects = view.read("projects").filter(project => contains(project.name, search) && assignments.some(row => row.projectId === project.id))
                 .sort((a, b) => alphabetical(a.name, b.name));
-            return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, firstPage(input));
+            return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
         }
         case "scheduling.listOnProject": {
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
@@ -225,7 +215,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             // The newest template comes first, and page 0 is the first page (live-templates.json rows 29 to 37).
             let rows = state.templates.filter(row => row.userId === userId).toReversed();
             if (text(query.name)) rows = rows.filter(row => row.name.toLowerCase().includes(query.name.toLowerCase()));
-            return sized(rows, query.page === "0" ? 1 : query.page, query["page-size"], "query");
+            return page(rows);
         }
         case "templateDeprecated.createMany": {
             if (!Array.isArray(body) || !body.length || body.some(item => !text(item?.name))) {

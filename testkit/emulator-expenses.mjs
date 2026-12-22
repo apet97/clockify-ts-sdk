@@ -2,7 +2,7 @@ import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs"
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
 import { find, outside, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
@@ -329,7 +329,7 @@ function listed({ query, page, headers }, ctx) {
         .filter(({ row }) => wanted === undefined || row.userId === wanted).sort((a, b) => b.time - a.time || b.order - a.order);
     const unknown = rows.find(({ row, time }) => !Number.isFinite(row.total) || !Number.isFinite(time));
     if (unknown) return outside("The list needs a date and a total in cents for each seed expense. Expense " + unknown.row.id + " has none.", table);
-    const shown = page(rows, false, firstPage(query));
+    const shown = page(rows);
     if (!shown) return;
     const start = Math.max(0, weekdays.indexOf(weekStartOf(userId, state)));
     const weekOf = time => dayOf(time) - (new Date(time).getUTCDay() - start + 7) % 7 * dayMs;
