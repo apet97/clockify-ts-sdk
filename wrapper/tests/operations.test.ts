@@ -242,6 +242,14 @@ describe("findOperation and searchOperations", () => {
         const requests = nouns.flatMap((noun) => verbs.flatMap((verb) => [`${verb} a ${noun}`, `${verb} the ${noun} of a user`]));
         expect(requests.filter((request) => searchOperations(request)[0]?.method === "DELETE")).toEqual([]);
         expect(searchOperations("remove a tag")[0]?.name).toBe("tags.delete");
+        // What stands after "from" or "of" is not what the request deletes.
+        for (const [request, kept] of [
+            ["remove the assignees of a task", "tasks"], ["remove a tag from a time entry", "timeEntries"],
+            ["remove the client from a project", "projects"], ["remove a user from a project", "projects"],
+        ] as const) {
+            const first = searchOperations(request).slice(0, 3).filter(({ method, name }) => method === "DELETE" && name.startsWith(`${kept}.`));
+            expect(first.map(({ name }) => name), request).toEqual([]);
+        }
     });
 
     it("says that the call named startTimer starts no timer", () => {

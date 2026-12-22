@@ -192,9 +192,11 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "approvals.submitForUser": [`submit week|timesheet|hours ${SOMEBODY} + approval expense`],
     "approvals.updateStatus": [`approve|reject|withdraw week|timesheet|hours + approval expense ${SOMEBODY}`],
     "expenses.create": ["log|record expense + project task"],
-    "projects.update": ["archive|rename project + client"],
+    "invoiceItems.delete": ["remove expense|entry|hours from invoice + time"],
+    "projects.setMembers": ["remove member|user from|of project"],
+    "projects.update": ["archive|rename project + client", "remove client from|of project"],
     "tags.update": ["archive|rename|edit|change|modify tag"],
-    "tasks.update": ["rename task + project"],
+    "tasks.update": ["rename task + project", "remove assignee from|of task + project"],
     "timeEntries.create": [
         `start|begin timer|tracking + ${ENTRY}`, `timer start + ${ENTRY}`, `clock in + ${ENTRY}`, `log|track|record time|hours + ${ENTRY}`,
     ],
@@ -205,7 +207,9 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "timeEntries.listInProgress": [`running|current timer + ${ENTRY} get list user`, `timer running + ${ENTRY} get list user`],
     "timeEntries.markInvoiced": [`mark|change|set entry invoiced + ${ENTRY} many`],
     "timeEntries.startTimer": [`edit|change|update|replace many|several|multiple|all entry + ${ENTRY}`, `bulk entry + ${ENTRY} update timer`],
-    "timeEntries.update": [`edit|change|fix|update entry + ${ENTRY}`, `custom field entry + ${ENTRY} set update change value`],
+    "timeEntries.update": [
+        `edit|change|fix|update entry + ${ENTRY}`, `custom field entry + ${ENTRY} set update change value`, "remove|delete tag|task|project from|of entry + time",
+    ],
     "timeEntries.updateForUser": [
         `stop|end|finish timer|tracking + ${ENTRY} user`, `timer stop + ${ENTRY} user`, `clock out + ${ENTRY} user`,
     ],
@@ -218,6 +222,7 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
 };
 /** Words in the names of operations that name no record. */
 const JOINING = "and for from in on per with".split(" ");
+const ARTICLES = new Set("a an the my".split(" "));
 const DELETING = /^(delet|remov|cancel|withdraw|discard|undo|clear)/;
 
 interface Phrase {
@@ -274,12 +279,16 @@ export function searchOperations(query: string): Operation[] {
     const wanted = new Set(asked.flatMap((word) => (word === stem("remove") ? [word, stem("delete")] : [word])));
     const { entries, rarity, named } = searchIndex();
     const naming = asked.filter((word) => named.has(word));
-    const deletes = asked.some((word) => DELETING.test(word));
+    const verb = asked.findIndex((word) => DELETING.test(word));
+    // "remove a tag from an entry" asks for no deletion of the entry: a call that deletes has to name what stands before "from" or "of".
+    const from = asked.findIndex((word, at) => at > verb && (word === "from" || word === "of"));
+    const gone = verb < 0 || from < 0 ? [] : asked.slice(verb + 1, from).filter((word) => !ARTICLES.has(word));
     return entries
         .map(({ operation, name, weights, phrases }) => {
             // The longest phrase comes first, then what deletes only when somebody asks for that, then the count of common words.
             const meant = phrases.filter((phrase) => naming.every((word) => phrase.beside.has(word)) && inOrder(phrase, asked));
             const length = Math.max(0, ...meant.map(({ forms }) => forms.length));
+            const deletes = verb >= 0 && (gone.length === 0 || gone.some((word) => (weights.get(word) ?? 0) >= 4));
             const unwanted = operation.method === "DELETE" && !deletes ? 1 : 0;
             let score = 0;
             for (const word of wanted) score += (weights.get(word) ?? 0) * (rarity.get(word) ?? 0);
