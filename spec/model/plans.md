@@ -282,7 +282,7 @@ The lowest documented tier on which each role exists, as a feature of the introd
 
 ## Feature flags by plan
 
-Each official Feature flag (WorkspaceDtoV1.features) and the reviewed feature that introduces it. null: no official page names the flag as a feature of a plan (ONE_MONTH_RANGE_REPORTS marks the Free 31-day report limit, which an Enterprise workspace does not carry), so neither the SDK nor the twin refuses on it.
+Each official Feature flag (WorkspaceDtoV1.features) and the reviewed feature that introduces it. null: no official page names the flag as a feature of a plan (ONE_MONTH_RANGE_REPORTS marks the Free 31-day report limit, which an Enterprise workspace does not carry), so neither the SDK nor the twin refuses on it. recorded: the evidence with the whole list that a workspace on the plan carried. That list comes before the table, for example with TOIL on ENTERPRISE, which no page names.
 
 | Feature flag | First tier | Feature | Clockify sources |
 | --- | --- | --- | --- |
