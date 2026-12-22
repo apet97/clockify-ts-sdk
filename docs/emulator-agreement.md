@@ -1,8 +1,10 @@
 # Clockify emulator agreement
 
-The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit emulator](../testkit/README.md) against every row in the [historical role matrix](../spec/evidence/role-access-matrix.json) and every registered [workspace recording](../spec/evidence/live-probe-ledger.json). Each row counts once in each metric. The [machine-readable results](../spec/evidence/emulator-agreement.json) include a line for every recording, per-role counts, reasons for abstention and row pointers for every disagreement. The disagreement table shows a model or fetch status only when it differs from the recorded one.
+The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit emulator](../testkit/README.md) against each row of the [historical role matrix](../spec/evidence/role-access-matrix.json) and of each registered [workspace recording](../spec/evidence/live-probe-ledger.json), one time per metric. The [machine-readable results](../spec/evidence/emulator-agreement.json) have each recording, the per-role counts, the reasons for abstention and each disagreeing row.
 
 <!-- emulator-agreement:start -->
+
+## Scores
 
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
@@ -14,9 +16,7 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Other recordings | 2,068 | 1,973/2,068 (95.41%) | 1,944/1,973 (98.53%) | 1,956/1,972 (99.19%) | 182/183 (99.45%) |
 | **All rows** | 209,435 | 206,994/209,435 (98.83%) | 206,146/206,994 (99.59%) | 204,170/204,902 (99.64%) | 34,040/34,041 (100.00%) |
 
-Across all rows, the model matched HTTP on **206,146/209,435 (98.43%)**. Support was comparable on 204,902/209,435 (97.84%).
-
-Of 209,401 recorded HTTP replies, 2,407 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Over all rows, the model matched HTTP on **206,146/209,435 (98.43%)**. Support was comparable on 204,902/209,435 (97.84%). Of 209,401 recorded HTTP replies, 2,407 had no HTTP prediction; 34 more rows had no reply or a missing prerequisite.
 
 | What decided the HTTP status | Exact HTTP |
 |---|---:|
@@ -24,7 +24,9 @@ Of 209,401 recorded HTTP replies, 2,407 had no HTTP prediction. A further 34 row
 | The behaviour model decides from the replayed state (`decisions: "model"`) | 17,509/18,255 (95.91%) |
 | A read without a query, whose every recorded outcome for the role has one status | 946/946 (100.00%) |
 
-The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
+## Unscored rows
+
+Each unscored HTTP row counts one time, under one gap. To fill that gap can leave another.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
@@ -40,9 +42,11 @@ The table includes every unscored HTTP row. It identifies one gap per request. M
 | The emulator's answer is inferred, not recorded | 4 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json) |
 | No earlier workspace read | 1 | [Row 1](../spec/evidence/cassettes/elevation/domain-payment-ids-20261213080907690.json) |
 
+## Disagreements
+
 Disagreements affected 848 HTTP predictions, 732 support outcomes, 1 numeric code, 934 in-memory fetches and 1,047 response projections. A row can differ in more than one comparison.
 
-Of the 848 HTTP differences, 463 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
+Of the 848 HTTP differences, 463 had a proven retry: in the same recording, the same caller sent the identical request again and got a 2xx reply, with no other write to the object between. These rows still count as differences.
 
 | HTTP difference | Rows | Example |
 |---|---:|---|
@@ -51,7 +55,7 @@ Of the 848 HTTP differences, 463 had a proven retry: the same caller sent the id
 | Other refusal that the same request later passed | 447 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
 | No proven retry | 385 | [Row 314](../spec/evidence/role-access-matrix.json) |
 
-Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.
+Each line is a group of requests that differed in the same way, with one example. Row numbers start at zero. Model HTTP and Fetch HTTP show a status only if it differs from the recorded one.
 
 | Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |
 |---|---:|---:|---:|---:|---|---|
@@ -73,7 +77,7 @@ Each line groups requests that differed in the same way. The example links to th
 | `projects.updateUserCostRate` | 1 | 403 | 200 | 200 | http, transport | [Row 91](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json) |
 | `timeEntries.duplicate` | 2 | 403 | 201 | 201 | http, transport | [Row 117](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json) |
 | `timeEntries.update` | 1 | 403 | — | — | code | [Row 119](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json) |
-| `timeEntries.updateForUser` | 11 | 200 | 400 | 400 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues`, `id` | [Row 40](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216081730910.json) |
+| `timeEntries.updateForUser` | 11 | 200 | 400 | 400 | http, support, transport, fields | [Row 40](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216081730910.json) |
 | `timeEntries.startTimer` | 3 | 400 | 200 | 200 | http, transport | [Row 33](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082018285.json) |
 | `timeEntries.startTimer` | 1 | 200 | — | — | `tagIds` | [Row 34](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082018285.json) |
 | `timeEntries.update` | 2 | 400 | 200 | 200 | http, transport | [Row 46](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082018285.json) |
@@ -95,8 +99,8 @@ Each line groups requests that differed in the same way. The example links to th
 | `timeEntries.createForUser` | 66 | 201 | — | — | `isLocked` | [Row 27](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json) |
 | `timeEntries.startTimer` | 3 | 200 | — | — | `isLocked` | [Row 36](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json) |
 | `timeEntries.createForUser` | 9 | 403 | — | 201 | transport | [Row 97](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json) |
-| `timeEntries.createForUser` | 16 | 201 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues` | [Row 400](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `timeEntries.update` | 12 | 200 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues`, `id` | [Row 402](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `timeEntries.createForUser` | 16 | 201 | 403 | 403 | http, support, transport, fields | [Row 400](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `timeEntries.update` | 12 | 200 | 403 | 403 | http, support, transport, fields | [Row 402](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `expenses.delete` | 6 | 200 | 403 | 403 | http, support, transport | [Row 1232](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `clients.delete` | 1 | 400 | 200 | 200 | http, transport | [Row 1321](../spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json) |
 | `expenses.get` | 1 | 404 | 200 | 200 | http, transport | [Row 1246](../spec/evidence/cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json) |
@@ -147,16 +151,18 @@ Each line groups requests that differed in the same way. The example links to th
 | `timeEntries.get` | 3 | 404 | 200 | 200 | http, transport | [Row 17](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102927930.json) |
 | `tasks.get` | 2 | 400 | 200 | 200 | http, transport | [Row 297](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103200666.json) |
 | `tags.update` | 1 | 400 | 200 | 200 | http, transport | [Row 472](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json) |
-| `timeEntries.deleteMany` | 6 | 200 | 403 | 403 | http, support, transport, `id` | [Row 266](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
-| `timeEntries.startTimer` | 6 | 200 | 403 | 403 | http, support, transport, `id` | [Row 391](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
-| `timeEntries.duplicate` | 6 | 201 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues` | [Row 394](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
+| `timeEntries.deleteMany` | 6 | 200 | 403 | 403 | http, support, transport, fields | [Row 266](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
+| `timeEntries.startTimer` | 6 | 200 | 403 | 403 | http, support, transport, fields | [Row 391](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
+| `timeEntries.duplicate` | 6 | 201 | 403 | 403 | http, support, transport, fields | [Row 394](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
 | `timeEntries.delete` | 6 | 204 | 403 | 403 | http, support, transport | [Row 398](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
-| `timeEntries.updateForUser` | 6 | 200 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues`, `id` | [Row 402](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
+| `timeEntries.updateForUser` | 6 | 200 | 403 | 403 | http, support, transport, fields | [Row 402](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
 | `timeEntries.update` | 1 | 404 | 200 | 200 | http, transport | [Row 407](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
 | `timeOffPolicies.get` | 1 | 404 | 200 | 200 | http, transport | [Row 165](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json) |
 | `tasks.update` | 1 | 200 | — | — | `duration` | [Row 589](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json) |
 | `clients.update` | 2 | 400 | 200 | 200 | http, transport | [Row 515](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json) |
 | `timeEntries.duplicate` | 1 | 201 | — | — | `description`, `tagIds` | [Row 483](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214155411108.json) |
+
+## In-memory fetch
 
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
@@ -168,7 +174,7 @@ Each line groups requests that differed in the same way. The example links to th
 | Other recordings | 1,916/2,068 (92.65%) | 1,887/1,916 (98.49%) | 583/601 (97.00%) |
 | **All rows** | 199,360/209,435 (95.19%) | 198,426/199,360 (99.53%) | 73,889/74,936 (98.60%) |
 
-The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
+The response fields include these report checks. Weekly reports come from the one-minute controls; summary and detailed reports also include reports computed from local entries.
 
 | Report response fields | Summary | Detailed | Weekly |
 |---|---:|---:|---:|
@@ -187,7 +193,7 @@ The response comparisons above include these report checks. Weekly reports come 
 <details>
 <summary>Agreement by SDK operation (170 recorded)</summary>
 
-Coverage counts predictions against every recorded attempt for that operation. Agreement counts matches among comparable results. A dash means there was no comparison.
+Coverage counts predictions against every recorded attempt of the operation.
 
 | Operation | Rows | HTTP coverage | Exact HTTP | Support or restriction | Fetch coverage | Exact fetch HTTP | Response fields |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -364,7 +370,9 @@ Coverage counts predictions against every recorded attempt for that operation. A
 
 </details>
 
-The visibility trial compares each simulated read at dispatch and receipt using [capture 1](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214045524081.json), [capture 2](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214082619079.json), [capture 3](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214090046077.json). The table shows how often either endpoint agreed with the recorded visibility. The owner read every entry. Each writer has a separate calibration series in the four-role run.
+## Delayed visibility
+
+The visibility trial compares each simulated read at dispatch and at receipt using [capture 1](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214045524081.json), [capture 2](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214082619079.json), [capture 3](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214090046077.json). The table counts the reads where one of the two agreed with the recording. The owner read every entry. In the four-role run, each writer has its own calibration series.
 
 | Resource and writer | Creates | Reads | Live misses | First successful reply after POST | Default | Calibrated upper bound |
 |---|---:|---:|---:|---:|---:|---:|
@@ -378,109 +386,123 @@ The visibility trial compares each simulated read at dispatch and receipt using 
 | timeEntries / project_manager | 20 | 20 | 0 | 81–216 ms | 20/20 (100.00%) | 20/20 (100.00%) |
 | timeEntries / team_manager | 20 | 20 | 0 | 79–163 ms | 20/20 (100.00%) | 20/20 (100.00%) |
 
-The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. A first-attempt success has a zero lower bound. The upper bounds include client pacing and network time. Each recording starts a fresh emulator at the first delay in each calibration series. Its synthetic misses do not estimate how often the live service will miss.
+The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. A first-attempt success has a zero lower bound. The upper bounds include client pacing and network time. Each recording starts a fresh emulator at the first delay of each series, so its synthetic misses do not estimate how often the live service misses.
 
 The separate [NEW_TAG delivery](../wrapper/tests/fixtures/webhook-events/new-tag.json) matched **1/1** recorded deliveries. The local receiver checks the header names, event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. It excludes the constructed examples and does not add deliveries to the HTTP denominator.
 
 The [NEW_TIME_ENTRY delivery](../wrapper/tests/fixtures/webhook-events/new-time-entry.json) matched **0/1** recorded deliveries. An add-on receiver checks the header names, event, content type, fields at every depth where both bodies hold a value, and the new entry’s identity. Extra nested fields: project.memberships[].targetId, project.memberships[].membershipType, project.memberships[].membershipStatus, project.timeEstimate.active. Missing nested fields: project.activeEstimate, project.estimateReset, project.sourceType, project.auditMetadata, project.accessOnPaidPlan, project.memberships[].workspaceNickname. Nested fields of another type: project.timeEstimate.estimate.
 
-The older manifest lists 134 successful operations. Its campaign receipt summarizes the same work and counts 2 deferred probe failures. The differential receipt lists 18 checked and 26 skipped operations. The repository also contains 5 golden fixtures and 3 replay examples.
-
 <!-- emulator-agreement:end -->
 
-Coverage divides comparable rows by **all rows**. Agreement divides exact matches by comparable rows. A dash means there was no comparison. Skipped prerequisites, connection failures and unmodeled requests all remain in the row count. An unknown answer never earns a match.
+## What the scores measure
 
-The historical matrix and training pool measure consistency with known examples. Interrupted training runs remain outside the training pool. Other recordings cover workflows such as sync and planning.
+Coverage divides comparable rows by **all rows**. Agreement divides exact matches by comparable rows. A dash means that there was no comparison. Skipped prerequisites, connection failures and unmodeled requests stay in the row count. An unknown answer never counts as a match.
 
-The held-out row includes every validation attempt, including interrupted or superseded runs, setup requests and report-subject verification. A labeled sweep profile tests a new settings combination across the primary run, supplements, manager settings and audit checks. The benchmark rejects held-out files in the emulator's declared evidence, compiled settings comparisons or an answer's source.
+The historical matrix and the training pool measure consistency with known examples; interrupted training runs stay outside the training pool. Other recordings cover workflows such as sync and planning. The held-out row has every validation attempt, interrupted and superseded runs, setup requests and report-subject verification included. A labeled sweep profile tests a new settings combination across the primary run, supplements, manager settings and audit checks. The benchmark rejects a held-out file in the emulator's declared evidence, in a compiled settings comparison or as the source of an answer.
 
-A cited row must show the answer that cites it: the same operation and the same HTTP status. An answer without an HTTP status needs a refused row for a restriction and an accepted row for a permission.
+| Score | What it compares |
+|---|---|
+| Exact HTTP | The predicted status with the recorded one |
+| Support or restriction | Whether the operation was accepted. A 2xx reply is accepted, except attempts and unconfirmed or unverified probes (reports with unconfirmed contents included). A 403 is restricted. A 400 needs a named entry refusal, and a 401 a controlled audit-log denial. Other failures stay unclassified. A successful list request says nothing about the visible rows. |
+| Numeric error code | The application code, where both sides have one. A matching status can have the wrong code. |
+| In-memory fetch | HTTP again, through the public transport of a fresh emulator, where the identity of the caller is established. It answers from a recorded decision, else from its behavior model. A local 501 for an unmodeled request and other synthetic replies are abstentions. |
+| Response fields | [Fixed field sets](../scripts/emulator-agreement-recordings.mjs) of successful creates, duplicates, updates and bulk entry deletions |
 
-Workspace settings come from an earlier owner read. When the same caller previously read a complete settings response on this profile, the benchmark uses that response for their own requests. Rate visibility can vary by actor. Changing workspace, plan or profile clears all caller overrides.
+A cited row must show the answer that cites it: the same operation and the same HTTP status. An answer without a status needs a refused row for a restriction and an accepted row for a permission.
 
-## The agreement budget
+### How a prediction is made
 
-The [budget](../spec/evidence/agreement-budget.json) holds the largest allowed value of each count that can get worse: the mismatches of each metric (`mismatches.http`), the number of disagreement groups (`disagreements`) and the rows of each abstention reason (`omitted.http.actor-not-established`). The counts come from the totals, the disagreement table and the abstention counts of the report above.
+- Historical rows use the role, the original profile and the named scenario. Workspace probes use settings, role and the recorded facts of the entity before the request. For a request without a labeled target, the emulator derives the context from the redacted request and earlier verified state.
+- Settings come from an earlier owner read. If the same caller read complete settings on this profile, the benchmark uses them for the requests of that caller, because rate visibility can differ by caller. A change of workspace, plan or profile clears these. A conflicting workspace ID, plan or setting on the owner read invalidates the profile until a new consistent read. An omitted response field supplies no setting.
+- Three kinds of decision give the HTTP prediction. A recorded decision comes first. Else the emulator answers from the replayed state with [`decisions: "model"`](../testkit/README.md). Else, for a `GET` without a query (such as the first workspace read), the prediction is the status of every [outcome claim](../spec/model/derived/) for the role and plan; two claims with different statuses give none, and a query can be invalid by itself (a date that does not exist), so a request with a query gets none. The last two kinds need a recorded row with that answer for that role, or for the owner for an admin. The row can be from a training, historical, interrupted or measured recording, never a held-out one; without it the answer is not scored.
+- A dated weekly report always uses the request predictor for HTTP, because the permission question has no date range. The permission answer is scored separately.
 
-- `node scripts/emulator-agreement.mjs --check` fails when a count is above its entry, and names the count. It also fails when an entry is above its count.
-- Each entry above zero needs a `reason`: which recorded fact is missing, or which part of the emulator still has to change. `--check` fails for an entry without one.
+### Response fields
+
+All comparable fields of a write must match: archive and visibility flags, creator membership, group members, private report audiences, task status, billing flags, entry links, custom field references, duration and interval boundaries. An update must name the same target. Lists and bulk replies match existing IDs one to one, in any order. Write timestamps compare by instant. Redacted placeholders and newly generated IDs are excluded.
+
+| Resource | Compared, and limits |
+|---|---|
+| [Draft assignments](./testkit.md#unpublished-assignments) | Retained links, hours, dates, publication, repetition and billability. A short list is a mismatch also with the right status. The [first read after a draft creation](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json) (row 640) returned an empty list. Missing notes or recurrence options prevent a replay of the original write; the next request can still use the recorded draft state. |
+| `projects.get`, `tasks.get` | ID and duration, for projects created earlier in the recording and their tasks: an earlier read of an unrelated project cannot give its full time history. A hidden duration (`null`) must match; masked and missing durations give no comparison. The operation table has these under response fields. |
+| Public tasks | In the [controls](../spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json), rows 11, 13 and 15 create, list and read one untimed task: the list shows `null`, the other two `PT0S`. Replay keeps the known total across the list read. This does not show how fast a task total changes after time is logged. |
+| [Expense categories](./testkit.md#expense-categories) | Name, workspace, archive flag and existing IDs after a change; for a retained list also count, IDs and category fields. A count without the list cannot show which categories existed. |
+| [Expenses](./testkit.md#expenses) | Retained IDs, date, billing flag, lock state and links of individual GETs. The recorder omits notes and file contents; for a receipt it keeps only the file name, which is enough for the replay. The transport skips multipart creates and updates; permission and HTTP comparisons still use the retained facts. A successful create can set a category and quantity for later requests. |
+| Draft invoices | Many recorded replies omit the item list; the replay keeps the lines from the creation and each later item write. Lines of other invoices stay unknown. |
+| [Member profiles](./testkit.md#custom-field-workflows) | Retained field IDs, user IDs and values. Only an earlier successful field write for the same user and definition sets a value; masked names are excluded. |
+| Project membership and templates | The [verified fresh-project shape](./testkit.md#empty-groups-and-private-reports). A masked client ID never shows a missing client; only an earlier create without a client in the same recording does. A [membership PATCH](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) returned 500 where the emulator expected 200: an HTTP and transport miss, and a 500 cannot show the role decision. |
+| [Calendar controls](./testkit.md#empty-groups-and-private-reports) | Group, enabled flags, dates, archive status, assignments and balance count, where retained. The recorder omitted the color that the probe sent for a policy, so those creates and updates have permission results but no transport replay. |
+| [Custom fields](./testkit.md#custom-field-workflows) | Type, entity, name, requirement, edit restriction and status; IDs on updates and project removals. Nonempty lists need the same IDs and definitions, and another length is a disagreement; two empty lists give no comparison. |
+| Reports with [one-minute controls](./testkit.md#one-minute-time-reports), [detailed](../testkit/README.md#detailed-reports) or [summary reports](../testkit/README.md#summary-reports) of the model | Complete retained totals, details, nested groups, daily values, visibility of money fields and recorded `Last-Page`. Only earlier workspace and roster reads establish the single USD currency, active users and roles; without the currency the status counts and the amounts do not. A report without a users filter needs an established, active caller. Each report counts one time. |
+
+## Evidence limits
+
+Each recording starts with an empty history. This measures one request at a time and guarantees no full workflow.
+
+- The first workspace read gives the plan and settings of later calls. Successful reads and writes give local targets, the owner (from the roster) and users (from their own entries) included. One API key belongs to one user for a whole recording, so a later row can name the caller of an earlier row; no row names its own caller. A stale list cannot restore a deleted record.
+- When the recorder masks an empty timer description as `Example`, an earlier matching POST with a confirmed omission keeps the blank. The model gets no current response, expected status, outcome annotation or source pointer, and each fetch starts from the preceding recorded state.
+- The benchmark checks each established caller against any earlier roster entry. A user filter or manager lookup without roles keeps an earlier verified assignment; missing roles never establish membership. A manager grant about another user binds to the target of the request or a confirmed record.
+- Field setup controls use only verified training files with SDK evidence. An extra owner operation needs the exact earlier trial settings, field state and request shape; a conflicting outcome or field definition vetoes it for the profile. In one profile a project list omitted a newly assigned field and the next read with a `VISIBLE` filter found it: the miss stays. The transport abstains if the assignment list of a project manager is missing.
+- The recorder omits dropdown choices and project defaults. The emulator uses the [guarded choice shape](../scripts/live/elevation-entry-field.mjs) and remembers the default of the caller after a successful [project patch](../scripts/live/elevation-crud.mjs). A redacted request without the required choices cannot run as a dropdown write; omitted values are never compared.
+- The [completed entry controls](./testkit.md#completed-entries) use registered training recordings with SDK evidence. For a manual POST the build checks the saved user against the preceding roster, verifies project, task and tag, and keeps separate controls for the sent and stored billing flags. The request predictor can answer a self POST before the caller ID is known; fetch still needs an identity. An extra owner DELETE needs a matching snapshot from that owner's earlier successful read or edit; a successful edit by any user drops the snapshot. Training references and their order are validated, a conflicting outcome removes the control, and interrupted and held-out recordings are comparison inputs only.
+- For the [Force timer comparison](./testkit.md#force-timer), the client recorded `observed.startOffsetMs` just before the POST, which with the requested start gives the local dispatch instant. Only the current UTC second and exactly 65 seconds earlier qualify, and a missing or conflicting value leaves the row unanswered. This tests the two recorded starts, not Clockify's server clock or its tolerance for other offsets.
+
+### Computed reports
+
+- Computed detailed reports follow the training captures of owner reports: [reports-measures](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json), [reports-measures-rounded](../spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json), four rounding captures such as [nearest 15](../spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json) and [reports-verify](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) (wall-clock range). They filter one user and one or two projects, in `UTC` and `America/Los_Angeles`, with page sizes 2, 5 and 50 and at most one tag per row. Other zones, sizes and filter lengths use the same rules without a recording.
+- No training capture omits the users filter of a detailed report; the [held-out owner reports](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json) without one matched the computed rows of up to four users. Recorded `clients` filters appear only in summary reports.
+- The recorder keeps a fixed set of row fields and redacts the totals `_id` and the `clientId` of a project without a client, so the emulator omits them and cannot supply names. No recorded row has an empty or null description; a computed row repeats the entry's description, and has no `timeZone` if its entry has none.
+- Computed summary reports use the same rows and the group shapes of reports-measures and reports-verify. [reports-measures-summary-order-readonly](../spec/evidence/cassettes/elevation/reports-measures-summary-order-readonly-20261218002137166.json) shows four projects and four users of a one-currency workspace in descending name order at both levels (descending ID also fits the project level). A computed summary sorts both levels by name and returns `emulator_unknown` for two groups with one name.
+- The training captures chose the measure with `amountShown`. [reports-measures-amounts-readonly](../spec/evidence/cassettes/elevation/reports-measures-amounts-readonly-20261218002059863.json) also sent `amounts` and kept only totals ([what it showed](./report-query.md#what-the-reports-returned)); `HIDE_AMOUNT` gave `amounts: []` and `totalAmount: 0`. Rows, groups and per-currency amounts under `amounts` are unrecorded, so every request with `amounts` returns `emulator_unknown`, as does each request beyond these facts ([testkit README](../testkit/README.md#detailed-reports)).
+
+### Field disagreements with a matching status
+
+Row numbers start at zero.
+
+| Recording | What happened |
+|---|---|
+| [Duration](../spec/evidence/cassettes/elevation/capabilities-sweep-decimal-duration-domains-20261214075912712.json) | Rows 18–21 delete the last one-minute entry and the tag, then archive and delete the project. The archive still returns `PT1M` and the next reply `PT0S`; the emulator recomputes the total as soon as each deletion succeeds. |
+| [Checkbox](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) | Row 125 returns an empty field list on a timer and row 126 has the field. At rows 374–375 a list still has the field after deletion. No repeatable delay. |
+| [Category](../spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json) | Row 1189 returns a renamed category; the archive at row 1190 returns the old name for the same ID. The emulator keeps the new name. The field difference and the first failed deletion count in their scores. |
+
+## Visibility experiment
+
+The [experiment](../scripts/emulator-agreement-timing.mjs) uses only completed, timestamped runs. Each recording starts two fresh emulators: the default makes new objects readable at once, and the optional `upper-bound` mode uses the measured time from the POST response to the first successful GET response, network and polling time included. Both get the same requests. Each GET checks the generated ID at dispatch and at receipt, because the server can look up anywhere in that interval; the JSON has both scores and the number of comparable reads.
+
+- Every fresh emulator starts at the first delay of each series: the first creation of a resource in each trial gets the same delay, so a later capture can disagree although all first GETs succeeded. A [cycle test](../testkit/test/emulator-measurements.test.mjs) checks that one emulator uses every recorded delay in turn.
+- In the first experiment the owner created and read each record. The four-role experiment cycles through 20 entries per writer, and the owner reads. The benchmark assigns four local identities first, sends each POST as its writer and follows the ID that the emulator generated; it takes no identity from a recorded POST response. Each writer has an `actor-upper-bound` series: the JSON keeps `timeEntries` apart from `timeEntries/owner`, `/team_manager`, `/project_manager` and `/member`. Without actor support the reads stay unscored.
+- This checks calibration against its own samples. It gives no exact server delay and predicts no future latency, and its synthetic results add no HTTP rows. Other recordings have no per-call timestamps, so no rate-limit window or webhook retry schedule can be verified from them; the transport benchmark turns local rate limiting off.
+
+The [manifest](../spec/evidence/live-evidence-manifest.json) (HTTP classes and shape hashes), the [differential receipt](../spec/evidence/live-differential-receipt.json) (schema path counts), golden fixtures and replay examples have no comparable request rows. The JSON report counts them under `supplemental`.
+
+## Agreement budget
+
+The [budget](../spec/evidence/agreement-budget.json) holds the largest allowed value of each count that can get worse: the mismatches per metric (`mismatches.http`), the number of disagreement groups (`disagreements`) and the rows per abstention reason (`omitted.http.actor-not-established`).
+
+- `--check` fails if a count is above its entry, and names it. It also fails if an entry is above its count.
+- Each entry above zero needs a `reason` (the missing recorded fact, or the part of the emulator to change); `--check` fails without one.
 - `--write` lowers an entry when its count fell, and keeps the reason until the count is zero. It never raises an entry.
-- To accept a rise, edit the entry by hand: raise `allowed`, and check that the `reason` is true for the new rows too. Then run `--write`. A new recording adds rows to the abstention counts, so it needs such an edit for each count it raises.
+- To accept a rise, edit the entry by hand: raise `allowed` and check that the `reason` is true for the new rows. Then run `--write`. A new recording adds abstention rows, so it needs this edit for each count that it raises.
 
 ## Reasons for disagreements
 
-Each line of the disagreement table needs a reason why the recording cannot decide the answer. The files in [agreement-reasons](../spec/evidence/agreement-reasons/) hold the reasons, one file for each domain. A file is an array of entries:
+Each disagreement group needs the reason why the recording cannot decide the answer, in [agreement-reasons](../spec/evidence/agreement-reasons/), one file per domain. A file is an array:
 
 ```json
 { "match": { "action": "tags.delete", "metrics": ["http"], "observed": 404, "predicted": 200 },
   "reason": "The next identical request got 200.", "evidence": "spec/evidence/recordings/example.json#rows/4" }
 ```
 
-`match` holds the group's own keys, as `disagreements` in the machine-readable results gives them, without `count` and `example`. `evidence` names one row of a registered recording with that operation and that observed status.
-
-`--check` fails for a group without a reason, for a reason that matches no group, for an empty reason and for evidence that does not show the answer. `open.json` lists the groups that nobody has explained yet. `--check` prints how many are open. `--write` removes a line from `open.json` when its group is gone or has a reason, and never adds one. The list must become empty.
-
-## What the scores measure
-
-- **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted request and earlier verified state. Dated weekly reports always use the request predictor for HTTP because the permission question omits the date range. The permission answer remains separately scored. A conflicting workspace ID, plan or setting on the owner read invalidates the profile until a new consistent read. Omitted response fields cannot supply missing settings.
-- Three kinds of decision give the exact HTTP prediction, and the report counts each kind separately. A recorded decision comes first. Where no recorded decision covers the request, the emulator answers the same request from the replayed state with [`decisions: "model"`](../testkit/README.md). Where the emulator cannot answer a `GET` request without a query, for example the first workspace read, the prediction is the status that every [outcome claim](../spec/model/derived/) for the role and plan has. Two claims with different statuses give no prediction. A query can be invalid by itself, for example with a date that does not exist, so a request with one gets no prediction from the claims. The last two kinds need a recorded row with that answer to that role, or to the owner for an admin. The row can come from a training, historical, interrupted or measured recording, never from a held-out one. Without such a row, the answer is not scored.
-- **Support or restriction** measures whether the operation was accepted. A 2xx reply counts as accepted except for attempts and unconfirmed or unverified probes, including reports whose contents could not be confirmed. A 403 counts as restricted. A 400 needs a named entry refusal, and a 401 needs a controlled audit-log denial. Other failures remain unclassified. A successful list request alone says nothing about which rows were visible.
-- **Numeric error code** compares the application code where both sides provided one. A matching status can still have the wrong code.
-- **In-memory fetch** sends the projected request through a fresh emulator when the actor's identity is established. It measures exact HTTP again through the public transport. The emulator answers from a recorded decision, or else from its behaviour model. A local 501 for an unmodeled request and other synthetic replies are abstentions.
-- **Response fields** compares the [fixed field sets](../scripts/emulator-agreement-recordings.mjs) retained on successful creates, duplicates, updates and bulk entry deletions. All comparable fields on a write must match. These include archive and visibility flags, creator membership, group members, private report audiences, task status, billing flags, entry links, custom field references, duration and interval boundaries. Updates must identify the same target. Lists and bulk replies match existing IDs one to one, regardless of order. Timestamps on writes compare by instant. Redacted placeholders and newly generated IDs are excluded.
-- For [draft assignments](./testkit.md#unpublished-assignments), compare retained links, hours, dates, publication, repetition and billability. A short list counts as a mismatch even when the HTTP status is correct. The [first read after a draft creation](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json) at zero-based row 640 returned an empty list. Missing notes or recurrence options prevent replay of the original write. The next request can still use the draft state from the recording.
-- For `projects.get` and `tasks.get`, compare the returned ID and duration. Check projects created earlier in the recording and tasks created on those projects. A previous read of an unrelated project cannot establish its full time history. A hidden duration (`null`) has to match. Masked and missing durations provide no comparison. The operation table reports these checks under response fields.
-- In the [public task controls](../spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json), rows 11, 13 and 15 create, list and read the same untimed task. The list shows `null` while the other two responses show `PT0S`. Replay preserves the known total across that list read. These controls do not establish how quickly a task total changes after logging time.
-- For [expense categories](./testkit.md#expense-categories), check the name, workspace and archive flag, plus existing IDs after a change. When a recording retains the list, compare the count, IDs and category fields. A count without the list cannot establish which categories were present.
-- For [expenses](./testkit.md#expenses), the recorder omits notes and file contents. The transport skips multipart creates and updates. The permission and HTTP comparisons still use the retained facts when possible. A successful create can establish a category and quantity for later requests. For a receipt, the recorder keeps only the name of the file, and the replay needs no more. Individual GETs compare retained IDs, date, billing flag, lock state and links. A missing field contributes no agreement.
-- For draft invoices, many recorded replies leave out the list of items. The replay keeps the lines from the creation of the invoice and each item write after it. The lines of any other invoice stay unknown.
-- For [member profiles](./testkit.md#custom-field-workflows), only an earlier successful field write for the same user and definition can initialize a value. Compare retained field IDs, user IDs and values. Masked names are excluded.
-- Project membership and template edits use the [verified fresh-project shape](./testkit.md#empty-groups-and-private-reports). A masked client ID never establishes a missing client. Only a preceding client-free create in the same recording can supply that fact. A [membership PATCH](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) returned 500 where the emulator expected 200. That counts as an HTTP and transport miss. A 500 cannot identify the role decision.
-- For [calendar controls](./testkit.md#empty-groups-and-private-reports), compare the retained group, enabled flags, dates, archive status, assignments and balance count where present. The policy request recorder omitted the color sent by the live probe. Those creates and updates can still have permission results but cannot be sent through the transport from the recording alone.
-- For [custom fields](./testkit.md#custom-field-workflows), the comparison includes the saved type, entity, name, requirement, edit restriction and status. It checks existing IDs on updates and project removals. Nonempty lists must contain the same IDs and retained definitions. A different list length counts as a disagreement. Two empty lists contribute no field comparison.
-- Where the model includes [one-minute report controls](./testkit.md#one-minute-time-reports) or [computed detailed](../testkit/README.md#detailed-reports) and [summary reports](../testkit/README.md#summary-reports), the response metric also checks the complete retained totals, details, nested groups, daily values and visibility of monetary fields. It checks `Last-Page` when recorded. Only earlier workspace and roster reads can establish the single USD currency, active users and role assignments. Without the single USD currency, the HTTP status still counts, but the amounts do not. A report without a users filter needs only an established, active caller. Each comparable report counts once, regardless of its number of fields.
-
-## Evidence limits
-
-Each recording starts with an empty history. The first workspace read establishes the plan and settings for later calls. Prior successful reads and writes supply local targets, including the owner identified by the roster and the users identified by their own entries. One API key belongs to one user for a whole recording, so a later row can also name the caller of an earlier row. No row names its own caller. A stale list cannot restore a deleted record. When the recorder masks an empty timer description as `Example`, a matching earlier POST with a confirmed omission preserves the blank. The model receives no current response, expected status, outcome annotation or source pointer. Each fetch starts from the preceding recorded state. This measures one request at a time and cannot guarantee a full workflow.
-
-The benchmark checks each established caller against any earlier roster entry. A user filter or manager lookup that omits roles can preserve an earlier verified assignment. Missing roles alone never establish membership. When a manager's grant concerns another user, the benchmark binds it to the target in the request or a previously confirmed record.
-
-Field setup controls use only verified training files that supply SDK evidence. Additional owner operations require the exact earlier trial settings, field state and request shape. A conflicting HTTP outcome or field definition vetoes that control for the profile. In one profile, a project list omitted a newly assigned field. The subsequent read with an explicit `VISIBLE` filter found it. The benchmark keeps the original miss. The transport abstains when a project manager's assignment list is missing.
-
-The recorder omits dropdown choices and project defaults. The emulator uses the [guarded choice shape](../scripts/live/elevation-entry-field.mjs) and remembers the caller's default after a successful [project patch](../scripts/live/elevation-crud.mjs). A redacted request without the required choices cannot run as a dropdown write. The benchmark never compares the omitted values.
-
-The [completed entry controls](./testkit.md#completed-entries) use only registered training recordings that supply SDK evidence. For a manual POST the build checks the saved user against the preceding roster, verifies the earlier project, task and tag, and retains separate controls for the submitted and stored billing flags. The request predictor can answer a self POST before the caller's ID is known. Fetch still requires an established identity. For an extra owner DELETE the model requires a matching snapshot from that owner's successful earlier read or edit. Another caller's read cannot supply it. A successful edit by any user invalidates the previous snapshot. The benchmark validates both training references and their order. A conflicting outcome disqualifies that extra control. Interrupted and held-out recordings remain comparison inputs only.
-
-For the [Force timer comparison](./testkit.md#force-timer), the client recorded `observed.startOffsetMs` just before sending the POST. Adding it to the requested start reconstructs the local dispatch instant. The benchmark checks it against the run start, the request fields and the control label. Only the current UTC second and exactly 65 seconds earlier qualify. A missing or conflicting measurement leaves the comparison unanswered. The emulator receives the reconstructed clock, with no response timestamp or raw observation. This tests the two recorded starts and cannot establish Clockify's server clock or its tolerance for other offsets.
-
-Computed detailed reports follow the training captures of owner reports: [reports-measures](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json), [reports-measures-rounded](../spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json), the four rounding captures such as [nearest 15](../spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json), and [reports-verify](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) for the wall-clock range. Those captures filter one user and one or two projects, use the `UTC` and `America/Los_Angeles` zones and page sizes 2, 5 and 50, and hold at most one tag per row. Other zones, sizes and filter lengths use the same rules without a recording of their own. No training capture omits the users filter on a detailed report. The [held-out owner reports](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json) without one matched the computed rows of up to four users. Recorded `clients` filters appear only in summary reports. The recorder keeps a fixed set of row fields and redacts the totals `_id` and the `clientId` of a client-free project, so the emulator omits them and cannot supply names. No recorded row has an empty or null description; a computed row repeats the entry's description. A computed row has no `timeZone` when its entry has none, as with entries the emulator creates. Computed summary reports use the same rows and the group shapes of reports-measures and reports-verify. [reports-measures-summary-order-readonly](../spec/evidence/cassettes/elevation/reports-measures-summary-order-readonly-20261218002137166.json) shows four projects and four users of a one-currency workspace in descending name order at both levels, and descending ID fits its project level too. A computed summary sorts both levels by name and returns `emulator_unknown` for two groups with one name. The training captures chose their measure with `amountShown`. [reports-measures-amounts-readonly](../spec/evidence/cassettes/elevation/reports-measures-amounts-readonly-20261218002059863.json) also sent `amounts` and kept only totals. Billable seconds appeared only when `EARNED` was requested through either field, `amounts` decided when both were sent, `totals.amounts` listed `EARNED`, `COST` and `PROFIT` in that order, `totalAmount` carried the first requested measure, and `HIDE_AMOUNT` gave `amounts: []` and `totalAmount: 0`. Rows, groups and per-currency amounts under `amounts` are unrecorded, so every request with `amounts` returns `emulator_unknown`. Requests beyond these facts, listed in the [testkit README](../testkit/README.md#detailed-reports), return `emulator_unknown`.
-
-These examples show why a matching HTTP response can still have a field disagreement. Row numbers start at zero.
-
-- In the [duration comparison](../spec/evidence/cassettes/elevation/capabilities-sweep-decimal-duration-domains-20261214075912712.json), rows 18–21 delete the last one-minute entry, delete the tag, archive the project and delete the project. The archive still returns `PT1M`. The next reply returns `PT0S`. The emulator recomputes the total from the saved entries as soon as each deletion succeeds.
-- In the [checkbox comparison](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json), row 125 returns an empty field list on a timer. The read at row 126 already includes the field. At rows 374–375 a list still contains the field after deletion. These comparisons count against agreement. Neither sequence establishes a repeatable delay.
-- In the [category comparison](../spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json), row 1189 returns a renamed category. The archive at row 1190 returns the original name for that same ID. The emulator retains the new name. Both the field difference and the first failed deletion count in their respective scores.
-
-The [visibility experiment](../scripts/emulator-agreement-timing.mjs) uses only completed, timestamped runs. Each recording starts two fresh local emulators. The default makes new objects readable immediately. The optional `upper-bound` mode uses the measured time from the POST response to the first successful GET response, including network and polling time. Both receive the same requests. Each GET checks the newly generated ID at dispatch and receipt because the server's lookup could occur anywhere in that interval. The JSON lists both endpoint scores and the number of comparable reads.
-
-Every fresh emulator starts at the first delay in each series. If two recordings measured the same resource, the first creation in each trial gets the same delay. Later captures can disagree with that delay even when all first GETs succeeded. A separate [cycle test](../testkit/test/emulator-measurements.test.mjs) checks that a single emulator eventually uses every recorded delay.
-
-For the original experiment, the owner created and read each record. The separate four-role experiment cycles through 20 entries per writer. The owner always reads. The benchmark assigns four local identities in advance, sends each POST as the corresponding writer and follows the ID generated by that emulator. It never seeds an identity from a recorded POST response. Each writer has a separate `actor-upper-bound` series. The JSON keeps the original `timeEntries` group separate from `timeEntries/owner`, `timeEntries/team_manager`, `timeEntries/project_manager` and `timeEntries/member`. Unavailable actor support leaves those reads unscored.
-
-This experiment checks calibration against its own timing samples. It cannot tell us the exact server delay or predict future latency. Its synthetic results add no rows to the HTTP scores. The other recordings lack per-call timestamps. No rate-limit window or webhook retry schedule can be verified from them. The transport benchmark disables local rate limiting.
-
-The [manifest](../spec/evidence/live-evidence-manifest.json) preserves HTTP classes and shape hashes. The [differential receipt](../spec/evidence/live-differential-receipt.json) counts schema paths. Golden fixtures and replay examples have no live status. The report inventories these artifacts separately because they provide no additional comparable request rows.
+- `match` holds the keys of the group as `disagreements` in the JSON gives them, without `count` and `example`. `evidence` names one row of a registered recording with that operation and observed status.
+- `--check` fails for a group without a reason, a reason without a group, an empty reason and evidence that does not show the answer.
+- `open.json` lists the groups that nobody has explained. `--check` prints how many are open. `--write` removes a line whose group is gone or has a reason, and never adds one. The list must become empty.
 
 ## Reproduce the report
-
-From a checkout with dependencies installed, run the offline check or inspect every row of one registered file.
 
 ```sh
 node scripts/emulator-agreement.mjs --check
 node scripts/emulator-agreement.mjs --details spec/evidence/role-access-matrix.json
+node scripts/emulator-agreement.mjs --write   # after an evidence or emulator change
 ```
 
-Pass an exact recording path from the JSON report to `--details`. Row indices are zero-based. A metric is `true` for a match, `false` for a difference, or a reason string when comparison was impossible. The output omits wire bodies and user identifiers.
-
-Run `node scripts/emulator-agreement.mjs --write` to refresh both the JSON and these tables after an evidence or emulator change.
+Pass `--details` an exact recording path from the JSON report. Row indices are zero-based. A metric is `true` (match), `false` (difference) or the reason why no comparison was possible. The output has no wire bodies or user identifiers.
