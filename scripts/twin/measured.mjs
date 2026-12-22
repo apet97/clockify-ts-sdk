@@ -26,14 +26,14 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
-import { withheldBody } from "./replay.mjs";
+import { grants, withheldBody } from "./replay.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
 const unboundId = "<unbound ID>";
-export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe)-?.*\.json$|^write-errors\.json$/;
+export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
     const recordings = readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => measuredPattern.test(name))
@@ -203,10 +203,10 @@ export async function replaySession(file, run, messages, accept) {
     let counter = 0;
     const fresh = prefix => prefix + (++counter).toString(16).padStart(20, "0");
     const split = splitOf(file);
-    const actors = new Map(), callers = new Map();
+    const actors = new Map(), callers = new Map(), scope = grants[run.environment];
     const actor = role => {
         if (role === "owner") return twin;
-        if (!actors.has(role)) actors.set(role, twin.asRole(role));
+        if (!actors.has(role)) actors.set(role, twin.asRole(role, scope && { scope }));
         return actors.get(role);
     };
     try {

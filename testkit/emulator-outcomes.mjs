@@ -43,7 +43,7 @@ const has = value => value !== undefined && value !== null && value !== "";
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? invoiceDecision(route, local, settings) ??
         kioskStopDecision(route, request, local, settings) ?? memberCreationDecision(route, local, settings) ??
-        memberRosterDecision(route, local) ?? taskListDecision(route, local) ?? templateDecision(route, request, local);
+        memberRosterDecision(route, local) ?? taskDecision(route, local) ?? templateDecision(route, request, local);
 }
 
 /** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
@@ -53,9 +53,14 @@ function templateDecision({ action }, { body }, { state, role }) {
     if (project?.public === false && project.archived === false) return { status: 200, code: null };
 }
 
-/** Every role lists the tasks of a public project: 200, as recorded. */
-function taskListDecision({ action, params }, { state }) {
-    if (action === "tasks.list" && find(state.projects, params.projectId)?.public === true) return { status: 200, code: null };
+/**
+ * Every role lists the tasks of a public project, and an administrator creates a task in an active project that it is not a member
+ * of, both as recorded (directory-clients.json row 84: the owner had left the private project).
+ */
+function taskDecision({ action, params }, { state, role }) {
+    const project = find(state.projects, params.projectId);
+    if (action === "tasks.list" && project?.public === true) return { status: 200, code: null };
+    if (action === "tasks.create" && project?.archived === false && administers(role)) return { status: 201, code: null };
 }
 
 const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",

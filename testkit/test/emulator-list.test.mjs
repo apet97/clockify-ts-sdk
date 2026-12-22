@@ -312,7 +312,7 @@ test("unmodeled list controls cannot borrow a permission, consume quota, or retu
         "/users?sort-column=ACCESS", "/users?include-roles=yes",
         "/projects?hydrated=yes", "/projects?user-groups=" + local.userId, "/projects?users=all", "/projects?name=New&name=Old",
         "/projects/" + local.fixtures.projects.public.id + "/tasks?is-active=all",
-        "/shared-reports?name=Review", "/user-groups?project-id=other",
+        "/shared-reports?name=Review",
         prefix + "task=a&task=b", prefix + "project=p&project=q", prefix + "tags=x,y",
         prefix + "timeViewMode=AGGREGATED_TIME_VIEW", prefix + "start=2026-02-30T00:00:00Z",
     ]) await unknown(local, path);

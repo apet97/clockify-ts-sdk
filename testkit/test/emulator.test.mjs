@@ -339,8 +339,8 @@ test("an owner's replace update without its needed field answers the measured 40
     assert.equal((await json(get(e, "/tags/" + tag.id), 200)).archived, false);
     assert.equal((await json(submit(e, "/tags/" + tag.id, { name: "Sprint", archived: true }, "PUT"), 200)).archived, true);
     const member = createClockifyEmulator({ role: "member" });
-    const refusal = await json(submit(member, "/tags/" + member.fixtures.tag.id, { archived: true }, "PUT"), 501);
-    assert.equal(refusal.code, "emulator_unknown");
+    // The name comes before the role (directory-tags.json rows update.role-no-name).
+    assert.deepEqual(await json(submit(member, "/tags/" + member.fixtures.tag.id, { archived: true }, "PUT"), 400), { code: 501, message: "Tag name is required" });
 });
 
 test("an owner's write with an empty body answers the measured refusal, other roles only where measured", async () => {
@@ -396,7 +396,8 @@ test("an owner's write past a measured input limit or with a taken name answers 
         assert.ok(e.state.entries.some(row => row.id === entry.id));
     }
     const member = createClockifyEmulator({ role: "member" });
-    assert.notEqual((await submit(member, "/tags", { name: "x".repeat(101) })).status, 400);
+    // The length comes before the role too (input-limits-member.json).
+    assert.equal((await submit(member, "/tags/" + member.fixtures.tag.id, { name: "x".repeat(101) }, "PUT")).status, 400);
 });
 
 test("an owner's write that names no record, leaves out the name, reuses a name or deletes an active record answers the measured refusal", async () => {

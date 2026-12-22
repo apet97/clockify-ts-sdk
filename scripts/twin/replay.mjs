@@ -41,7 +41,7 @@ const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
 }]));
 // Roles & permissions of the developer workspace leave team managers out of creating projects and clients: each of the 18
 // creates that spec/evidence/role-rows/ and recordings/ hold for one answers 403. No reply of the API names the switch.
-const grants = { developer: { teamManagerCreation: false } };
+export const grants = { developer: { teamManagerCreation: false } };
 const compact = Object.keys(lockProfile).sort();
 const profile = settings => ({ settings,
     ...(isDeepStrictEqual(Object.keys(settings).sort(), compact) && { recordedSettings: "0.11" }) });
