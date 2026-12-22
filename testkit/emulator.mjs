@@ -856,10 +856,11 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        // A project manager manages the project that it makes. Whether a member or a team manager does so too is not recorded, and a 403 would deny it.
+        // A project manager manages the project that it makes (role-access-matrix.json rows 456, 462 and 467). Whether a member or a team manager does so
+        // too is not recorded, and a 403 would deny it.
         const unproven = () => ["member", "team_manager"].includes(role) && route.params.projectId && makers.get(route.params.projectId) === userId ?
             finish(refuse("No recording shows what a " + role.replace("_", " ") + " may do with a project that it made itself. A project manager manages such a " +
-                "project (spec/evidence/role-access-matrix.json rows 456, 462 and 467).", "path.projectId")) : undefined;
+                "project. Name one that an administrator made, or put the project into the seed.", "path.projectId")) : undefined;
         // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess. `store` changes
         // the state for a refusal that Clockify gives after it stored a part of the request: only an answered refusal runs it.
         const rule = (reply, source = cited(reply).source, store = () => {}) => {

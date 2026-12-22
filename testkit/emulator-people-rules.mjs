@@ -292,7 +292,8 @@ export function inSetOrder(ids) {
 }
 
 /**
- * The same for people whom Clockify reads from its list of people first: those of a holiday (live-rare-days.json rows 13 and 14) and those of a
- * policy for everyone (live-policy-readers.json row 0). They come in by their address.
+ * The same for people whom Clockify reads from its list of people first: those of a holiday (live-rare-days.json rows 13 and 14, where the order of
+ * the request changes nothing) and those of a policy for everyone (live-policy-readers.json row 0). That two people with the same place stand by
+ * their address is inferred: no row shows what decides between them.
  */
 export const listedInSetOrder = users => inSetOrder(users.toSorted((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0).map(({ id }) => id));

@@ -728,7 +728,8 @@ function list({ body }, ctx) {
     if (allowed === undefined) return;
     return unless([
         days && noInstance("Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
-        // Clockify's whole text is the word "text": Java names its parameter when it reads a date that is missing. An end alone is accepted.
+        // Clockify's whole text is the word "text": Java names its parameter when it reads a date that is missing (live-time-off.json row 90). An end
+        // alone is accepted (row 91).
         !days && start !== undefined && end === undefined && refusal(400, 3002, "text"),
         !days && Date.parse(start) > Date.parse(end) && noInstance(`Start datetime ${start} is greater than end datetime ${end}.`),
         statuses.some(status => !listStatuses.includes(status)) &&

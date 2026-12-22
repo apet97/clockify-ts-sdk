@@ -461,10 +461,29 @@ const client = createClockifyClient({
 ```
 
 - `retryPolicy: false` turns retries off. One request: pass `{ maxRetries: 0 }`.
-- `computeDelay: (attempt, response) => ms` replaces the built-in wait, `Retry-After` handling included.
+- `computeDelay: (attempt, response) => ms` replaces the built-in wait, `Retry-After` handling included ([example](#custom-delay)).
   `parseRetryAfterMs` from `/bounded-fetch` reads that header.
 - With any `retryPolicy`, the factory sets `maxRetries` of the generated client to `0`. A positive per-request
   `maxRetries` turns those retries on again, so do not combine the two.
+
+### Custom delay
+
+```typescript
+const client = createClockifyClient({
+    retryPolicy: {
+        computeDelay: (attempt, response) => {
+            // Replaces the built-in delay, Retry-After handling included:
+            // the header is either whole seconds or a date.
+            const header = response?.headers.get("Retry-After")?.trim();
+            if (header) {
+                const wait = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now();
+                if (wait >= 0) return Math.min(wait, 60_000);
+            }
+            return Math.min(1000 * 2 ** attempt, 30_000);
+        },
+    },
+});
+```
 
 ### After a write is answered 429
 
@@ -595,17 +614,21 @@ A timeout throws `ClockifyApiTimeoutError`. Your abort rejects with the exact `r
 
 `timeoutInSeconds` starts when the request goes to `fetch`, so queue time of a
 [pacer](#staying-under-the-rate-limit) counts. Async suppliers of headers, credentials (`authProvider`) and the base URL
-run before it. For a deadline on the whole call, pass a signal:
+run before it.
+
+The SDK stops a typed body above 32 MiB and a 429 body above 64 KiB. For a raw or binary response, set the client
+`fetch` to `boundedFetch` from `/bounded-fetch`. Its `deadlineMs` lasts until the last decoded byte, and a body above
+`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for reads, 30 s for writes, 32 MiB.
+
+### Whole-operation deadlines
+
+For a deadline on the whole call, pass a signal:
 
 ```typescript
 const deadline = AbortSignal.any([callerSignal, AbortSignal.timeout(10_000)]);
 
 await client.projects.list({ workspaceId: "..." }, { abortSignal: deadline });
 ```
-
-The SDK stops a typed body above 32 MiB and a 429 body above 64 KiB. For a raw or binary response, set the client
-`fetch` to `boundedFetch` from `/bounded-fetch`. Its `deadlineMs` lasts until the last decoded byte, and a body above
-`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for reads, 30 s for writes, 32 MiB.
 
 ### Per-request options
 
@@ -986,16 +1009,21 @@ const client = createClockifyClient({
   abort or blocked redirect.
 - Hooks get the live `ctx.headers` with `X-Api-Key` or `X-Addon-Token`, and the unredacted `ctx.url`. Redact both before
   you log them.
-- Read a clone of the response (`response.clone()`), or the caller cannot read the body.
+- Read a clone of the response, as in `await response.clone().json()`, or the caller cannot read the body.
 - A retry event needs a `retryPolicy`. Without one, each retry of the generated client looks like one more request.
-- `debug: true` prints one `console.debug` line for each request, response, error and retry, without headers and with
-  redacted credential-like query values.
-- The client also accepts `logging`, but the SDK sends it no request events.
+- The client also accepts a `logging` option. The SDK sends it no request events.
 - `otelHooks({ startSpan })` from `/otel-hooks` gives span attributes of the OpenTelemetry HTTP conventions (v1.27,
   stable) with your tracer. The SDK does not depend on `@opentelemetry/api`.
 - `composedFetch({ hooks, retryPolicy })` from `/composed-fetch` adds the same layer to another client.
 - Examples: [structured logging](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/structured-logging.ts),
   [Datadog](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/middleware-datadog.ts).
+
+During development, `debug` prints one `console.debug` line for each request, response, error and retry, without headers
+and with redacted credential-like query values:
+
+```typescript
+const client = createClockifyClient({ debug: true });
+```
 
 ### Custom fetch and proxies
 

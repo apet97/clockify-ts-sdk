@@ -59,8 +59,8 @@ async function bundle(module) {
 
 const read = file => readFileSync(new URL(file, import.meta.url), "utf8");
 for (const module of ["fixtures", "entry-shapes", "report-rows", "index", "mock-clockify-server", "scenarios", "cassettes", "emulator"]) {
-    // report-rows imports the generated paging table, which is not a published file: bundle it in.
-    const source = ["emulator", "index", "report-rows"].includes(module) ? await bundle(module) : read(module + ".mjs");
+    // report-rows imports the generated paging table, and entry-shapes a function of emulator-values.mjs. Neither is a published file: bundle them in.
+    const source = ["emulator", "index", "report-rows", "entry-shapes"].includes(module) ? await bundle(module) : read(module + ".mjs");
     writeFileSync(folder + module + ".mjs", source);
     const { code } = transformSync(source.replace(sibling, "$1.cjs$2"), {
         target: "node22", format: "cjs", platform: "node", charset: "utf8",

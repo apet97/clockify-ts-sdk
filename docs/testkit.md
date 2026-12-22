@@ -202,7 +202,8 @@ The recordings show behaviour that an add-on must expect:
 
 Seeded invoices can omit fields. The payments of a seeded invoice with a `paid` amount are unknown, so its payment list, new payments and deletions are unknown. A seeded invoice whose `amount` differs from its lines and discount can be read and paid, but takes no header or line write. These are also unknown:
 
-- `companies` or an unknown filter field, `timeViewMode` in a create, a payment without an amount, a date without seconds
+- `companies` or an unknown filter field, a filter date without seconds or zone, `timeViewMode` in a create, a payment without
+  an amount
 - a value of another JSON type than recorded, such as `"false"` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number or a number that ends in more than three digits

@@ -370,8 +370,9 @@ rate or a failed request.
 - Most lists answer `Last-Page: true` or `false`. That header decides, not the number of rows.
 - Observed: a full page can be the last one. In a
   [recorded walk](../spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json) of time entries,
-  page 2 of `page-size=2` held two rows and `Last-Page: true`. Every recorded page with `Last-Page: false` is full.
-- Unknown: no recording shows a short page before the last one, so it is not known whether such a page lost rows.
+  page 2 of `page-size=2` held two rows and `Last-Page: true`. In the recordings, every list page with
+  `Last-Page: false` is full.
+- Unknown: No recording shows a short page before the last one, so it is not known whether such a page lost rows.
   `iterAll`, `iterPages` and `paginatedList` follow the header, read the next page and call `onPartialPage`. Throw
   there when you need the whole list. `collect()` sets `partial`: do not report that list as complete.
 - Page numbers start at 1. For the entity changes and a webhook's delivery log the official document gives 0 as the
@@ -578,6 +579,10 @@ A project total can disagree with its entries. Check the entries and the total b
   `clk115 entries list`, send the bounds as given.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers
   in it. With `timeZone: "UTC"`, `Z` means what it says.
+- The five reports and a new shared report refuse an offset in these two: to `2015-10-12T10:00:00+02:00`, which
+  `formatISO()` of date-fns writes, they answer 400 "Invalid date! ..." (`live-more-time-forms.json` rows 101 to 166).
+  Send UTC with `Z`, as `toISOString()` writes it. Time entries, expenses, invoices, rates, planned work, time off in
+  hours, the list of approvals, the lists of changes and the start of an opened shared report also take an offset.
 - Invoices and expenses refuse a date without a time. Send midnight UTC.
 - JavaScript turns `2026-02-30` into 2 March. `resolveRelativeDay` and `resolveInstant` refuse it.
 
