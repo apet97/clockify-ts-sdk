@@ -285,6 +285,19 @@ test("the callers of a live recording have their recorded names and working time
     for (const [name, environment] of [["live-member-profiles", "developer"], ["live-example", "test"]]) assert.equal((await profile(name, environment))[1], null, name);
 });
 
+test("the callers of a live recording have the settings of their own pages, except in the recording that shows them", async () => {
+    const owner = "000000000000000000000002", row = { case: "caller", role: "owner", method: "GET", path: "/user", status: 200, response: {}, request: { path: "/user" } };
+    const dashboard = async (name, environment) => {
+        let found;
+        await replaySession("spec/evidence/recordings/" + name + ".json", { environment, context: { plan: "ENTERPRISE", callers: { owner } }, rows: [row] }, new Map(),
+            (score, recorded, { body: { settings } }) => { found = [settings.dashboardSelection, settings.timeTrackingManual]; });
+        return found;
+    };
+    // live-roles.json row 0.
+    assert.deepEqual(await dashboard("live-example", "developer"), ["TEAM", true]);
+    for (const [name, environment] of [["live-roles", "developer"], ["live-example", "test"]]) assert.deepEqual(await dashboard(name, environment), ["ME", false], name);
+});
+
 test("the team manager of a live recording manages none of the callers that the head names", async () => {
     const owner = "000000000000000000000002", lead = "000000000000000000000004", ask = {};
     const row = { case: "list", role: "team_manager", method: "POST", path: "/workspaces/{workspaceId}/time-off/requests", status: 401,

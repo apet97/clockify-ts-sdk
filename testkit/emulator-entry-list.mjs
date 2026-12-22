@@ -1,6 +1,7 @@
 // The time-entry list of one user: the bounds it accepts and its hydrated rows, as the recordings probe-entry-list*.json and
 // live-other-entries.json show them. The read of one entry gives the same hydrated row.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { personView } from "./emulator-directory.mjs";
 import { numberRefusal, sizeRefusal } from "./emulator-entities.mjs";
 import { projectFields, projectReply } from "./emulator-project-controls.mjs";
 import { taskFields, taskReply } from "./emulator-projects.mjs";
@@ -31,7 +32,7 @@ const only = (row, shown) => Object.fromEntries(Object.entries(row).map(([key, v
  * One entry with hydrated=true: its tags, task, project and user as records, and no approval fields. An administrator
  * sees each record in full. Another caller sees its own entries almost so, and in another user's entry only the names of
  * the project and the task. No recording shows such an entry to a project manager. The project's duration is always PT0S,
- * and the task has the time of all its entries. `reply` is the entry as the plain list shows it.
+ * and the task has the time of all its entries. The person is the one of the lists of people. `reply` is the entry as the plain list shows it.
  */
 export function hydratedEntry(reply, ctx) {
     const { state, role, userId } = ctx;
@@ -59,9 +60,8 @@ export function hydratedEntry(reply, ctx) {
     }
     const shownTask = !task ? null : open ? taskReply(task, ctx) : only(taskFields(task, ctx), ["id", "name", "projectId"]);
     if (shownTask === undefined) return undefined;
-    const { roles, ...profile } = user;
     return { ...entry, tagIds, kiosk: null, project: shownProject,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })),
         task: shownTask,
-        user: open ? { customFields: [], ...profile, memberships: [] } : null };
+        user: open ? personView(user, ctx.workspaceId) : null };
 }

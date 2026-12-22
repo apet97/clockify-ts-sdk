@@ -86,7 +86,7 @@ test("administrators change and delete an entry that Clockify made for a day off
         for (const [made, first, last] of [[7, 23, 40], [46, 46, 70], [75, 78, 83], [88, 89, 92]]) {
             twin.state.entries.push({ ...structuredClone(rows[made].response[0]), ...local, hourlyRate, costRate });
             for (let index = first; index <= last; index++) {
-                // The hydrated list shows more of its person than the twin keeps. The reports have their own tests.
+                // The hydrated list has the total of the task, which counts more entries than this test makes. The reports have their own tests.
                 if (/hydrated|report/.test(rows[index].case)) continue;
                 const { status, body } = await send(rows[index]);
                 assert.deepEqual([status, body], [rows[index].status, rows[index].response], `row ${index} ${rows[index].role} ${rows[index].case}`);
@@ -153,6 +153,13 @@ test("of two entries with the same start a plain list shows the newer one first,
     const ids = (entries) => String(entries.map(({ id }) => id)), right = (row, reply) => same(row, reply) && ids(reply.body) === ids(row.response);
     for (const session of ["live-settings-lock", "live-settings-rates", "live-settings-task-rates"]) {
         assert.deepEqual(await differences(session, (row) => /^(?:list\.(?:locked|open)|entries\.other\.hydrated)\b/.test(row.case) && row.status === 200, right), [], session);
+    }
+});
+
+test("a hydrated entry shows its person whole, with both workspaces, the picture and every setting", async () => {
+    const right = (row, reply) => same(row, reply) && assert.deepEqual([reply.body].flat().map(({ user }) => user), [row.response].flat().map(({ user }) => user), row.case) === undefined;
+    for (const session of ["live-other-entries", "live-settings-entries", "live-settings-lock", "live-settings-rates", "live-time-off-entries", "live-invoiced"]) {
+        assert.deepEqual(await differences(session, (row) => row.status === 200 && row.request.query?.hydrated === "true" && /\/time-entries/.test(row.request.path), right), [], session);
     }
 });
 

@@ -42,6 +42,12 @@ const unboundId = "<unbound ID>";
  */
 const profileFile = "live-member-profiles.json";
 const people = Object.fromEntries(read("spec/evidence/recordings/" + profileFile).rows.slice(1, 5).map(row => [row.case.replace("of-", ""), row.response]));
+/**
+ * What the same people chose for their own pages, such as the dashboard: each caller's own read, rows 0 to 3. The first day of the week there is the
+ * one of the profile.
+ */
+const choicesFile = "live-roles.json";
+const choices = Object.fromEntries(read("spec/evidence/recordings/" + choicesFile).rows.slice(0, 4).map(({ role, response: { settings: { weekStart: _day, ...settings } } }) => [role, settings]));
 export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
@@ -251,6 +257,7 @@ export async function replaySession(file, run, messages, accept) {
     Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
     for (const [role, id] of Object.entries(context.callers ?? {})) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
+        if (run.environment === "developer" && choices[role] && !file.endsWith(choicesFile)) Object.assign(person.settings, structuredClone(choices[role]));
         if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
         Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
         // The recording of the profiles does not get them, because its rows would then be compared with themselves.
