@@ -102,6 +102,8 @@ with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback ho
   cell that is alone on its line is `""`.
 - `clk115 reports` prints the rows of a report, one entry or group each. Other commands print Clockify's answer, one
   line per record. `reports detailed` reads one page and warns when the page is full.
+- In a report row, a duration is in seconds and money is in minor units: 5 hours is `18000`, 500.00 is `50000`.
+  `reports detailed` has the duration inside `timeInterval`.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
