@@ -6,7 +6,7 @@ The next release of `@apet97/clockify115-sdk` is 1.0.0, with the CLI and the tes
 
 | Change | What to do |
 |---|---|
-| The payload types of time-entry deliveries have no `tagIds` and no `taskId`: no recorded delivery has them. | Read the IDs from `entry.tags` and `entry.task`. |
+| The payload types of time-entry deliveries have no `tagIds` and no `taskId`, except `TIME_ENTRY_SPLIT`: no recorded delivery of another event has them. | Read the IDs from `entry.tags` and `entry.task`. |
 | `modifiedEntity` of a rate delivery is a membership or a project, and an invoice item of a delivery has an optional `entityIds` in place of `timeEntryIds`. | Check `"userId" in modifiedEntity` before you read the membership. |
 | `@apet97/clockify115-sdk/lag` no longer exports its ten timing constants. | Read `policy.lag` from `@apet97/clockify115-sdk/behavior`, for example `policy.lag.uncertainCreate` for `UNCERTAIN_CREATE_SETTLE_MS`. The changelog maps all ten names. |
 | A write is never sent again after it was answered, including after a 429, except that `runWrite` (and the plan, CLI, MCP and add-on writers through `resendRefusedWrite`) resends a write Clockify refused with its own `Too many requests` 429, which applies nothing. `classifyWriteOutcome` calls an answered 4xx or 429 `possibly-committed`, not `definitely-failed`. | Read the record back (or use `runWrite` with `readBack`) before you send the write again, and branch on `runWrite`'s `cause` instead of the removed `proxy-rate-limit`. Plan items in this state go to reconcile. |
@@ -32,7 +32,8 @@ The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceU
 
 | Change | What to do |
 |---|---|
-| Time-entry deliveries of `emulateAddon` have no `tagIds` and no `taskId`, and a rate change also raises `PROJECT_UPDATED`, as recorded. | Read `tags` and `task` in the handler. Expect the events that `ADDON_EMULATOR_EVENTS` names. |
+| Time-entry deliveries of `emulateAddon` have no `tagIds` and no `taskId`, except `TIME_ENTRY_SPLIT`. A rate change also raises `PROJECT_UPDATED`, a split raises three events and an undo two, as recorded. | Read `tags` and `task` in the handler. Expect the events that `ADDON_EMULATOR_EVENTS` names. |
+| The start of a timer stops the caller's running entry. | Assert one running entry and `TIMER_STOPPED`. Start timers at the time of the twin's clock: `local.now()`, or set `now`. |
 | An add-on token's 429 reads `Too many requests`, an API key's `Too many requests!`. | Match the message per token type, or the status 429 alone. |
 | A webhook create or update no longer needs `url` and `triggerSource`; a missing URL is stored as `null`. | Assert the stored `null` instead of a refusal. |
 | Deleting an archived project also deletes its tasks and assignments. | Expect them gone after the delete. |

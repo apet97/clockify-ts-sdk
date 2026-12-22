@@ -623,8 +623,9 @@ export function createClockifyEmulator(options = {}, addon) {
         const actor = {
             key, identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
             budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
+            // The one workspace with the settings that this caller sees: a later change of it, such as a member's rate, counts for each caller.
             local: { ...local, userId: id, role, recordedSettings, scope: context.scope,
-                workspace: { ...workspace, workspaceSettings: settings } },
+                workspace: new Proxy(workspace, { get: (target, key) => key === "workspaceSettings" ? settings : target[key] }) },
         };
         users.set(key, actor);
         return actor;

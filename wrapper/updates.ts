@@ -372,7 +372,7 @@ export const timeEntryUpdate = entityUpdate<
         description: text,
         billable: requiredFlag,
         projectId: text,
-        // A webhook delivery holds the task and the tags only as records.
+        // Most webhook deliveries hold the task and the tags only as records.
         taskId: { ...text, from: entryTaskId },
         tagIds: { ...texts, from: entryTagIds },
         customFields: {

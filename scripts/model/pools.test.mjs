@@ -38,7 +38,7 @@ test("every assignment agrees with the pre-migration partition by file",()=>{
         pair[1]+=calls;
     }
     assert.deepEqual(tally,{derive:[390,118050],heldOut:[446,61984],timing:[3,783],
-        historical:[2,2086],other:[36,2068],interrupted:[43,28064],supplemental:[7,487],synthetic:[11,0],measured:[303,31295]});
+        historical:[2,2086],other:[36,2068],interrupted:[43,28064],supplemental:[7,487],synthetic:[10,0],measured:[303,31295]});
     const path="spec/evidence/live-probe-ledger.json";
     assert.equal(createHash("sha256").update(readFileSync(new URL("../../"+path,import.meta.url))).digest("hex"),pinned[path]);
 });

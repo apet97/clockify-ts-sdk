@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { entryReply, isoDuration, projectDuration } from "./entry-shapes.mjs";
 import {
@@ -443,10 +445,41 @@ function entryRates({ userId, projectId, taskId, billable }, { state, workspace 
     return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
 }
 
+/** A running entry that ends now, as a stop leaves it. */
+function stoppedTimer(timer, end, isLocked) {
+    const { start, timeZone } = timer.timeInterval;
+    // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
+    return { ...timer, description: timer.description ?? "", isLocked,
+        timeInterval: { start, end, duration: isoDuration(start, end), ...(timeZone && { timeZone }) } };
+}
+
+/**
+ * The entries that the start of a timer ends, or undefined with the reason. Clockify ends the caller's running entry at the
+ * time of the request, not at the start of the new one (entry-rules-2026-12-22.json, timer.first.read; webhook-log/entries.json).
+ */
+function endedByStart(verb, targetId, { state, workspace, now }) {
+    const running = state.entries.filter(row => row.userId === targetId && row.timeInterval?.end === null);
+    if (!running.length) return [];
+    if (verb !== "create") return outside("No recording starts a timer for the user in the path while that user has a running entry.", "seed.entries");
+    if (running.length > 1) return outside("A start is recorded while the caller has one running entry, not more.", "seed.entries");
+    if (![undefined, "DEFAULT"].includes(workspace.workspaceSettings.timeTrackingMode)) {
+        return outside("In timer-only mode, no recording starts a timer while the caller has a running entry.", "settings.timeTrackingMode");
+    }
+    if (state.customFields.some(field => field.entityType === "TIMEENTRY" && field.required)) {
+        return outside("No recording starts a timer while an entry runs in a workspace with a required custom field.", "seed.customFields");
+    }
+    if (!(Date.parse(running[0].timeInterval.start) <= now())) {
+        return outside("The caller's running entry starts after the twin's clock, so the start cannot stop it. Start timers at the time that now() gives, or set `now`.", "seed.entries");
+    }
+    return [stoppedTimer(running[0], stamp(now()), false)];
+}
+
 /**
  * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
  * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
  * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
+ * The owner's update keeps a value that it does not send (field.update.none-sent). A member's update puts the default back
+ * (webhook-log/entries.json, timeEntries.update).
  */
 function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
     const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
@@ -550,12 +583,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "updateForUser") {
         const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
         if (!timer) return outside("The seeded user has no running timer.", "path.userId");
-        const { start } = timer.timeInterval;
-        const end = stamp(body.end);
-        const zone = timer.timeInterval.timeZone;
-        // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked ?? false,
-            timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
+        const updated = stoppedTimer(timer, stamp(body.end), entity.locked ?? false);
         return () => {
             view.write("entries", timer.id, updated);
             return entryReply(updated);
@@ -574,6 +602,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
     const start = stamp(body.start);
     const end = body.end ? stamp(body.end) : null;
+    const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx);
+    if (!stopped) return;
     // Recorded entry writes carry the caller's own zone, not the target user's.
     const timeZone = find(state.users, userId)?.settings?.timeZone;
     const record = {
@@ -588,21 +618,16 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         isLocked: end !== null && (entity.locked ?? false),
     };
     Object.assign(record, entryRates(record, ctx));
-    // A new timer ends the user's running one at the current second.
-    const running = verb !== "update" && end === null ?
-        state.entries.find(row => row.userId === record.userId && row.timeInterval?.end === null) : undefined;
-    const ended = running && stamp(ctx.now());
-    if (running && Date.parse(running.timeInterval.start) > Date.parse(ended)) {
-        return outside("A new timer ends the running one now, and the running one starts after the twin's clock. Advance the clock past its start.",
-            "seed.entries");
+    const values = held => fieldValues(current?.id, record.projectId, body.customFields, held, state);
+    const unsent = ctx.role !== "owner" && !isDeepStrictEqual(values(current?.customFieldValues), values());
+    if (unsent && (ctx.role !== "member" || fromTimer)) {
+        return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
+    const held = unsent ? undefined : current?.customFieldValues;
     return () => {
+        for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
-        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, current?.customFieldValues, state);
-        if (running) {
-            const { start: began } = running.timeInterval;
-            view.write("entries", running.id, { ...running, timeInterval: { ...running.timeInterval, end: ended, duration: isoDuration(began, ended) } });
-        }
+        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.

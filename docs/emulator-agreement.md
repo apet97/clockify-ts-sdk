@@ -381,7 +381,7 @@ The last missed GET's dispatch gives a lower bound of elapsed time since POST re
 
 The separate [NEW_TAG delivery](../wrapper/tests/fixtures/webhook-events/new-tag.json) matched **1/1** recorded deliveries. The local receiver checks the header names, event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. It excludes the constructed examples and does not add deliveries to the HTTP denominator.
 
-The [NEW_TIME_ENTRY delivery](../wrapper/tests/fixtures/webhook-events/new-time-entry.json) matched **0/1** recorded deliveries. An add-on receiver checks the header names, event, content type, fields at every depth where both bodies hold a value, and the new entry’s identity. Extra nested fields: project.memberships[].targetId, project.memberships[].membershipType, project.memberships[].membershipStatus, project.timeEstimate.active. Missing nested fields: project.activeEstimate, project.estimateReset, project.sourceType, project.auditMetadata, project.accessOnPaidPlan, project.memberships[].workspaceNickname. Nested fields of another type: project.timeEstimate.estimate.
+The [NEW_TIME_ENTRY delivery](../wrapper/tests/fixtures/webhook-events/new-time-entry.json) matched **1/1** recorded deliveries. An add-on receiver checks the header names, event, content type, fields at every depth where both bodies hold a value, and the new entry’s identity.
 
 The older manifest lists 134 successful operations. Its campaign receipt summarizes the same work and counts 2 deferred probe failures. The differential receipt lists 18 checked and 26 skipped operations. The repository also contains 5 golden fixtures and 3 replay examples.
 

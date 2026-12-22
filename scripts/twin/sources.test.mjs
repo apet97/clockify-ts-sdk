@@ -24,7 +24,7 @@ test("every registered file has the pinned contents and number of rows", () => {
     assert.equal(missing, 7);
     assert.equal(sources.scopes.length, 311);
     assert.equal(sources.scopes.filter(item => item.mode === "granted").length, 136);
-    assert.equal(sources.synthetic.length, 11);
+    assert.equal(sources.synthetic.length, 10);
     assert.equal(Object.keys(sources.deliveries).length, 2);
     assert.throws(() => sources.load({ ...[...sources.records.values()][1], sha256: "0" }), /changed/);
     assert.throws(() => sources.load({ ...[...sources.records.values()][1], calls: 0 }), /registration/);

@@ -81,7 +81,7 @@ export interface WebhookPayloadEmbeddedTag {
     archived?: boolean | undefined;
 }
 
-/** A time entry of a delivery. No recorded delivery has a taskId or a tagIds: read the IDs from `task` and `tags`. */
+/** A time entry of a delivery. Only TIME_ENTRY_SPLIT also has a taskId and tagIds: read the IDs from `task` and `tags`. */
 export interface WebhookPayloadTimeEntry {
     id: string;
     /** Null for an entry created through the API without a description. */
@@ -128,7 +128,13 @@ export interface WebhookEventTimeEntryRestored extends WebhookPayloadTimeEntry {
     event: "TIME_ENTRY_RESTORED";
 }
 
-export interface WebhookEventTimeEntrySplit extends WebhookPayloadTimeEntry {
+/** The entry that was split. Recorded with taskId and tagIds beside `task` and `tags`, null when the entry has none. */
+export interface WebhookPayloadSplitTimeEntry extends WebhookPayloadTimeEntry {
+    taskId: string | null;
+    tagIds: string[] | null;
+}
+
+export interface WebhookEventTimeEntrySplit extends WebhookPayloadSplitTimeEntry {
     event: "TIME_ENTRY_SPLIT";
 }
 

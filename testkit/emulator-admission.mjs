@@ -587,8 +587,9 @@ function timeFacts(action, params, query, body, ctx) {
         if (mistyped) {
             return outside("A new entry is recorded with billable as true or false, description as text, and projectId and taskId as nonempty text.", "body." + mistyped);
         }
-        if (!body.end && seed.entries?.some((r) => r.userId === userId && r.timeInterval?.end == null)) {
-            return outside("No recording starts a timer while the caller has a running entry.", "seed.entries");
+        if (!body.end && action === "timeEntries.createForUser" &&
+            seed.entries?.some((r) => r.userId === params.userId && r.timeInterval?.end == null)) {
+            return outside("No recording starts a timer for the user in the path while that user has a running entry.", "seed.entries");
         }
         const facts = entryFacts(action, { ...body, userId: params.userId ?? userId }, body, ctx);
         return action === "timeEntries.create" && body.end == null ? timerFacts(body, facts, ctx) : facts;

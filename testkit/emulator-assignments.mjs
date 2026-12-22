@@ -129,11 +129,18 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
     if (verb === "list") return page(rows.filter(row => overlaps(row, query)).map(row => listed(row, state)));
     if (verb === "publish") {
-        const known = ["start", "end", "notifyUsers", "viewType"];
+        const known = ["start", "end", "notifyUsers", "viewType", "userFilter"];
         const other = Object.keys(body).find(key => !known.includes(key));
         if (other) return outside("The twin publishes every assignment of a period. It has no answer for the filter " + other + ".", "body." + other);
+        const drafts = rows.filter(row => overlaps(row, body)), { userFilter } = body;
+        // webhook-log/records.json: the filter named the only user with an assignment in the period, and all of them were published.
+        if (userFilter !== undefined && !(userFilter?.contains === "CONTAINS" && Array.isArray(userFilter.ids) &&
+            drafts.every(row => userFilter.ids.includes(row.userId)))) {
+            return outside("No recording shows which assignments a publish leaves as drafts. The filter must name every user with an assignment in the period.",
+                "body.userFilter");
+        }
         return () => {
-            for (const row of rows) if (overlaps(row, body)) row.published = true;
+            for (const row of drafts) row.published = true;
             return null;
         };
     }

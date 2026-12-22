@@ -26,7 +26,7 @@ const fixtures = readdirSync(FIXTURES_DIR)
 
 describe("webhook fixtures", () => {
     it("include recorded deliveries", () => {
-        expect(fixtures).toHaveLength(5);
+        expect(fixtures).toHaveLength(4);
         expect(fixtures.filter(({ source }) => source.startsWith("recorded"))).toHaveLength(2);
     });
 

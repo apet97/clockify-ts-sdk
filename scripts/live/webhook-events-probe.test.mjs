@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import { deliveriesOf, redactor } from "./webhook-events-probe.mjs";
@@ -45,10 +45,20 @@ test("each topic has its steps, and a session keeps what the run must still remo
 });
 
 test("the stored runs are redacted, and each holds the changes of its topic", () => {
-    for (const topic of Object.keys(TOPICS)) {
-        const text = readFileSync(new URL("../../spec/evidence/webhook-log/" + topic + ".json", import.meta.url), "utf8");
+    // A person made the changes of page.json on Clockify's page, so no topic of the script has them.
+    const folder = new URL("../../spec/evidence/webhook-log/", import.meta.url);
+    const topics = readdirSync(folder).map((file) => file.replace(/\.json$/, ""));
+    assert.deepEqual(topics.sort(), [...Object.keys(TOPICS), "page"].sort());
+    for (const topic of topics) {
+        const text = readFileSync(new URL(topic + ".json", folder), "utf8");
         const { steps, events } = JSON.parse(text);
-        assert.deepEqual(events, TOPICS[topic]);
+        if (TOPICS[topic]) assert.deepEqual(events, TOPICS[topic]);
+        for (const { event } of steps.flatMap(({ deliveries }) => deliveries)) assert.ok(events.includes(event), topic + " " + event);
+        assert.doesNotMatch(text, /https?:|\beyJ/);
+        // A name or a free text is a replacement or one that the recorder wrote.
+        for (const [, key, value] of JSON.stringify(steps, null, 1).matchAll(/"(name|userName|clientName|description|notes?|email|timeZone|placeholder)": "([^"]*)"/g)) {
+            assert.match(value, /^(?:fixture-[\w-]+(?:@example\.com)?|zz[ -][\w .-]*|zz@example\.com|Etc\/UTC|)$/, topic + " " + key);
+        }
         for (const id of text.match(/\b[0-9a-f]{24}\b/g)) assert.match(id, /^(?:0123456789abcdef01234567|65f7c3a4b8e8a3000000[0-9a-f]{4})$/);
         assert.doesNotMatch(text, /@(?!example\.com)/);
         for (const { action, status, deliveries } of steps) {

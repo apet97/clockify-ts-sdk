@@ -1644,9 +1644,10 @@ After verifying the delivery, use `decodeWebhookPayload(event, payload, { worksp
 from `@apet97/clockify115-sdk/webhook-codecs`. The optional workspace check requires a
 matching top-level `workspaceId`. On success the decoder returns the original payload
 and its evidence level. A failure reports `invalid-payload`, `event-mismatch` or
-`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. 40 shapes
-have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/`) and
-11 remain unverified. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
+`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. 43 shapes
+have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/` and
+`spec/evidence/webhook-log/`) and 8 remain unverified. A time-entry delivery names its task and
+tags as records (`entry.task`, `entry.tags`); only `TIME_ENTRY_SPLIT` also has `taskId` and `tagIds`. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
 `INVOICE_UPDATED`, `USER_ACTIVATED_ON_WORKSPACE`, `USER_DEACTIVATED_ON_WORKSPACE`) carry no
 top-level `workspaceId`. With the `workspaceId` option the decoder accepts a missing field for
 those four and for `USER_JOINED_WORKSPACE`, `USER_DELETED_FROM_WORKSPACE`, `USER_EMAIL_CHANGED` and
